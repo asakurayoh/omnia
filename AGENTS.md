@@ -1,0 +1,2 @@
+- Everything written to this repository is in English, even when the user speaks another language.
+- Never create CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md: it would make Claude Code ignore this file.
