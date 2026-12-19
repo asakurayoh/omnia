@@ -1,31 +1,42 @@
+# The application of one checkout (the main one or a worktree). Use bin/dev rather than `docker compose`:
+# it computes these variables from the checkout and starts the shared services in docker/infra.yaml.
+name: ${OMNIA_PROJECT:?use bin/dev instead of docker compose}
+
 services:
-    postgres:
-        image: postgres:18-alpine
-        restart: unless-stopped
+    app:
+        build: docker
+        image: omnia-dev
+        user: '${OMNIA_UID}:${OMNIA_GID}'
+        working_dir: ${OMNIA_PATH}
+        command: ['sh', '-c', 'npm install --no-audit --no-fund && laravel migrate --force && exec npm run dev']
+        init: true
+        stop_grace_period: 3s
         environment:
-            POSTGRES_USER: postgres
-            POSTGRES_PASSWORD: password
-            POSTGRES_DB: laravel
-        ports:
-            - '127.0.0.1:${DB_FORWARD_PORT:-5432}:5432'
+            HOME: ${OMNIA_CACHE}/home
+            CARGO_HOME: ${OMNIA_CACHE}/cargo
+            CARGO_BUILD_BUILD_DIR: ${OMNIA_BUILD_DIR}
+            APP_URL: ${OMNIA_APP_URL}
+            DATABASE_URL: postgres://postgres:password@postgres:5432/${OMNIA_DB}
+            SERVER_HOST: 0.0.0.0
+            SERVER_PORT: 8000
+            TRUSTED_PROXIES: '*'
+            OMNIA_VITE_URL: ${OMNIA_VITE_URL}
         volumes:
-            - postgres-data:/var/lib/postgresql
-        healthcheck:
-            test: ['CMD-SHELL', 'pg_isready -U postgres -d laravel']
-            interval: 5s
-            timeout: 5s
-            retries: 10
+            # Same paths as on the host: Cargo compiles paths into binaries and prints them (docs-path.mjs).
+            - ${OMNIA_PATH}:${OMNIA_PATH}
+            # A worktree's .git file points into the main checkout's .git.
+            - ${OMNIA_GIT_DIR}:${OMNIA_GIT_DIR}
+            - ${OMNIA_CACHE}:${OMNIA_CACHE}
+        networks: [omnia]
+        labels:
+            - traefik.enable=true
+            - traefik.http.routers.${OMNIA_PROJECT}.rule=Host(`${OMNIA_HOST}`)
+            - traefik.http.routers.${OMNIA_PROJECT}.service=${OMNIA_PROJECT}
+            - traefik.http.services.${OMNIA_PROJECT}.loadbalancer.server.port=8000
+            - traefik.http.routers.${OMNIA_PROJECT}-vite.rule=Host(`vite.${OMNIA_HOST}`)
+            - traefik.http.routers.${OMNIA_PROJECT}-vite.service=${OMNIA_PROJECT}-vite
+            - traefik.http.services.${OMNIA_PROJECT}-vite.loadbalancer.server.port=5173
 
-    # Optional Node toolchain for hosts whose glibc is older than 2.34 (e.g. Ubuntu 20.04),
-    # where the native linter behind `npm run check` cannot start.
-    # Usage: docker compose run --rm node npm run check
-    node:
-        image: node:24-bookworm
-        profiles: [tools]
-        user: '${UID:-1000}:${GID:-1000}'
-        working_dir: /app
-        volumes:
-            - .:/app
-
-volumes:
-    postgres-data:
+networks:
+    omnia:
+        external: true

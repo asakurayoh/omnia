@@ -68,13 +68,13 @@ Limits, all in `laravel::rate_limit` (so in the cache store):
 
 Unknown addresses are counted the same way as known ones. Sending a new code resets the wrong-code count.
 
-Emails are queued, so a queue worker must run (`laravel dev` starts one; in production, run `queue:work`). With
-`MAIL_MAILER=log`, codes appear in the worker's logs.
+Emails are queued, so a queue worker must run (`bin/dev up` starts one; in production, run `queue:work`). With
+`MAIL_MAILER=log`, codes appear in the worker's logs (`bin/dev logs`).
 
 ## Google
 
 Google sign-in uses the OAuth client an administrator saved in the [settings](settings.md) (or with
-`laravel google:configure`), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
+`bin/dev laravel google:configure`), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
 the button.
 
 1. `GET /auth/google/redirect` (`google_sessions::create`) sends the user to Google's account chooser

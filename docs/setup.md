@@ -10,8 +10,8 @@ Anyone who reaches a fresh instance could otherwise claim it, so setup asks for 
 to the server can read:
 
 ```sh
-laravel setup:token               # shows the token, creating it the first time
-laravel setup:token --regenerate  # replaces it, for instance if it leaked
+bin/dev laravel setup:token               # shows the token, creating it the first time
+bin/dev laravel setup:token --regenerate  # replaces it, for instance if it leaked
 ```
 
 In production, run the binary instead: `./omnia setup:token`.

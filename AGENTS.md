@@ -20,17 +20,22 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `bin/dev`, `compose.yaml`, `docker/` — The Docker development environment (one app container per checkout, shared PostgreSQL and Traefik).
 
 ## Commands
 
-- Development setup (prerequisites, PostgreSQL in Docker, worktrees): see `docs/installation.md`. Start the database with `docker compose up -d --wait`.
-- Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
-- Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
-- Lint Rust: `cargo clippy --all-targets`
-- Format Rust: `cargo fmt`
-- Typecheck frontend: `npm run types:check`
-- Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+Everything runs in Docker through `bin/dev` (see `docs/installation.md`); the host only needs Docker and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: prefix them with `bin/dev`, which runs them in the current checkout's container.
+
+- Start this checkout (main or worktree): `bin/dev up`, then `bin/dev url` for its address and `bin/dev logs` for its output
+- In a new Git worktree, run `bin/dev up` first; before removing the worktree, run `bin/dev destroy` (drops its databases and build cache)
+- Run tests: `bin/dev cargo test` (filter by name, e.g. `bin/dev cargo test posts`)
+- Run app commands: `bin/dev laravel <command>` (e.g. `bin/dev laravel route:list`, `bin/dev laravel migrate`)
+- Lint Rust: `bin/dev cargo clippy --all-targets`
+- Format Rust: `bin/dev cargo fmt`
+- Typecheck frontend: `bin/dev npm run types:check`
+- Lint/format frontend: `bin/dev npm run check` / `bin/dev npm run check:fix`
+- Build frontend assets: `bin/dev npm run build` (or `bin/dev npm run build:ssr` for SSR)
+- Framework docs path: `bin/dev node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` (the printed path is readable on the host)
 
 ## Conventions
 

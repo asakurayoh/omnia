@@ -38,6 +38,6 @@ and no working email). It prints the steps to create the OAuth client, with the 
 ID, the secret (hidden) and the optional domain:
 
 ```sh
-laravel google:configure
-laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
+bin/dev laravel google:configure
+bin/dev laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
 ```

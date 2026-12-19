@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+// Set by bin/dev: Vite listens inside its container while browsers reach it through Traefik at this URL.
+const publicUrl = process.env.OMNIA_VITE_URL ? new URL(process.env.OMNIA_VITE_URL) : undefined;
+
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', '.agents/**', '.claude/**'],
@@ -28,7 +31,11 @@ export default defineConfig(({ isSsrBuild }) => ({
     ]),
     ssr: isSsrBuild ? { noExternal: true } : undefined,
     server: {
-        host: 'localhost',
+        host: publicUrl ? '0.0.0.0' : 'localhost',
+        origin: publicUrl?.origin,
+        // Setting origin makes laravel-vite-plugin allow only Vite's own origin; pages load from the app's.
+        cors: publicUrl && { origin: process.env.APP_URL },
+        hmr: publicUrl && { host: publicUrl.hostname, clientPort: Number(publicUrl.port || 80) },
         watch: { ignored: ['**/storage/**', '**/target/**'] },
     },
 }));
