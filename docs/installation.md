@@ -127,6 +127,14 @@ databases (it has it in the Docker container).
 docker compose run --rm node npm run check
 ```
 
+`npm run types:check` has the same problem. Both commands also run directly if you point them at the statically
+linked musl binary that npm installs alongside the glibc one:
+
+```sh
+export TSRS_BINARY="$PWD/node_modules/@tsrs/linux-x64-musl/tsrs"
+npm run types:check && npm run check
+```
+
 ## Build artifacts and disk space
 
 `.cargo/config.toml` points Cargo's build directory at a cache shared by every Laravel for Rust application on the

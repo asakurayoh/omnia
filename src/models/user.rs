@@ -1,3 +1,4 @@
+use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -10,8 +11,12 @@ pub struct User {
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
+    /// Always empty: users sign in with Google or a one-time code, but `Authenticatable` needs the column.
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
+    pub is_admin: bool,
+    pub provider: Option<Provider>,
+    pub provider_id: Option<String>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
@@ -27,11 +32,11 @@ impl UserFactory {
             name: fake.name(),
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
-            password: "password",
+            is_admin: false,
         })
     }
 
-    pub fn unverified(self) -> Self {
-        self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    pub fn admin(self) -> Self {
+        self.state(|user, _| user.is_admin(true))
     }
 }
