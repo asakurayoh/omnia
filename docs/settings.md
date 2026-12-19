@@ -51,10 +51,18 @@ bin/dev laravel google:configure
 bin/dev laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
 ```
 
-It goes through the same checks as the settings page, including the domain, but always needs the secret: it sets up
-a client, so an empty secret is refused even when one is saved.
-When a check fails, it prints the reason and "Nothing was saved.", then exits with status `1`. An empty client ID turns
-Google sign-in off without asking Google.
+It goes through the same checks as the settings page, including the domain, but always needs a client ID and a
+secret: it sets up a client, so an empty secret is refused even when one is saved. When a check fails, it prints the
+reason and "Nothing was saved.", then exits with status `1`.
+
+`google:disable` does the same as **Disable** on the settings page: it erases the client ID, secret and domain, without
+asking Google. It shows the same warning and asks for confirmation (default no; declining exits with status `1`), unless
+`--force` is given. When nothing is saved, it says Google sign-in is already off:
+
+```sh
+bin/dev laravel google:disable
+bin/dev laravel google:disable --force   # without confirmation, for scripts
+```
 
 ## Checking the Google credentials
 
@@ -62,7 +70,8 @@ Both the settings page and `google:configure` save through `Setting::configure_g
 every check passes. It returns a `Rejected` (`app::actions::google_credentials`) that names the field and the
 translation key of the error; the page shows it under that field and the command prints it in English.
 
-1. An empty client ID turns Google sign-in off and forgets the secret and domain, with no other check.
+1. An empty client ID turns Google sign-in off and forgets the secret and domain, with no other check. The command
+   refuses an empty client ID before this.
 2. A client ID needs a secret: the one given, or else the saved one (`errors.required` on `client_secret`).
 3. The domain, when given, must be a bare domain like `example.com` (`errors.domain_invalid` on `domain`).
 4. The client ID must end with `.apps.googleusercontent.com` (`errors.google_client_id_format` on `client_id`).
