@@ -8,7 +8,15 @@ Manage your collection of everything.
 
 ## Getting started
 
-See [docs/installation.md](docs/installation.md) to set up a development machine.
+See [docs/installation.md](docs/installation.md) to set up a development machine, and
+[docs/deployment.md](docs/deployment.md) to run Omnia on a server.
+
+## Documentation
+
+- [First-run setup](docs/setup.md): the setup token and the first administrator
+- [Authentication](docs/authentication.md): Google and one-time codes, who may see what
+- [Settings](docs/settings.md): application settings and the admin page
+- [Localization](docs/localization.md): English and French
 
 ---
 
