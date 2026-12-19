@@ -191,7 +191,7 @@ function GoogleSettings({ google }: { google: Google }) {
                                                 className="font-mono"
                                                 aria-invalid={!!errors.client_id}
                                             />
-                                            <FieldError>{errors.client_id}</FieldError>
+                                            <FieldError>{t.message(errors.client_id)}</FieldError>
                                         </Field>
                                         <Field data-invalid={!!errors.client_secret}>
                                             <FieldLabel htmlFor="client_secret">
@@ -208,7 +208,7 @@ function GoogleSettings({ google }: { google: Google }) {
                                             {google.hasSecret && (
                                                 <FieldDescription>{t('settings.client_secret_set')}</FieldDescription>
                                             )}
-                                            <FieldError>{errors.client_secret}</FieldError>
+                                            <FieldError>{t.message(errors.client_secret)}</FieldError>
                                         </Field>
                                         <Field data-invalid={!!errors.domain}>
                                             <FieldLabel htmlFor="domain">{t('settings.domain')}</FieldLabel>
@@ -222,7 +222,7 @@ function GoogleSettings({ google }: { google: Google }) {
                                                 aria-invalid={!!errors.domain}
                                             />
                                             <FieldDescription>{t('settings.domain_help')}</FieldDescription>
-                                            <FieldError>{errors.domain}</FieldError>
+                                            <FieldError>{t.message(errors.domain)}</FieldError>
                                         </Field>
                                     </FieldGroup>
                                 </FieldSet>

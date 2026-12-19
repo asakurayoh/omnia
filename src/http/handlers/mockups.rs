@@ -5,6 +5,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::mail::LoginCode;
+use laravel::model::update;
+
+use crate::models::{Locale, Setting};
 
 #[laravel::query]
 pub struct Preview {
@@ -12,24 +15,8 @@ pub struct Preview {
     pub google: bool,
     #[default = true]
     pub code: bool,
-    #[default]
-    pub lang: String,
     #[default = 42]
     pub wait: u32,
-}
-
-impl Preview {
-    /// `?lang=fr` wins; otherwise the language picked in the setup mockup.
-    pub fn locale(&self, session: Option<&Session>) -> &'static str {
-        let picked = session.and_then(|session| session.get::<String>("mockup.locale"));
-        let lang = if self.lang.is_empty() {
-            picked.unwrap_or_default()
-        } else {
-            self.lang.clone()
-        };
-
-        if lang == "fr" { "fr" } else { "en" }
-    }
 }
 
 #[laravel::input]
@@ -47,9 +34,10 @@ pub async fn setup(session: Session) -> Page {
 
 pub async fn store_setup(request: Request) -> laravel::Result<Redirect> {
     let input: SetupForm = request.parse()?;
-    let session = request.session()?;
-    session.put("mockup.locale", input.locale);
-    session.flash("mockup.completed_email", input.email);
+    let mut settings = Setting::current().await?;
+    let locale = if input.locale == "fr" { Locale::Fr } else { Locale::En };
+    update!(settings { locale }).await?;
+    request.session()?.flash("mockup.completed_email", input.email);
 
     Ok(Redirect::to("/setup"))
 }
@@ -84,11 +72,13 @@ pub async fn dashboard() -> Page {
     inertia::render("Dashboard", ())
 }
 
-pub async fn settings(session: Session, Query(preview): Query<Preview>) -> Page {
-    inertia::render(
+pub async fn settings(Query(preview): Query<Preview>) -> laravel::Result<Page> {
+    let settings = Setting::current().await?;
+
+    Ok(inertia::render(
         "Settings/Edit",
         props! {
-            locale => preview.locale(Some(&session)),
+            locale => settings.locale,
             google => props! {
                 clientId => preview.google.then_some("123456789-abc.apps.googleusercontent.com"),
                 hasSecret => preview.google,
@@ -96,9 +86,11 @@ pub async fn settings(session: Session, Query(preview): Query<Preview>) -> Page 
                 callbackUrl => format!("{}/auth/google/callback", laravel::config().app.url),
             },
         },
-    )
+    ))
 }
 
-pub async fn login_code_mail(session: Session, Query(preview): Query<Preview>) -> LoginCode {
-    LoginCode::new("K7RX4M", preview.locale(Some(&session)))
+pub async fn login_code_mail() -> laravel::Result<LoginCode> {
+    let settings = Setting::current().await?;
+
+    Ok(LoginCode::new("K7RX4M", settings.locale))
 }

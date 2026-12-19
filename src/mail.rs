@@ -1,6 +1,8 @@
 use laravel::mail::Mailable;
 use serde::Serialize;
 
+use crate::models::Locale;
+
 pub const LOGIN_CODE_MINUTES: u32 = 10;
 
 #[derive(Mailable)]
@@ -22,12 +24,12 @@ pub struct LoginCodeText {
 }
 
 impl LoginCode {
-    pub fn new(code: &str, locale: &str) -> Self {
+    pub fn new(code: &str, locale: Locale) -> Self {
         let app = &laravel::config().app.name;
         let minutes = LOGIN_CODE_MINUTES;
 
         let (subject, text) = match locale {
-            "fr" => (
+            Locale::Fr => (
                 format!("Votre code de connexion à {app}"),
                 LoginCodeText {
                     heading: "Votre code de connexion",
@@ -37,7 +39,7 @@ impl LoginCode {
                     footer: format!("© {app}. Tous droits réservés."),
                 },
             ),
-            _ => (
+            Locale::En => (
                 format!("Your {app} sign-in code"),
                 LoginCodeText {
                     heading: "Your sign-in code",

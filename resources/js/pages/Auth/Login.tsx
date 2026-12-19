@@ -30,7 +30,7 @@ export default function Login({ googleEnabled, codeEnabled, email }: Props) {
                     {status && (
                         <Alert>
                             <InfoIcon />
-                            <AlertDescription>{status}</AlertDescription>
+                            <AlertDescription>{t.message(status)}</AlertDescription>
                         </Alert>
                     )}
 
@@ -61,7 +61,7 @@ export default function Login({ googleEnabled, codeEnabled, email }: Props) {
                                             required
                                             aria-invalid={!!errors.email}
                                         />
-                                        <FieldError>{errors.email}</FieldError>
+                                        <FieldError>{t.message(errors.email)}</FieldError>
                                     </Field>
                                     <Button type="submit" disabled={processing}>
                                         {processing ? (

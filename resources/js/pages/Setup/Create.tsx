@@ -140,7 +140,7 @@ function LanguageStep({
                                 required
                                 aria-invalid={!!tokenError}
                             />
-                            <FieldError>{tokenError}</FieldError>
+                            <FieldError>{t.message(tokenError)}</FieldError>
                         </Field>
                         <Button type="submit">
                             {t('common.continue')}
@@ -195,7 +195,7 @@ function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps)
                                     autoFocus
                                     aria-invalid={!!errors.name}
                                 />
-                                <FieldError>{errors.name}</FieldError>
+                                <FieldError>{t.message(errors.name)}</FieldError>
                             </Field>
                             <Field data-invalid={!!errors.email}>
                                 <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
@@ -207,7 +207,7 @@ function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps)
                                     required
                                     aria-invalid={!!errors.email}
                                 />
-                                <FieldError>{errors.email}</FieldError>
+                                <FieldError>{t.message(errors.email)}</FieldError>
                             </Field>
                             <Button type="submit" disabled={processing}>
                                 {t('setup.submit')}

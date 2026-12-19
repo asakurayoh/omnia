@@ -12,6 +12,10 @@ const en = {
     'common.back': 'Back',
     'common.help': 'More information',
 
+    'errors.required': 'This field is required.',
+    'errors.email': 'Enter a valid email address.',
+    'errors.too_long': 'This value is too long.',
+
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
     'setup.token_help': 'To get the token, run {command} on the server.',
@@ -84,6 +88,10 @@ const fr: Record<TranslationKey, string> = {
     'common.back': 'Retour',
     'common.help': 'Plus d’information',
 
+    'errors.required': 'Ce champ est obligatoire.',
+    'errors.email': 'Saisissez une adresse courriel valide.',
+    'errors.too_long': 'Cette valeur est trop longue.',
+
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
     'setup.token_help': 'Pour obtenir le jeton, lancez {command} sur le serveur.',
@@ -154,7 +162,16 @@ export type Translate = {
     (key: TranslationKey, replacements?: Record<string, string | number>): string;
     /** Like `t`, but placeholders may be elements, such as `{ command: <code>…</code> }`. */
     rich: (key: TranslationKey, replacements: Record<string, ReactNode>) => ReactNode;
+    /**
+     * Translate a message from the server. The server sends keys like `errors.required` so that it
+     * never has to know the language; anything else (a framework message) is shown as it came.
+     */
+    message: (message: string | null | undefined) => string | undefined;
 };
+
+function isTranslationKey(key: string): key is TranslationKey {
+    return key in en;
+}
 
 export function translator(locale: Locale): Translate {
     const t = (key: TranslationKey, replacements: Record<string, string | number> = {}) =>
@@ -166,6 +183,9 @@ export function translator(locale: Locale): Translate {
         translations[locale][key]
             .split(/(\{\w+\})/)
             .map((part, index) => createElement(Fragment, { key: index }, replacements[part.slice(1, -1)] ?? part));
+
+    t.message = (message: string | null | undefined) =>
+        message && isTranslationKey(message) ? t(message) : (message ?? undefined);
 
     return t;
 }

@@ -101,7 +101,7 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn }: Props)
                                 <FieldDescription className="text-center">
                                     {t('code.expires', { minutes: expiresInMinutes })}
                                 </FieldDescription>
-                                <FieldError className="text-center">{errors.code}</FieldError>
+                                <FieldError className="text-center">{t.message(errors.code)}</FieldError>
                             </Field>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner data-icon="inline-start" />}
