@@ -10,6 +10,7 @@ const en = {
     'common.save': 'Save',
     'common.continue': 'Continue',
     'common.back': 'Back',
+    'common.cancel': 'Cancel',
     'common.help': 'More information',
 
     'errors.required': 'This field is required.',
@@ -86,6 +87,13 @@ const en = {
     'settings.domain_help': 'Optional. Only accounts managed by this Workspace domain can sign in, like example.com.',
     'settings.google_enabled': 'Enabled',
     'settings.google_disabled': 'Not configured',
+    'settings.google_turn_off': 'Disable',
+    'settings.google_turn_off_title': 'Disable Google sign-in?',
+    'settings.google_turn_off_description':
+        'The client ID, client secret and Workspace domain will be erased. You will have to enter them again to re-enable Google sign-in.',
+    'settings.google_turn_off_warning':
+        'Users will then sign in with a code sent by email. If email delivery doesn’t work on this server, nobody will be able to sign in.',
+    'settings.google_turned_off': 'Google sign-in disabled.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -95,6 +103,7 @@ const fr: Record<TranslationKey, string> = {
     'common.save': 'Enregistrer',
     'common.continue': 'Continuer',
     'common.back': 'Retour',
+    'common.cancel': 'Annuler',
     'common.help': 'Plus d’information',
 
     'errors.required': 'Ce champ est obligatoire.',
@@ -173,6 +182,13 @@ const fr: Record<TranslationKey, string> = {
         'Facultatif. Seuls les comptes gérés par ce domaine Workspace peuvent se connecter, par exemple example.com.',
     'settings.google_enabled': 'Activée',
     'settings.google_disabled': 'Non configurée',
+    'settings.google_turn_off': 'Désactiver',
+    'settings.google_turn_off_title': 'Désactiver la connexion Google?',
+    'settings.google_turn_off_description':
+        'L’ID client, le code secret du client et le domaine Workspace seront effacés. Pour réactiver la connexion Google, il faudra les saisir à nouveau.',
+    'settings.google_turn_off_warning':
+        'Les utilisateurs se connecteront alors avec un code envoyé par courriel. Si l’envoi de courriels ne fonctionne pas sur ce serveur, personne ne pourra se connecter.',
+    'settings.google_turned_off': 'Connexion Google désactivée.',
 };
 
 const translations: Record<Locale, Record<TranslationKey, string>> = { en, fr };

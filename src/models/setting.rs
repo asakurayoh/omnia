@@ -72,12 +72,7 @@ impl Setting {
         domain: Option<&str>,
     ) -> laravel::Result<()> {
         if client_id.is_empty() {
-            return update!(self {
-                google_client_id: None,
-                google_client_secret: None,
-                google_domain: None,
-            })
-            .await;
+            return self.forget_google().await;
         }
 
         update!(self {
@@ -94,6 +89,16 @@ impl Setting {
         }
 
         Ok(())
+    }
+
+    /// Turn Google sign-in off, forgetting the client and the domain.
+    pub async fn forget_google(&mut self) -> laravel::Result<()> {
+        update!(self {
+            google_client_id: None,
+            google_client_secret: None,
+            google_domain: None,
+        })
+        .await
     }
 
     /// Where Google sends people back to; it must be listed in the OAuth client.

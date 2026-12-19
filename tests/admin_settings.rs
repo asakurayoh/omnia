@@ -47,6 +47,7 @@ async fn other_users_cannot_change_settings(app: Application) -> laravel::Result
         .form([("client_id", "x"), ("client_secret", "y")])
         .await
         .assert_forbidden();
+    app.delete("/settings/google").acting_as(&user).await.assert_forbidden();
 
     assert_eq!(Setting::current().await?.locale, Locale::En);
 
@@ -166,6 +167,32 @@ async fn an_empty_client_id_turns_google_off(app: Application) -> laravel::Resul
     let settings = Setting::current().await?;
     assert!(!settings.has_google());
     assert!(settings.google_client_secret.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn administrators_turn_google_off(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        google_domain: "example.com"
+    })
+    .await?;
+
+    app.delete("/settings/google")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/settings");
+
+    let settings = Setting::current().await?;
+    assert!(!settings.has_google());
+    assert!(settings.google_client_id.is_none());
+    assert!(settings.google_client_secret.is_none());
+    assert!(settings.google_domain.is_none());
+
+    app.get("/login").await.assert_inertia().equals("googleEnabled", false);
 
     Ok(())
 }

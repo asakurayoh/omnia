@@ -27,6 +27,7 @@ pub fn routes(route: &mut Router) {
             route.get("/settings", settings::edit);
             route.put("/settings/general", general_settings::update);
             route.put("/settings/google", google_settings::update);
+            route.delete("/settings/google", google_settings::destroy);
         });
     });
 

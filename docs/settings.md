@@ -28,6 +28,9 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
   - A first client ID needs a secret.
   - Emptying the client ID turns Google sign-in off and forgets the secret and domain.
   - The domain must be a bare domain, like `example.com`.
+  - Once something is saved, **Disable** (`DELETE /settings/google`, `google_settings::destroy`) does the same after a
+    confirmation dialog. The dialog warns that the client ID, secret and domain are erased, and that without working
+    email nobody can sign in afterwards. It ends with a `settings.google_turned_off` toast.
 
 Both save with a `settings.saved` toast.
 
