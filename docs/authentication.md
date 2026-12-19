@@ -37,3 +37,35 @@ When neither works, the page says so and points to `laravel google:configure`.
 ## Shared props
 
 Every page receives `auth.user`, with only `id`, `name`, `email` and `is_admin` (or `null` for guests), and `locale`.
+
+## One-time codes
+
+The logic lives in `src/actions/login_codes.rs`; the handlers only call it.
+
+1. `POST /login/code` (`login_codes::store`) takes an email, lowercased. If a user has that email, it emails a code
+   (`LoginCode`, queued, in the application's language). Either way, it keeps the email in the session
+   (`login.email`) and redirects to `/login/code`, so the response never reveals whether an account exists.
+2. `GET /login/code` (`login_codes::create`) asks for the code. It shows when another code may be sent (`resendIn`,
+   in seconds) and the code's lifetime.
+3. `POST /login` (`sessions::store`) checks the code against the email in the session, logs the user in (remembered)
+   and redirects to the page they first asked for, or `/`.
+
+Codes:
+
+- are 6 characters from the same alphabet as the [setup token](setup.md) (no 0/O, 1/I/L);
+- ignore case, spaces and dashes when typed or pasted;
+- are kept only as a bcrypt hash, in the cache, for 10 minutes;
+- work once (taking the code out of the cache settles two simultaneous submits).
+
+Limits, all in `laravel::rate_limit` (so in the cache store):
+
+| What | Limit | When reached |
+| --- | --- | --- |
+| Codes sent to one address | 1 a minute and 5 an hour | No email; the page counts down to the next allowed send |
+| Code requests from one network address, any email | 30 an hour | `errors.too_many_attempts` on the email field |
+| Wrong codes for one address | 5 an hour | The code is discarded: `errors.code_attempts` |
+
+Unknown addresses are counted the same way as known ones. Sending a new code resets the wrong-code count.
+
+Emails are queued, so a queue worker must run (`laravel dev` starts one; in production, run `queue:work`). With
+`MAIL_MAILER=log`, codes appear in the worker's logs.

@@ -17,21 +17,6 @@ pub struct Preview {
     pub wait: u32,
 }
 
-pub async fn verify_code(Query(preview): Query<Preview>) -> Page {
-    inertia::render(
-        "Auth/VerifyCode",
-        props! {
-            email => "ada@example.com",
-            expiresInMinutes => 10,
-            resendIn => preview.wait,
-        },
-    )
-}
-
-pub async fn send_code() -> Redirect {
-    Redirect::to("/login/code?wait=60")
-}
-
 pub async fn settings(Query(preview): Query<Preview>) -> laravel::Result<Page> {
     let settings = Setting::current().await?;
 

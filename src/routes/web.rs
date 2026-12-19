@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, mockups, sessions, setup};
+use crate::http::handlers::{dashboard, login_codes, mockups, sessions, setup};
 use crate::http::middleware::redirect_to_setup;
 
 pub fn routes(route: &mut Router) {
@@ -11,8 +11,9 @@ pub fn routes(route: &mut Router) {
     route.middleware(redirect_to_setup).group(|route| {
         route.middleware(RedirectIfAuthenticated).group(|route| {
             route.get("/login", sessions::create);
-            route.get("/login/code", mockups::verify_code);
-            route.post("/login/code", mockups::send_code);
+            route.post("/login", sessions::store);
+            route.get("/login/code", login_codes::create);
+            route.post("/login/code", login_codes::store);
         });
 
         route.middleware(Authenticate).group(|route| {

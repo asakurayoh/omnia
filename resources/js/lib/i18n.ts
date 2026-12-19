@@ -18,6 +18,8 @@ const en = {
     'errors.invalid': 'This value is not valid.',
     'errors.too_many_attempts': 'Too many attempts. Wait a minute, then try again.',
     'errors.token_invalid': 'This setup token is not valid.',
+    'errors.code_invalid': 'This code is not valid or has expired.',
+    'errors.code_attempts': 'Too many wrong codes. Ask for a new one.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -97,6 +99,8 @@ const fr: Record<TranslationKey, string> = {
     'errors.invalid': 'Cette valeur n’est pas valide.',
     'errors.too_many_attempts': 'Trop de tentatives. Attendez une minute, puis réessayez.',
     'errors.token_invalid': 'Ce jeton d’installation n’est pas valide.',
+    'errors.code_invalid': 'Ce code n’est pas valide ou a expiré.',
+    'errors.code_attempts': 'Trop de codes erronés. Demandez-en un nouveau.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',

@@ -69,10 +69,9 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn }: Props)
         >
             <Head title={t('code.title')} />
             <CardContent>
-                <Form action="/login/code/verify" method="post">
+                <Form action="/login" method="post">
                     {({ errors, processing }) => (
                         <FieldGroup>
-                            <input type="hidden" name="email" value={email} />
                             <Field data-invalid={!!errors.code}>
                                 <FieldLabel htmlFor="code" className="sr-only">
                                     {t('code.label')}
