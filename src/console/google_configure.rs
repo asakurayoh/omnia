@@ -46,8 +46,15 @@ pub async fn google_configure(
     let client_secret = client_secret.trim();
     let domain = domain.trim().to_lowercase();
 
+    if client_id.is_empty() {
+        console.error("Enter a client ID. To turn Google sign-in off, run google:disable.");
+        console.error("Nothing was saved.");
+
+        return Ok(1);
+    }
+
     // Unlike the settings page, an empty secret never means "keep the saved one": this sets up a new client.
-    if !client_id.is_empty() && client_secret.is_empty() {
+    if client_secret.is_empty() {
         console.error("A client ID needs a client secret.");
         console.error("Nothing was saved.");
 
@@ -77,11 +84,7 @@ pub async fn google_configure(
         return Ok(1);
     }
 
-    if client_id.is_empty() {
-        console.success("Google sign-in is turned off.");
-    } else {
-        console.success("Google sign-in is configured.");
-    }
+    console.success("Google sign-in is configured.");
 
     Ok(0)
 }

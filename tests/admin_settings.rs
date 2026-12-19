@@ -382,17 +382,70 @@ async fn the_google_configure_command_refuses_credentials_google_refuses(app: Ap
 }
 
 #[laravel::test]
-async fn the_google_configure_command_turns_google_off_without_a_client_id(app: Application) -> laravel::Result<()> {
+async fn the_google_configure_command_needs_a_client_id(app: Application) -> laravel::Result<()> {
     with_google("123-abc.apps.googleusercontent.com", "secret").await?;
     let google = client::fake();
 
     app.command("google:configure --client-id= --client-secret=x --domain=")
         .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("google:disable");
+
+    assert!(Setting::current().await?.has_google());
+    google.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_google_disable_command_turns_google_off_once_confirmed(app: Application) -> laravel::Result<()> {
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+
+    app.command("google:disable")
+        .expects_confirmation("Turn Google sign-in off?", true)
+        .await
         .assert_successful()
         .assert_error_output_contains("turned off");
 
+    let settings = Setting::current().await?;
+    assert!(!settings.has_google());
+    assert_eq!(settings.google_client_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_google_disable_command_changes_nothing_when_declined(app: Application) -> laravel::Result<()> {
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+
+    app.command("google:disable")
+        .expects_confirmation("Turn Google sign-in off?", false)
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("Nothing was changed.");
+
+    assert!(Setting::current().await?.has_google());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_google_disable_command_skips_the_confirmation_with_force(app: Application) -> laravel::Result<()> {
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+
+    app.command("google:disable --force").await.assert_successful();
+
     assert!(!Setting::current().await?.has_google());
-    google.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_google_disable_command_says_when_google_is_already_off(app: Application) -> laravel::Result<()> {
+    app.command("google:disable")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("already turned off");
 
     Ok(())
 }
