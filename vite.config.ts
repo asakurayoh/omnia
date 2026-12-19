@@ -6,14 +6,15 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', '.agents/**', '.claude/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        // Installed agent skills are vendored; reformatting them would break skills-lock.json hashes.
+        ignorePatterns: ['**/*.md', 'resources/views/**', '.agents/**', '.claude/**', 'skills-lock.json'],
     },
     plugins: lazyPlugins(() => [
         laravel({
