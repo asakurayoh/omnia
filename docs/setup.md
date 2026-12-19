@@ -28,7 +28,7 @@ In production, run the binary instead: `./omnia setup:token`.
 
 `/setup` is a single page with three cards, switched on the client:
 
-1. **Language and token.** The language select translates the page immediately. "Continue" sends the token to
+1. **Language and token.** The English | Français toggle translates the page immediately. "Continue" sends the token to
    `POST /setup/token` (`setup_tokens::store`), which only checks it: a wrong token stays on this step with its error.
 2. **Administrator account.** Name and email. The email is the one used to sign in, with Google or a one-time code.
 3. **Confirmation.** Shown after a successful submit, with a button to `/login` (email pre-filled).

@@ -20,7 +20,10 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
 
 `/settings` is for administrators only (`SettingPolicy::update`, which checks `users.is_admin`); others get a `403`.
 
-- **General** (`PUT /settings/general`, `general_settings::update`): the application language.
+- **General** (`PUT /settings/general`, `general_settings::update`): the application language, an English | Français
+  toggle. Picking the other language saves it right away, without a toast: the whole interface switching language is
+  the confirmation. The toggle moves at once, before the server answers; picking again cancels the previous save,
+  and a failure puts the saved language back with an error toast.
 - **Google sign-in** (`PUT /settings/google`, `google_settings::update`): shows the redirect URI to register in the
   Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID, client secret and
   optional Workspace domain.
@@ -32,7 +35,7 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
     confirmation dialog. The dialog warns that the client ID, secret and domain are erased, and that without working
     email nobody can sign in afterwards. It ends with a `settings.google_turned_off` toast.
 
-Both save with a `settings.saved` toast.
+Saving the Google section shows a `settings.saved` toast.
 
 ## From the command line
 
