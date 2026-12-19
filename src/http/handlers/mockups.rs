@@ -5,9 +5,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::mail::LoginCode;
-use laravel::model::update;
-
-use crate::models::{Locale, Setting};
+use crate::models::Setting;
 
 #[laravel::query]
 pub struct Preview {
@@ -17,29 +15,6 @@ pub struct Preview {
     pub code: bool,
     #[default = 42]
     pub wait: u32,
-}
-
-#[laravel::input]
-pub struct SetupForm {
-    pub locale: String,
-    pub email: String,
-}
-
-pub async fn setup(session: Session) -> Page {
-    inertia::render(
-        "Setup/Create",
-        props! { completedEmail => session.get::<String>("mockup.completed_email") },
-    )
-}
-
-pub async fn store_setup(request: Request) -> laravel::Result<Redirect> {
-    let input: SetupForm = request.parse()?;
-    let mut settings = Setting::current().await?;
-    let locale = if input.locale == "fr" { Locale::Fr } else { Locale::En };
-    update!(settings { locale }).await?;
-    request.session()?.flash("mockup.completed_email", input.email);
-
-    Ok(Redirect::to("/setup"))
 }
 
 pub async fn login(Query(preview): Query<Preview>) -> Page {

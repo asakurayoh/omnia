@@ -99,6 +99,9 @@ laravel dev
 This starts the web server (<http://127.0.0.1:8000>), a queue worker and Vite together, and rebuilds on changes to
 `src/`, `Cargo.toml`, `Cargo.lock` and `.env`. The first run compiles every dependency and takes a few minutes.
 
+On a fresh database, every page leads to the setup page. Get its token with `laravel setup:token`, then create the
+administrator; see [First-run setup](setup.md).
+
 ### Windows with WSL2
 
 Keep the project inside the WSL file system (e.g. `~/omnia`, not `/mnt/c/...`) and run `laravel dev` in a WSL terminal.

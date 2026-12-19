@@ -4,6 +4,8 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::support::codes;
+
 /// The application's language, chosen at setup. Pages and emails all use it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -35,5 +37,12 @@ impl Setting {
     /// The settings row, created with its defaults the first time it's needed.
     pub async fn current() -> laravel::Result<Self> {
         Self::first_or_create(Self::id.eq(Self::ROW), create!(Self { .. })).await
+    }
+
+    /// Whether `token` is the setup token. Never true before a token was generated.
+    pub fn accepts_setup_token(&self, token: &str) -> bool {
+        self.setup_token
+            .as_deref()
+            .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
     }
 }

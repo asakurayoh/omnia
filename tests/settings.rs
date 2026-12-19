@@ -27,7 +27,7 @@ async fn pages_receive_the_application_language(app: Application) -> laravel::Re
     let mut settings = Setting::current().await?;
     update!(settings { locale: Locale::Fr }).await?;
 
-    app.get("/login").await.assert_inertia().equals("locale", "fr");
+    app.get("/setup").await.assert_inertia().equals("locale", "fr");
 
     Ok(())
 }

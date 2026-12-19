@@ -15,6 +15,9 @@ const en = {
     'errors.required': 'This field is required.',
     'errors.email': 'Enter a valid email address.',
     'errors.too_long': 'This value is too long.',
+    'errors.invalid': 'This value is not valid.',
+    'errors.too_many_attempts': 'Too many attempts. Wait a minute, then try again.',
+    'errors.token_invalid': 'This setup token is not valid.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -91,6 +94,9 @@ const fr: Record<TranslationKey, string> = {
     'errors.required': 'Ce champ est obligatoire.',
     'errors.email': 'Saisissez une adresse courriel valide.',
     'errors.too_long': 'Cette valeur est trop longue.',
+    'errors.invalid': 'Cette valeur n’est pas valide.',
+    'errors.too_many_attempts': 'Trop de tentatives. Attendez une minute, puis réessayez.',
+    'errors.token_invalid': 'Ce jeton d’installation n’est pas valide.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',

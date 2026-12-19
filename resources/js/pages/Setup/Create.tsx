@@ -26,6 +26,7 @@ export default function Create({ completedEmail }: Props) {
     const { name, locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const [locale, setLocale] = useState<Locale>(appLocale);
     const [token, setToken] = useState('');
+    const [administrator, setAdministrator] = useState<Administrator>({ name: '', email: '' });
     const [step, setStep] = useState<Step>(completedEmail ? 'done' : 'language');
     const t = translator(locale);
 
@@ -58,7 +59,14 @@ export default function Create({ completedEmail }: Props) {
                 />
             )}
             {step === 'administrator' && (
-                <AdministratorStep t={t} locale={locale} token={token} onBack={() => setStep('language')} />
+                <AdministratorStep
+                    t={t}
+                    locale={locale}
+                    token={token}
+                    administrator={administrator}
+                    onAdministratorChange={setAdministrator}
+                    onBack={() => setStep('language')}
+                />
             )}
             {step === 'done' && completedEmail && <DoneStep t={t} appName={name} email={completedEmail} />}
         </AuthShell>
@@ -153,14 +161,19 @@ function LanguageStep({
     );
 }
 
+type Administrator = { name: string; email: string };
+
 type AdministratorStepProps = {
     t: Translate;
     locale: Locale;
     token: string;
+    /** Kept by the page, so going back to fix the token doesn't lose what was typed. */
+    administrator: Administrator;
+    onAdministratorChange: (administrator: Administrator) => void;
     onBack: () => void;
 };
 
-function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps) {
+function AdministratorStep({ t, locale, token, administrator, onAdministratorChange, onBack }: AdministratorStepProps) {
     return (
         <AuthCard
             eyebrow={
@@ -180,7 +193,7 @@ function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps)
             title={t('setup.administrator')}
         >
             <CardContent>
-                <Form action="/setup" method="post">
+                <Form action="/setup" method="post" options={{ preserveState: true }}>
                     {({ errors, processing }) => (
                         <FieldGroup>
                             <input type="hidden" name="locale" value={locale} />
@@ -190,6 +203,10 @@ function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps)
                                 <Input
                                     id="name"
                                     name="name"
+                                    value={administrator.name}
+                                    onChange={(event) =>
+                                        onAdministratorChange({ ...administrator, name: event.target.value })
+                                    }
                                     autoComplete="name"
                                     required
                                     autoFocus
@@ -202,6 +219,10 @@ function AdministratorStep({ t, locale, token, onBack }: AdministratorStepProps)
                                 <Input
                                     id="email"
                                     name="email"
+                                    value={administrator.email}
+                                    onChange={(event) =>
+                                        onAdministratorChange({ ...administrator, email: event.target.value })
+                                    }
                                     type="email"
                                     autoComplete="email"
                                     required

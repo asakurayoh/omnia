@@ -1,0 +1,45 @@
+# First-run setup
+
+A fresh Omnia has no users. Until the first administrator exists, every page redirects to `/setup`
+(`redirect_to_setup` middleware), where the person installing Omnia picks the application language and creates the
+administrator account.
+
+## The setup token
+
+Anyone who reaches a fresh instance could otherwise claim it, so setup asks for a token that only someone with access
+to the server can read:
+
+```sh
+laravel setup:token               # shows the token, creating it the first time
+laravel setup:token --regenerate  # replaces it, for instance if it leaked
+```
+
+In production, run the binary instead: `./omnia setup:token`.
+
+- The token is 12 characters from an alphabet without look-alikes (no 0/O, 1/I/L), shown in groups of four
+  (`4Q7P-K2ZD-9XWM`). Case, spaces and dashes don't matter when typing it.
+- It is stored encrypted (with `APP_KEY`) in the `settings` row and deleted once setup is complete.
+- It is never written to the logs.
+- No token is accepted before one has been generated.
+- Each address may try 5 tokens a minute.
+- Once an administrator exists, the command refuses to run and `/setup` redirects to `/login`.
+
+## The flow
+
+`/setup` is a single page with three cards, switched on the client:
+
+1. **Language and token.** The language select translates the page immediately. Nothing is sent yet.
+2. **Administrator account.** Name and email. The email is the one used to sign in, with Google or a one-time code.
+3. **Confirmation.** Shown after a successful submit, with a button to `/login` (email pre-filled).
+
+Steps 1 and 2 are submitted together to `POST /setup`. A wrong token sends the user back to step 1 with the error, and
+keeps what they typed in step 2.
+
+`setup::store` runs in a transaction that locks the `settings` row, so two concurrent submits can't both create an
+administrator. Inside it, it checks that no user exists and that the token matches, then:
+
+- creates the administrator (`is_admin`, email lowercased and marked verified);
+- saves the language;
+- deletes the token.
+
+The confirmation is shown from a flashed `setup.completed_email`; reloading the page afterwards leads to `/login`.

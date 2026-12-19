@@ -14,6 +14,7 @@ pub struct User {
     /// Always empty: users sign in with Google or a one-time code, but `Authenticatable` needs the column.
     #[serde(skip)]
     pub password: Option<PasswordHash>,
+    #[default]
     pub is_admin: bool,
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
@@ -32,7 +33,6 @@ impl UserFactory {
             name: fake.name(),
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
-            is_admin: false,
         })
     }
 
