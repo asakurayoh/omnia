@@ -125,10 +125,12 @@ databases (it has it in the Docker container).
 
 ```sh
 docker compose run --rm node npm run check
+docker compose run --rm node npm run check:fix
+docker compose run --rm node npm run types:check
 ```
 
-`npm run types:check` has the same problem. Both commands also run directly if you point them at the statically
-linked musl binary that npm installs alongside the glibc one:
+`npm run types:check` has the same problem, hence the last line. Both commands also run directly if you point them at
+the statically linked musl binary that npm installs alongside the glibc one:
 
 ```sh
 export TSRS_BINARY="$PWD/node_modules/@tsrs/linux-x64-musl/tsrs"
