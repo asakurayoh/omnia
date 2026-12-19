@@ -3,15 +3,15 @@ import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
 import { FieldHelp } from '@/components/field-help';
+import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useShake } from '@/hooks/use-shake';
 import { AuthCard, AuthShell } from '@/layouts/auth-layout';
-import { type Locale, locales, type Translate, translator } from '@/lib/i18n';
+import { type Locale, type Translate, translator } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
 type Step = 'language' | 'administrator' | 'done';
@@ -20,8 +20,6 @@ type Props = {
     /** Set once setup succeeded, to show the confirmation. */
     completedEmail: string | null;
 };
-
-const languages = Object.entries(locales).map(([value, label]) => ({ value, label }));
 
 export default function Create({ completedEmail }: Props) {
     const { name, locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
@@ -121,25 +119,12 @@ function LanguageStep({
                 <form onSubmit={submit}>
                     <FieldGroup>
                         <Field>
-                            <FieldLabel htmlFor="locale">{t('setup.language')}</FieldLabel>
-                            <Select
-                                items={languages}
+                            <FieldTitle id="locale-label">{t('setup.language')}</FieldTitle>
+                            <LanguageToggle
                                 value={locale}
-                                onValueChange={(value) => onLocaleChange(value as Locale)}
-                            >
-                                <SelectTrigger id="locale" className="w-full">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {languages.map((language) => (
-                                            <SelectItem key={language.value} value={language.value}>
-                                                {language.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                onValueChange={onLocaleChange}
+                                aria-labelledby="locale-label"
+                            />
                         </Field>
                         <Field data-invalid={!!tokenError}>
                             <div className="flex items-center gap-1.5">

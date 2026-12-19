@@ -61,8 +61,12 @@ async fn administrators_change_the_language(app: Application) -> laravel::Result
     app.put("/settings/general")
         .acting_as(&admin)
         .form([("locale", "fr")])
+        .follow_redirects()
         .await
-        .assert_redirect_to("/settings");
+        .assert_inertia()
+        .component("Settings/Edit")
+        .equals("locale", "fr")
+        .missing_flash("toast");
 
     assert_eq!(Setting::current().await?.locale, Locale::Fr);
 

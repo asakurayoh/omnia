@@ -3,6 +3,7 @@ import { CopyIcon, ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
 import { toast } from '@ui-sdk/react/toast';
 import { useState } from 'react';
 
+import { LanguageToggle } from '@/components/language-toggle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     AlertDialog,
@@ -26,13 +27,13 @@ import {
     FieldLegend,
     FieldSeparator,
     FieldSet,
+    FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useMinimumDuration } from '@/hooks/use-minimum-duration';
 import AppLayout from '@/layouts/app-layout';
-import { type Locale, locales, useTranslation } from '@/lib/i18n';
+import { type Locale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 type Google = {
@@ -46,8 +47,6 @@ type Props = {
     locale: Locale;
     google: Google;
 };
-
-const languages = Object.entries(locales).map(([value, label]) => ({ value, label }));
 
 export default function Edit({ locale, google }: Props) {
     const t = useTranslation();
@@ -82,9 +81,33 @@ function SaveButton({ processing }: { processing: boolean }) {
     );
 }
 
+/** Saves the language as soon as another one is picked: the whole interface then switches to it. */
 function GeneralSettings({ locale }: { locale: Locale }) {
     const t = useTranslation();
-    const [language, setLanguage] = useState<Locale>(locale);
+    // Shown at once, before the server answers, and put back if it refuses.
+    const [language, setLanguage] = useState(locale);
+    const [savedLocale, setSavedLocale] = useState(locale);
+
+    if (locale !== savedLocale) {
+        setSavedLocale(locale);
+        setLanguage(locale);
+    }
+
+    // A new visit cancels the one still in flight, so only the last language picked is saved.
+    const save = (picked: Locale) => {
+        setLanguage(picked);
+        router.put(
+            '/settings/general',
+            { locale: picked },
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    setLanguage(locale);
+                    toast.error(t.message(errors.locale) ?? t('errors.invalid'));
+                },
+            },
+        );
+    };
 
     return (
         <Card>
@@ -92,39 +115,12 @@ function GeneralSettings({ locale }: { locale: Locale }) {
                 <CardTitle>{t('settings.general')}</CardTitle>
                 <CardDescription>{t('settings.general_description')}</CardDescription>
             </CardHeader>
-            <Form action="/settings/general" method="put">
-                {({ processing }) => (
-                    <>
-                        <CardContent>
-                            <Field className="max-w-xs">
-                                <FieldLabel htmlFor="locale">{t('setup.language')}</FieldLabel>
-                                <Select
-                                    name="locale"
-                                    items={languages}
-                                    value={language}
-                                    onValueChange={(value) => setLanguage(value as Locale)}
-                                >
-                                    <SelectTrigger id="locale" className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {languages.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </CardContent>
-                        <CardFooter className="mt-6">
-                            <SaveButton processing={processing} />
-                        </CardFooter>
-                    </>
-                )}
-            </Form>
+            <CardContent>
+                <Field className="max-w-xs">
+                    <FieldTitle id="locale-label">{t('setup.language')}</FieldTitle>
+                    <LanguageToggle value={language} onValueChange={save} aria-labelledby="locale-label" />
+                </Field>
+            </CardContent>
         </Card>
     );
 }

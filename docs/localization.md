@@ -26,6 +26,10 @@ t.rich('setup.token_help', { command: <code>…</code> });     // placeholders t
 `useTranslation()` uses the shared `locale`. A page that lets the user pick a language before it is saved (setup) builds
 its own translator with `translator(locale)`.
 
+Setup and the settings page both pick the language with `LanguageToggle`
+(`resources/js/components/language-toggle.tsx`): a segmented control (`components/ui/segmented-control.tsx`) with one
+item per entry of `locales` in `i18n.ts`, one of them always selected.
+
 ## Messages from the server
 
 The server never writes user-facing text in a given language. Validation errors, `invalid!` errors and flashed
