@@ -17,17 +17,6 @@ pub struct Preview {
     pub wait: u32,
 }
 
-pub async fn login(Query(preview): Query<Preview>) -> Page {
-    inertia::render(
-        "Auth/Login",
-        props! {
-            googleEnabled => preview.google,
-            codeEnabled => preview.code,
-            email => None::<String>,
-        },
-    )
-}
-
 pub async fn verify_code(Query(preview): Query<Preview>) -> Page {
     inertia::render(
         "Auth/VerifyCode",
@@ -41,10 +30,6 @@ pub async fn verify_code(Query(preview): Query<Preview>) -> Page {
 
 pub async fn send_code() -> Redirect {
     Redirect::to("/login/code?wait=60")
-}
-
-pub async fn dashboard() -> Page {
-    inertia::render("Dashboard", ())
 }
 
 pub async fn settings(Query(preview): Query<Preview>) -> laravel::Result<Page> {

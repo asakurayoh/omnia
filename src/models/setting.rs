@@ -39,6 +39,15 @@ impl Setting {
         Self::first_or_create(Self::id.eq(Self::ROW), create!(Self { .. })).await
     }
 
+    /// Whether an administrator has entered a Google OAuth client.
+    pub fn has_google(&self) -> bool {
+        self.google_client_id.as_deref().is_some_and(|id| !id.is_empty())
+            && self
+                .google_client_secret
+                .as_deref()
+                .is_some_and(|secret| !secret.is_empty())
+    }
+
     /// Whether `token` is the setup token. Never true before a token was generated.
     pub fn accepts_setup_token(&self, token: &str) -> bool {
         self.setup_token
