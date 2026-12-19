@@ -20,6 +20,7 @@ const en = {
     'errors.token_invalid': 'This setup token is not valid.',
     'errors.code_invalid': 'This code is not valid or has expired.',
     'errors.code_attempts': 'Too many wrong codes. Ask for a new one.',
+    'errors.domain_invalid': 'Enter a domain only, like example.com.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -61,6 +62,7 @@ const en = {
     'dashboard.welcome': 'Welcome, {name}.',
 
     'settings.title': 'Settings',
+    'settings.saved': 'Settings saved.',
     'settings.description': 'Application settings, visible to administrators only.',
     'settings.general': 'General',
     'settings.general_description': 'The language of the whole application, including emails.',
@@ -101,6 +103,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.token_invalid': 'Ce jeton d’installation n’est pas valide.',
     'errors.code_invalid': 'Ce code n’est pas valide ou a expiré.',
     'errors.code_attempts': 'Trop de codes erronés. Demandez-en un nouveau.',
+    'errors.domain_invalid': 'Saisissez seulement un domaine, par exemple example.com.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -142,6 +145,7 @@ const fr: Record<TranslationKey, string> = {
     'dashboard.welcome': 'Bienvenue, {name}.',
 
     'settings.title': 'Paramètres',
+    'settings.saved': 'Paramètres enregistrés.',
     'settings.description': 'Paramètres de l’application, visibles par les administrateurs seulement.',
     'settings.general': 'Général',
     'settings.general_description': 'La langue de toute l’application, courriels compris.',

@@ -1,9 +1,11 @@
+use laravel::auth::policy;
 use laravel::crypt::Encrypted;
-use laravel::model::{create, model};
+use laravel::model::{create, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::models::User;
 use crate::support::codes;
 
 /// The application's language, chosen at setup. Pages and emails all use it.
@@ -48,10 +50,60 @@ impl Setting {
                 .is_some_and(|secret| !secret.is_empty())
     }
 
+    /// Save the Google OAuth client. A `None` secret keeps the saved one; an empty client ID turns Google off.
+    pub async fn save_google(
+        &mut self,
+        client_id: &str,
+        client_secret: Option<&str>,
+        domain: Option<&str>,
+    ) -> laravel::Result<()> {
+        if client_id.is_empty() {
+            return update!(self {
+                google_client_id: None,
+                google_client_secret: None,
+                google_domain: None,
+            })
+            .await;
+        }
+
+        update!(self {
+            google_client_id: client_id,
+            google_domain: domain
+        })
+        .await?;
+
+        if let Some(secret) = client_secret {
+            update!(self {
+                google_client_secret: secret
+            })
+            .await?;
+        }
+
+        Ok(())
+    }
+
+    /// Where Google sends people back to; it must be listed in the OAuth client.
+    pub fn google_callback_url() -> String {
+        format!(
+            "{}/auth/google/callback",
+            laravel::config().app.url.trim_end_matches('/')
+        )
+    }
+
     /// Whether `token` is the setup token. Never true before a token was generated.
     pub fn accepts_setup_token(&self, token: &str) -> bool {
         self.setup_token
             .as_deref()
             .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
+    }
+}
+
+/// Only administrators change the application's settings.
+pub struct SettingPolicy;
+
+#[policy]
+impl SettingPolicy {
+    pub fn update(user: &User) -> bool {
+        user.is_admin
     }
 }

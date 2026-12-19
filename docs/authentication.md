@@ -16,7 +16,7 @@ Routes live in `src/routes/web.rs`, in three layers:
 | `/login`, `/login/code`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
-Admin-only pages also check `is_admin` with a policy (see `docs/settings.md`).
+Admin-only pages also check `is_admin` with a policy (see [settings](settings.md)).
 
 `sessions::create` is the login page (`#[laravel::auth::page(login)]`), and `dashboard::show` is the home page
 (`#[laravel::auth::page(home)]`). `POST /logout` (`sessions::destroy`) logs out and clears Inertia's history, so the
