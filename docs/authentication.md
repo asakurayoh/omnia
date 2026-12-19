@@ -1,7 +1,8 @@
 # Authentication
 
 Omnia has no passwords and no self sign-up. People sign in with Google or with a one-time code sent by email, and only
-users who already exist can sign in. The first user is created by [setup](setup.md); an administrator adds the others.
+users who already exist can sign in. The first user, an administrator, is created by [setup](setup.md); there is no
+way to add other users yet.
 
 The `users.password` column exists only because the framework's `Authenticatable` derive requires one. It is always
 `NULL`, and no route reads or writes it.
@@ -28,9 +29,11 @@ back button can't show pages from the session.
 
 - **Google**: when an administrator has entered a Google OAuth client in the settings (`Setting::has_google`).
 - **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log`, or any
-  environment but production. Locally, codes appear in the logs. Otherwise the code routes answer `404` too.
+  environment but production; locally, codes appear in the logs. When codes can't be delivered, the code routes answer
+  `404` too.
 
-When neither works, the page says so and points to `laravel google:configure`.
+When neither works, the page says so and points to the `google:configure` command (see
+[settings](settings.md#from-the-command-line)).
 
 `/login?email=…` pre-fills the email field; the setup confirmation links there.
 
@@ -73,8 +76,8 @@ Emails are queued, so a queue worker must run (`bin/dev up` starts one; in produ
 
 ## Google
 
-Google sign-in uses the OAuth client an administrator saved in the [settings](settings.md) (or with
-`bin/dev laravel google:configure`), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
+Google sign-in uses the OAuth client an administrator saved in the [settings](settings.md) (or with the
+`google:configure` command), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
 the button.
 
 1. `GET /auth/google/redirect` (`google_sessions::create`) sends the user to Google's account chooser

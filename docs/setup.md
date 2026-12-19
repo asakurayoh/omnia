@@ -36,8 +36,7 @@ In production, run the binary instead: `./omnia setup:token`.
 Buttons stay disabled until their required fields are filled, and shake when the server rejects the step.
 
 Steps 1 and 2 are then submitted together to `POST /setup`, which checks the token again. If it fails there (it was
-regenerated meanwhile, say), the user goes back to step 1 with the error and keeps what they typed in step 2. Token
-checks on both routes share the limit of 5 a minute per address.
+regenerated meanwhile, say), the user goes back to step 1 with the error and keeps what they typed in step 2.
 
 `setup::store` runs in a transaction that locks the `settings` row, so two concurrent submits can't both create an
 administrator. Inside it, it checks that no user exists and that the token matches, then:

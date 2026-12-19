@@ -1,4 +1,4 @@
-# Developer setup
+# Development environment
 
 How to get Omnia running on a development machine (macOS or Linux, including WSL2).
 
@@ -122,9 +122,9 @@ OAuth client. Sign-in codes work everywhere: with `MAIL_MAILER=log`, they appear
 | `bin/dev` | Computes the checkout's name, address and database, and wraps `docker compose` |
 
 The checkout is mounted at the same path as on the host (with the main checkout's `.git`, so `git` works in worktrees
-too), and the container runs as your user, so files it writes (`target/`, `node_modules/`, `public/hot`) belong to you. Cargo's registry, build caches and npm's cache live in
-`~/.cache/omnia` on the host (also at the same path), so the framework documentation path printed by
-`bin/dev node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` opens on the host too.
+too), and the container runs as your user, so files it writes (`target/`, `node_modules/`, `public/hot`) belong to
+you. Cargo's registry, build caches and npm's cache live in `~/.cache/omnia` on the host (also at the same path), so
+the [framework documentation](#framework-documentation) path opens on the host too.
 
 The container gets its `APP_URL`, `DATABASE_URL`, `SERVER_HOST` and Vite address from `bin/dev`, which take precedence
 over `.env`.

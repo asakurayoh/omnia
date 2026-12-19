@@ -5,8 +5,8 @@ admin settings. There is no per-user language.
 
 ## Where the language lives
 
-The language is the `locale` column of the single `settings` row (`app::models::Setting`, with the `Locale` enum: `en` or `fr`).
-Read it with `Setting::current()`, which creates the row with its defaults the first time it is needed.
+The language is the `locale` column of the single `settings` row (`app::models::Setting`, with the `Locale` enum: `en`
+or `fr`). Read it with `Setting::current()`, which creates the row with its defaults the first time it is needed.
 
 `HandleInertiaRequests` shares it with every page as the `locale` prop, and the root view sets
 `<html lang="…">` from it.

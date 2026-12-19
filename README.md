@@ -2,21 +2,49 @@
 
 Manage your collection of everything.
 
-## Why "Omnia"?
+*Omnia* is Latin for "all things". The app is meant to catalogue any kind of collection — not just books or games,
+but everything you collect — hence the name.
 
-*Omnia* is Latin for "all things" or "everything". The app is meant to catalogue any kind of collection — not just books or games, but everything you collect — hence the name.
+> [!NOTE]
+> Omnia is at an early stage. What works today is the groundwork: first-run setup, sign-in with Google or a one-time
+> code, and an admin settings page. Collections come next.
 
-## Getting started
+## Quick start
 
-See [docs/installation.md](docs/installation.md) to set up a development machine, and
-[docs/deployment.md](docs/deployment.md) to run Omnia on a server.
+You need Git and Docker; everything else runs in containers.
+
+```sh
+git clone <repository-url> omnia
+cd omnia
+bin/dev up                      # first start compiles everything: a few minutes
+bin/dev laravel setup:token     # the token the setup page asks for
+```
+
+Open <http://omnia.localhost>, enter the token and create the administrator. Sign-in codes appear in `bin/dev logs`.
+See [Development environment](docs/installation.md) for the details.
 
 ## Documentation
 
+For developers and operators:
+
+- [Development environment](docs/installation.md): Docker, `bin/dev`, Git worktrees
+- [Deployment](docs/deployment.md): building, environment and processes on a server
 - [First-run setup](docs/setup.md): the setup token and the first administrator
+
+How the application works:
+
 - [Authentication](docs/authentication.md): Google and one-time codes, who may see what
 - [Settings](docs/settings.md): application settings and the admin page
 - [Localization](docs/localization.md): English and French
+
+## Contributing
+
+- Read [AGENTS.md](AGENTS.md): project layout, commands and code conventions (for people and coding agents alike).
+- Run everything through `bin/dev`, never `cargo` or `npm` on the host.
+- Before committing: `bin/dev cargo test`, `bin/dev cargo clippy --all-targets`, `bin/dev cargo fmt`,
+  `bin/dev npm run types:check` and `bin/dev npm run check`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
+- Update the documentation in `docs/` with every feature.
 
 ---
 
