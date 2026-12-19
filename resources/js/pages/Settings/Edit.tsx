@@ -30,8 +30,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { useMinimumDuration } from '@/hooks/use-minimum-duration';
 import AppLayout from '@/layouts/app-layout';
 import { type Locale, locales, useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 type Google = {
     clientId: string | null;
@@ -63,17 +65,20 @@ export default function Edit({ locale, google }: Props) {
     );
 }
 
-/** The save button, with the spinner beside it while saving. */
+/** The save button. While saving, and for at least 200 ms, a spinner replaces its label without changing its size. */
 function SaveButton({ processing }: { processing: boolean }) {
     const t = useTranslation();
+    const saving = useMinimumDuration(processing, 200);
 
     return (
-        <div className="flex items-center gap-3">
-            <Button type="submit" disabled={processing}>
-                {t('common.save')}
-            </Button>
-            {processing && <Spinner className="text-muted-foreground" />}
-        </div>
+        <Button type="submit" disabled={saving} className="relative">
+            <span className={cn(saving && 'invisible')}>{t('common.save')}</span>
+            {saving && (
+                <span className="absolute inset-0 flex items-center justify-center">
+                    <Spinner />
+                </span>
+            )}
+        </Button>
     );
 }
 
@@ -132,7 +137,7 @@ function GoogleSettings({ google }: { google: Google }) {
     return (
         <Card>
             <CardHeader className="border-b pb-6">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2">
                     <CardTitle>{t('settings.google')}</CardTitle>
                     <Badge variant={enabled ? 'default' : 'secondary'}>
                         {enabled ? t('settings.google_enabled') : t('settings.google_disabled')}
@@ -140,7 +145,7 @@ function GoogleSettings({ google }: { google: Google }) {
                 </div>
                 <CardDescription>{t('settings.google_description')}</CardDescription>
             </CardHeader>
-            <Form action="/settings/google" method="put">
+            <Form action="/settings/google" method="put" resetOnSuccess={['client_secret']}>
                 {({ errors, processing }) => (
                     <>
                         <CardContent>
@@ -220,13 +225,22 @@ function GoogleSettings({ google }: { google: Google }) {
                                                 placeholder={google.hasSecret ? '••••••••••••' : undefined}
                                                 aria-invalid={!!errors.client_secret}
                                             />
-                                            {google.hasSecret && (
-                                                <FieldDescription>{t('settings.client_secret_set')}</FieldDescription>
-                                            )}
+                                            <FieldDescription>
+                                                {google.hasSecret
+                                                    ? t('settings.client_secret_set')
+                                                    : t('settings.client_secret_help')}
+                                            </FieldDescription>
                                             <FieldError>{t.message(errors.client_secret)}</FieldError>
                                         </Field>
                                         <Field data-invalid={!!errors.domain}>
-                                            <FieldLabel htmlFor="domain">{t('settings.domain')}</FieldLabel>
+                                            <FieldLabel htmlFor="domain">
+                                                <span>
+                                                    {t('settings.domain')}{' '}
+                                                    <span className="text-muted-foreground font-normal">
+                                                        – {t('common.optional')}
+                                                    </span>
+                                                </span>
+                                            </FieldLabel>
                                             <Input
                                                 id="domain"
                                                 name="domain"

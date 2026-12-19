@@ -24,7 +24,7 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
 - **Google sign-in** (`PUT /settings/google`, `google_settings::update`): shows the redirect URI to register in the
   Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID, client secret and
   optional Workspace domain.
-  - The secret is never sent back to the page. Leaving its field empty keeps the saved one.
+  - The secret is never sent back to the page: its field empties once saved, and leaving it empty keeps the saved one.
   - A first client ID needs a secret.
   - Emptying the client ID turns Google sign-in off and forgets the secret and domain.
   - The domain must be a bare domain, like `example.com`.
