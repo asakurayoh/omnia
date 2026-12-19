@@ -43,12 +43,13 @@ pub async fn send(email: &str) -> laravel::Result<()> {
         return Ok(());
     }
 
+    // Hash before looking the address up, so known and unknown addresses take as long...
+    let code = codes::generate(CODE_LENGTH);
+    let hashed = hash::make(&code).await?;
+
     if User::first_where(User::email.eq(email)).await?.is_none() {
         return Ok(());
     }
-
-    let code = codes::generate(CODE_LENGTH);
-    let hashed = hash::make(&code).await?;
 
     cache::put(
         &code_key(email),

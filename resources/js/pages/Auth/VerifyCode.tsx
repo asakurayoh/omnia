@@ -121,9 +121,12 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn }: Props)
                         setJustSent(true);
                     }}
                 >
-                    {({ processing }) => (
+                    {({ errors, processing }) => (
                         <>
                             <input type="hidden" name="email" value={email} />
+                            {errors.email && (
+                                <p className="text-destructive mb-2 text-center text-sm">{t.message(errors.email)}</p>
+                            )}
                             {justSent ? (
                                 <p className="text-muted-foreground flex h-8 items-center justify-center gap-2 text-sm">
                                     <CheckIcon className="size-4" />

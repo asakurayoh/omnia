@@ -5,6 +5,7 @@ use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::login_codes;
 use crate::mail::LOGIN_CODE_MINUTES;
+use crate::support;
 
 /// The address the code was sent to, between asking for a code and entering it.
 pub const EMAIL: &str = "login.email";
@@ -25,6 +26,10 @@ pub struct RequestCode {
 }
 
 pub async fn create(session: Session) -> laravel::Result<Response> {
+    if !support::mail::delivers() {
+        return Err(laravel::abort(404));
+    }
+
     let Some(email) = session.get::<String>(EMAIL) else {
         return Ok(Redirect::to("/login").into_response());
     };
@@ -43,6 +48,10 @@ pub async fn create(session: Session) -> laravel::Result<Response> {
 }
 
 pub async fn store(form: ValidRequest<RequestCode>) -> laravel::Result<Redirect> {
+    if !support::mail::delivers() {
+        return Err(laravel::abort(404));
+    }
+
     let address = format!("login-code-requests:{}", form.request().ip());
 
     if rate_limit::attempt(&address, REQUESTS_PER_ADDRESS).await?.is_err() {

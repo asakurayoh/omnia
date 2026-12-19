@@ -36,6 +36,10 @@ pub async fn create(Query(query): Query<LoginQuery>) -> laravel::Result<Page> {
 
 /// Sign in with the code sent to the address kept in the session.
 pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Result<Redirect> {
+    if !support::mail::delivers() {
+        return Err(laravel::abort(404));
+    }
+
     let Some(email) = form.request().session()?.get::<String>(login_code_pages::EMAIL) else {
         return Ok(Redirect::to("/login"));
     };

@@ -28,7 +28,7 @@ back button can't show pages from the session.
 
 - **Google**: when an administrator has entered a Google OAuth client in the settings (`Setting::has_google`).
 - **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log`, or any
-  environment but production. Locally, codes appear in the logs.
+  environment but production. Locally, codes appear in the logs. Otherwise the code routes answer `404` too.
 
 When neither works, the page says so and points to `laravel google:configure`.
 
@@ -44,7 +44,8 @@ The logic lives in `src/actions/login_codes.rs`; the handlers only call it.
 
 1. `POST /login/code` (`login_codes::store`) takes an email, lowercased. If a user has that email, it emails a code
    (`LoginCode`, queued, in the application's language). Either way, it keeps the email in the session
-   (`login.email`) and redirects to `/login/code`, so the response never reveals whether an account exists.
+   (`login.email`) and redirects to `/login/code`, so the response doesn't reveal whether an account exists. The code
+   is generated and hashed before the address is looked up, so both cases also take about as long.
 2. `GET /login/code` (`login_codes::create`) asks for the code. It shows when another code may be sent (`resendIn`,
    in seconds) and the code's lifetime.
 3. `POST /login` (`sessions::store`) checks the code against the email in the session, logs the user in (remembered)

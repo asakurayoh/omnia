@@ -15,8 +15,10 @@ redeployments:
 | `APP_KEY` | Encrypts sessions **and** the secrets saved in the `settings` table (Google client secret, setup token). Keep it stable; when rotating, list the old key in `APP_PREVIOUS_KEYS` |
 | `DATABASE_URL` | |
 | `MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Sign-in codes are emailed through [Resend](https://resend.com). The sender's domain must be verified in Resend |
+| `TRUSTED_PROXIES` | Behind a load balancer or ingress: its addresses or networks, comma-separated (like `10.0.0.0/8`), or `*`. Without it, every client seems to come from the proxy, and the per-address limits on setup tokens and code requests would apply to everyone at once |
 
-With `MAIL_MAILER=log` in production, codes would only reach the logs, so the login page hides the code form.
+With `MAIL_MAILER=log` in production, codes would only reach the logs, so the login page hides the code form and the
+code routes answer `404`.
 
 Google sign-in is not configured here: an administrator enters the OAuth client in the settings page (see
 [settings](settings.md)).

@@ -10,8 +10,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands (create when the first one is added).
+- `src/console/` — Console commands (`setup:token`, `google:configure`).
+- `src/actions/` — Reusable domain operations called by handlers (e.g. `login_codes`).
+- `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery).
+- `src/mail.rs` — Mailables; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
+- `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
+- `docs/` — Project documentation; update it with every feature.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
