@@ -31,6 +31,9 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
   - A first client ID needs a secret.
   - Emptying the client ID turns Google sign-in off and forgets the secret and domain.
   - The domain must be a bare domain, like `example.com`.
+  - Before saving, the credentials are checked (see [checking the credentials](#checking-the-google-credentials)); if
+    the check fails, the form shows the error under its field, the **Save** button shakes once its spinner is gone, and
+    nothing is saved. The fields keep what was typed, the secret included; it empties only after a successful save.
   - Once something is saved, **Disable** (`DELETE /settings/google`, `google_settings::destroy`) does the same after a
     confirmation dialog. The dialog warns that the client ID, secret and domain are erased, and that without working
     email nobody can sign in afterwards. It ends with a `settings.google_turned_off` toast.
@@ -47,3 +50,38 @@ ID, the secret (hidden) and the optional domain:
 bin/dev laravel google:configure
 bin/dev laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
 ```
+
+It goes through the same checks as the settings page, including the domain, but always needs the secret: it sets up
+a client, so an empty secret is refused even when one is saved.
+When a check fails, it prints the reason and "Nothing was saved.", then exits with status `1`. An empty client ID turns
+Google sign-in off without asking Google.
+
+## Checking the Google credentials
+
+Both the settings page and `google:configure` save through `Setting::configure_google`, which saves nothing unless
+every check passes. It returns a `Rejected` (`app::actions::google_credentials`) that names the field and the
+translation key of the error; the page shows it under that field and the command prints it in English.
+
+1. An empty client ID turns Google sign-in off and forgets the secret and domain, with no other check.
+2. A client ID needs a secret: the one given, or else the saved one (`errors.required` on `client_secret`).
+3. The domain, when given, must be a bare domain like `example.com` (`errors.domain_invalid` on `domain`).
+4. The client ID must end with `.apps.googleusercontent.com` (`errors.google_client_id_format` on `client_id`).
+5. Google has no endpoint to validate a client, so `google_credentials::verify` exchanges a made-up authorization
+   code: a form `POST` to `https://oauth2.googleapis.com/token` with the client ID, the secret,
+   `grant_type=authorization_code` and the redirect URI, with a 10-second timeout. When the secret field is left
+   empty, the saved secret is checked. Google checks the client before the code, so its error tells which part is
+   wrong:
+
+| Google's `error` | Meaning | Result |
+| --- | --- | --- |
+| `invalid_grant` | The client is fine; only the made-up code is refused | Saved |
+| `redirect_uri_mismatch` | The client is fine, but the redirect URI isn't registered in it (Google compares it only after accepting the client) | Saved, with a warning in the log |
+| `invalid_client` or `unauthorized_client`, described as "not found" | No client has this ID | `errors.google_client_unknown` on `client_id` |
+| `invalid_client` or `unauthorized_client`, otherwise | The secret is wrong | `errors.google_secret_wrong` on `client_secret` |
+| Anything else, no JSON, or no answer (connection failure, timeout) | The client couldn't be checked | `errors.google_unreachable` on `client_id` |
+
+A missing redirect URI doesn't stop the save, since Google sign-in can be fixed in the Google Cloud console without
+entering the credentials again; the logged warning names the redirect URI to add.
+
+Tests fake Google with `client::fake()` (see `tests/admin_settings.rs`): a `400` with `{"error": "invalid_grant"}`
+lets credentials through. A bare `client::fake()` answers an empty `200`, which counts as an unexpected answer.

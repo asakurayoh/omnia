@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::actions::google_credentials::{self, Rejected};
 use crate::models::User;
 use crate::support::codes;
 
@@ -64,15 +65,34 @@ impl Setting {
         })
     }
 
-    /// Save the Google OAuth client. A `None` secret keeps the saved one; an empty client ID turns Google off.
-    pub async fn save_google(
+    /// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or
+    /// empty secret keeps the saved one; an empty client ID turns Google off without asking Google.
+    pub async fn configure_google(
         &mut self,
         client_id: &str,
         client_secret: Option<&str>,
         domain: Option<&str>,
-    ) -> laravel::Result<()> {
+    ) -> laravel::Result<Result<(), Rejected>> {
         if client_id.is_empty() {
-            return self.forget_google().await;
+            self.forget_google().await?;
+
+            return Ok(Ok(()));
+        }
+
+        let client_secret = client_secret.filter(|secret| !secret.is_empty());
+        let Some(checked_secret) = client_secret
+            .or(self.google_client_secret.as_deref().map(String::as_str))
+            .filter(|secret| !secret.is_empty())
+        else {
+            return Ok(Err(Rejected::MissingSecret));
+        };
+
+        if domain.is_some_and(|domain| !is_domain(domain)) {
+            return Ok(Err(Rejected::InvalidDomain));
+        }
+
+        if let Err(rejected) = google_credentials::verify(client_id, checked_secret).await? {
+            return Ok(Err(rejected));
         }
 
         update!(self {
@@ -88,7 +108,7 @@ impl Setting {
             .await?;
         }
 
-        Ok(())
+        Ok(Ok(()))
     }
 
     /// Turn Google sign-in off, forgetting the client and the domain.
@@ -115,6 +135,14 @@ impl Setting {
             .as_deref()
             .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
     }
+}
+
+/// A bare domain like `example.com`, not an address or a URL.
+fn is_domain(domain: &str) -> bool {
+    domain.contains('.')
+        && domain
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-'))
 }
 
 /// Only administrators change the application's settings.

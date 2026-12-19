@@ -1,5 +1,6 @@
 use laravel::console::{Console, command};
 
+use crate::actions::google_credentials::Rejected;
 use crate::models::Setting;
 
 /// Set up Google sign-in: shows how to create the OAuth client, then saves its credentials.
@@ -15,7 +16,7 @@ pub async fn google_configure(
     #[arg(long)]
     domain: Option<String>,
     console: &mut Console,
-) -> laravel::Result<()> {
+) -> laravel::Result<u8> {
     console.note(
         "Create the OAuth client",
         format!(
@@ -42,15 +43,39 @@ pub async fn google_configure(
     };
 
     let client_id = client_id.trim();
+    let client_secret = client_secret.trim();
     let domain = domain.trim().to_lowercase();
-    let mut settings = Setting::current().await?;
-    settings
-        .save_google(
+
+    // Unlike the settings page, an empty secret never means "keep the saved one": this sets up a new client.
+    if !client_id.is_empty() && client_secret.is_empty() {
+        console.error("A client ID needs a client secret.");
+        console.error("Nothing was saved.");
+
+        return Ok(1);
+    }
+
+    let configured = Setting::current()
+        .await?
+        .configure_google(
             client_id,
-            Some(client_secret.trim()),
+            Some(client_secret),
             Some(domain.as_str()).filter(|domain| !domain.is_empty()),
         )
         .await?;
+
+    if let Err(rejected) = configured {
+        console.error(match rejected {
+            Rejected::MissingSecret => "A client ID needs a client secret.",
+            Rejected::InvalidDomain => "Enter a domain only, like example.com.",
+            Rejected::MalformedClientId => "A Google client ID ends with .apps.googleusercontent.com.",
+            Rejected::UnknownClient => "Google has no OAuth client with this client ID.",
+            Rejected::WrongSecret => "Google refused this client secret.",
+            Rejected::Unreachable => "Google can't be reached to check the credentials. Try again later.",
+        });
+        console.error("Nothing was saved.");
+
+        return Ok(1);
+    }
 
     if client_id.is_empty() {
         console.success("Google sign-in is turned off.");
@@ -58,5 +83,5 @@ pub async fn google_configure(
         console.success("Google sign-in is configured.");
     }
 
-    Ok(())
+    Ok(0)
 }
