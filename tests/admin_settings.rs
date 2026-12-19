@@ -186,3 +186,17 @@ async fn the_google_configure_command_saves_the_client(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_google_configure_command_turns_google_off_without_a_client_id(app: Application) -> laravel::Result<()> {
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+
+    app.command("google:configure --client-id= --client-secret=x --domain=")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("turned off");
+
+    assert!(!Setting::current().await?.has_google());
+
+    Ok(())
+}

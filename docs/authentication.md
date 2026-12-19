@@ -69,3 +69,27 @@ Unknown addresses are counted the same way as known ones. Sending a new code res
 
 Emails are queued, so a queue worker must run (`laravel dev` starts one; in production, run `queue:work`). With
 `MAIL_MAILER=log`, codes appear in the worker's logs.
+
+## Google
+
+Google sign-in uses the OAuth client an administrator saved in the [settings](settings.md) (or with
+`laravel google:configure`), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
+the button.
+
+1. `GET /auth/google/redirect` (`google_sessions::create`) sends the user to Google's account chooser
+   (`prompt=select_account`, plus `hd=<domain>` when a Workspace domain is set, which only narrows the chooser).
+2. `GET /auth/google/callback` (`google_sessions::store`) gets the profile from Google and signs in:
+   - the user linked to this Google account (`users.provider` and `users.provider_id`), even if its address changed
+     at Google;
+   - otherwise the user whose email is the Google account's **verified** address, which links the two. A user already
+     linked to another Google account is never relinked.
+
+It never creates users. Everything else goes back to `/login` with a message:
+
+| Case | Status |
+| --- | --- |
+| No user for this Google account, or its address isn't verified | `errors.google_unknown` |
+| A Workspace domain is set and the account isn't one of its accounts (Google's `hd` claim) | `errors.google_domain` |
+| The user cancelled at Google | none |
+
+Tests use `social::fake()`; it also covers the client passed with `.client(...)`.

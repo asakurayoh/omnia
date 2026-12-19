@@ -1,4 +1,5 @@
 use laravel::auth::policy;
+use laravel::config::social::Credentials;
 use laravel::crypt::Encrypted;
 use laravel::model::{create, model, update};
 use laravel::prelude::*;
@@ -48,6 +49,19 @@ impl Setting {
                 .google_client_secret
                 .as_deref()
                 .is_some_and(|secret| !secret.is_empty())
+    }
+
+    /// The Google OAuth client to sign in with, once an administrator has entered one.
+    pub fn google_credentials(&self) -> Option<Credentials> {
+        if !self.has_google() {
+            return None;
+        }
+
+        Some(Credentials {
+            client_id: self.google_client_id.clone()?,
+            client_secret: self.google_client_secret.as_deref()?.to_string(),
+            redirect: Some(Self::google_callback_url()),
+        })
     }
 
     /// Save the Google OAuth client. A `None` secret keeps the saved one; an empty client ID turns Google off.

@@ -41,17 +41,22 @@ pub async fn google_configure(
         None => console.ask("Google Workspace domain (optional)").default("").await?,
     };
 
+    let client_id = client_id.trim();
     let domain = domain.trim().to_lowercase();
     let mut settings = Setting::current().await?;
     settings
         .save_google(
-            client_id.trim(),
+            client_id,
             Some(client_secret.trim()),
             Some(domain.as_str()).filter(|domain| !domain.is_empty()),
         )
         .await?;
 
-    console.success("Google sign-in is configured.");
+    if client_id.is_empty() {
+        console.success("Google sign-in is turned off.");
+    } else {
+        console.success("Google sign-in is configured.");
+    }
 
     Ok(())
 }
