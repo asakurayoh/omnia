@@ -20,21 +20,28 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
 
 `/settings` is for administrators only (`SettingPolicy::update`, which checks `users.is_admin`); others get a `403`.
 
-- **General** (`PUT /settings/general`, `general_settings::update`): the application language, an English | Français
+The page is a single card with one row per setting: the label and its description on the left, the control on the
+right. When the card is narrower than 28rem (on a phone), the control moves below the label.
+
+- **Language** (`PUT /settings/general`, `general_settings::update`): the application language, an English | Français
   toggle. Picking the other language saves it right away, without a toast: the whole interface switching language is
   the confirmation. The toggle moves at once, before the server answers; picking again interrupts the previous
   request, and a failure puts the saved language back with an error toast.
-- **Google sign-in** (`PUT /settings/google`, `google_settings::update`): shows the redirect URI to register in the
-  Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID, client secret and
-  optional Workspace domain.
-  - The secret is never sent back to the page: its field empties once saved, and leaving it empty keeps the saved one.
+- **Google sign-in**: a badge next to the label says whether it is **Enabled** (a client ID and a secret are saved) or
+  **Not configured**. On the right are **Configure** and, once something is saved, **Disable**.
+  - **Configure** (`PUT /settings/google`, `google_settings::update`) opens a dialog that shows the redirect URI to
+    register in the Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID,
+    client secret and optional Workspace domain. **Save** and **Cancel** sit at its bottom left. On a short screen,
+    only the form scrolls: the dialog's title stays in view.
+  - The dialog always opens on the saved values: **Cancel** closes it and drops what was typed. The secret is never
+    sent back to the page, so its field opens empty; leaving it empty keeps the saved one.
   - Emptying the client ID turns Google sign-in off.
   - Before saving, the values are checked (see [checking the Google credentials](#checking-the-google-credentials)).
-    When a check fails, the form shows the error under its field, the **Save** button shakes once its spinner is gone,
-    and nothing is saved. Otherwise, saving ends with a `settings.saved` toast.
-  - Once something is saved, **Disable** (`DELETE /settings/google`, `google_settings::destroy`) erases the client ID,
-    secret and domain after a confirmation dialog. The dialog warns that without working email nobody can sign in
-    afterwards. It ends with a `settings.google_turned_off` toast.
+    When a check fails, the dialog stays open with the error under its field, the **Save** button shakes once its
+    spinner is gone, and nothing is saved. Otherwise, the dialog closes with a `settings.saved` toast.
+  - **Disable** (`DELETE /settings/google`, `google_settings::destroy`) erases the client ID, secret and domain after a
+    confirmation dialog. The dialog warns that without working email nobody can sign in afterwards. It ends with a
+    `settings.google_turned_off` toast, and the badge turns back to **Not configured**.
 
 ## Checking the Google credentials
 

@@ -17,9 +17,19 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import {
     Field,
+    FieldContent,
     FieldDescription,
     FieldError,
     FieldGroup,
@@ -59,8 +69,15 @@ export default function Edit({ locale, google }: Props) {
                 <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
                 <p className="text-muted-foreground">{t('settings.description')}</p>
             </div>
-            <GeneralSettings locale={locale} />
-            <GoogleSettings google={google} />
+            <Card>
+                <CardContent>
+                    <FieldGroup>
+                        <LanguageSetting locale={locale} />
+                        <FieldSeparator />
+                        <GoogleSetting google={google} />
+                    </FieldGroup>
+                </CardContent>
+            </Card>
         </AppLayout>
     );
 }
@@ -97,7 +114,7 @@ function SaveButton({
 }
 
 /** Saves the language as soon as another one is picked: the whole interface then switches to it. */
-function GeneralSettings({ locale }: { locale: Locale }) {
+function LanguageSetting({ locale }: { locale: Locale }) {
     const t = useTranslation();
     // Shown at once, before the server answers, and put back if it refuses.
     const [language, setLanguage] = useState(locale);
@@ -125,165 +142,182 @@ function GeneralSettings({ locale }: { locale: Locale }) {
     };
 
     return (
-        <Card>
-            <CardHeader className="border-b pb-6">
-                <CardTitle>{t('settings.general')}</CardTitle>
-                <CardDescription>{t('settings.general_description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Field className="max-w-xs">
-                    <FieldTitle id="locale-label">{t('setup.language')}</FieldTitle>
-                    <LanguageToggle value={language} onValueChange={save} aria-labelledby="locale-label" />
-                </Field>
-            </CardContent>
-        </Card>
+        <Field orientation="responsive">
+            <FieldContent>
+                <FieldTitle id="locale-label">{t('setup.language')}</FieldTitle>
+                <FieldDescription>{t('settings.language_description')}</FieldDescription>
+            </FieldContent>
+            <LanguageToggle value={language} onValueChange={save} aria-labelledby="locale-label" />
+        </Field>
     );
 }
 
-function GoogleSettings({ google }: { google: Google }) {
+/** Shows whether Google sign-in is on; its client is set up in a dialog. */
+function GoogleSetting({ google }: { google: Google }) {
     const t = useTranslation();
     const enabled = !!google.clientId && google.hasSecret;
     const configured = !!google.clientId || google.hasSecret || !!google.domain;
-    const { shake, ...shaking } = useShake();
+    const [open, setOpen] = useState(false);
 
     return (
-        <Card>
-            <CardHeader className="border-b pb-6">
-                <div className="flex items-center justify-between gap-2">
-                    <CardTitle>{t('settings.google')}</CardTitle>
+        <Field orientation="responsive">
+            <FieldContent>
+                <FieldTitle>
+                    {t('settings.google')}
                     <Badge variant={enabled ? 'default' : 'secondary'}>
                         {enabled ? t('settings.google_enabled') : t('settings.google_disabled')}
                     </Badge>
-                </div>
-                <CardDescription>{t('settings.google_description')}</CardDescription>
-            </CardHeader>
-            <Form
-                action="/settings/google"
-                method="put"
-                resetOnSuccess={['client_secret']}
-                onError={shake}
-                // A new save hides a shake still playing, which then never ends on its own.
-                onStart={shaking.onAnimationEnd}
-            >
-                {({ errors, processing }) => (
-                    <>
-                        <CardContent>
+                </FieldTitle>
+                <FieldDescription>{t('settings.google_description')}</FieldDescription>
+            </FieldContent>
+            <div className="flex gap-2">
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogTrigger render={<Button variant="outline" />}>{t('settings.configure')}</DialogTrigger>
+                    <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-xl">
+                        <DialogHeader className="border-b p-6">
+                            <DialogTitle>{t('settings.google')}</DialogTitle>
+                            <DialogDescription>{t('settings.google_description')}</DialogDescription>
+                        </DialogHeader>
+                        <GoogleForm google={google} onSaved={() => setOpen(false)} />
+                    </DialogContent>
+                </Dialog>
+                {configured && <TurnOffGoogle />}
+            </div>
+        </Field>
+    );
+}
+
+/** Closing the dialog unmounts this form, so it opens again on the saved values, without the secret. */
+function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }) {
+    const t = useTranslation();
+    const { shake, ...shaking } = useShake();
+
+    return (
+        <Form
+            action="/settings/google"
+            method="put"
+            onSuccess={onSaved}
+            onError={shake}
+            // A new save hides a shake still playing, which then never ends on its own.
+            onStart={shaking.onAnimationEnd}
+            className="flex min-h-0 flex-col gap-6 overflow-y-auto p-6"
+        >
+            {({ errors, processing }) => (
+                <>
+                    <FieldGroup>
+                        <FieldSet>
+                            <FieldLegend>{t('settings.google_create')}</FieldLegend>
+                            <FieldDescription>{t('settings.google_create_description')}</FieldDescription>
                             <FieldGroup>
-                                <FieldSet>
-                                    <FieldLegend>{t('settings.google_create')}</FieldLegend>
-                                    <FieldDescription>{t('settings.google_create_description')}</FieldDescription>
-                                    <FieldGroup>
-                                        <Field>
-                                            <FieldLabel htmlFor="callback_url">{t('settings.callback_url')}</FieldLabel>
-                                            <div className="flex gap-2">
-                                                <Input
-                                                    id="callback_url"
-                                                    value={google.callbackUrl}
-                                                    readOnly
-                                                    className="font-mono"
-                                                />
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    aria-label={t('settings.copy')}
-                                                    onClick={() => {
-                                                        void navigator.clipboard.writeText(google.callbackUrl);
-                                                        toast.success(t('settings.copied'));
-                                                    }}
-                                                >
-                                                    <CopyIcon />
-                                                </Button>
-                                            </div>
-                                        </Field>
-                                        <div>
-                                            <Button
-                                                variant="outline"
-                                                render={
-                                                    <a
-                                                        href="https://console.cloud.google.com/apis/credentials"
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                    />
-                                                }
-                                            >
-                                                {t('settings.google_console')}
-                                                <ExternalLinkIcon data-icon="inline-end" />
-                                            </Button>
-                                        </div>
-                                    </FieldGroup>
-                                </FieldSet>
-
-                                <FieldSeparator />
-
-                                <FieldSet>
-                                    <FieldLegend>{t('settings.google_credentials')}</FieldLegend>
-                                    <FieldDescription>{t('settings.google_credentials_description')}</FieldDescription>
-                                    <FieldGroup>
-                                        <Field data-invalid={!!errors.client_id}>
-                                            <FieldLabel htmlFor="client_id">{t('settings.client_id')}</FieldLabel>
-                                            <Input
-                                                id="client_id"
-                                                name="client_id"
-                                                defaultValue={google.clientId ?? ''}
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                className="font-mono"
-                                                aria-invalid={!!errors.client_id}
+                                <Field>
+                                    <FieldLabel htmlFor="callback_url">{t('settings.callback_url')}</FieldLabel>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            id="callback_url"
+                                            value={google.callbackUrl}
+                                            readOnly
+                                            className="font-mono"
+                                        />
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            aria-label={t('settings.copy')}
+                                            onClick={() => {
+                                                void navigator.clipboard.writeText(google.callbackUrl);
+                                                toast.success(t('settings.copied'));
+                                            }}
+                                        >
+                                            <CopyIcon />
+                                        </Button>
+                                    </div>
+                                </Field>
+                                <div>
+                                    <Button
+                                        variant="outline"
+                                        render={
+                                            <a
+                                                href="https://console.cloud.google.com/apis/credentials"
+                                                target="_blank"
+                                                rel="noreferrer"
                                             />
-                                            <FieldError>{t.message(errors.client_id)}</FieldError>
-                                        </Field>
-                                        <Field data-invalid={!!errors.client_secret}>
-                                            <FieldLabel htmlFor="client_secret">
-                                                {t('settings.client_secret')}
-                                            </FieldLabel>
-                                            <Input
-                                                id="client_secret"
-                                                name="client_secret"
-                                                type="password"
-                                                autoComplete="off"
-                                                placeholder={google.hasSecret ? '••••••••••••' : undefined}
-                                                aria-invalid={!!errors.client_secret}
-                                            />
-                                            <FieldDescription>
-                                                {google.hasSecret
-                                                    ? t('settings.client_secret_set')
-                                                    : t('settings.client_secret_help')}
-                                            </FieldDescription>
-                                            <FieldError>{t.message(errors.client_secret)}</FieldError>
-                                        </Field>
-                                        <Field data-invalid={!!errors.domain}>
-                                            <FieldLabel htmlFor="domain">
-                                                <span>
-                                                    {t('settings.domain')}{' '}
-                                                    <span className="text-muted-foreground font-normal">
-                                                        – {t('common.optional')}
-                                                    </span>
-                                                </span>
-                                            </FieldLabel>
-                                            <Input
-                                                id="domain"
-                                                name="domain"
-                                                defaultValue={google.domain ?? ''}
-                                                placeholder="example.com"
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                aria-invalid={!!errors.domain}
-                                            />
-                                            <FieldDescription>{t('settings.domain_help')}</FieldDescription>
-                                            <FieldError>{t.message(errors.domain)}</FieldError>
-                                        </Field>
-                                    </FieldGroup>
-                                </FieldSet>
+                                        }
+                                    >
+                                        {t('settings.google_console')}
+                                        <ExternalLinkIcon data-icon="inline-end" />
+                                    </Button>
+                                </div>
                             </FieldGroup>
-                        </CardContent>
-                        <CardFooter className="mt-6 gap-3">
-                            <SaveButton processing={processing} shaking={shaking} />
-                            {configured && <TurnOffGoogle />}
-                        </CardFooter>
-                    </>
-                )}
-            </Form>
-        </Card>
+                        </FieldSet>
+
+                        <FieldSeparator />
+
+                        <FieldSet>
+                            <FieldLegend>{t('settings.google_credentials')}</FieldLegend>
+                            <FieldDescription>{t('settings.google_credentials_description')}</FieldDescription>
+                            <FieldGroup>
+                                <Field data-invalid={!!errors.client_id}>
+                                    <FieldLabel htmlFor="client_id">{t('settings.client_id')}</FieldLabel>
+                                    <Input
+                                        id="client_id"
+                                        name="client_id"
+                                        defaultValue={google.clientId ?? ''}
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        className="font-mono"
+                                        aria-invalid={!!errors.client_id}
+                                    />
+                                    <FieldError>{t.message(errors.client_id)}</FieldError>
+                                </Field>
+                                <Field data-invalid={!!errors.client_secret}>
+                                    <FieldLabel htmlFor="client_secret">{t('settings.client_secret')}</FieldLabel>
+                                    <Input
+                                        id="client_secret"
+                                        name="client_secret"
+                                        type="password"
+                                        autoComplete="off"
+                                        placeholder={google.hasSecret ? '••••••••••••' : undefined}
+                                        aria-invalid={!!errors.client_secret}
+                                    />
+                                    <FieldDescription>
+                                        {google.hasSecret
+                                            ? t('settings.client_secret_set')
+                                            : t('settings.client_secret_help')}
+                                    </FieldDescription>
+                                    <FieldError>{t.message(errors.client_secret)}</FieldError>
+                                </Field>
+                                <Field data-invalid={!!errors.domain}>
+                                    <FieldLabel htmlFor="domain">
+                                        <span>
+                                            {t('settings.domain')}{' '}
+                                            <span className="text-muted-foreground font-normal">
+                                                – {t('common.optional')}
+                                            </span>
+                                        </span>
+                                    </FieldLabel>
+                                    <Input
+                                        id="domain"
+                                        name="domain"
+                                        defaultValue={google.domain ?? ''}
+                                        placeholder="example.com"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        aria-invalid={!!errors.domain}
+                                    />
+                                    <FieldDescription>{t('settings.domain_help')}</FieldDescription>
+                                    <FieldError>{t.message(errors.domain)}</FieldError>
+                                </Field>
+                            </FieldGroup>
+                        </FieldSet>
+                    </FieldGroup>
+                    <div className="flex gap-2">
+                        <SaveButton processing={processing} shaking={shaking} />
+                        <DialogClose render={<Button type="button" variant="outline" />}>
+                            {t('common.cancel')}
+                        </DialogClose>
+                    </div>
+                </>
+            )}
+        </Form>
     );
 }
 
@@ -295,7 +329,7 @@ function TurnOffGoogle() {
         <AlertDialog
             onOpenChange={(open, details) => {
                 if (!open && details.returnValue === 'confirm') {
-                    router.delete('/settings/google', { preserveScroll: true, preserveState: false });
+                    router.delete('/settings/google', { preserveScroll: true });
                 }
             }}
         >
