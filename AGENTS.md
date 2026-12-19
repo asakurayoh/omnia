@@ -63,5 +63,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 - `shadcn` — Adding, searching, styling and composing shadcn/ui (UI SDK) components; installed from `shadcn-ui/ui` and pinned in `skills-lock.json`.
+- `documentation` — Writing READMEs, runbooks, architecture and onboarding docs; installed from `anthropics/knowledge-work-plugins`.
+- `documentation-writer` — Structuring docs by the Diátaxis framework (tutorial, how-to, reference, explanation); installed from `github/awesome-copilot`.
 
 `.claude/skills` is a single symlink to `.agents/skills`, so Claude Code sees every skill. Install new skills with the `universal` agent only, e.g. `npx skills add <source> -p -a universal`, so the installer writes to `.agents/skills` and does not create per-skill links through that symlink. Never edit vendored skills by hand: update them with `npx skills update`.
