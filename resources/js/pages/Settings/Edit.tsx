@@ -52,14 +52,17 @@ export default function Edit({ locale, google }: Props) {
     );
 }
 
+/** The save button, with the spinner beside it while saving. */
 function SaveButton({ processing }: { processing: boolean }) {
     const t = useTranslation();
 
     return (
-        <Button type="submit" disabled={processing}>
-            {processing && <Spinner data-icon="inline-start" />}
-            {t('common.save')}
-        </Button>
+        <div className="flex items-center gap-3">
+            <Button type="submit" disabled={processing}>
+                {t('common.save')}
+            </Button>
+            {processing && <Spinner className="text-muted-foreground" />}
+        </div>
     );
 }
 
