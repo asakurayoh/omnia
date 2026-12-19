@@ -1,8 +1,19 @@
-import { Form, Head } from '@inertiajs/react';
-import { CopyIcon, ExternalLinkIcon } from 'lucide-react';
+import { Form, Head, router } from '@inertiajs/react';
+import { CopyIcon, ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
 import { toast } from '@ui-sdk/react/toast';
 import { useState } from 'react';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+    AlertDialog,
+    AlertDialogClose,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,6 +127,7 @@ function GeneralSettings({ locale }: { locale: Locale }) {
 function GoogleSettings({ google }: { google: Google }) {
     const t = useTranslation();
     const enabled = !!google.clientId && google.hasSecret;
+    const configured = !!google.clientId || google.hasSecret || !!google.domain;
 
     return (
         <Card>
@@ -231,12 +243,50 @@ function GoogleSettings({ google }: { google: Google }) {
                                 </FieldSet>
                             </FieldGroup>
                         </CardContent>
-                        <CardFooter className="mt-6">
+                        <CardFooter className="mt-6 gap-3">
                             <SaveButton processing={processing} />
+                            {configured && <TurnOffGoogle />}
                         </CardFooter>
                     </>
                 )}
             </Form>
         </Card>
+    );
+}
+
+/** Asks before turning Google sign-in off, since its saved client is erased. */
+function TurnOffGoogle() {
+    const t = useTranslation();
+
+    return (
+        <AlertDialog
+            onOpenChange={(open, details) => {
+                if (!open && details.returnValue === 'confirm') {
+                    router.delete('/settings/google', { preserveScroll: true, preserveState: false });
+                }
+            }}
+        >
+            <AlertDialogTrigger render={<Button type="button" variant="destructive" />}>
+                {t('settings.google_turn_off')}
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{t('settings.google_turn_off_title')}</AlertDialogTitle>
+                    <AlertDialogDescription>{t('settings.google_turn_off_description')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <Alert variant="destructive">
+                    <TriangleAlertIcon />
+                    <AlertDescription>{t('settings.google_turn_off_warning')}</AlertDescription>
+                </Alert>
+                <AlertDialogFooter>
+                    <AlertDialogClose render={<Button type="button" variant="outline" />}>
+                        {t('common.cancel')}
+                    </AlertDialogClose>
+                    <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
+                        {t('settings.google_turn_off')}
+                    </AlertDialogClose>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }

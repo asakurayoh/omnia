@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::models::{Setting, SettingPolicy};
+use crate::models::{Setting, SettingPolicy, User};
 
 #[laravel::input]
 #[validate(authorize(SettingPolicy::update))]
@@ -36,6 +36,19 @@ pub async fn update(Valid(form): Valid<UpdateGoogleSettings>) -> laravel::Result
         .await?;
 
     inertia::flash("toast", json!({ "type": "success", "message": "settings.saved" }))?;
+
+    Ok(Redirect::to("/settings"))
+}
+
+pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
+    user.authorize(SettingPolicy::update, ()).await?;
+
+    Setting::current().await?.forget_google().await?;
+
+    inertia::flash(
+        "toast",
+        json!({ "type": "success", "message": "settings.google_turned_off" }),
+    )?;
 
     Ok(Redirect::to("/settings"))
 }
