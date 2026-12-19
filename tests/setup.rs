@@ -168,3 +168,57 @@ async fn the_setup_token_command_refuses_once_setup_is_complete(app: Application
 
     Ok(())
 }
+
+#[laravel::test]
+async fn continue_checks_the_token_before_the_administrator_step(app: Application) -> laravel::Result<()> {
+    with_setup_token(TOKEN).await?;
+
+    app.post("/setup/token")
+        .from("/setup")
+        .form([("token", "4q7p-k2zd-9xwm")])
+        .await
+        .assert_redirect_to("/setup")
+        .assert_valid(&["token"]);
+
+    app.post("/setup/token")
+        .from("/setup")
+        .form([("token", "WRONGTOKEN22")])
+        .await
+        .assert_invalid_messages(&[("token", "errors.token_invalid")]);
+
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn token_checks_and_setup_share_the_attempt_limit(app: Application) -> laravel::Result<()> {
+    with_setup_token(TOKEN).await?;
+
+    for _ in 0..5 {
+        app.post("/setup/token").form([("token", "WRONGTOKEN22")]).await;
+    }
+
+    app.post("/setup/token")
+        .form([("token", TOKEN)])
+        .await
+        .assert_invalid_messages(&[("token", "errors.too_many_attempts")]);
+    app.post("/setup")
+        .form(setup_form(TOKEN, "ada@example.com"))
+        .await
+        .assert_invalid_messages(&[("token", "errors.too_many_attempts")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn token_checks_stop_once_setup_is_complete(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.post("/setup/token")
+        .form([("token", TOKEN)])
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}

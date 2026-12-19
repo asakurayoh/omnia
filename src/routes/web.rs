@@ -2,13 +2,14 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, general_settings, google_sessions, google_settings, login_codes, sessions, settings, setup,
+    dashboard, general_settings, google_sessions, google_settings, login_codes, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::redirect_to_setup;
 
 pub fn routes(route: &mut Router) {
     route.get("/setup", setup::create);
     route.post("/setup", setup::store);
+    route.post("/setup/token", setup_tokens::store);
 
     route.middleware(redirect_to_setup).group(|route| {
         route.middleware(RedirectIfAuthenticated).group(|route| {

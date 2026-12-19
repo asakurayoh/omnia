@@ -1,4 +1,4 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
@@ -9,6 +9,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { useShake } from '@/hooks/use-shake';
 import { AuthCard, AuthShell } from '@/layouts/auth-layout';
 import { type Locale, locales, type Translate, translator } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
@@ -30,7 +31,7 @@ export default function Create({ completedEmail }: Props) {
     const [step, setStep] = useState<Step>(completedEmail ? 'done' : 'language');
     const t = translator(locale);
 
-    // The token is only checked on the final submit: a wrong one sends the user back to fix it.
+    // The token is checked on "Continue", and again on the final submit: there, a wrong one sends the user back.
     useEffect(() => {
         if (errors.token) {
             setStep('language');
@@ -94,9 +95,24 @@ function LanguageStep({
     tokenError,
     onContinue,
 }: LanguageStepProps) {
+    const [checking, setChecking] = useState(false);
+    const { shake, ...shaking } = useShake();
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        onContinue();
+
+        router.post(
+            '/setup/token',
+            { token },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onStart: () => setChecking(true),
+                onFinish: () => setChecking(false),
+                onSuccess: onContinue,
+                onError: shake,
+            },
+        );
     };
 
     return (
@@ -150,9 +166,9 @@ function LanguageStep({
                             />
                             <FieldError>{t.message(tokenError)}</FieldError>
                         </Field>
-                        <Button type="submit">
+                        <Button type="submit" disabled={checking || !token.trim()} {...shaking}>
                             {t('common.continue')}
-                            <ArrowRightIcon data-icon="inline-end" />
+                            {checking ? <Spinner data-icon="inline-end" /> : <ArrowRightIcon data-icon="inline-end" />}
                         </Button>
                     </FieldGroup>
                 </form>
@@ -174,6 +190,9 @@ type AdministratorStepProps = {
 };
 
 function AdministratorStep({ t, locale, token, administrator, onAdministratorChange, onBack }: AdministratorStepProps) {
+    const { shake, ...shaking } = useShake();
+    const complete = administrator.name.trim() !== '' && administrator.email.trim() !== '';
+
     return (
         <AuthCard
             eyebrow={
@@ -193,7 +212,7 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
             title={t('setup.administrator')}
         >
             <CardContent>
-                <Form action="/setup" method="post" options={{ preserveState: true }}>
+                <Form action="/setup" method="post" options={{ preserveState: true }} onError={shake}>
                     {({ errors, processing }) => (
                         <FieldGroup>
                             <input type="hidden" name="locale" value={locale} />
@@ -230,7 +249,7 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
                                 />
                                 <FieldError>{t.message(errors.email)}</FieldError>
                             </Field>
-                            <Button type="submit" disabled={processing}>
+                            <Button type="submit" disabled={processing || !complete} {...shaking}>
                                 {t('setup.submit')}
                                 {processing ? (
                                     <Spinner data-icon="inline-end" />

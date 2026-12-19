@@ -146,3 +146,26 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* A quick side-to-side shake, to show that an action failed. */
+@keyframes shake {
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+
+@utility animate-shake {
+    animation: shake 400ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-shake {
+        animation: none;
+    }
+}

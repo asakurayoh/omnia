@@ -43,12 +43,7 @@ pub async fn create(session: Session) -> laravel::Result<Response> {
 }
 
 pub async fn store(form: ValidRequest<CompleteSetup>) -> laravel::Result<Redirect> {
-    if rate_limit::attempt(&format!("setup:{}", form.request().ip()), TOKEN_ATTEMPTS)
-        .await?
-        .is_err()
-    {
-        invalid!(token => "errors.too_many_attempts");
-    }
+    count_token_attempt(form.request()).await?;
 
     // Make sure the row exists before locking it...
     let settings = Setting::current().await?;
@@ -93,4 +88,16 @@ pub async fn store(form: ValidRequest<CompleteSetup>) -> laravel::Result<Redirec
     form.request().session()?.flash(COMPLETED_EMAIL, &form.email);
 
     Ok(Redirect::to("/setup"))
+}
+
+/// Count a token attempt from this address, checking on "Continue" and on the final submit alike.
+pub async fn count_token_attempt(request: &Request) -> laravel::Result<()> {
+    if rate_limit::attempt(&format!("setup:{}", request.ip()), TOKEN_ATTEMPTS)
+        .await?
+        .is_err()
+    {
+        invalid!(token => "errors.too_many_attempts");
+    }
+
+    Ok(())
 }

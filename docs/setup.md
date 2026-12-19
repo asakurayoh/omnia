@@ -21,19 +21,23 @@ In production, run the binary instead: `./omnia setup:token`.
 - It is stored encrypted (with `APP_KEY`) in the `settings` row and deleted once setup is complete.
 - It is never written to the logs.
 - No token is accepted before one has been generated.
-- Each address may try 5 tokens a minute.
+- Each address may try 5 tokens a minute, on "Continue" and on the final submit together.
 - Once an administrator exists, the command refuses to run and `/setup` redirects to `/login`.
 
 ## The flow
 
 `/setup` is a single page with three cards, switched on the client:
 
-1. **Language and token.** The language select translates the page immediately. Nothing is sent yet.
+1. **Language and token.** The language select translates the page immediately. "Continue" sends the token to
+   `POST /setup/token` (`setup_tokens::store`), which only checks it: a wrong token stays on this step with its error.
 2. **Administrator account.** Name and email. The email is the one used to sign in, with Google or a one-time code.
 3. **Confirmation.** Shown after a successful submit, with a button to `/login` (email pre-filled).
 
-Steps 1 and 2 are submitted together to `POST /setup`. A wrong token sends the user back to step 1 with the error, and
-keeps what they typed in step 2.
+Buttons stay disabled until their required fields are filled, and shake when the server rejects the step.
+
+Steps 1 and 2 are then submitted together to `POST /setup`, which checks the token again. If it fails there (it was
+regenerated meanwhile, say), the user goes back to step 1 with the error and keeps what they typed in step 2. Token
+checks on both routes share the limit of 5 a minute per address.
 
 `setup::store` runs in a transaction that locks the `settings` row, so two concurrent submits can't both create an
 administrator. Inside it, it checks that no user exists and that the token matches, then:
