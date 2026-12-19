@@ -25,6 +25,10 @@ const en = {
     'errors.domain_invalid': 'Enter a domain only, like example.com.',
     'errors.google_unknown': 'No account uses this Google address. Ask an administrator to add you.',
     'errors.google_domain': 'Sign in with an account of your organization’s Google Workspace.',
+    'errors.google_client_id_format': 'A Google client ID ends with .apps.googleusercontent.com.',
+    'errors.google_client_unknown': 'Google has no OAuth client with this client ID.',
+    'errors.google_secret_wrong': 'Google refused this client secret.',
+    'errors.google_unreachable': 'Google can’t be reached to check the credentials. Try again later.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -121,6 +125,10 @@ const fr: Record<TranslationKey, string> = {
     'errors.google_unknown':
         'Aucun compte n’utilise cette adresse Google. Demandez à un administrateur de vous ajouter.',
     'errors.google_domain': 'Connectez-vous avec un compte Google Workspace de votre organisation.',
+    'errors.google_client_id_format': 'Un ID client Google se termine par .apps.googleusercontent.com.',
+    'errors.google_client_unknown': 'Google ne trouve aucun client OAuth avec cet ID client.',
+    'errors.google_secret_wrong': 'Google a refusé ce code secret du client.',
+    'errors.google_unreachable': 'Impossible de joindre Google pour vérifier les identifiants. Réessayez plus tard.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',

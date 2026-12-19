@@ -32,6 +32,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { useMinimumDuration } from '@/hooks/use-minimum-duration';
+import { useShake } from '@/hooks/use-shake';
 import AppLayout from '@/layouts/app-layout';
 import { type Locale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -64,13 +65,27 @@ export default function Edit({ locale, google }: Props) {
     );
 }
 
-/** The save button. While saving, and for at least 200 ms, a spinner replaces its label without changing its size. */
-function SaveButton({ processing }: { processing: boolean }) {
+/**
+ * The save button. While saving, and for at least 200 ms, a spinner replaces its label without changing its size.
+ * A shake from `useShake` waits until the spinner is gone, so it isn't hidden under it.
+ */
+function SaveButton({
+    processing,
+    shaking,
+}: {
+    processing: boolean;
+    shaking?: Omit<ReturnType<typeof useShake>, 'shake'>;
+}) {
     const t = useTranslation();
     const saving = useMinimumDuration(processing, 200);
 
     return (
-        <Button type="submit" disabled={saving} className="relative">
+        <Button
+            type="submit"
+            disabled={saving}
+            className={cn('relative', !saving && shaking?.className)}
+            onAnimationEnd={shaking?.onAnimationEnd}
+        >
             <span className={cn(saving && 'invisible')}>{t('common.save')}</span>
             {saving && (
                 <span className="absolute inset-0 flex items-center justify-center">
@@ -129,6 +144,7 @@ function GoogleSettings({ google }: { google: Google }) {
     const t = useTranslation();
     const enabled = !!google.clientId && google.hasSecret;
     const configured = !!google.clientId || google.hasSecret || !!google.domain;
+    const { shake, ...shaking } = useShake();
 
     return (
         <Card>
@@ -141,7 +157,14 @@ function GoogleSettings({ google }: { google: Google }) {
                 </div>
                 <CardDescription>{t('settings.google_description')}</CardDescription>
             </CardHeader>
-            <Form action="/settings/google" method="put" resetOnSuccess={['client_secret']}>
+            <Form
+                action="/settings/google"
+                method="put"
+                resetOnSuccess={['client_secret']}
+                onError={shake}
+                // A new save hides a shake still playing, which then never ends on its own.
+                onStart={shaking.onAnimationEnd}
+            >
                 {({ errors, processing }) => (
                     <>
                         <CardContent>
@@ -254,7 +277,7 @@ function GoogleSettings({ google }: { google: Google }) {
                             </FieldGroup>
                         </CardContent>
                         <CardFooter className="mt-6 gap-3">
-                            <SaveButton processing={processing} />
+                            <SaveButton processing={processing} shaking={shaking} />
                             {configured && <TurnOffGoogle />}
                         </CardFooter>
                     </>

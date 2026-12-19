@@ -18,22 +18,18 @@ pub struct UpdateGoogleSettings {
 }
 
 pub async fn update(Valid(form): Valid<UpdateGoogleSettings>) -> laravel::Result<Redirect> {
-    let mut settings = Setting::current().await?;
-
-    let client_id = form.client_id.as_deref().unwrap_or_default();
-    let domain = form.domain.as_deref();
-
-    if !client_id.is_empty() && form.client_secret.is_none() && settings.google_client_secret.is_none() {
-        invalid!(client_secret => "errors.required");
-    }
-
-    if domain.is_some_and(|domain| !is_domain(domain)) {
-        invalid!(domain => "errors.domain_invalid");
-    }
-
-    settings
-        .save_google(client_id, form.client_secret.as_deref(), domain)
+    let configured = Setting::current()
+        .await?
+        .configure_google(
+            form.client_id.as_deref().unwrap_or_default(),
+            form.client_secret.as_deref(),
+            form.domain.as_deref(),
+        )
         .await?;
+
+    if let Err(rejected) = configured {
+        invalid!(rejected.field() => rejected.message());
+    }
 
     inertia::flash("toast", json!({ "type": "success", "message": "settings.saved" }))?;
 
@@ -51,12 +47,4 @@ pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Resul
     )?;
 
     Ok(Redirect::to("/settings"))
-}
-
-/// A bare domain like `example.com`, not an address or a URL.
-fn is_domain(domain: &str) -> bool {
-    domain.contains('.')
-        && domain
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-'))
 }
