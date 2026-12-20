@@ -132,7 +132,6 @@ const en = {
     'common.reorder': 'Drag to reorder',
 
     'settings.title': 'Settings',
-    'settings.saved': 'Settings saved.',
     'settings.description': 'Application settings, visible to administrators only.',
     'settings.language_description': 'The language of the whole application.',
     'settings.google': 'Google sign-in',
@@ -161,6 +160,7 @@ const en = {
         'The client ID, client secret and Workspace domain will be erased. You will have to enter them again to re-enable Google sign-in.',
     'settings.google_turn_off_warning':
         'Users will then sign in with a code sent by email. If email delivery doesn’t work on this server, nobody will be able to sign in.',
+    'settings.google_saved': 'Google sign-in saved.',
     'settings.google_turned_off': 'Google sign-in disabled.',
 } as const;
 
@@ -294,7 +294,6 @@ const fr: Record<TranslationKey, string> = {
     'common.reorder': 'Glisser pour réordonner',
 
     'settings.title': 'Paramètres',
-    'settings.saved': 'Paramètres enregistrés.',
     'settings.description': 'Paramètres de l’application, visibles par les administrateurs seulement.',
     'settings.language_description': 'La langue de toute l’application.',
     'settings.google': 'Connexion Google',
@@ -324,6 +323,7 @@ const fr: Record<TranslationKey, string> = {
         'L’ID client, le code secret du client et le domaine Workspace seront effacés. Pour réactiver la connexion Google, il faudra les saisir à nouveau.',
     'settings.google_turn_off_warning':
         'Les utilisateurs se connecteront alors avec un code envoyé par courriel. Si l’envoi de courriels ne fonctionne pas sur ce serveur, personne ne pourra se connecter.',
+    'settings.google_saved': 'Connexion Google enregistrée.',
     'settings.google_turned_off': 'Connexion Google désactivée.',
 };
 

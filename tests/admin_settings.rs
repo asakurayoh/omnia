@@ -103,8 +103,11 @@ async fn administrators_configure_google(app: Application) -> laravel::Result<()
             ("client_secret", "first-secret"),
             ("domain", "Example.com"),
         ])
+        .follow_redirects()
         .await
-        .assert_redirect_to("/settings");
+        .assert_inertia()
+        .component("Settings/Edit")
+        .flash("toast.message", "settings.google_saved");
 
     let settings = Setting::current().await?;
     assert!(settings.has_google());
