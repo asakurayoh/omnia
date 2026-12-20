@@ -4,7 +4,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("email_changes", |table| {
             table.ulid("id").primary();
-            table.foreign_ulid("user_id").constrained().cascade_on_delete();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
             table.integer("sequence");
             table.string("old_email");
             table.string("new_email");

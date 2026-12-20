@@ -1,7 +1,7 @@
 import type { Locale } from '@/lib/i18n';
 
 export type User = {
-    id: string;
+    id: number;
     name: string;
     email: string;
     is_admin: boolean;

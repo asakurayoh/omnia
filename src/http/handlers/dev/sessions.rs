@@ -1,13 +1,12 @@
 use laravel::auth::Auth;
 use laravel::prelude::*;
-use laravel::str::Ulid;
 
 use crate::models::User;
 
 #[laravel::input]
 #[validate(anyone)]
 pub struct SignInAs {
-    user: Ulid,
+    user: u64,
 }
 
 /// Sign in as any user, skipping Google and the emailed code.

@@ -52,7 +52,7 @@ pub enum Refused {
 /// Ask to change the email of `user` to `email`: email a confirmation link to the new address, and a warning with a
 /// link to undo it to the old one.
 pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Refused>> {
-    if rate_limit::attempt(&requests_key(&user.id), REQUESTS).await?.is_err() {
+    if rate_limit::attempt(&requests_key(user.id), REQUESTS).await?.is_err() {
         return Ok(Err(Refused::TooManyRequests));
     }
 
@@ -63,14 +63,14 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
 
     let created = db::transaction(async |_| {
         // A request already under way when a reversion ended the sessions of its user must not go through...
-        let Some(current) = lock(&user.id)
+        let Some(current) = lock(user.id)
             .await?
             .filter(|current| current.updated_at == user.updated_at)
         else {
             return Ok(None);
         };
 
-        void_confirmations(&user.id).await?;
+        void_confirmations(user.id).await?;
 
         let last: Option<i32> = EmailChange::query()
             .filter(EmailChange::user_id.eq(user.id))
@@ -132,8 +132,8 @@ pub async fn pending(user: &User) -> laravel::Result<Option<String>> {
 
 pub async fn cancel(user: &User) -> laravel::Result<()> {
     db::transaction(async |_| {
-        lock(&user.id).await?;
-        void_confirmations(&user.id).await
+        lock(user.id).await?;
+        void_confirmations(user.id).await
     })
     .await
 }
@@ -175,7 +175,7 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
     };
 
     db::transaction(async |_| {
-        lock(&unlocked.user_id).await?;
+        lock(unlocked.user_id).await?;
 
         // Read again under the lock, which another use of a link may have been holding...
         let (user, change) = match find(change, token, link).await? {
@@ -192,7 +192,7 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
             return Ok(applied);
         }
 
-        void_confirmations(&change.user_id).await?;
+        void_confirmations(change.user_id).await?;
 
         if let Link::Revert = link {
             update!(EmailChange::query().filter(
@@ -274,9 +274,9 @@ async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Reje
 }
 
 /// Void the confirmation link of `user` that still works, the latest request's, if any: their pending change.
-async fn void_confirmations(user: &Ulid) -> laravel::Result<()> {
+async fn void_confirmations(user: u64) -> laravel::Result<()> {
     update!(EmailChange::query().filter(
-        EmailChange::user_id.eq(*user) & EmailChange::hashed_confirm_token.is_not_null()
+        EmailChange::user_id.eq(user) & EmailChange::hashed_confirm_token.is_not_null()
     ) {
         hashed_confirm_token: None::<String>,
     })
@@ -286,8 +286,8 @@ async fn void_confirmations(user: &Ulid) -> laravel::Result<()> {
 }
 
 /// The row of `user`, locked until the transaction ends.
-async fn lock(user: &Ulid) -> laravel::Result<Option<User>> {
-    User::query().filter(User::id.eq(*user)).lock_for_update().first().await
+async fn lock(user: u64) -> laravel::Result<Option<User>> {
+    User::query().filter(User::id.eq(user)).lock_for_update().first().await
 }
 
 /// The link emailed to the new address, which confirms the change.
@@ -318,6 +318,6 @@ fn revert_cutoff() -> Timestamp {
     laravel::now().minus(revert_lifetime()).into()
 }
 
-fn requests_key(user: &Ulid) -> String {
+fn requests_key(user: u64) -> String {
     format!("email-change-requests:{user}")
 }

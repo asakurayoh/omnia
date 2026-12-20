@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 #[model]
 pub struct EmailChange {
     pub id: Ulid,
-    pub user_id: Ulid,
+    pub user_id: u64,
     /// The order of the user's requests, from 0, given under the lock on the user: unlike clock times, never equal.
     pub sequence: i32,
     /// The address the request changed from, which its reversion link puts back.

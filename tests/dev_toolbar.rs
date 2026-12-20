@@ -65,7 +65,7 @@ async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel:
         .equals("devToolbar.installed", true)
         .equals("devToolbar.google", false)
         .has_count("devToolbar.users", 2)
-        .equals("devToolbar.users.0.id", ada.id.to_string())
+        .equals("devToolbar.users.0.id", ada.id)
         .equals("devToolbar.users.0.email", EMAIL);
 
     app.get("/")
