@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     CheckIcon,
     CopyIcon,
+    DatabaseIcon,
     HistoryIcon,
     InboxIcon,
     KeyRoundIcon,
@@ -88,6 +89,13 @@ const destructiveShortcuts = {
         title: 'dev_toolbar.clear_activity_log_title',
         description: 'dev_toolbar.clear_activity_log_description',
         run: () => router.delete('/_dev/activity-log', { preserveScroll: true }),
+    },
+    demoData: {
+        icon: DatabaseIcon,
+        label: 'dev_toolbar.demo_data',
+        title: 'dev_toolbar.demo_data_title',
+        description: 'dev_toolbar.demo_data_description',
+        run: () => router.post('/_dev/demo-data'),
     },
     reset: {
         icon: RotateCcwIcon,

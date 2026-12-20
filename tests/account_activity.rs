@@ -1,7 +1,7 @@
 //! What the activity log records about accounts: users, email changes, setup, and who the console and the dev toolbar
 //! act as.
 
-use app::models::{Setting, User};
+use app::models::{Locale, Setting, User};
 use app::testing::{activities, google_accepts, last_activity, request_change, revert_link, with_google};
 use laravel::auth::social::{self, Provider};
 use laravel::mail;
@@ -249,6 +249,43 @@ async fn dev_toolbar_shortcuts_are_logged_as_the_dev_toolbar(app: Application) -
     assert_eq!(signed_in.properties["method"], json!("dev_toolbar"));
     assert_eq!(signed_in.causer_type.as_deref(), Some("user"));
     assert_eq!(signed_in.causer_id.as_deref(), Some(ada.id.to_string().as_str()));
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Application) -> laravel::Result<()> {
+    User::factory().create().await?;
+    let grace = User::factory().create().await?;
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    app.post("/_dev/demo-data")
+        .acting_as(&grace)
+        .await
+        .assert_redirect_to("/");
+
+    assert_eq!(
+        events().await?,
+        ["settings.updated", "users.created", "security.signed_in"]
+    );
+    let created = activities()
+        .await?
+        .into_iter()
+        .find(|activity| activity.log_name.as_deref() == Some("users"))
+        .expect("the demo administrator's creation");
+    assert_eq!(created.causer_type.as_deref(), Some("dev_toolbar"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeded_demo_administrator_is_logged_as_the_console(app: Application) -> laravel::Result<()> {
+    app.command("db:seed").await.assert_successful();
+
+    let created = last_activity().await?;
+    assert_eq!(created.log_name.as_deref(), Some("users"));
+    assert_eq!(created.causer_type.as_deref(), Some("console"));
 
     Ok(())
 }

@@ -29,7 +29,7 @@ See [Development environment](docs/installation.md) for the details.
 For developers and operators:
 
 - [Development environment](docs/installation.md): DDEV, commands, Git worktrees
-- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, sign in, fake Google, preview emails, switch language and theme
+- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme
 - [Deployment](docs/deployment.md): building, environment and processes on a server
 - [First-run setup](docs/setup.md): the setup token and the first administrator
 

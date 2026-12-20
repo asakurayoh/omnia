@@ -54,5 +54,8 @@ Google sign-in is not configured here: an administrator enters the OAuth client 
 On an empty database, every page leads to `/setup`. On the server, run `./omnia setup:token`, open `/setup`, enter the
 token, pick the language and create the administrator (see [setup](setup.md)).
 
+Never run `./omnia db:seed` on a server: it installs the application with the
+[demo administrator](dev-toolbar.md#demo-data) instead of yours, skipping setup.
+
 If nobody can sign in later (no Google client and email not working), set up Google from the server with
 `./omnia google:configure` (see [settings](settings.md#from-the-command-line)).

@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::dev::{
-    activity_logs, google_settings, locale, login_codes, mail_previews, resets, sessions, setup_tokens,
+    activity_logs, demo_data, google_settings, locale, login_codes, mail_previews, resets, sessions, setup_tokens,
 };
 use crate::http::middleware::attribute_to_dev_toolbar;
 
@@ -12,6 +12,7 @@ pub fn routes(route: &mut Router) {
         .middleware(attribute_to_dev_toolbar)
         .group(|route| {
             route.post("/reset", resets::store);
+            route.post("/demo-data", demo_data::store);
             route.delete("/activity-log", activity_logs::destroy);
             route.post("/setup-token", setup_tokens::store);
             route.post("/login-code", login_codes::store);

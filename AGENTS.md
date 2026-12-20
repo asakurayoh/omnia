@@ -18,6 +18,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
 - `docs/` — Project documentation; update it with every feature.
 - `database/migrations/` — Database migrations.
+- `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`).
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).

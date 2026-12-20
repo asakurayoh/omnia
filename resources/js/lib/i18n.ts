@@ -278,6 +278,10 @@ const en = {
     'dev_toolbar.clear_activity_log_description':
         'Every entry will be erased. A single one will remain, saying the log was cleared.',
     'dev_toolbar.activity_log_cleared': 'The activity log is empty, but for the entry saying it was cleared.',
+    'dev_toolbar.demo_data': 'Fill with demo data',
+    'dev_toolbar.demo_data_title': 'Fill with demo data?',
+    'dev_toolbar.demo_data_description':
+        'Every user, item type and setting will be erased, but for the language, and everyone signed out. You will then be signed in as the demo administrator.',
     'dev_toolbar.reset': 'Reset the application',
     'dev_toolbar.reset_title': 'Reset the application?',
     'dev_toolbar.reset_description':
@@ -577,6 +581,10 @@ const fr: Record<TranslationKey, string> = {
     'dev_toolbar.clear_activity_log_description':
         'Toutes les entrées seront effacées. Il n’en restera qu’une, qui dit que le journal a été vidé.',
     'dev_toolbar.activity_log_cleared': 'Le journal d’activité est vide, sauf l’entrée qui dit qu’il a été vidé.',
+    'dev_toolbar.demo_data': 'Remplir de données de démonstration',
+    'dev_toolbar.demo_data_title': 'Remplir de données de démonstration?',
+    'dev_toolbar.demo_data_description':
+        'Tous les utilisateurs, types d’items et paramètres seront effacés, sauf la langue, et tout le monde sera déconnecté. Vous serez ensuite connecté comme administrateur de démonstration.',
     'dev_toolbar.reset': 'Réinitialiser l’application',
     'dev_toolbar.reset_title': 'Réinitialiser l’application?',
     'dev_toolbar.reset_description':

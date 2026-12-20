@@ -18,6 +18,7 @@ is `null`, so nothing is shown. What its shortcuts change is in the [activity lo
 | Language | Always | Switches the application language. |
 | Theme | Always | Forces light or dark, or follows the system again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
+| Fill with demo data | Always | Empties the database like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
 | Reset the application | Always | Empties the database, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
 
 Some behaviours to know:
@@ -30,6 +31,17 @@ Some behaviours to know:
   run `ddev laravel migrate:fresh`. Reset also sets the language back to English, the default.
 - **The theme is kept in the browser** (`omnia.theme` in local storage), not on the server. The script in
   `resources/views/app.html` applies it before the first paint.
+
+## Demo data
+
+The demo data installs the application with one administrator, **Demo User** (`demo@example.com`). It lives in
+`demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the
+toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to
+`demo_data`.
+
+The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
+After the shortcut, it keeps only the language when it isn't English, the administrator's creation and their
+sign-in, which is theirs.
 
 ## Email inbox
 
@@ -55,7 +67,8 @@ builds it from made-up data through its real constructor. When you add an email,
   (`src/config/dev_toolbar.rs`). Their `attribute_to_dev_toolbar` middleware makes the
   [activity log](activity-log.md) show what they change as **[Dev toolbar]**: keep new shortcuts in that group.
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
-  toolbar shows in a dialog with a Copy button. Emptying the tables is `src/actions/dev.rs`.
+  toolbar shows in a dialog with a Copy button. Emptying the tables and filling them with the demo data is
+  `src/actions/dev.rs`; the demo data itself is in `database/seeders/mod.rs`.
 - Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
   `resources/js/pages/Dev/MailPreviews.tsx`.
 - Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`).

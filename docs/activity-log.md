@@ -37,9 +37,9 @@ Each entry has:
   - A sign-in and a Google account's linking are their user's, since nobody is signed in yet. So are the steps of an
     email change, the links' included: using one proves control of the address it was sent to.
   - **[Setup]** creates the first administrator, who is then the author of the rest of setup.
-  - What the console commands (`setup:token`, `google:configure`, `google:disable`) record is by **[Console]**, and
-    what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar` middleware on their
-    routes). Both use `activity_log::as_author`.
+  - What the console commands (`setup:token`, `google:configure`, `google:disable`, `db:seed`) record is by
+    **[Console]**, and what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar`
+    middleware on their routes). Both use `activity_log::as_author`.
   - A refused sign-in is by **[Visitor]**.
 - **The changes,** for model events: the values before (`old`) and after (`attributes`), limited to the columns that
   changed. A creation records the new values, a deletion the last ones.

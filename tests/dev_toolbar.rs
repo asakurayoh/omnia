@@ -1,7 +1,9 @@
 use app::mail::{self, PREVIEWS};
-use app::models::{Locale, Setting, User};
+use app::models::{Locale, Setting, User, permissions};
+use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use spatie_permission::HasRoles;
 
 const EMAIL: &str = "ada@example.com";
 
@@ -21,6 +23,7 @@ async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel:
         .equals("devToolbar", json!(null));
 
     app.post("/_dev/reset").await.assert_not_found();
+    app.post("/_dev/demo-data").await.assert_not_found();
     app.post("/_dev/setup-token").await.assert_not_found();
     app.post("/_dev/login-code").await.assert_not_found();
     app.put("/_dev/google").await.assert_not_found();
@@ -89,6 +92,27 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
     let settings = Setting::current().await?;
     assert_eq!(settings.locale, Locale::En);
     assert!(settings.accepts_setup_token(&revealed(&response)));
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    User::factory().create().await?;
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    let response = app.post("/_dev/demo-data").follow_redirects().await;
+    response.assert_inertia().component("Collection");
+
+    let users = User::by_name().await?;
+    assert_eq!(users.len(), 1);
+    let demo = &users[0];
+    assert_eq!(demo.email, DEMO_EMAIL);
+    assert!(demo.has_role(permissions::ADMIN).await?);
+    response.assert_authenticated_as(demo);
+    assert_eq!(Setting::current().await?.locale, Locale::Fr);
 
     Ok(())
 }
