@@ -1,5 +1,5 @@
 use app::mail::{self, PREVIEWS};
-use app::models::{Locale, Setting, User, permissions};
+use app::models::{Item, ItemType, Locale, Setting, User, permissions};
 use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -113,6 +113,8 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     assert!(demo.has_role(permissions::ADMIN).await?);
     response.assert_authenticated_as(demo);
     assert_eq!(Setting::current().await?.locale, Locale::Fr);
+    assert_eq!(ItemType::ordered().await?.len(), 2);
+    assert_eq!(Item::of(demo).await?.len(), 3);
 
     Ok(())
 }

@@ -41,7 +41,7 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
   everyone out once.
 - **The scheduler** runs the daily cleanups of expired [email changes](profile.md) and of
   [activity log](activity-log.md#retention) entries older than a year; `./omnia schedule:list` shows the tasks.
-- **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data) instead
-  of yours, skipping setup.
+- **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data), with
+  demo item types and items in their collection, instead of yours, skipping setup.
 - Google sign-in is not configured in the environment: an administrator enters the OAuth client in the
   [settings](settings.md) page.

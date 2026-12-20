@@ -369,16 +369,21 @@ async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Applic
         .await
         .assert_redirect_to("/");
 
-    assert_eq!(
-        events().await?,
-        ["settings.updated", "users.created", "security.signed_in"]
+    // The demo item types and items come between the administrator's creation and their sign-in.
+    let events = events().await?;
+    assert_eq!(events[..2], ["settings.updated", "users.created"]);
+    assert_eq!(events.last().map(String::as_str), Some("security.signed_in"));
+    assert!(
+        events[2..events.len() - 1]
+            .iter()
+            .all(|event| event == "item_types.created" || event == "items.created")
     );
-    let created = activities()
-        .await?
-        .into_iter()
-        .find(|activity| activity.log_name.as_deref() == Some("users"))
-        .expect("the demo administrator's creation");
-    assert_eq!(created.causer_type.as_deref(), Some("dev_toolbar"));
+    let logged = activities().await?;
+    assert!(
+        logged[1..logged.len() - 1]
+            .iter()
+            .all(|activity| activity.causer_type.as_deref() == Some("dev_toolbar"))
+    );
 
     Ok(())
 }
@@ -387,9 +392,13 @@ async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Applic
 async fn the_seeded_demo_administrator_is_logged_as_the_console(app: Application) -> laravel::Result<()> {
     app.command("db:seed").await.assert_successful();
 
-    let created = last_activity().await?;
-    assert_eq!(created.log_name.as_deref(), Some("users"));
-    assert_eq!(created.causer_type.as_deref(), Some("console"));
+    let logged = activities().await?;
+    assert_eq!(logged[0].log_name.as_deref(), Some("users"));
+    assert!(
+        logged
+            .iter()
+            .all(|activity| activity.causer_type.as_deref() == Some("console"))
+    );
 
     Ok(())
 }
