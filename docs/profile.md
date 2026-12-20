@@ -12,8 +12,8 @@ with Google or a [one-time code](authentication.md#one-time-codes). The old addr
 | `GET /profile` | `profile::edit` | signed-in users |
 | `PUT /profile` | `profile::update` | signed-in users |
 | `DELETE /profile/pending-email` | `pending_emails::destroy` | signed-in users |
-| `GET`, `POST /email-confirmations/{user}/{token}` | `email_confirmations::create`, `::store` | anyone with the signed link |
-| `GET`, `POST /email-reversions/{user}/{reversion}/{token}` | `email_reversions::create`, `::store` | anyone with the signed link |
+| `GET`, `POST /email-confirmations/{email_change}/{token}` | `email_confirmations::create`, `::store` | anyone with the signed link |
+| `GET`, `POST /email-reversions/{email_change}/{token}` | `email_reversions::create`, `::store` | anyone with the signed link |
 
 The link routes sit outside both the guest and the signed-in groups, so a link works signed in or not, on any device.
 Like the code routes, they answer `404` when emails don't reach people (`require_mail_delivery`); the profile page then
@@ -27,15 +27,17 @@ The logic lives in `src/actions/email_changes.rs`; the handlers only call it.
 (`errors.email_taken`): only signed-in users see this, and there is no self sign-up. When the email differs from the
 current one, `email_changes::request`:
 
-- keeps the **pending change** in the cache for 60 minutes: the new address and a bcrypt hash of a random
-  40-character token. A user has one pending change at most; a new request replaces it, which voids the previous link;
-- adds a **reversion** to the user's list: the current address and the hash of another token. Reversions older than
-  7 days are dropped;
+- records the request in the `email_changes` table (`EmailChange`): the old and the new address, and a bcrypt hash of
+  each link's random 40-character token. Emptying a hash voids its link;
+- voids the confirmation link of the user's earlier requests: a user has one **pending change** at most, the latest;
+- deletes the user's requests older than 7 days, whose links have all expired;
 - queues `ConfirmEmailChange` to the **new** address, with a temporary signed URL to
-  `/email-confirmations/{user}/{token}` that expires with the pending change;
+  `/email-confirmations/{email_change}/{token}`, valid 60 minutes;
 - queues `EmailChangeRequested` to the **old** address, for the user's security. It names the new address, says to
   ignore it if the user asked, and otherwise to use the **It wasn't me** link: a temporary signed URL to
-  `/email-reversions/{user}/{reversion}/{token}`, valid 7 days, even once the change is confirmed.
+  `/email-reversions/{email_change}/{token}`, valid 7 days, even once the change is confirmed.
+
+Being in a table, not the cache, the links survive `cache:clear`. Only the request limit below lives in the cache.
 
 Requests are limited to 5 an hour per user (`errors.too_many_attempts`), since each one emails an address of their
 choosing. Both emails are queued in the application's language, like the codes.
@@ -60,23 +62,24 @@ Both links work the same way, on one page (`Auth/EmailLink`, with `purpose` set 
 
    It then redirects to `/login?email=<address>` with the `profile.email_changed` or `profile.email_reverted` status.
 
-Confirming drops the pending change. Reverting puts back the address the request changed from, drops the pending
-change, and drops that reversion and every newer one. Older reversions stay: someone who took over a session and
-changed the email twice gets a warning link at their own address for the second change, and using it can't void the
-link the owner received for the first.
+Confirming voids its link. Reverting puts back the address the request changed from, voids the pending change, and voids
+that warning link and the newer ones, in the order of the user's requests (`sequence`, numbered under the lock below,
+unlike creation times, which two requests can share). Older ones stay: someone who took over a session and changed the
+email twice gets a warning link at their own address for the second change, and using it can't void the link the owner
+received for the first.
 
-Each step checks the signature, the token, and that no other user has the address. A lock per user
-(`email-change-lock:{user}`) keeps requests, cancellations, confirmations and reversions from interleaving, so each
-link works once. Under the lock, a request also checks that the user hasn't changed since it signed them in
+Each step checks the signature, the token and its age, and that no other user has the address. Requests, cancellations
+and the use of links run in a transaction that locks the user's row (`lock_for_update`), so they never interleave and
+each link works once. Under the lock, a request also checks that the user hasn't changed since it signed them in
 (`updated_at`): one already under way when a reversion ended the sessions is refused (`errors.account_changed`), and
-sends nothing. An address another user took at the last moment is caught by the unique index and treated as taken.
-The page explains a failed link instead of showing a bare `403`: `problem: "invalid"` for a link tampered with,
-expired, cancelled, replaced or already used, and `problem: "taken"` when another user has the address.
+sends nothing. An address another user took at the last moment is caught by the unique index and treated as taken. The
+page explains a failed link instead of showing a bare `403`: `problem: "invalid"` for a link tampered with, expired,
+cancelled, replaced or already used, and `problem: "taken"` when another user has the address.
 
 ## Limits
 
 - **Whoever controls an old address can take the account back for 7 days.** The warning link works even after the
   change is confirmed, and the oldest one wins. Someone who leaves a work address for a personal one, or leaves an
   address because it was compromised, stays exposed to whoever still reads it until the link expires.
-- **Pending changes and reversions live in the cache.** Clearing it (`cache:clear`, or the dev toolbar's reset) voids
-  every confirmation and warning link at once.
+- **Old addresses can stay in the database.** There is no scheduled cleanup: the requests of a user who never asks
+  again stay in `email_changes`, inert, with the addresses they changed between.

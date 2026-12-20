@@ -28,10 +28,16 @@ pub fn routes(route: &mut Router) {
 
         // The links emailed to the new and the old address work signed in or not, on any device...
         route.middleware(require_mail_delivery).group(|route| {
-            route.get("/email-confirmations/{user}/{token}", email_confirmations::create);
-            route.post("/email-confirmations/{user}/{token}", email_confirmations::store);
-            route.get("/email-reversions/{user}/{reversion}/{token}", email_reversions::create);
-            route.post("/email-reversions/{user}/{reversion}/{token}", email_reversions::store);
+            route.get(
+                "/email-confirmations/{email_change}/{token}",
+                email_confirmations::create,
+            );
+            route.post(
+                "/email-confirmations/{email_change}/{token}",
+                email_confirmations::store,
+            );
+            route.get("/email-reversions/{email_change}/{token}", email_reversions::create);
+            route.post("/email-reversions/{email_change}/{token}", email_reversions::store);
         });
 
         route.middleware(Authenticate).group(|route| {

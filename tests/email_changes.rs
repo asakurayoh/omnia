@@ -1,10 +1,12 @@
-use app::actions::email_changes;
+use app::actions::email_changes::{self, Rejected};
 use app::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use app::models::User;
 use laravel::auth::social::Provider;
+use laravel::cache;
 use laravel::db::{self, values};
 use laravel::mail::{self, MailFake};
 use laravel::model::{create, update};
+use laravel::str::Ulid;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -39,6 +41,13 @@ fn revert_link(mail: &MailFake) -> String {
     let queued = mail.queued::<EmailChangeRequested>();
 
     path_of(&queued.last().expect("a queued warning").mailable().url)
+}
+
+/// The change and the token in the path of a link.
+fn link_parts(path: &str) -> (Ulid, String) {
+    let segments: Vec<&str> = path.split('?').next().expect("a path").split('/').collect();
+
+    (segments[2].parse().expect("a change ID"), segments[3].to_owned())
 }
 
 fn path_of(url: &str) -> String {
@@ -362,6 +371,9 @@ async fn a_later_change_cannot_void_the_owners_warning_link(app: Application) ->
     let user = ada().await?;
     let mail = mail::fake();
 
+    // With time standing still, both requests get the same creation time: their order must not depend on it.
+    app.freeze_time();
+
     // Someone with the owner's session changes the email to their address, then again...
     let first = request_change(&app, &mail, &user, NEW).await;
     let owners_link = revert_link(&mail);
@@ -484,6 +496,68 @@ async fn reverting_signs_out_the_owners_browser(app: Application) -> laravel::Re
     signed_in.assert_authenticated_as(&user);
 
     app.post(&revert).with_cookies_from(&signed_in).await.assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn clearing_the_cache_keeps_the_links_working(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let link = request_change(&app, &mail, &user, NEW).await;
+    let revert = revert_link(&mail);
+
+    cache::flush().await?;
+    app.post(&link)
+        .await
+        .assert_redirect_to("/login?email=lovelace%40example.com");
+
+    cache::flush().await?;
+    app.post(&revert)
+        .await
+        .assert_redirect_to("/login?email=ada%40example.com");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_request_deletes_the_requests_whose_links_all_expired(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    request_change(&app, &mail, &user, NEW).await;
+    request_change(&app, &mail, &user, "countess@example.com").await;
+
+    app.travel(8.days());
+    request_change(&app, &mail, &user, "lovelace@example.org").await;
+
+    app.assert_database_count("email_changes", 1).await;
+    app.assert_database_has("email_changes", json!({ "new_email": "lovelace@example.org" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn links_stop_working_with_age_even_with_a_valid_signature(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let (change, confirm_token) = link_parts(&request_change(&app, &mail, &user, NEW).await);
+    let (_, revert_token) = link_parts(&revert_link(&mail));
+
+    app.travel(61.minutes());
+    assert_eq!(
+        email_changes::check(&change, &confirm_token).await?.unwrap_err(),
+        Rejected::Invalid
+    );
+    assert!(email_changes::check_reversion(&change, &revert_token).await?.is_ok());
+
+    app.travel(7.days());
+    assert_eq!(
+        email_changes::check_reversion(&change, &revert_token)
+            .await?
+            .unwrap_err(),
+        Rejected::Invalid
+    );
 
     Ok(())
 }

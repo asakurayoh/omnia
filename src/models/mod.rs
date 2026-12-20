@@ -1,8 +1,10 @@
+mod email_change;
 mod item_type;
 mod item_type_property;
 mod setting;
 mod user;
 
+pub use email_change::EmailChange;
 pub use item_type::{Gender, ItemType, ItemTypePolicy, PropertyFields, Slug};
 pub use item_type_property::{ItemTypeProperty, PropertyKind};
 pub use setting::{Locale, Setting, SettingPolicy};
