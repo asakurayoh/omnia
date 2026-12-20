@@ -20,7 +20,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
-- `.claude/agents/` — Project subagents (`pre-commit-reviewer`).
+- `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
+- `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers).
 - `bin/dev`, `compose.yaml`, `docker/` — The Docker development environment (one app container per checkout, shared PostgreSQL and Traefik).
 
 ## Commands
@@ -49,7 +50,7 @@ Everything runs in Docker through `bin/dev` (see `docs/installation.md`); the ho
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate or ask, call, and respond or print. Put multi-step domain operations, transactions and external API calls in `src/actions/`, guards shared by several routes in middleware, and never write the same logic twice. Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
-- Before every commit, run the `pre-commit-reviewer` agent on the pending changes (with the planned commit message) and fix what it reports; it only reports.
+- Before every commit, run the `pre-commit-reviewer` agent (with the planned commit message) and the `docs-reviewer` agent in parallel on the pending changes, fix what they report, and run them again until both pass; they only report.
 - Follow the interface rules in `docs/design.md` for every page and dialog; when a new rule is decided, add it there.
 - Review every documentation change (`docs/`, README, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page to one Diátaxis type.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.

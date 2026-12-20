@@ -1,6 +1,6 @@
 ---
 name: pre-commit-reviewer
-description: Reviews the pending changes before every commit. Checks duplication, lean handlers and commands, the project's conventions, documentation and tests, then runs the full checks. Read-only, it reports and never fixes. Use it right before `git commit`.
+description: Reviews the pending changes before every commit. Checks duplication, lean handlers and commands, the project's conventions and tests, then runs the full checks; the documentation is `docs-reviewer`'s. Read-only, it reports and never fixes. Use it right before `git commit`, alongside `docs-reviewer`.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -23,12 +23,10 @@ Check, in this order:
    a small helper with no better home in `src/support/`. Models don't call actions.
 3. **Conventions from `AGENTS.md`.** Resource-oriented handlers with standard CRUD verbs, English everywhere, comments
    only for a non-obvious why, no speculative abstraction, matching sibling files.
-4. **Documentation.** Every behavior or location change is reflected in `docs/` (and `AGENTS.md` when the layout
-   changes); no page points at a symbol that moved or no longer exists (`grep` `docs/` for the old names).
-5. **Tests.** New or changed behavior has a feature test, or a direct test for jobs, listeners and scheduled logic.
-6. **Frontend.** Interface changes follow `docs/design.md`, and new server messages have keys in both dictionaries of
+4. **Tests.** New or changed behavior has a feature test, or a direct test for jobs, listeners and scheduled logic.
+5. **Frontend.** Interface changes follow `docs/design.md`, and new server messages have keys in both dictionaries of
    `resources/js/lib/i18n.ts`.
-7. **Commit message**, if given: Conventional Commits (`<type>(<scope>): <imperative summary>`), and no
+6. **Commit message**, if given: Conventional Commits (`<type>(<scope>): <imperative summary>`), and no
    `Co-Authored-By` or any other AI attribution.
 
 ## Checks to run

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qE '(^|[;&|(\"]|\\\\n)[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+commit([[:space:]]|\"|\\\\|$)' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"Reminder (AGENTS.md): this hook does not block the commit. Every commit needs the pre-commit-reviewer and docs-reviewer agents run in parallel on these exact changes, with their findings fixed. If they did not run, or the changes moved since they ran, run them now, fix what they report and amend this commit before reporting it done.\"}}' || true"
+          }
+        ]
+      }
+    ]
+  }
+}
