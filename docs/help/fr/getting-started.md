@@ -17,9 +17,9 @@ Il vous faut :
   Google configurée depuis le serveur (voir [Activer la connexion Google](google.md#depuis-le-serveur)), ou les deux;
 - un accès à la ligne de commande du serveur.
 
-## 1. Obtenir le jeton d’installation
+## 1. Obtenir le jeton de configuration
 
-Tant qu’il n’a pas d’administrateur, Omnia demande un jeton d’installation, pour que seule une personne ayant accès au
+Tant qu’il n’a pas d’administrateur, Omnia demande un jeton de configuration, pour que seule une personne ayant accès au
 serveur puisse se l’approprier. Sur le serveur, dans le dossier d’Omnia, lancez :
 
 ```sh
@@ -32,7 +32,7 @@ La commande affiche un jeton comme `4Q7P-K2ZD-9XWM`. Gardez-le sous la main.
 
 1. Ouvrez l’adresse d’Omnia dans votre navigateur. Toutes les pages mènent à la page de configuration.
 2. Choisissez la langue de l’application : **English** ou **Français**. La page change aussitôt.
-3. Saisissez le jeton d’installation, puis sélectionnez **Continuer**. Les majuscules, les espaces et les tirets n’ont
+3. Saisissez le jeton de configuration, puis sélectionnez **Continuer**. Les majuscules, les espaces et les tirets n’ont
    pas d’importance.
 4. Saisissez votre nom et votre adresse courriel, puis sélectionnez **Terminer la configuration**. C’est avec cette
    adresse que vous vous connecterez : avec la connexion Google, saisissez l’adresse de votre compte Google.

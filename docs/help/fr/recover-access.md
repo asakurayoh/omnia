@@ -7,7 +7,7 @@ permission: manage settings
 # Reprendre l’accès à Omnia
 
 Voici les moyens de reprendre l’accès quand personne ne peut se connecter, quand la connexion Google ne fonctionne
-plus ou quand une personne a perdu son courriel, et les solutions pour un jeton d’installation divulgué ou une clé de
+plus ou quand une personne a perdu son courriel, et les solutions pour un jeton de configuration divulgué ou une clé de
 chiffrement perdue. Ils demandent tous la ligne de commande du serveur, dans le dossier d’Omnia.
 
 ## Personne ne peut se connecter
@@ -53,9 +53,9 @@ Rien ne change quand aucun compte n’utilise la première adresse, que la secon
 ou qu’un compte l’utilise déjà, celui-ci compris. Le journal d’activité consigne le changement, par **[Console]**.
 Dites à la personne de se connecter avec la nouvelle adresse.
 
-## Le jeton d’installation a été divulgué
+## Le jeton de configuration a été divulgué
 
-Avant la création de l’administrateur, quiconque a le jeton d’installation peut s’approprier Omnia. S’il a été
+Avant la création de l’administrateur, quiconque a le jeton de configuration peut s’approprier Omnia. S’il a été
 divulgué, remplacez-le :
 
 ```sh
@@ -68,7 +68,7 @@ commande refuse de s’exécuter.
 ## La clé de chiffrement a été perdue ou changée
 
 `APP_KEY` chiffre les sessions et les secrets enregistrés dans les paramètres : le code secret du client Google, et le
-jeton d’installation tant que l’administrateur n’existe pas. Quand elle change, tout le monde est déconnecté et les
+jeton de configuration tant que l’administrateur n’existe pas. Quand elle change, tout le monde est déconnecté et les
 liens déjà envoyés par courriel cessent de fonctionner. Si un secret est enregistré, Omnia ne peut plus le lire :
 toutes les pages affichent une erreur du serveur, et les [journaux du serveur](troubleshooting.md#journaux-du-serveur)
 nomment la colonne, comme « error occurred while decoding column google_client_secret ».
@@ -82,7 +82,7 @@ nomment la colonne, comme « error occurred while decoding column google_client_
 
    Si la connexion Google n’était pas configurée, la commande l’indique et ne change rien.
 
-3. Si l’administrateur n’existe pas encore, remplacez aussi le jeton d’installation :
+3. Si l’administrateur n’existe pas encore, remplacez aussi le jeton de configuration :
 
    ```sh
    sudo -u omnia ./omnia setup:token --regenerate

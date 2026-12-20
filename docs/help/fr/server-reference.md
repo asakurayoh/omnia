@@ -16,8 +16,8 @@ s’affichent en anglais.
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
-| `setup:token` | Affiche le jeton d’installation, en le créant la première fois. Refuse de s’exécuter une fois l’administrateur créé, ou quand aucune clé ne peut plus lire le jeton |
-| `setup:token --regenerate` | Remplace le jeton d’installation, même un jeton illisible |
+| `setup:token` | Affiche le jeton de configuration, en le créant la première fois. Refuse de s’exécuter une fois l’administrateur créé, ou quand aucune clé ne peut plus lire le jeton |
+| `setup:token --regenerate` | Remplace le jeton de configuration, même un jeton illisible |
 | `google:configure` | Configure la connexion Google : affiche les étapes, puis demande l’ID client, le code secret et le domaine facultatif, et les vérifie auprès de Google |
 | `google:configure --client-id=… --client-secret=… --domain=…` | La même chose, sans questions, pour les scripts |
 | `google:disable` | Désactive la connexion Google, après une confirmation, même quand aucune clé ne peut plus lire le code secret |

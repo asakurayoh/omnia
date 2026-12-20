@@ -32,7 +32,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | Auteur | Qui |
 | --- | --- |
 | Le nom d’un utilisateur | La personne connectée, ou celle à qui appartient la connexion ou le lien courriel |
-| **[Installation]** | La page de configuration, qui a créé le premier administrateur |
+| **[Configuration initiale]** | La page de configuration, qui a créé le premier administrateur |
 | **[Console]** | Une commande lancée sur le serveur, comme `setup:token`, `google:configure` ou `user:email` |
 | **[Visiteur]** | Une personne non connectée, pour une connexion refusée |
 | **[Dev toolbar]** | La barre de développement, des raccourcis pour les développeurs; jamais sur un serveur de production |
@@ -41,14 +41,14 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 
 | Journal | Entrées |
 | --- | --- |
-| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
+| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration initiale et les jetons de configuration, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
 | **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
 | **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné |
 
 Certaines choses ne sont jamais consignées :
 
-- les secrets : le code secret du client Google et le jeton d’installation n’apparaissent jamais, seulement le fait
+- les secrets : le code secret du client Google et le jeton de configuration n’apparaissent jamais, seulement le fait
   qu’ils ont été enregistrés ou générés;
 - les connexions refusées au-delà d’une limite, pour que personne ne puisse remplir le journal : après 5 codes erronés
   en une heure pour une adresse, et au-delà de 20 refus par heure depuis une même adresse IP;
