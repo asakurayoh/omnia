@@ -1,0 +1,65 @@
+---
+section: installation
+order: 5
+permission: manage settings
+---
+
+# Référence du serveur
+
+Les commandes, les processus et les variables d’environnement d’un serveur Omnia. Pour en installer un, voir
+[Installer Omnia sur un serveur](install.md).
+
+## Commandes
+
+Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles s’affichent en anglais.
+
+| Commande | Ce qu’elle fait |
+| --- | --- |
+| `setup:token` | Affiche le jeton d’installation, en le créant la première fois. Refuse de s’exécuter une fois l’administrateur créé |
+| `setup:token --regenerate` | Remplace le jeton d’installation |
+| `google:configure` | Configure la connexion Google : affiche les étapes, puis demande l’ID client, le code secret et le domaine facultatif, et les vérifie auprès de Google |
+| `google:configure --client-id=… --client-secret=… --domain=…` | La même chose, sans questions, pour les scripts |
+| `google:disable` | Désactive la connexion Google, après une confirmation |
+| `google:disable --force` | La même chose, sans confirmation |
+| `migrate --force` | Met à jour les tables de la base de données, après une installation ou une mise à jour |
+| `key:generate --show` | Affiche une nouvelle clé de chiffrement, pour `APP_KEY` |
+| `queue:work` | Lance le traitement de file d’attente, qui envoie les courriels |
+| `schedule:run` | Exécute les tâches planifiées dues; à lancer chaque minute |
+| `schedule:list` | Liste les tâches planifiées |
+| `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le planificateur. `--days=30` ne garde que les 30 derniers jours |
+
+`google:configure` et `google:disable` se terminent avec le statut `1` quand rien n’a été enregistré ou que la
+confirmation a été refusée.
+
+Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
+administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.
+
+## Processus
+
+| Processus | Commande | Pourquoi |
+| --- | --- | --- |
+| Serveur Web | `./omnia` | Sert l’application |
+| Traitement de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
+| Planificateur | `./omnia schedule:run`, chaque minute avec cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an |
+
+## Variables d’environnement
+
+Définissez-les dans l’environnement des processus d’Omnia, ou dans un fichier `.env` dans son dossier. L’environnement
+l’emporte sur le fichier.
+
+| Variable | Obligatoire | Quoi |
+| --- | --- | --- |
+| `APP_ENV` | Oui | `production` |
+| `APP_DEBUG` | Oui | `false`, pour que les erreurs ne montrent pas leurs détails aux visiteurs |
+| `APP_URL` | Oui | L’adresse publique d’Omnia, comme `https://omnia.example.com`. L’URI de redirection de Google en découle |
+| `APP_KEY` | Oui | Chiffre les sessions et les secrets enregistrés dans les paramètres. Ne la changez jamais sans inscrire l’ancienne dans `APP_PREVIOUS_KEYS` |
+| `APP_PREVIOUS_KEYS` | Non | Les anciennes valeurs d’`APP_KEY`, séparées par des virgules, encore acceptées pour lire ce qu’elles ont chiffré |
+| `DATABASE_URL` | Oui | La base de données PostgreSQL, comme `postgres://user:password@host:5432/omnia` |
+| `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |
+| `TRUSTED_PROXIES` | Derrière un proxy | Les adresses ou réseaux du proxy inverse ou de l’équilibreur de charge, séparés par des virgules, comme `10.0.0.0/8`, ou `*` |
+| `MAIL_MAILER` | Pour le courriel | `resend` |
+| `RESEND_API_KEY` | Pour le courriel | La clé d’API Resend |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Pour le courriel | L’expéditeur des courriels d’Omnia; l’adresse doit appartenir à un domaine vérifié chez Resend |
+| `HONEYPOT_ENABLED` | Non | `false` désactive le piège qui écarte les robots des formulaires de code de connexion |
+
+La connexion Google n’est pas une variable d’environnement : elle est enregistrée dans les [paramètres](settings.md).

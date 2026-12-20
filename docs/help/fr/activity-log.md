@@ -1,0 +1,55 @@
+---
+section: administration
+order: 4
+permission: view activity log
+---
+
+# Journal d’activité
+
+Le journal d’activité montre qui a fait quoi dans Omnia : connexions, utilisateurs et leurs adresses courriel,
+paramètres et types d’items. Ouvrez-le depuis **Activité**, dans l’en-tête. Les entrées sont conservées un an.
+
+## Le consulter
+
+Le tableau liste les entrées de la plus récente à la plus ancienne, 50 par page; **Précédent** et **Suivant**
+passent d’une page à l’autre. Chaque ligne indique :
+
+| Colonne | Quoi |
+| --- | --- |
+| **Quand** | La date et l’heure |
+| **Qui** | L’utilisateur qui l’a fait, ou un des auteurs ci-dessous |
+| **Quoi** | Une phrase qui décrit ce qui s’est passé, avec dessous les valeurs changées et d’autres détails |
+
+Deux filtres au-dessus du tableau le restreignent aussitôt :
+
+- **Journal** : **Sécurité**, **Utilisateurs**, **Paramètres** ou **Types d’items**.
+- **Auteur** : un utilisateur, ou un des auteurs entre crochets.
+
+L’adresse filtrée peut être mise en favori ou transmise à un autre administrateur.
+
+## Auteurs
+
+| Auteur | Qui |
+| --- | --- |
+| Le nom d’un utilisateur | La personne connectée, ou celle à qui appartient la connexion ou le lien courriel |
+| **[Installation]** | La page de configuration, qui a créé le premier administrateur |
+| **[Console]** | Une commande lancée sur le serveur, comme `setup:token` ou `google:configure` |
+| **[Visiteur]** | Une personne non connectée, pour une connexion refusée |
+| **[Dev toolbar]** | Les raccourcis de développement; jamais sur un serveur de production |
+
+## Ce qui est consigné
+
+| Journal | Entrées |
+| --- | --- |
+| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, et chaque étape d’un changement de courriel. Les connexions, les refus et les déconnexions gardent l’adresse réseau |
+| **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
+| **Paramètres** | La langue ou la connexion Google modifiée |
+| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné |
+
+Certaines choses ne sont jamais consignées :
+
+- les secrets : le code secret du client Google et le jeton d’installation n’apparaissent jamais, seulement le fait
+  qu’ils ont été enregistrés ou générés;
+- les connexions refusées au-delà d’une limite, pour que personne ne puisse remplir le journal : après 5 codes erronés
+  en une heure pour une adresse, et au-delà de 20 refus par heure depuis une même adresse réseau;
+- les connexions mémorisées par le navigateur, et une connexion Google annulée par son utilisateur.

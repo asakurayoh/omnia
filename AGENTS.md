@@ -16,7 +16,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
-- `docs/` — Project documentation; update it with every feature.
+- `docs/` — Project documentation for developers; update it with every feature.
+- `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it by permission (see `docs/help-pages.md`).
 - `database/migrations/` — Database migrations.
 - `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`).
 - `resources/js/pages/` — Inertia React page components.
@@ -42,7 +43,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 
 ## Conventions
 
-- Everything written to this repository is in English, even when the user speaks another language.
+- Everything written to this repository is in English, even when the user speaks another language. The exception is the French help, `docs/help/fr/`, written in Quebec French.
 - Never create CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md: it would make Claude Code ignore this file.
 - This file is maintained for this project: when upgrading `laravel-rust` or the starter kit, merge relevant changes into it by hand; never replace it with the template's copy.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<optional scope>): <imperative summary>`, with types `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`; mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
@@ -55,6 +56,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Every email the application sends has a preview in `PREVIEWS` (`src/mail.rs`), so the dev toolbar's inbox shows it (see `docs/dev-toolbar.md#email-inbox`).
 - Follow the interface rules in `docs/design.md` for every page and dialog; when a new rule is decided, add it there.
 - Record every change to users, settings and item types, and every security event, in the activity log: models through `ActivityModel`, anything else through `actions::activity_log::Entry`, and console commands and scheduled tasks run their writes in `activity_log::as_author(Author::Console, …)` (see `docs/activity-log.md#recording-something-new`).
+- Keep the help in step with the interface: a change users can see (a page, button, label, setting, permission, flow or limit) updates the help page that covers it in both languages, or adds one when none does (see `docs/help-pages.md`).
 - Review every documentation change (`docs/`, README, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page to one Diátaxis type.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 

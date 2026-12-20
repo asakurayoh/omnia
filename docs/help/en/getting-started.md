@@ -1,0 +1,77 @@
+---
+section: start
+order: 1
+permission: manage settings
+---
+
+# Getting started
+
+In this tutorial, you set up a fresh Omnia, sign in as its administrator and create your first item type: books, with
+an author, a number of pages and whether you have read them. It takes about ten minutes.
+
+You need:
+
+- an Omnia that is installed and running, but not set up yet (see [Install Omnia on a server](install.md));
+- email delivery set up on it (see [Set up email delivery](email.md));
+- access to the server's command line.
+
+## 1. Get the setup token
+
+Until it has an administrator, Omnia asks for a setup token, so that only someone with access to the server can claim
+it. On the server, in Omnia's folder, run:
+
+```sh
+./omnia setup:token
+```
+
+It prints a token like `4Q7P-K2ZD-9XWM`. Keep it at hand.
+
+## 2. Create the administrator
+
+1. Open Omnia's address in your browser. Every page leads to the setup page.
+2. Pick the language of the application: **English** or **Français**. The page switches at once.
+3. Enter the setup token, then select **Continue**. Case, spaces and dashes don't matter.
+4. Enter your name and your email address, then select **Finish setup**. This address is the one you will sign in
+   with.
+
+The page says **Setup complete**. Select **Sign in**.
+
+## 3. Sign in
+
+On a fresh install, you sign in with a code sent by email.
+
+1. Your address is already filled in. Select **Email me a code**.
+2. Open the email from Omnia and enter its six-character code.
+3. Select **Sign in**.
+
+You land on **My collection**. The header has three more links, **Item types**, **Settings** and **Activity**, because
+you are the administrator.
+
+## 4. Create the Books item type
+
+An item type is a kind of thing you collect. Create one for books:
+
+1. In the header, select **Item types**, then **Create an item type**.
+2. In **Singular name**, type `Book`. Omnia suggests `Books` as the plural and `books` as the slug.
+3. In **Gender in French**, keep **Masculine**: French text will say « Nouveau livre ».
+4. Select **Properties →**.
+
+## 5. Add its properties
+
+Properties are the fields every book will have. Add three:
+
+1. Select **Add a property**. In **Label**, type `Author`; keep the **Text** type, turn on **Required**, then select
+   **Add**.
+2. Add `Pages`, of type **Number**.
+3. Add `Read`, of type **Yes/No**.
+4. Select **Create**.
+
+A message confirms **Item type Books created.**, and the page shows a Books card with 3 properties.
+
+## What's next
+
+You have an Omnia with its administrator and a first item type. From here:
+
+- Let people sign in with Google: [Turn on Google sign-in](google.md).
+- Add other kinds of items, or change Books, from **Item types** in the header.
+- Learn what each part of Omnia is for: [Item types, properties and items](concepts.md).

@@ -2,7 +2,9 @@
 
 A fresh Omnia has no users. Until the first administrator exists, every page redirects to `/setup`
 (`redirect_to_setup` middleware), where the person installing Omnia picks the application language and creates the
-administrator account. Generating a setup token and completing setup are in the [activity log](activity-log.md).
+administrator account. This page describes how setup works; the steps to follow are in the help:
+[Install Omnia on a server](help/en/install.md#5-create-the-administrator). Generating a setup token and completing
+setup are both recorded in the [activity log](activity-log.md).
 
 ## The setup token
 

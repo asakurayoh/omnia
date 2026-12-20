@@ -1,0 +1,53 @@
+---
+section: administration
+order: 4
+permission: view activity log
+---
+
+# Activity log
+
+The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings and item types. Open
+it from **Activity**, in the header. Entries are kept for a year.
+
+## Reading it
+
+The table lists the entries newest first, 50 a page; **Previous** and **Next** move between pages. Each row gives:
+
+| Column | What |
+| --- | --- |
+| **When** | The date and time |
+| **Who** | The user who did it, or one of the authors below |
+| **What** | A sentence about what happened, with the values that changed and other details under it |
+
+Two filters above the table narrow it down, at once:
+
+- **Log**: **Security**, **Users**, **Settings** or **Item types**.
+- **Author**: one user, or one of the authors in brackets.
+
+The filtered address can be bookmarked or shared with another administrator.
+
+## Authors
+
+| Author | Who |
+| --- | --- |
+| A user's name | The person signed in, or the person whose sign-in or email link it is |
+| **[Setup]** | The setup page, which created the first administrator |
+| **[Console]** | A command run on the server, like `setup:token` or `google:configure` |
+| **[Visitor]** | Someone not signed in, for a refused sign-in |
+| **[Dev toolbar]** | The development shortcuts; never on a production server |
+
+## What is recorded
+
+| Log | Entries |
+| --- | --- |
+| **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, and every step of an email change. Sign-ins, refusals and sign-outs keep the network address |
+| **Users** | A user created or renamed, or their Google account linked |
+| **Settings** | The language or Google sign-in changed |
+| **Item types** | A type or a property created, changed, deleted or reordered |
+
+Some things are never recorded:
+
+- secrets: the Google client secret and the setup token never appear, only that one was saved or generated;
+- refused sign-ins past a limit, so that nobody can fill the log: after 5 wrong codes in an hour for an address, and
+  past 20 refusals an hour from one network address;
+- sign-ins remembered by the browser, and a Google sign-in cancelled by its user.

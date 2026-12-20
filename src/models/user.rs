@@ -36,6 +36,16 @@ impl User {
     pub async fn find_by_email(email: &str) -> laravel::Result<Option<Self>> {
         Self::first_where(Self::email.eq(email)).await
     }
+
+    /// The names of every permission the user's roles give them.
+    pub async fn permission_names(&self) -> laravel::Result<Vec<String>> {
+        Ok(self
+            .get_all_permissions()
+            .await?
+            .into_iter()
+            .map(|permission| permission.name)
+            .collect())
+    }
 }
 
 impl ActivityModel for User {

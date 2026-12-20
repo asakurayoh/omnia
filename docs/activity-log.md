@@ -102,5 +102,7 @@ written in a transaction is rolled back with it.
 
 ## Retention
 
-A [scheduled task](deployment.md#processes) runs `actions::activity_log::prune` daily at midnight UTC: it deletes the
-entries older than 365 days, the package's `clean_after_days` default.
+A [scheduled task](help/en/server-reference.md#processes) runs `actions::activity_log::prune` daily at midnight UTC:
+it deletes the entries older than 365 days, the package's `clean_after_days` default. The package's
+`activitylog:clean --force` command does the same at once, and `--days=30` keeps less (see the
+[server reference](help/en/server-reference.md#commands)).

@@ -79,6 +79,7 @@ const en = {
     'nav.item_types': 'Item types',
     'nav.activity': 'Activity',
     'nav.profile': 'Profile',
+    'nav.help': 'Help',
     'nav.logout': 'Log out',
 
     'profile.title': 'Profile',
@@ -111,6 +112,13 @@ const en = {
     'email_link.taken_title': 'Address already used',
     'email_link.taken_description': 'Another account now uses this address. An administrator can help you.',
     'email_link.to_app': 'Go to the application',
+
+    'help.title': 'Help',
+    'help.description': 'Guides and answers to use Omnia.',
+    'help.sections.start': 'Getting started',
+    'help.sections.using': 'Using Omnia',
+    'help.sections.administration': 'Administration',
+    'help.sections.installation': 'Installation and server',
 
     'collection.title': 'My collection',
     'collection.welcome': 'Welcome, {name}.',
@@ -377,6 +385,7 @@ const fr: Record<TranslationKey, string> = {
     'nav.item_types': 'Types d’items',
     'nav.activity': 'Activité',
     'nav.profile': 'Profil',
+    'nav.help': 'Aide',
     'nav.logout': 'Se déconnecter',
 
     'profile.title': 'Profil',
@@ -412,6 +421,13 @@ const fr: Record<TranslationKey, string> = {
     'email_link.taken_description':
         'Un autre compte utilise maintenant cette adresse. Un administrateur peut vous aider.',
     'email_link.to_app': 'Aller à l’application',
+
+    'help.title': 'Aide',
+    'help.description': 'Guides et réponses pour utiliser Omnia.',
+    'help.sections.start': 'Premiers pas',
+    'help.sections.using': 'Utiliser Omnia',
+    'help.sections.administration': 'Administration',
+    'help.sections.installation': 'Installation et serveur',
 
     'collection.title': 'Ma collection',
     'collection.welcome': 'Bienvenue, {name}.',

@@ -38,8 +38,8 @@ current one, `email_changes::request`:
   `/email-reversions/{email_change}/{token}`, valid 3 days, even once the change is confirmed.
 
 Being in a table, not the cache, the links survive `cache:clear`. Only the request limit below lives in the cache. A
-[scheduled task](deployment.md#processes) runs `email_changes::prune` daily at midnight UTC: it deletes the requests
-older than 3 days, whose links have all expired, with the addresses they hold.
+[scheduled task](help/en/server-reference.md#processes) runs `email_changes::prune` daily at midnight UTC: it deletes
+the requests older than 3 days, whose links have all expired, with the addresses they hold.
 
 Requests are limited to 5 an hour per user (`errors.too_many_attempts`), since each one emails an address of their
 choosing. Both emails are queued in the application's language, like the codes.

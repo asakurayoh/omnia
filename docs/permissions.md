@@ -35,6 +35,7 @@ creates or deletes a permission: run `ddev laravel permission:cache-reset` only 
    `2026_12_20_000000_create_permission_tables`. Never edit a migration once deployed.
 2. Add its name to `src/models/permissions.rs` and to the `Permission` type.
 3. Check it in a policy, and in the page if it shows or hides something.
+4. Give its name as the `permission` of the [help pages](help-pages.md) that describe what it allows.
 
 `ddev laravel permission:show` lists the roles and permissions in the database. The crate's other commands
 (`permission:create-role`, `permission:assign-role`…) work too, but anything the application relies on belongs in a

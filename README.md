@@ -24,14 +24,31 @@ Open <https://omnia.ddev.site>, enter the token and create the administrator. Si
 (`ddev mailpit`).
 See [Development environment](docs/installation.md) for the details.
 
+## Help
+
+For the people who install, administer and use Omnia. The same pages show in the application, under **Help** in the
+avatar menu, for each user's permissions. Also in [French](docs/help/fr/).
+
+- [Install Omnia on a server](docs/help/en/install.md), then [Getting started](docs/help/en/getting-started.md): from
+  a fresh install to the first item type
+- [Set up email delivery](docs/help/en/email.md) and [Turn on Google sign-in](docs/help/en/google.md)
+- [Get back into Omnia](docs/help/en/recover-access.md), [Troubleshooting](docs/help/en/troubleshooting.md) and the
+  [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
+- [Sign in](docs/help/en/sign-in.md), [Change your name or email](docs/help/en/profile.md),
+  [How sign-in works](docs/help/en/how-sign-in-works.md)
+- [Item types, properties and items](docs/help/en/concepts.md), [Manage item types](docs/help/en/item-types.md),
+  [Property kinds](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md),
+  [Activity log](docs/help/en/activity-log.md)
+
 ## Documentation
 
-For developers and operators:
+For developers:
 
 - [Development environment](docs/installation.md): DDEV, commands, Git worktrees
 - [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme
-- [Deployment](docs/deployment.md): building, environment and processes on a server
+- [Deployment](docs/deployment.md): what a production build holds and changes
 - [First-run setup](docs/setup.md): the setup token and the first administrator
+- [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it
 
 How the application works:
 

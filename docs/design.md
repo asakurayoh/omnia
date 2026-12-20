@@ -101,3 +101,15 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.
+
+## Reading pages
+
+Pages that show text to read rather than a form, like the help.
+
+- **The content is a column of reading width,** aligned left with the header: `w-full max-w-prose`, around
+  everything under the header, the title and breadcrumb included.
+- **A list of pages** sits in a `Card` without padding, one full-width link per row, divided by borders, with a
+  chevron at the right.
+- **A page under an index** starts with a breadcrumb back to it (`components/ui/breadcrumb.tsx`).
+- **Long text** is set with Tailwind's typography plugin, `prose prose-neutral dark:prose-invert`, which keeps lines
+  to a comfortable reading width (about 65 characters).

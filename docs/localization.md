@@ -14,7 +14,8 @@ or `fr`). Read it with `Setting::current()`, which creates the row with its defa
 ## Translating pages
 
 All interface text lives in `resources/js/lib/i18n.ts`: one dictionary per language, with the English one defining the
-keys. TypeScript fails the build if the French dictionary misses a key.
+keys. TypeScript fails the build if the French dictionary misses a key. The help is the exception: each page is a
+Markdown file per language in `docs/help/`, shown in the application's language (see [help pages](help-pages.md)).
 
 ```tsx
 const t = useTranslation();

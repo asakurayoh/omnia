@@ -59,7 +59,8 @@ from when the page was rendered. A request that fills the trap, or lacks a valid
 the page it came from without reaching the handler: no email, no error, nothing counted. `src/app.rs` sets the
 shortest and longest time accepted between rendering and submitting (`minimum_age` and `maximum_age`, overriding
 `HONEYPOT_SECONDS` and `HONEYPOT_MAX_SECONDS`) to zero and 24 hours, so a person who autofills the address and submits
-at once, or comes back to a tab left open, still gets a code.
+at once, or comes back to a tab left open, still gets a code. `HONEYPOT_ENABLED=false` turns the honeypot off (see the
+[server reference](help/en/server-reference.md#environment-variables)).
 
 1. `POST /login/code` (`login_codes::store`) takes an email, lowercased. If a user has that email, it emails a code
    (`LoginCode`, queued, in the application's language). Either way, it keeps the email in the session

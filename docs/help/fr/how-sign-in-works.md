@@ -1,0 +1,52 @@
+---
+section: using
+order: 4
+---
+
+# Comment fonctionne la connexion
+
+Omnia n’a ni mot de passe ni formulaire d’inscription. Cette page explique pourquoi, et ce que ça implique pour vous.
+
+## Pas de mot de passe
+
+Un mot de passe est un secret de plus à choisir, à retenir et à protéger, et il est souvent réutilisé d’un site à
+l’autre. Omnia s’appuie plutôt sur ce que vous protégez déjà : votre compte Google ou votre boîte courriel. Pour vous
+connecter, vous prouvez que vous contrôlez l’un des deux, en choisissant votre compte Google ou en saisissant un code
+envoyé à votre adresse.
+
+La sécurité de votre compte Omnia est donc celle de vos comptes courriel et Google. Protégez-les bien, par exemple avec
+la validation en deux étapes.
+
+## Pas d’inscription
+
+Omnia contient une collection privée : personne ne peut se créer un compte de lui-même. Le premier compte, celui de
+l’administrateur, est créé à l’installation d’Omnia. Seuls les comptes existants peuvent se connecter.
+
+Pour la même raison, la page de connexion ne dit jamais si une adresse a un compte : elle indique avoir envoyé un code
+dans tous les cas. Quelqu’un qui essaie des adresses n’apprend rien.
+
+## Codes par courriel
+
+Un code est court à taper, fonctionne une seule fois et expire après 10 minutes. Omnia limite le nombre de codes qu’il
+envoie et le nombre de codes erronés qu’il accepte, de sorte qu’on ne peut pas en deviner un. Les robots simples sont
+aussi écartés du formulaire.
+
+Les codes n’existent que si le serveur peut envoyer des courriels. Sinon, la page de connexion ne les propose pas.
+
+## Google
+
+Avec Google, Omnia associe le compte Google à votre compte Omnia par son adresse courriel vérifiée, puis retient ce
+lien : changer votre adresse chez Google par la suite ne vous empêche pas d’entrer. Un administrateur peut réserver la
+connexion Google aux comptes d’une organisation Google Workspace.
+
+## Changer son adresse
+
+Puisque votre adresse courriel sert à prouver qui vous êtes, la changer est doublement protégée : la nouvelle adresse
+doit être confirmée par un lien, et l’ancienne reçoit un lien pour annuler le changement pendant 3 jours. Voir
+[Changer son nom ou son courriel](profile.md).
+
+## Ce qu’Omnia consigne
+
+Omnia consigne chaque connexion, tentative refusée et déconnexion, avec l’adresse réseau d’où elle vient, dans un
+journal d’activité que les administrateurs peuvent consulter. Les changements de votre adresse courriel y sont aussi
+consignés.

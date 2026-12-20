@@ -1,7 +1,6 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
-use spatie_permission::HasRoles;
 
 use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
@@ -36,12 +35,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
 /// Only what pages need about the signed-in user, with the names of every permission their roles give them.
 async fn user_props(user: User) -> laravel::Result<Value> {
-    let permissions: Vec<String> = user
-        .get_all_permissions()
-        .await?
-        .into_iter()
-        .map(|permission| permission.name)
-        .collect();
+    let permissions = user.permission_names().await?;
 
     Ok(json!({
         "id": user.id,

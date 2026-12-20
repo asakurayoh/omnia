@@ -1,0 +1,64 @@
+---
+section: installation
+order: 5
+permission: manage settings
+---
+
+# Server reference
+
+The commands, processes and environment variables of an Omnia server. To install one, see
+[Install Omnia on a server](install.md).
+
+## Commands
+
+Run them in Omnia's folder, as `./omnia <command>`.
+
+| Command | What it does |
+| --- | --- |
+| `setup:token` | Shows the setup token, creating it the first time. Refuses to run once the administrator exists |
+| `setup:token --regenerate` | Replaces the setup token |
+| `google:configure` | Sets up Google sign-in: shows the steps, then asks for the client ID, the secret and the optional domain, and checks them with Google |
+| `google:configure --client-id=… --client-secret=… --domain=…` | The same, without questions, for scripts |
+| `google:disable` | Turns Google sign-in off, after a confirmation |
+| `google:disable --force` | The same, without confirmation |
+| `migrate --force` | Updates the database's tables, after installing or updating Omnia |
+| `key:generate --show` | Prints a new encryption key, for `APP_KEY` |
+| `queue:work` | Runs the queue worker, which sends the emails |
+| `schedule:run` | Runs the scheduled tasks that are due; call it every minute |
+| `schedule:list` | Lists the scheduled tasks |
+| `activitylog:clean --force` | Deletes the activity log entries older than a year now, instead of waiting for the scheduler. `--days=30` keeps only the last 30 days |
+
+`google:configure` and `google:disable` end with status `1` when nothing was saved or the confirmation was declined.
+
+Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
+development only.
+
+## Processes
+
+| Process | Command | Why |
+| --- | --- | --- |
+| Web server | `./omnia` | Serves the application |
+| Queue worker | `./omnia queue:work` | Sends the emails: sign-in codes and email changes |
+| Scheduler | `./omnia schedule:run`, every minute from cron | Deletes, every day, expired email change requests and activity log entries older than a year |
+
+## Environment variables
+
+Set them in the environment of Omnia's processes, or in a `.env` file in its folder. The environment wins over the
+file.
+
+| Variable | Required | What |
+| --- | --- | --- |
+| `APP_ENV` | Yes | `production` |
+| `APP_DEBUG` | Yes | `false`, so errors don't show their details to visitors |
+| `APP_URL` | Yes | Omnia's public address, like `https://omnia.example.com`. Google's redirect URI is built from it |
+| `APP_KEY` | Yes | Encrypts the sessions and the secrets saved in the settings. Never change it without listing the old one in `APP_PREVIOUS_KEYS` |
+| `APP_PREVIOUS_KEYS` | No | Former values of `APP_KEY`, separated by commas, still accepted to read what they encrypted |
+| `DATABASE_URL` | Yes | The PostgreSQL database, like `postgres://user:password@host:5432/omnia` |
+| `SERVER_HOST`, `SERVER_PORT` | No | Where the web server listens; `127.0.0.1` and `8000` by default |
+| `TRUSTED_PROXIES` | Behind a proxy | The addresses or networks of the reverse proxy or load balancer, separated by commas, like `10.0.0.0/8`, or `*` |
+| `MAIL_MAILER` | For email | `resend` |
+| `RESEND_API_KEY` | For email | The Resend API key |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | For email | The sender of Omnia's emails; the address must be in a domain verified at Resend |
+| `HONEYPOT_ENABLED` | No | `false` turns off the trap that turns bots away from the sign-in code forms |
+
+Google sign-in is not an environment variable: it is saved in the [settings](settings.md).

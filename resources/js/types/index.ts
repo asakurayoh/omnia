@@ -28,6 +28,9 @@ export type SharedProps = {
     devToolbar: DevToolbar | null;
 };
 
+/** The sections of the help index, from `build.rs`. */
+export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
+
 export type Gender = 'masculine' | 'feminine';
 
 export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean';

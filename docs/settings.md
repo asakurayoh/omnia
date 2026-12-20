@@ -3,7 +3,10 @@
 Application-wide settings live in a single row of the `settings` table (`app::models::Setting`), read with
 `Setting::current()`. They are kept in the database rather than in `.env`, so they survive deployments and an
 administrator can change them without access to the server. Secrets are encrypted with `APP_KEY` (`Encrypted<String>`
-columns): keep `APP_KEY` stable across deployments, or the saved secrets become unreadable and must be entered again.
+columns): keep `APP_KEY` stable across deployments. A saved secret that no key in `APP_KEY` or `APP_PREVIOUS_KEYS`
+decrypts makes `Setting::current()` fail, so every page and every command that reads the settings fails too, until the
+old key is back or the column is emptied (see
+[Get back into Omnia](help/en/recover-access.md#the-encryption-key-was-lost-or-changed)).
 
 | Column | What |
 | --- | --- |
@@ -17,7 +20,7 @@ Changes to the language and to the Google client are recorded in the [activity l
 secret.
 
 Email delivery is not a setting: it comes from the server's environment (`MAIL_*` and `RESEND_API_KEY`, see
-[deployment](deployment.md#environment)).
+[Set up email delivery](help/en/email.md)).
 
 ## The settings page
 

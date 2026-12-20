@@ -62,8 +62,8 @@ ddev npm install <package>
 ddev exec <command>              # anything else, in the web container
 ```
 
-Saving a file in `src/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server, queue worker and
-scheduler; frontend edits in `resources/` hot-reload through Vite.
+Saving a file in `src/`, `docs/help/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server, queue
+worker and scheduler; frontend edits in `resources/` hot-reload through Vite.
 
 Tests create numbered copies of the checkout's database (`db_1`, …), which stay between runs.
 
@@ -81,7 +81,7 @@ To see every email without triggering it, in each language, open the dev toolbar
 
 The `mailpit` mailer is the application's own (`src/support/mailpit.rs`): it posts to Mailpit's API at
 `127.0.0.1:8025`, so it only works inside the DDEV web container. On a server, use `resend` (see
-[deployment](deployment.md#environment)).
+[Set up email delivery](help/en/email.md)).
 
 ## Git worktrees
 

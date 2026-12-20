@@ -1,0 +1,79 @@
+---
+section: start
+order: 1
+permission: manage settings
+---
+
+# Premiers pas
+
+Dans ce tutoriel, vous configurez un Omnia tout neuf, vous vous connectez comme administrateur et vous créez votre
+premier type d’item : des livres, avec un auteur, un nombre de pages et le fait de les avoir lus ou non. Comptez une
+dizaine de minutes.
+
+Il vous faut :
+
+- un Omnia installé et démarré, mais pas encore configuré (voir [Installer Omnia sur un serveur](install.md));
+- l’envoi de courriels configuré (voir [Configurer l’envoi de courriels](email.md));
+- un accès à la ligne de commande du serveur.
+
+## 1. Obtenir le jeton d’installation
+
+Tant qu’il n’a pas d’administrateur, Omnia demande un jeton d’installation, pour que seule une personne ayant accès au
+serveur puisse se l’approprier. Sur le serveur, dans le dossier d’Omnia, lancez :
+
+```sh
+./omnia setup:token
+```
+
+La commande affiche un jeton comme `4Q7P-K2ZD-9XWM`. Gardez-le sous la main.
+
+## 2. Créer l’administrateur
+
+1. Ouvrez l’adresse d’Omnia dans votre navigateur. Toutes les pages mènent à la page de configuration.
+2. Choisissez la langue de l’application : **English** ou **Français**. La page change aussitôt.
+3. Saisissez le jeton d’installation, puis sélectionnez **Continuer**. Les majuscules, les espaces et les tirets n’ont
+   pas d’importance.
+4. Saisissez votre nom et votre adresse courriel, puis sélectionnez **Terminer la configuration**. C’est avec cette
+   adresse que vous vous connecterez.
+
+La page indique **Configuration terminée**. Sélectionnez **Me connecter**.
+
+## 3. Se connecter
+
+Sur une nouvelle installation, vous vous connectez avec un code envoyé par courriel.
+
+1. Votre adresse est déjà remplie. Sélectionnez **M’envoyer un code**.
+2. Ouvrez le courriel d’Omnia et saisissez son code de six caractères.
+3. Sélectionnez **Se connecter**.
+
+Vous arrivez sur **Ma collection**. L’en-tête compte trois liens de plus, **Types d’items**, **Paramètres** et
+**Activité**, parce que vous êtes l’administrateur.
+
+## 4. Créer le type d’item Livres
+
+Un type d’item est une sorte de chose que vous collectionnez. Créez-en un pour les livres :
+
+1. Dans l’en-tête, sélectionnez **Types d’items**, puis **Créer un type d’item**.
+2. Dans **Nom au singulier**, tapez `Livre`. Omnia propose `Livres` comme pluriel et `livres` comme slug.
+3. Dans **Genre en français**, gardez **Masculin** : les textes diront « Nouveau livre ».
+4. Sélectionnez **Propriétés →**.
+
+## 5. Ajouter ses propriétés
+
+Les propriétés sont les champs qu’aura chaque livre. Ajoutez-en trois :
+
+1. Sélectionnez **Ajouter une propriété**. Dans **Libellé**, tapez `Auteur`; gardez le type **Texte**, activez
+   **Obligatoire**, puis sélectionnez **Ajouter**.
+2. Ajoutez `Pages`, de type **Nombre**.
+3. Ajoutez `Lu`, de type **Oui/Non**.
+4. Sélectionnez **Créer**.
+
+Un message confirme **Type d’item Livres créé.**, et la page affiche une carte Livres avec 3 propriétés.
+
+## Et ensuite
+
+Vous avez un Omnia avec son administrateur et un premier type d’item. À partir d’ici :
+
+- Permettez la connexion avec Google : [Activer la connexion Google](google.md).
+- Ajoutez d’autres sortes d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête.
+- Découvrez à quoi sert chaque partie d’Omnia : [Types d’items, propriétés et items](concepts.md).
