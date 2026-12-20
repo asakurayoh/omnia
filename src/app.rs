@@ -14,9 +14,20 @@ use crate::support::mailpit::MailpitTransport;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
+/// The application's name when `APP_NAME` isn't set, instead of the framework's "Laravel".
+const DEFAULT_NAME: &str = "Omnia";
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_config(|config, _| {
+        .with_config(|config, env| {
+            // The session cookie and the cache prefix keep the framework's "laravel" default: renaming the cookie
+            // would sign every user out.
+            if env.get::<String>("APP_NAME").is_none() {
+                config.app.name = DEFAULT_NAME.to_owned();
+                if env.get::<String>("MAIL_FROM_NAME").is_none() {
+                    config.mail.from = config.mail.from.clone().with_name(DEFAULT_NAME);
+                }
+            }
             config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
             // Never turn away a person who autofills the form and submits at once, or comes back to a tab left open.
             let honeypot = config.section_mut::<spatie_honeypot::Config>();

@@ -22,8 +22,6 @@ pub fn configure() -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
-            // Tests check texts that name the application, and CI has no `.env` to name it.
-            ("APP_NAME", "Omnia"),
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),

@@ -24,7 +24,7 @@ Add these lines to the `.env` file in Omnia’s folder, on the server:
 MAIL_MAILER=resend
 RESEND_API_KEY=re_…
 MAIL_FROM_ADDRESS=omnia@example.com   # an address of the verified domain
-MAIL_FROM_NAME=Omnia
+MAIL_FROM_NAME=Omnia                  # optional: APP_NAME, or Omnia, by default
 ```
 
 Restart the web server and the queue worker, which sends the emails: `sudo systemctl restart omnia omnia-worker` with

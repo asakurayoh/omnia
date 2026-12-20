@@ -34,6 +34,11 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
   it stable; when rotating, list the old key in `APP_PREVIOUS_KEYS`. If the old key is lost, `google:disable --force`
   and `setup:token --regenerate` erase or replace what it encrypted (see
   [Get back into Omnia](help/en/recover-access.md#the-encryption-key-was-lost-or-changed)).
+- **`APP_NAME`** is optional. Unset, `src/app.rs` names the application "Omnia" instead of the framework's "Laravel",
+  in the pages and in the emails' sender name (unless `MAIL_FROM_NAME` is set). The session cookie and the cache prefix
+  still follow the framework: `laravel_session` and `laravel_cache_` without `APP_NAME`. Changing the cookie's name
+  would sign every user out. Setting `APP_NAME` later also renames the cookie and the cache prefix, which signs
+  everyone out once.
 - **The scheduler** runs the daily cleanups of expired [email changes](profile.md) and of
   [activity log](activity-log.md#retention) entries older than a year; `./omnia schedule:list` shows the tasks.
 - **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data) instead
