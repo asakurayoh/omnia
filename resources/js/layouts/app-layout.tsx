@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LogOutIcon, SettingsIcon } from 'lucide-react';
+import { LogOutIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -70,13 +70,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup>
-                                    {user.is_admin && (
-                                        <DropdownMenuItem render={<Link href="/settings" />}>
-                                            <SettingsIcon />
-                                            {t('nav.settings')}
-                                        </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuItem render={<Link href="/logout" method="post" as="button" />}>
+                                    <DropdownMenuItem
+                                        render={<Link href="/logout" method="post" as="button" />}
+                                        className="w-full"
+                                    >
                                         <LogOutIcon />
                                         {t('nav.logout')}
                                     </DropdownMenuItem>

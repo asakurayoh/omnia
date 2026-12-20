@@ -63,6 +63,12 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
   close button and **Cancel** still do.
 
+## Menus
+
+- **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
+  `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
+  `data-highlighted` stays on the last item hovered after the pointer leaves it.
+
 ## Lists
 
 - **Empty state:** an icon in a muted circle, a title, a short description and a button to create the first one. On a

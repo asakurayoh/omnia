@@ -12,6 +12,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A menu item under the pointer, or focused while navigating by keyboard. UI SDK's `data-highlighted` alone stays on the
+   last hovered item after the pointer leaves it, since hovering moves focus. */
+@custom-variant highlighted (&:is(:hover, [data-modality='keyboard'] [data-highlighted]));
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
