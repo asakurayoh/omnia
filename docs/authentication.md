@@ -7,6 +7,9 @@ way to add other users yet.
 The `users.password` column exists only because the framework's `Authenticatable` derive requires one. It is always
 `NULL`, and no route reads or writes it.
 
+Users are keyed by a ULID (`laravel::str::Ulid`), generated on creation. The `sessions` migration is the framework's
+`laravel::session::table!()` written out, with a ULID `user_id` to match.
+
 ## Who may see what
 
 Routes live in `src/routes/web.rs`, in three layers:
