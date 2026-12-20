@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{ItemTypeProperty, PropertyKind, User};
 
-/// The grammatical gender of a type's name, so French text can say « Nouvelle facture » or « Nouveau client ».
+/// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Gender {
@@ -18,7 +18,7 @@ pub enum Gender {
     Feminine,
 }
 
-/// A kind of item, like invoices or clients, defined by an administrator with its own properties.
+/// A kind of item, like books, DVDs, vinyls or figurines, defined by an administrator with its own properties.
 #[model]
 pub struct ItemType {
     pub id: Ulid,

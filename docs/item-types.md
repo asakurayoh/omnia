@@ -1,7 +1,7 @@
 # Item types
 
-An item type is a kind of item an administrator defines, like invoices or clients: its names, and the properties every
-item of that type will have. Items themselves are not built yet.
+An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, and the
+properties every item of that type will have. Items themselves are not built yet.
 
 ## Data
 
@@ -11,7 +11,7 @@ item of that type will have. Items themselves are not built yet.
 | --- | --- |
 | `id` | A ULID (`laravel::str::Ulid`), generated on creation, so ids in URLs don't count the types |
 | `singular`, `plural` | The names, in French or English whatever the application's language |
-| `gender` | `masculine` or `feminine` (`Gender`), so French text can say « Nouvelle facture » or « Nouveau client » |
+| `gender` | `masculine` or `feminine` (`Gender`), so French text can say « Nouvelle figurine » or « Nouveau livre » |
 | `slug` | Required and unique |
 | `position` | The order of the list. A new type goes at the end |
 
@@ -56,8 +56,10 @@ Each change shows a toast, except reordering: the cards move at once, before the
 
 **New item type** opens a dialog in two [steps](design.md#dialogs-in-steps):
 
-1. **Definition**: singular, plural, gender and slug. The plural is suggested from the singular, and the slug follows
-   the plural, until the administrator edits them. The button to the next step checks these fields on the server with
+1. **Definition**: singular, plural, gender and slug. The fields have no placeholders. The plural is suggested from
+   the singular, and the slug follows the plural, until the administrator edits them. The gender's help adds a French
+   example built from the singular, like « Nouveau livre », once the singular is filled in. The button to the next
+   step checks these fields on the server with
    [Precognition](https://laravel.com/rust/docs/0.x/validation#precognition) (`POST /item-types` is
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,

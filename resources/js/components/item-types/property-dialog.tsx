@@ -134,7 +134,6 @@ function PropertyForm({
                                 setLabel(event.target.value);
                                 if (!slugEdited) setSlugText(slug(event.target.value));
                             }}
-                            placeholder={t('properties.label_placeholder')}
                             autoComplete="off"
                             autoFocus
                             aria-invalid={!!errors.label}
@@ -153,7 +152,6 @@ function PropertyForm({
                                 setSlugText(event.target.value);
                                 setSlugEdited(event.target.value !== '');
                             }}
-                            placeholder={slug(t('properties.label_placeholder'))}
                             autoComplete="off"
                             spellCheck={false}
                             className="font-mono"

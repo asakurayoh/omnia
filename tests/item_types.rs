@@ -7,7 +7,7 @@ async fn item_type(plural: &str, position: i32, properties: &[(&str, &str)]) -> 
     let item_type = create!(ItemType {
         singular: plural.trim_end_matches('s'),
         plural,
-        gender: Gender::Feminine,
+        gender: Gender::Masculine,
         slug: plural.to_lowercase(),
         position,
     })
@@ -27,12 +27,12 @@ async fn item_type(plural: &str, position: i32, properties: &[(&str, &str)]) -> 
     Ok(item_type)
 }
 
-fn invoice(properties: Value) -> Value {
+fn comic_books(properties: Value) -> Value {
     json!({
-        "singular": "Note de frais",
-        "plural": "Notes de frais",
+        "singular": "Bande dessinée",
+        "plural": "Bandes dessinées",
         "gender": "feminine",
-        "slug": "notes-de-frais",
+        "slug": "bandes-dessinees",
         "properties": properties,
     })
 }
@@ -55,8 +55,8 @@ async fn labels(item_type: &ItemType) -> laravel::Result<Vec<(String, String)>> 
 #[laravel::test]
 async fn administrators_see_the_item_types_in_their_order(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    item_type("Clients", 1, &[("Nom", "nom")]).await?;
-    item_type("Factures", 0, &[("Numéro", "numero"), ("Montant", "montant")]).await?;
+    item_type("DVDs", 1, &[("Réalisateur", "realisateur")]).await?;
+    item_type("Livres", 0, &[("Auteur", "auteur"), ("Pages", "pages")]).await?;
 
     app.get("/item-types")
         .acting_as(&admin)
@@ -64,12 +64,12 @@ async fn administrators_see_the_item_types_in_their_order(app: Application) -> l
         .assert_inertia()
         .component("ItemTypes/Index")
         .has_count("itemTypes", 2)
-        .equals("itemTypes.0.plural", "Factures")
-        .equals("itemTypes.0.slug", "factures")
-        .equals("itemTypes.0.properties.0.label", "Numéro")
-        .equals("itemTypes.0.properties.0.slug", "numero")
-        .equals("itemTypes.0.properties.1.label", "Montant")
-        .equals("itemTypes.1.plural", "Clients");
+        .equals("itemTypes.0.plural", "Livres")
+        .equals("itemTypes.0.slug", "livres")
+        .equals("itemTypes.0.properties.0.label", "Auteur")
+        .equals("itemTypes.0.properties.0.slug", "auteur")
+        .equals("itemTypes.0.properties.1.label", "Pages")
+        .equals("itemTypes.1.plural", "DVDs");
 
     Ok(())
 }
@@ -77,28 +77,28 @@ async fn administrators_see_the_item_types_in_their_order(app: Application) -> l
 #[laravel::test]
 async fn other_users_cannot_manage_item_types(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
-    let factures = item_type("Factures", 0, &[("Numéro", "numero")]).await?;
-    let path = format!("/item-types/{}", factures.id);
+    let books = item_type("Livres", 0, &[("Auteur", "auteur")]).await?;
+    let path = format!("/item-types/{}", books.id);
 
     app.get("/item-types").acting_as(&user).await.assert_forbidden();
     app.post("/item-types")
         .acting_as(&user)
-        .json(invoice(json!([property("Montant", "montant")])))
+        .json(comic_books(json!([property("Pages", "pages")])))
         .await
         .assert_forbidden();
     app.put(&path)
         .acting_as(&user)
-        .json(json!({ "singular": "Bill", "plural": "Bills", "gender": "masculine", "slug": "bills" }))
+        .json(json!({ "singular": "Roman", "plural": "Romans", "gender": "masculine", "slug": "romans" }))
         .await
         .assert_forbidden();
     app.put(format!("{path}/properties"))
         .acting_as(&user)
-        .json(json!({ "properties": [property("Montant", "montant")] }))
+        .json(json!({ "properties": [property("Pages", "pages")] }))
         .await
         .assert_forbidden();
     app.put("/item-types/order")
         .acting_as(&user)
-        .json(json!({ "ids": [factures.id] }))
+        .json(json!({ "ids": [books.id] }))
         .await
         .assert_forbidden();
     app.delete(&path).acting_as(&user).await.assert_forbidden();
@@ -111,30 +111,33 @@ async fn other_users_cannot_manage_item_types(app: Application) -> laravel::Resu
 #[laravel::test]
 async fn administrators_create_an_item_type_with_its_properties(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    item_type("Factures", 4, &[]).await?;
+    item_type("Livres", 4, &[]).await?;
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(invoice(json!([
-            property("Numéro", "numero"),
-            property("Montant", "amount"),
+        .json(comic_books(json!([
+            property("Scénariste", "scenariste"),
+            property("Pages", "page-count"),
         ])))
         .follow_redirects()
         .await
         .assert_inertia()
         .component("ItemTypes/Index")
         .flash("toast.message", "item_types.created")
-        .flash("toast.params.name", "Notes de frais");
+        .flash("toast.params.name", "Bandes dessinées");
 
     let created = ItemType::query()
-        .filter(ItemType::plural.eq("Notes de frais"))
+        .filter(ItemType::plural.eq("Bandes dessinées"))
         .first_or_fail()
         .await?;
-    assert_eq!(created.slug, "notes-de-frais");
+    assert_eq!(created.slug, "bandes-dessinees");
     assert_eq!(created.position, 5);
     assert_eq!(
         labels(&created).await?,
-        [("Numéro".into(), "numero".into()), ("Montant".into(), "amount".into())]
+        [
+            ("Scénariste".into(), "scenariste".into()),
+            ("Pages".into(), "page-count".into())
+        ]
     );
 
     Ok(())
@@ -143,13 +146,13 @@ async fn administrators_create_an_item_type_with_its_properties(app: Application
 #[laravel::test]
 async fn the_wizard_checks_the_name_before_the_properties(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    item_type("Factures", 0, &[]).await?;
+    item_type("Livres", 0, &[]).await?;
 
     app.post("/item-types")
         .acting_as(&admin)
         .precognitive()
         .header("Precognition-Validate-Only", "singular,plural,gender,slug")
-        .json(invoice(json!([])))
+        .json(comic_books(json!([])))
         .await
         .assert_successful_precognition();
 
@@ -157,9 +160,7 @@ async fn the_wizard_checks_the_name_before_the_properties(app: Application) -> l
         .acting_as(&admin)
         .precognitive()
         .header("Precognition-Validate-Only", "singular,plural,gender,slug")
-        .json(
-            json!({ "singular": "", "plural": "Factures", "gender": "feminine", "slug": "factures", "properties": [] }),
-        )
+        .json(json!({ "singular": "", "plural": "Livres", "gender": "masculine", "slug": "livres", "properties": [] }))
         .await
         .assert_status(422)
         .assert_invalid_messages(&[("singular", "errors.required"), ("slug", "errors.slug_taken")])
@@ -174,11 +175,11 @@ async fn an_item_type_needs_valid_properties(app: Application) -> laravel::Resul
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(invoice(json!([])))
+        .json(comic_books(json!([])))
         .await
         .assert_invalid_messages(&[("properties", "errors.properties_required")]);
 
-    let mut without_slugs = invoice(json!([property("Montant", "")]));
+    let mut without_slugs = comic_books(json!([property("Pages", "")]));
     without_slugs["slug"] = json!("");
     app.post("/item-types")
         .acting_as(&admin)
@@ -188,19 +189,19 @@ async fn an_item_type_needs_valid_properties(app: Application) -> laravel::Resul
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(invoice(json!([
-            property("Montant", "montant"),
-            property("Total", "montant"),
-            property("Taxes", "Taxes!"),
+        .json(comic_books(json!([
+            property("Pages", "pages"),
+            property("Planches", "pages"),
+            property("Tome", "Tome!"),
         ])))
         .await
         .assert_invalid_messages(&[("properties.2.slug", "errors.slug_format")]);
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(invoice(json!([
-            property("Montant", "montant"),
-            property("Total", "montant"),
+        .json(comic_books(json!([
+            property("Pages", "pages"),
+            property("Planches", "pages"),
         ])))
         .await
         .assert_invalid_messages(&[("properties.1.slug", "errors.slug_taken")]);
@@ -213,28 +214,28 @@ async fn an_item_type_needs_valid_properties(app: Application) -> laravel::Resul
 #[laravel::test]
 async fn administrators_rename_an_item_type(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[]).await?;
-    item_type("Clients", 1, &[]).await?;
-    let path = format!("/item-types/{}", factures.id);
+    let books = item_type("Livres", 0, &[]).await?;
+    item_type("DVDs", 1, &[]).await?;
+    let path = format!("/item-types/{}", books.id);
 
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "singular": "Bill", "plural": "Bills", "gender": "masculine", "slug": "factures" }))
+        .json(json!({ "singular": "Revue", "plural": "Revues", "gender": "feminine", "slug": "livres" }))
         .follow_redirects()
         .await
         .assert_inertia()
         .flash("toast.message", "item_types.saved")
-        .flash("toast.params.name", "Bills");
+        .flash("toast.params.name", "Revues");
 
-    let renamed = ItemType::find_or_fail(factures.id).await?;
+    let renamed = ItemType::find_or_fail(books.id).await?;
     assert_eq!(
         (renamed.plural.as_str(), renamed.gender, renamed.slug.as_str()),
-        ("Bills", Gender::Masculine, "factures")
+        ("Revues", Gender::Feminine, "livres")
     );
 
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "singular": "Bill", "plural": "Bills", "gender": "masculine", "slug": "clients" }))
+        .json(json!({ "singular": "Revue", "plural": "Revues", "gender": "feminine", "slug": "dvds" }))
         .await
         .assert_invalid_messages(&[("slug", "errors.slug_taken")]);
 
@@ -244,28 +245,31 @@ async fn administrators_rename_an_item_type(app: Application) -> laravel::Result
 #[laravel::test]
 async fn administrators_change_the_properties_of_an_item_type(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[("Numéro", "numero"), ("Montant", "montant")]).await?;
-    let montant = factures
+    let books = item_type("Livres", 0, &[("Auteur", "auteur"), ("Pages", "pages")]).await?;
+    let pages = books
         .properties()
-        .filter(ItemTypeProperty::label.eq("Montant"))
+        .filter(ItemTypeProperty::label.eq("Pages"))
         .first_or_fail()
         .await?;
 
-    app.put(format!("/item-types/{}/properties", factures.id))
+    app.put(format!("/item-types/{}/properties", books.id))
         .acting_as(&admin)
         .json(json!({ "properties": [
-            { "id": montant.id, "label": "Total", "slug": "montant", "kind": "number", "required": true },
-            property("Payée", "payee"),
+            { "id": pages.id, "label": "Nombre de pages", "slug": "pages", "kind": "number", "required": true },
+            property("Année", "annee"),
         ] }))
         .follow_redirects()
         .await
         .assert_inertia()
         .flash("toast.message", "item_types.properties_saved")
-        .flash("toast.params.name", "Factures");
+        .flash("toast.params.name", "Livres");
 
     assert_eq!(
-        labels(&factures).await?,
-        [("Total".into(), "montant".into()), ("Payée".into(), "payee".into())]
+        labels(&books).await?,
+        [
+            ("Nombre de pages".into(), "pages".into()),
+            ("Année".into(), "annee".into())
+        ]
     );
 
     Ok(())
@@ -274,10 +278,10 @@ async fn administrators_change_the_properties_of_an_item_type(app: Application) 
 #[laravel::test]
 async fn an_item_type_keeps_at_least_one_property_and_only_its_own(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[("Numéro", "numero")]).await?;
-    let clients = item_type("Clients", 1, &[("Nom", "nom")]).await?;
-    let nom = clients.properties().first_or_fail().await?;
-    let path = format!("/item-types/{}/properties", factures.id);
+    let books = item_type("Livres", 0, &[("Auteur", "auteur")]).await?;
+    let dvds = item_type("DVDs", 1, &[("Réalisateur", "realisateur")]).await?;
+    let director = dvds.properties().first_or_fail().await?;
+    let path = format!("/item-types/{}/properties", books.id);
 
     app.put(&path)
         .acting_as(&admin)
@@ -288,13 +292,13 @@ async fn an_item_type_keeps_at_least_one_property_and_only_its_own(app: Applicat
     app.put(&path)
         .acting_as(&admin)
         .json(json!({ "properties": [
-            { "id": nom.id, "label": "Nom", "slug": "nom", "kind": "text", "required": false },
+            { "id": director.id, "label": "Réalisateur", "slug": "realisateur", "kind": "text", "required": false },
         ] }))
         .await
         .assert_invalid(&["properties.0.id"]);
 
-    assert_eq!(labels(&factures).await?, [("Numéro".into(), "numero".into())]);
-    assert_eq!(labels(&clients).await?, [("Nom".into(), "nom".into())]);
+    assert_eq!(labels(&books).await?, [("Auteur".into(), "auteur".into())]);
+    assert_eq!(labels(&dvds).await?, [("Réalisateur".into(), "realisateur".into())]);
 
     Ok(())
 }
@@ -302,13 +306,13 @@ async fn an_item_type_keeps_at_least_one_property_and_only_its_own(app: Applicat
 #[laravel::test]
 async fn administrators_reorder_the_item_types(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[]).await?;
-    let clients = item_type("Clients", 1, &[]).await?;
-    let projets = item_type("Projets", 2, &[]).await?;
+    let books = item_type("Livres", 0, &[]).await?;
+    let dvds = item_type("DVDs", 1, &[]).await?;
+    let figurines = item_type("Figurines", 2, &[]).await?;
 
     app.put("/item-types/order")
         .acting_as(&admin)
-        .json(json!({ "ids": [projets.id, factures.id, clients.id] }))
+        .json(json!({ "ids": [figurines.id, books.id, dvds.id] }))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -319,7 +323,7 @@ async fn administrators_reorder_the_item_types(app: Application) -> laravel::Res
         .into_iter()
         .map(|item_type| item_type.plural)
         .collect();
-    assert_eq!(order, ["Projets", "Factures", "Clients"]);
+    assert_eq!(order, ["Figurines", "Livres", "DVDs"]);
 
     Ok(())
 }
@@ -327,18 +331,18 @@ async fn administrators_reorder_the_item_types(app: Application) -> laravel::Res
 #[laravel::test]
 async fn deleting_an_item_type_deletes_its_properties(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[("Numéro", "numero"), ("Montant", "montant")]).await?;
+    let books = item_type("Livres", 0, &[("Auteur", "auteur"), ("Pages", "pages")]).await?;
 
-    app.delete(format!("/item-types/{}", factures.id))
+    app.delete(format!("/item-types/{}", books.id))
         .acting_as(&admin)
         .follow_redirects()
         .await
         .assert_inertia()
         .flash("toast.message", "item_types.deleted")
-        .flash("toast.params.name", "Factures")
+        .flash("toast.params.name", "Livres")
         .has_count("itemTypes", 0);
 
-    app.assert_database_missing("item_type_properties", json!({ "item_type_id": factures.id }))
+    app.assert_database_missing("item_type_properties", json!({ "item_type_id": books.id }))
         .await;
 
     Ok(())
@@ -347,27 +351,27 @@ async fn deleting_an_item_type_deletes_its_properties(app: Application) -> larav
 #[laravel::test]
 async fn property_slugs_are_unique_within_their_type_only(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[("Montant", "montant")]).await?;
-    let clients = item_type("Clients", 1, &[("Nom", "nom")]).await?;
-    let nom = clients.properties().first_or_fail().await?;
-    let montant = factures.properties().first_or_fail().await?;
+    let books = item_type("Livres", 0, &[("Année", "annee")]).await?;
+    let dvds = item_type("DVDs", 1, &[("Réalisateur", "realisateur")]).await?;
+    let director = dvds.properties().first_or_fail().await?;
+    let year = books.properties().first_or_fail().await?;
 
-    app.put(format!("/item-types/{}/properties", clients.id))
+    app.put(format!("/item-types/{}/properties", dvds.id))
         .acting_as(&admin)
         .json(json!({ "properties": [
-            { "id": nom.id, "label": "Nom", "slug": "nom", "kind": "text", "required": false },
-            property("Montant", "montant"),
+            { "id": director.id, "label": "Réalisateur", "slug": "realisateur", "kind": "text", "required": false },
+            property("Année", "annee"),
         ] }))
         .follow_redirects()
         .await
         .assert_inertia()
         .flash("toast.message", "item_types.properties_saved");
 
-    app.put(format!("/item-types/{}/properties", factures.id))
+    app.put(format!("/item-types/{}/properties", books.id))
         .acting_as(&admin)
         .json(json!({ "properties": [
-            property("Ancien montant", "montant"),
-            { "id": montant.id, "label": "Total", "slug": "total", "kind": "number", "required": true },
+            property("Année d’édition", "annee"),
+            { "id": year.id, "label": "Année originale", "slug": "annee-originale", "kind": "number", "required": true },
         ] }))
         .follow_redirects()
         .await
@@ -375,14 +379,17 @@ async fn property_slugs_are_unique_within_their_type_only(app: Application) -> l
         .flash("toast.message", "item_types.properties_saved");
 
     assert_eq!(
-        labels(&clients).await?,
-        [("Nom".into(), "nom".into()), ("Montant".into(), "montant".into())]
+        labels(&dvds).await?,
+        [
+            ("Réalisateur".into(), "realisateur".into()),
+            ("Année".into(), "annee".into())
+        ]
     );
     assert_eq!(
-        labels(&factures).await?,
+        labels(&books).await?,
         [
-            ("Ancien montant".into(), "montant".into()),
-            ("Total".into(), "total".into())
+            ("Année d’édition".into(), "annee".into()),
+            ("Année originale".into(), "annee-originale".into())
         ]
     );
 
@@ -392,14 +399,14 @@ async fn property_slugs_are_unique_within_their_type_only(app: Application) -> l
 #[laravel::test]
 async fn existing_properties_can_swap_their_slugs(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    let factures = item_type("Factures", 0, &[("Montant", "montant"), ("Total", "total")]).await?;
-    let properties = factures.properties().order_by(ItemTypeProperty::position).get().await?;
+    let books = item_type("Livres", 0, &[("Auteur", "auteur"), ("Illustrateur", "illustrateur")]).await?;
+    let properties = books.properties().order_by(ItemTypeProperty::position).get().await?;
 
-    app.put(format!("/item-types/{}/properties", factures.id))
+    app.put(format!("/item-types/{}/properties", books.id))
         .acting_as(&admin)
         .json(json!({ "properties": [
-            { "id": properties[0].id, "label": "Montant", "slug": "total", "kind": "number", "required": true },
-            { "id": properties[1].id, "label": "Total", "slug": "montant", "kind": "number", "required": true },
+            { "id": properties[0].id, "label": "Auteur", "slug": "illustrateur", "kind": "text", "required": true },
+            { "id": properties[1].id, "label": "Illustrateur", "slug": "auteur", "kind": "text", "required": true },
         ] }))
         .follow_redirects()
         .await
@@ -407,8 +414,11 @@ async fn existing_properties_can_swap_their_slugs(app: Application) -> laravel::
         .flash("toast.message", "item_types.properties_saved");
 
     assert_eq!(
-        labels(&factures).await?,
-        [("Montant".into(), "total".into()), ("Total".into(), "montant".into())]
+        labels(&books).await?,
+        [
+            ("Auteur".into(), "illustrateur".into()),
+            ("Illustrateur".into(), "auteur".into())
+        ]
     );
 
     Ok(())

@@ -23,8 +23,10 @@ export function isSlug(value: string): boolean {
 }
 
 /** The French example of the gender field: it is French whatever the application's language. */
-function genderExample(singular: string, gender: Gender): string {
-    const name = singular.trim() || 'facture';
+function genderExample(singular: string, gender: Gender): string | null {
+    const name = singular.trim();
+    if (!name) return null;
+
     // An acronym like "DVD" keeps its capitals.
     const lowered = /^.\p{Lu}/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
 
@@ -44,6 +46,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
     const t = useTranslation();
     const { locale } = usePage<{ locale: Locale }>().props;
     const suggestions = pluralSuggestions(value.singular, locale);
+    const example = genderExample(value.singular, value.gender);
     // Coming back to this step, a plural or slug typed by hand stays as it is.
     const [pluralEdited, setPluralEdited] = useState(
         !autoFill || (value.plural !== '' && !suggestions.includes(value.plural)),
@@ -81,7 +84,6 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                         id="singular"
                         value={value.singular}
                         onChange={(event) => changeSingular(event.target.value)}
-                        placeholder={t('item_types.singular_placeholder')}
                         autoComplete="off"
                         autoFocus
                         aria-invalid={!!errors.singular}
@@ -94,7 +96,6 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                         id="plural"
                         value={value.plural}
                         onChange={(event) => changePlural(event.target.value)}
-                        placeholder={t('item_types.plural_placeholder')}
                         autoComplete="off"
                         aria-invalid={!!errors.plural}
                     />
@@ -126,7 +127,8 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                 <div className="flex items-center gap-1.5">
                     <FieldLabel id="gender-label">{t('item_types.gender')}</FieldLabel>
                     <FieldHelp label={t('common.help')}>
-                        {t('item_types.gender_description', { example: genderExample(value.singular, value.gender) })}
+                        {t('item_types.gender_description')}
+                        {example && ` ${t('item_types.gender_example', { example })}`}
                     </FieldHelp>
                 </div>
                 {/* A vertical field stretches its children: the wrapper keeps the control its own width. */}
@@ -150,7 +152,6 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                     id="slug"
                     value={value.slug}
                     onChange={(event) => changeSlug(event.target.value)}
-                    placeholder={slug(t('item_types.plural_placeholder'))}
                     autoComplete="off"
                     spellCheck={false}
                     className="font-mono"

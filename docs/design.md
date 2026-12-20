@@ -59,7 +59,7 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - Each step validates before moving on. A rule only the server knows, like a taken slug, is checked by the button to
   the next step with Precognition (`form.validate({ only: [...] })`), so the error shows on its own step.
 - Editing later opens one step alone, as an edit dialog. Its title names the step and what it edits, like “Definition
-  of Invoices”; its description is the step's title, without the step number.
+  of Books”; its description is the step's title, without the step number.
 - Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
   close button and **Cancel** still do.
 
@@ -79,6 +79,6 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A successful save shows a toast.** The handler flashes it with a translation key, and placeholders in `params`
   when the message has some: `inertia::flash("toast", json!({ "type": "success", "message": "item_types.created",
   "params": { "name": … } }))`. The toast shows them in bold.
-- **A name in a message** goes without quotes, like “Item type Invoices created.”. It is in bold in a toast or a
+- **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.

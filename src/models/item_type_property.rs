@@ -14,7 +14,7 @@ pub enum PropertyKind {
     Boolean,
 }
 
-/// One field of the items of a type, like the amount of an invoice.
+/// One field of the items of a type, like the author of a book.
 #[model]
 pub struct ItemTypeProperty {
     pub id: Ulid,
