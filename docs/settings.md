@@ -18,7 +18,8 @@ Email delivery is not a setting: it comes from the server's environment (`MAIL_*
 
 ## The settings page
 
-`/settings` is for administrators only (`SettingPolicy::update`, which checks `users.is_admin`); others get a `403`.
+`/settings` is for users with the `manage settings` [permission](permissions.md) (`SettingPolicy::update`); others get a
+`403`.
 
 The page is a single card with one row per setting: the label and its description on the left, the control on the
 right. When the card is narrower than 28rem (on a phone), the control moves below the label.

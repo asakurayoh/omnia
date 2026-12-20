@@ -36,6 +36,7 @@ For developers and operators:
 How the application works:
 
 - [Authentication](docs/authentication.md): Google and one-time codes, who may see what
+- [Permissions](docs/permissions.md): roles, permissions and how to check them
 - [Profile](docs/profile.md): editing one's name, and changing one's email through a confirmation link, with a link to undo it
 - [Settings](docs/settings.md): application settings and the admin page
 - [Item types](docs/item-types.md): the kinds of items, their properties and the admin page

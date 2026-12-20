@@ -5,8 +5,9 @@ use std::net::IpAddr;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
+use spatie_permission::HasRoles;
 
-use crate::models::{Locale, Setting, User};
+use crate::models::{Locale, Setting, User, permissions};
 
 /// Wrong tokens allowed per minute and address, so the token can't be guessed.
 const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
@@ -100,8 +101,9 @@ pub async fn complete(
             name: administrator.name,
             email: administrator.email,
             email_verified_at: laravel::now(),
-            is_admin: true,
         })
+        .await?
+        .assign_role(permissions::ADMIN)
         .await?;
 
         update!(settings {

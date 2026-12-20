@@ -1,10 +1,13 @@
 import type { Locale } from '@/lib/i18n';
 
+/** The permission names in `src/models/permissions.rs`. */
+export type Permission = 'manage settings' | 'manage item types';
+
 export type User = {
     id: number;
     name: string;
     email: string;
-    is_admin: boolean;
+    permissions: Permission[];
 };
 
 export type DevToolbarUser = Pick<User, 'id' | 'name' | 'email'>;

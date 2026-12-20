@@ -36,8 +36,8 @@ it.
 
 ## The page
 
-`/item-types` (`item_types::index`) is for administrators only (`ItemTypePolicy::manage`); others get a `403`. The
-**Item types** link sits next to **Settings** in the header.
+`/item-types` (`item_types::index`) is for users with the `manage item types` [permission](permissions.md)
+(`ItemTypePolicy::manage`); others get a `403`. The **Item types** link shows in the header only for them.
 
 Each type is a card with its plural name and its number of properties, dragged by its grip to reorder once there are at
 least two. Its buttons edit the definition, edit the properties, or delete the type after a confirmation. A last box,

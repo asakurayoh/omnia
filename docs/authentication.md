@@ -18,7 +18,7 @@ Routes live in `src/routes/web.rs`, in these layers:
 | `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
-Admin-only pages also check `is_admin` with a policy (see [settings](settings.md)).
+Admin pages also check a permission with a policy (see [permissions](permissions.md)).
 
 `sessions::create` is the login page (`#[laravel::auth::page(login)]`), and `collection::show` is the home page
 (`#[laravel::auth::page(home)]`). `POST /logout` (`sessions::destroy`) logs out and clears Inertia's history, so the
@@ -41,7 +41,8 @@ link there.
 
 ## Shared props
 
-Every page receives `auth.user`, with only `id`, `name`, `email` and `is_admin` (or `null` for guests), and `locale`.
+Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), and `locale`.
+`permissions` lists the names of every permission the user's roles give them (see [permissions](permissions.md)).
 
 ## One-time codes
 

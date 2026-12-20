@@ -3,6 +3,9 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+use spatie_permission::HasRoles;
+
+use crate::models::permissions;
 
 #[model]
 #[derive(Authenticatable)]
@@ -14,8 +17,6 @@ pub struct User {
     /// Always empty: users sign in with Google or a one-time code, but `Authenticatable` needs the column.
     #[serde(skip)]
     pub password: Option<PasswordHash>,
-    #[default]
-    pub is_admin: bool,
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
     #[serde(skip)]
@@ -44,6 +45,6 @@ impl UserFactory {
     }
 
     pub fn admin(self) -> Self {
-        self.state(|user, _| user.is_admin(true))
+        self.after_creating(|user| async move { user.assign_role(permissions::ADMIN).await })
     }
 }

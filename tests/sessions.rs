@@ -55,7 +55,7 @@ async fn signed_in_users_see_their_collection_with_their_summary(app: Applicatio
         .assert_inertia()
         .component("Collection")
         .equals("auth.user.email", user.email.as_str())
-        .equals("auth.user.is_admin", true)
+        .equals("auth.user.permissions", json!(["manage settings", "manage item types"]))
         .missing("auth.user.provider_id");
 
     Ok(())

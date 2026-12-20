@@ -1,6 +1,7 @@
 use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
+use spatie_permission::Role;
 
 use crate::config::dev_toolbar::DevToolbar;
 use crate::config::proxies::Proxies;
@@ -23,6 +24,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_providers(|providers| {
             providers.add(spatie_sluggable::service_provider());
+            providers.add(spatie_permission::service_provider::<User, Role>());
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

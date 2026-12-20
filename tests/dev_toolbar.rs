@@ -91,6 +91,8 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
     response.assert_guest();
 
     assert!(!User::query().exists().await?);
+    app.assert_database_empty("model_has_roles").await;
+    app.assert_database_count("role_has_permissions", 2).await;
     let settings = Setting::current().await?;
     assert_eq!(settings.locale, Locale::En);
     assert!(settings.accepts_setup_token(&revealed(&response)));

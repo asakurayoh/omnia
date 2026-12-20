@@ -5,8 +5,9 @@ use laravel::model::{create, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use spatie_permission::HasRoles;
 
-use crate::models::User;
+use crate::models::{User, permissions};
 use crate::support::codes;
 
 /// The application's language, chosen at setup. Pages and emails all use it.
@@ -100,12 +101,12 @@ impl Setting {
     }
 }
 
-/// Only administrators change the application's settings.
+/// Only users allowed to manage settings change them.
 pub struct SettingPolicy;
 
 #[policy]
 impl SettingPolicy {
-    pub fn update(user: &User) -> bool {
-        user.is_admin
+    pub async fn update(user: &User) -> laravel::Result<bool> {
+        user.has_permission_to(permissions::MANAGE_SETTINGS).await
     }
 }

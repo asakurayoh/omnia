@@ -41,15 +41,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         <Button variant="ghost" size="sm" render={<Link href="/" />}>
                             {t('nav.collection')}
                         </Button>
-                        {user?.is_admin && (
-                            <>
-                                <Button variant="ghost" size="sm" render={<Link href="/item-types" />}>
-                                    {t('nav.item_types')}
-                                </Button>
-                                <Button variant="ghost" size="sm" render={<Link href="/settings" />}>
-                                    {t('nav.settings')}
-                                </Button>
-                            </>
+                        {user?.permissions.includes('manage item types') && (
+                            <Button variant="ghost" size="sm" render={<Link href="/item-types" />}>
+                                {t('nav.item_types')}
+                            </Button>
+                        )}
+                        {user?.permissions.includes('manage settings') && (
+                            <Button variant="ghost" size="sm" render={<Link href="/settings" />}>
+                                {t('nav.settings')}
+                            </Button>
                         )}
                     </nav>
                     {user && (

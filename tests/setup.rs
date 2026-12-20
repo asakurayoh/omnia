@@ -1,6 +1,7 @@
-use app::models::{Locale, Setting, User};
+use app::models::{Locale, Setting, User, permissions};
 use laravel::model::update;
 use laravel::testing::prelude::*;
+use spatie_permission::HasRoles;
 
 const TOKEN: &str = "4Q7PK2ZD9XWM";
 
@@ -51,7 +52,7 @@ async fn setup_creates_the_administrator_and_sets_the_language(app: Application)
     let admin = User::first_where(User::email.eq("ada@example.com"))
         .await?
         .expect("the administrator");
-    assert!(admin.is_admin);
+    assert!(admin.has_role(permissions::ADMIN).await?);
     assert_eq!(admin.name, "Ada Lovelace");
     assert!(admin.email_verified_at.is_some());
 

@@ -1,0 +1,7 @@
+//! The roles and permissions that migrations create. Policies check permissions, never roles, so a new role only
+//! needs its share of these.
+
+pub const ADMIN: &str = "admin";
+
+pub const MANAGE_SETTINGS: &str = "manage settings";
+pub const MANAGE_ITEM_TYPES: &str = "manage item types";

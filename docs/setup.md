@@ -42,7 +42,7 @@ Both steps go through `src/actions/setup.rs`. `setup::complete` runs in a transa
 two concurrent submits can't both create an administrator. Inside it, it checks that no user exists and that the token
 matches, then:
 
-- creates the administrator (`is_admin`, email lowercased and marked verified);
+- creates the administrator, with the `admin` [role](permissions.md) (email lowercased and marked verified);
 - saves the language;
 - deletes the token.
 

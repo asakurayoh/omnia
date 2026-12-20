@@ -1,6 +1,7 @@
 mod email_change;
 mod item_type;
 mod item_type_property;
+pub mod permissions;
 mod setting;
 mod user;
 

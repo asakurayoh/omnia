@@ -7,8 +7,9 @@ use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
+use spatie_permission::HasRoles;
 
-use crate::models::{ItemTypeProperty, PropertyKind, User};
+use crate::models::{ItemTypeProperty, PropertyKind, User, permissions};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -152,13 +153,13 @@ fn is_slug(value: &str) -> bool {
     })
 }
 
-/// Only administrators define item types.
+/// Only users allowed to manage item types define them.
 pub struct ItemTypePolicy;
 
 #[policy]
 impl ItemTypePolicy {
-    pub fn manage(user: &User) -> bool {
-        user.is_admin
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.has_permission_to(permissions::MANAGE_ITEM_TYPES).await
     }
 }
 

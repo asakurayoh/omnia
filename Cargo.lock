@@ -2973,6 +2973,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "spatie-laravel-permission",
  "spatie-laravel-sluggable",
  "thiserror",
  "tokio",
@@ -3686,6 +3687,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877f33653bdccd70b2d278df93b9994a0e262b669a441114c1841c4e7774edcd"
 dependencies = [
  "laravel-rust",
+]
+
+[[package]]
+name = "spatie-laravel-permission"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f49a6a5fc4e3be2a0a0e98d1d7ec41a32fce983e4f8d3b4fa8a9751b8a75771f"
+dependencies = [
+ "laravel-rust",
+ "serde",
+ "spatie-laravel-package-tools",
+ "thiserror",
 ]
 
 [[package]]
