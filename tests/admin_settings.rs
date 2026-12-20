@@ -304,6 +304,32 @@ async fn the_workspace_domain_must_be_a_domain(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn a_secret_needs_a_client_id(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    let google = client::fake();
+
+    app.put("/settings/google")
+        .acting_as(&admin)
+        .form([("client_id", ""), ("client_secret", "new-secret")])
+        .await
+        .assert_invalid_messages(&[("client_id", "errors.required")]);
+
+    let settings = Setting::current().await?;
+    assert_eq!(
+        settings.google_client_id.as_deref(),
+        Some("123-abc.apps.googleusercontent.com")
+    );
+    assert_eq!(
+        settings.google_client_secret.as_deref().map(String::as_str),
+        Some("secret")
+    );
+    google.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_empty_client_id_turns_google_off(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     with_google("123-abc.apps.googleusercontent.com", "secret").await?;
