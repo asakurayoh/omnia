@@ -39,7 +39,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </Link>
                     <nav className="flex flex-1 items-center gap-1">
                         <Button variant="ghost" size="sm" render={<Link href="/" />}>
-                            {t('nav.dashboard')}
+                            {t('nav.collection')}
                         </Button>
                         {user?.is_admin && (
                             <>

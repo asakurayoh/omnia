@@ -22,7 +22,7 @@ Routes live in `src/routes/web.rs`, in three layers:
 
 Admin-only pages also check `is_admin` with a policy (see [settings](settings.md)).
 
-`sessions::create` is the login page (`#[laravel::auth::page(login)]`), and `dashboard::show` is the home page
+`sessions::create` is the login page (`#[laravel::auth::page(login)]`), and `collection::show` is the home page
 (`#[laravel::auth::page(home)]`). `POST /logout` (`sessions::destroy`) logs out and clears Inertia's history, so the
 back button can't show pages from the session.
 

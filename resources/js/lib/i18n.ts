@@ -69,13 +69,13 @@ const en = {
     'code.sent': 'New code sent',
     'code.other_email': 'Use another email',
 
-    'nav.dashboard': 'Dashboard',
+    'nav.collection': 'My collection',
     'nav.settings': 'Settings',
     'nav.item_types': 'Item types',
     'nav.logout': 'Log out',
 
-    'dashboard.title': 'Dashboard',
-    'dashboard.welcome': 'Welcome, {name}.',
+    'collection.title': 'My collection',
+    'collection.welcome': 'Welcome, {name}.',
 
     'item_types.title': 'Item types',
     'item_types.description': 'The kinds of items you manage, with their names and properties.',
@@ -249,13 +249,13 @@ const fr: Record<TranslationKey, string> = {
     'code.sent': 'Nouveau code envoyé',
     'code.other_email': 'Utiliser un autre courriel',
 
-    'nav.dashboard': 'Tableau de bord',
+    'nav.collection': 'Ma collection',
     'nav.settings': 'Paramètres',
     'nav.item_types': 'Types d’items',
     'nav.logout': 'Se déconnecter',
 
-    'dashboard.title': 'Tableau de bord',
-    'dashboard.welcome': 'Bienvenue, {name}.',
+    'collection.title': 'Ma collection',
+    'collection.welcome': 'Bienvenue, {name}.',
 
     'item_types.title': 'Types d’items',
     'item_types.description': 'Les sortes d’items que vous gérez, avec leurs noms et leurs propriétés.',

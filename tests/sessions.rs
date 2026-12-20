@@ -46,14 +46,14 @@ async fn signed_in_users_skip_the_login_page(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
-async fn signed_in_users_see_the_dashboard_with_their_summary(app: Application) -> laravel::Result<()> {
+async fn signed_in_users_see_their_collection_with_their_summary(app: Application) -> laravel::Result<()> {
     let user = User::factory().admin().create().await?;
 
     app.get("/")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .component("Dashboard")
+        .component("Collection")
         .equals("auth.user.email", user.email.as_str())
         .equals("auth.user.is_admin", true)
         .missing("auth.user.provider_id");

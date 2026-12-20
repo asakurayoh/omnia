@@ -5,7 +5,7 @@ use laravel::auth::social::{self, Provider};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::http::handlers::dashboard;
+use crate::http::handlers::collection;
 use crate::models::{Setting, User};
 
 /// Send the user to Google's account chooser.
@@ -52,7 +52,7 @@ pub async fn store(auth: Auth<User>) -> laravel::Result<Redirect> {
 
     auth.login(&user).remember(true).await?;
 
-    Ok(Redirect::intended(dashboard::show, ()))
+    Ok(Redirect::intended(collection::show, ()))
 }
 
 /// The user this Google account signs in as: the one it's linked to, or the one with its verified email, which

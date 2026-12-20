@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::login_codes::{self, Rejected};
-use crate::http::handlers::{dashboard, login_codes as login_code_pages};
+use crate::http::handlers::{collection, login_codes as login_code_pages};
 use crate::models::{Setting, User};
 use crate::support;
 
@@ -52,7 +52,7 @@ pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Res
 
     auth.login(&user).remember(true).await?;
 
-    Ok(Redirect::intended(dashboard::show, ()))
+    Ok(Redirect::intended(collection::show, ()))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

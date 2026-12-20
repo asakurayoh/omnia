@@ -1,4 +1,4 @@
-pub mod dashboard;
+pub mod collection;
 pub mod dev;
 pub mod general_settings;
 pub mod google_sessions;
