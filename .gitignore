@@ -17,4 +17,5 @@
 /public/hot
 /storage/framework/sessions/
 /target
+/.worktrees
 Thumbs.db

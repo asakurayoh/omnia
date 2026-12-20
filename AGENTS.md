@@ -22,22 +22,22 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers).
-- `bin/dev`, `compose.yaml`, `docker/` — The Docker development environment (one app container per checkout, shared PostgreSQL and Traefik).
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands.
 
 ## Commands
 
-Everything runs in Docker through `bin/dev` (see `docs/installation.md`); the host only needs Docker and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: prefix them with `bin/dev`, which runs them in the current checkout's container.
+Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container.
 
-- Start this checkout (main or worktree): `bin/dev up`, then `bin/dev url` for its address and `bin/dev logs` for its output
-- In a new Git worktree, run `bin/dev up` first; before removing the worktree, run `bin/dev destroy` (drops its databases and build cache)
-- Run tests: `bin/dev cargo test` (filter by name, e.g. `bin/dev cargo test posts`)
-- Run app commands: `bin/dev laravel <command>` (e.g. `bin/dev laravel route:list`, `bin/dev laravel migrate`)
-- Lint Rust: `bin/dev cargo clippy --all-targets`
-- Format Rust: `bin/dev cargo fmt`
-- Typecheck frontend: `bin/dev npm run types:check`
-- Lint/format frontend: `bin/dev npm run check` / `bin/dev npm run check:fix`
-- Build frontend assets: `bin/dev npm run build` (or `bin/dev npm run build:ssr` for SSR)
-- Framework docs path: `bin/dev node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` (the printed path is readable on the host)
+- Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
+- Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build cache), both from the main checkout; never use `git worktree add` or `remove` directly
+- Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
+- Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel migrate`)
+- Lint Rust: `ddev cargo clippy --all-targets`
+- Format Rust: `ddev cargo fmt`
+- Typecheck frontend: `ddev npm run types:check`
+- Lint/format frontend: `ddev npm run check` / `ddev npm run check:fix`
+- Build frontend assets: `ddev npm run build` (or `ddev npm run build:ssr` for SSR)
+- Framework docs path: `ddev exec node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` (the printed path is readable on the host)
 
 ## Conventions
 

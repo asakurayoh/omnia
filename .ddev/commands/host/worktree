@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+
+## Description: Add or remove a Git worktree in .worktrees/, with its own DDEV project (run from the main checkout)
+## Usage: worktree add|remove <name>
+## Example: "ddev worktree add feature" (on branch feature, created if missing) or "ddev worktree remove feature"
+
+set -euo pipefail
+
+usage() {
+    echo 'Usage: ddev worktree add|remove <name>' >&2
+    exit 1
+}
+
+[[ $# -eq 2 ]] || usage
+action=$1
+name=$2
+[[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || {
+    echo "The name must be lowercase letters, digits and hyphens: $name" >&2
+    exit 1
+}
+
+root=$(git -C "$DDEV_APPROOT" rev-parse --show-toplevel)
+main_root=$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")
+[[ "$root" == "$main_root" ]] || {
+    echo "Run ddev worktree from the main checkout: $main_root" >&2
+    exit 1
+}
+
+path=$main_root/.worktrees/$name
+project=$DDEV_SITENAME-$name
+builds=$HOME/.cache/omnia/build
+
+add() {
+    if [[ -e "$path" ]]; then
+        echo "$path already exists" >&2
+        exit 1
+    fi
+
+    if git -C "$main_root" show-ref --quiet --verify "refs/heads/$name"; then
+        git -C "$main_root" worktree add "$path" "$name"
+    else
+        git -C "$main_root" worktree add "$path" -b "$name"
+    fi
+
+    # Until it is registered, DDEV takes a folder inside the main checkout for the main project, so register the
+    # worktree before any other ddev command runs there. `ddev config` rewrites config.yaml: restore it.
+    # An unregistered worktree must not stay behind: ddev commands in it would act on the main project.
+    trap 'git -C "$main_root" worktree remove --force "$path"' ERR
+    printf 'name: %s\n' "$project" >"$path/.ddev/config.local.yaml"
+    (cd "$path" && ddev config --auto >/dev/null && git checkout --quiet -- .ddev/config.yaml)
+    trap - ERR
+
+    [[ -f "$main_root/.env" ]] && cp "$main_root/.env" "$path/.env"
+
+    # Every checkout sits at the same path in its container, so the main checkout's compiled dependencies stay valid.
+    # Its own crate's artifacts go, like `cargo clean --workspace` would: they could look up to date for the worktree.
+    if [[ -d "$builds/$DDEV_SITENAME" && ! -d "$builds/$project" ]]; then
+        echo "Copying the main checkout's build cache, so that dependencies don't compile again"
+        cp -a "$builds/$DDEV_SITENAME" "$builds/$project"
+        rm -rf "$builds/$project"/*/build/omnia "$builds/$project"/*/incremental/omnia-*
+    fi
+
+    (cd "$path" && ddev start)
+}
+
+remove() {
+    if [[ -d "$path" && -n "$(git -C "$path" status --porcelain)" ]]; then
+        echo "$path has uncommitted changes: commit or discard them first" >&2
+        exit 1
+    fi
+
+    # By name, never from the folder: an unregistered worktree would resolve to the main project and its database.
+    if ddev describe "$project" >/dev/null 2>&1; then
+        ddev delete --omit-snapshot --yes "$project"
+    fi
+    rm -rf "${builds:?}/$project"
+    git -C "$main_root" worktree remove "$path"
+}
+
+case "$action" in
+    add) add ;;
+    remove) remove ;;
+    *) usage ;;
+esac

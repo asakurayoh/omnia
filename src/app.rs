@@ -1,3 +1,4 @@
+use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
@@ -6,11 +7,18 @@ use crate::config::proxies::Proxies;
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
+use crate::support::mailpit::MailpitTransport;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .with_config(|config, _| {
+            config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
+        })
+        .with_services(|app| {
+            app.mail().extend("mailpit", async |_, _| Ok(MailpitTransport));
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_providers(|providers| {

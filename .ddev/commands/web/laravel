@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+## Description: Run the Laravel CLI (application commands) in the web container
+## Usage: laravel [args]
+## Example: "ddev laravel migrate" or "ddev laravel setup:token"
+## ExecRaw: true
+## HostWorkingDir: true
+
+laravel "$@"

@@ -6,7 +6,7 @@ shutdown, health checks, load balancers.
 
 ## Build
 
-Build on a machine or CI image with Rust and Node.js, or locally through `bin/dev` (prefix both commands with it):
+Build on a machine or CI image with Rust and Node.js, or locally through DDEV (prefix both commands with `ddev`):
 
 ```sh
 cargo build --release   # the binary: target/release/omnia, with the migrations built in
@@ -32,7 +32,8 @@ redeployments:
 | `TRUSTED_PROXIES` | Behind a load balancer or ingress: its addresses or networks, comma-separated (like `10.0.0.0/8`), or `*`. Without it, every client seems to come from the proxy, and the per-address limits on setup tokens and code requests would apply to everyone at once |
 
 Without a real mailer, nobody receives a code: the login page hides the code form (see
-[the login page](authentication.md#the-login-page)).
+[the login page](authentication.md#the-login-page)). `log` and `mailpit` (the default in `.env.example`, which only
+works in the [development environment](installation.md#email)) are not real mailers.
 
 Google sign-in is not configured here: an administrator enters the OAuth client in the [settings](settings.md) page.
 

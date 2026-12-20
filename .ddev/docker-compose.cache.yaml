@@ -1,0 +1,9 @@
+# Cargo's registry and build caches, shared by every checkout and kept between restarts. Mounted at the same path as
+# on the host (whose home differs from the container's on macOS), so paths that Cargo prints, like the framework
+# documentation's, open on the host too.
+services:
+    web:
+        environment:
+            - OMNIA_CACHE=${HOME}/.cache/omnia
+        volumes:
+            - ${HOME}/.cache/omnia:${HOME}/.cache/omnia

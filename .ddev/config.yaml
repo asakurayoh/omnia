@@ -1,0 +1,41 @@
+# The development environment of each checkout (see docs/installation.md). There is no `name`: the main checkout is
+# named after its folder, and `ddev worktree add` names each worktree in its untracked `.ddev/config.local.yaml`.
+type: generic
+webserver_type: generic
+docroot: ''
+database:
+    type: postgres
+    version: '18'
+nodejs_version: '24'
+webimage_extra_packages: [build-essential]
+
+# The app is served at the project's main URL; Vite on port 5173 of the same host.
+web_extra_exposed_ports:
+    - name: app
+      container_port: 8000
+      http_port: 80
+      https_port: 443
+    - name: vite
+      container_port: 5173
+      http_port: 5172
+      https_port: 5173
+
+# A failed migration must not stop the server: the daemon would restart forever while the code doesn't compile.
+web_extra_daemons:
+    - name: app
+      command: "npm install --no-audit --no-fund && { laravel migrate --force || echo 'Migrations failed: fix them, then run ddev laravel migrate'; }; exec npm run dev"
+      directory: /var/www/html
+
+web_environment:
+    - DATABASE_URL=postgres://db:db@db:5432/db
+    - SERVER_HOST=0.0.0.0
+    - SERVER_PORT=8000
+    - TRUSTED_PROXIES=*
+
+hooks:
+    pre-start:
+        # Docker would create the mounted cache folder as root if it were missing.
+        - exec-host: mkdir -p "$HOME/.cache/omnia"
+        - exec-host: >-
+              [ -f .env ] || { sed "s|^APP_KEY=.*|APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env.example > .env
+              && echo 'Created .env from .env.example with a new APP_KEY'; }

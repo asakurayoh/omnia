@@ -32,9 +32,9 @@ back button can't show pages from the session.
 `/login` shows each way to sign in only when it can work:
 
 - **Google**: when an administrator has entered a Google OAuth client in the settings (`Setting::has_google`).
-- **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log`, or any
-  environment but production; locally, codes appear in the logs. When codes can't be delivered, the code routes answer
-  `404` too (the `require_mail_delivery` middleware).
+- **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log` and
+  `mailpit`, or any environment but production; locally, codes arrive in Mailpit. When codes can't be delivered, the
+  code routes answer `404` too (the `require_mail_delivery` middleware).
 
 When neither works, the page says so and points to the `google:configure` command (see
 [settings](settings.md#from-the-command-line)).
@@ -76,8 +76,9 @@ Limits, all in `laravel::rate_limit` (so in the cache store):
 
 Unknown addresses are counted the same way as known ones. Sending a new code resets the wrong-code count.
 
-Emails are queued, so a queue worker must run (`bin/dev up` starts one; in production, run `queue:work`). With
-`MAIL_MAILER=log`, codes appear in the worker's logs (`bin/dev logs`).
+Emails are queued, so a queue worker must run (`ddev start` starts one; in production, run `queue:work`). Locally,
+`MAIL_MAILER=mailpit` delivers them to [Mailpit](installation.md#email) (`ddev mailpit`); with `MAIL_MAILER=log`, they
+appear in the worker's logs (`ddev logs -f`).
 
 ## Google
 

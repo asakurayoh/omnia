@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+## Description: Run cargo in the web container
+## Usage: cargo [args]
+## Example: "ddev cargo test" or "ddev cargo clippy --all-targets"
+## ExecRaw: true
+## HostWorkingDir: true
+
+cargo "$@"

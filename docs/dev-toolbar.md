@@ -23,7 +23,7 @@ Some behaviours to know:
   emailed one stops working. It skips the limit on sending codes.
 - **Clicking Google with the fake client** ends on a Google error page: the client only exists to show the button.
 - **Reset empties every table but `migrations`; it doesn't rerun the migrations.** After editing a migration, still run
-  `bin/dev laravel migrate:fresh`. Reset also sets the language back to English, the default.
+  `ddev laravel migrate:fresh`. Reset also sets the language back to English, the default.
 - **The theme is kept in the browser** (`omnia.theme` in local storage), not on the server. The script in
   `resources/views/app.html` applies it before the first paint.
 

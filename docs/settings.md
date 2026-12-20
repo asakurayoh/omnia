@@ -90,8 +90,8 @@ email). It prints the steps to create the OAuth client, with the redirect URI, t
 (hidden) and the optional domain:
 
 ```sh
-bin/dev laravel google:configure
-bin/dev laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
+ddev laravel google:configure
+ddev laravel google:configure --client-id=… --client-secret=… --domain=example.com   # without prompts
 ```
 
 It runs the same [checks](#checking-the-google-credentials) as the settings page, but always needs both a client ID
@@ -104,6 +104,6 @@ asking Google. It shows the same warning and asks for confirmation (default no; 
 `--force` is given. When nothing is saved, it says Google sign-in is already off and exits with status `0`:
 
 ```sh
-bin/dev laravel google:disable
-bin/dev laravel google:disable --force   # without confirmation, for scripts
+ddev laravel google:disable
+ddev laravel google:disable --force   # without confirmation, for scripts
 ```

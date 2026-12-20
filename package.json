@@ -1,4 +1,5 @@
 {
+    "name": "omnia",
     "private": true,
     "type": "module",
     "scripts": {

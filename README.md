@@ -11,23 +11,24 @@ but everything you collect — hence the name.
 
 ## Quick start
 
-You need Git and Docker; everything else runs in containers.
+You need Git, Docker and [DDEV](https://ddev.com); everything else runs in containers.
 
 ```sh
 git clone <repository-url> omnia
 cd omnia
-bin/dev up                      # first start compiles everything: a few minutes
-bin/dev laravel setup:token     # the token the setup page asks for
+ddev start                # first start compiles everything: a few minutes
+ddev laravel setup:token  # the token the setup page asks for
 ```
 
-Open <http://omnia.localhost>, enter the token and create the administrator. Sign-in codes appear in `bin/dev logs`.
+Open <https://omnia.ddev.site>, enter the token and create the administrator. Sign-in codes arrive in Mailpit
+(`ddev mailpit`).
 See [Development environment](docs/installation.md) for the details.
 
 ## Documentation
 
 For developers and operators:
 
-- [Development environment](docs/installation.md): Docker, `bin/dev`, Git worktrees
+- [Development environment](docs/installation.md): DDEV, commands, Git worktrees
 - [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, sign in, fake Google, switch language and theme
 - [Deployment](docs/deployment.md): building, environment and processes on a server
 - [First-run setup](docs/setup.md): the setup token and the first administrator
@@ -44,9 +45,9 @@ How the application works:
 ## Contributing
 
 - Read [AGENTS.md](AGENTS.md): project layout, commands and code conventions (for people and coding agents alike).
-- Run everything through `bin/dev`, never `cargo` or `npm` on the host.
-- Before committing: `bin/dev cargo test`, `bin/dev cargo clippy --all-targets`, `bin/dev cargo fmt`,
-  `bin/dev npm run types:check` and `bin/dev npm run check`.
+- Run everything through `ddev`, never `cargo` or `npm` on the host.
+- Before committing: `ddev cargo test`, `ddev cargo clippy --all-targets`, `ddev cargo fmt`,
+  `ddev npm run types:check` and `ddev npm run check`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
 - Update the documentation in `docs/` with every feature.
 

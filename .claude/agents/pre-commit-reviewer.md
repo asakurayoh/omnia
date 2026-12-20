@@ -31,15 +31,15 @@ Check, in this order:
 
 ## Checks to run
 
-Run them all through `bin/dev`, never on the host, and report each one's result:
+Run them all through `ddev`, never on the host, and report each one's result:
 
-- `bin/dev cargo fmt --check`
-- `bin/dev cargo clippy --all-targets`
-- `bin/dev cargo test`
-- `bin/dev npm run types:check`
-- `bin/dev npm run check`
+- `ddev cargo fmt --check`
+- `ddev cargo clippy --all-targets`
+- `ddev cargo test`
+- `ddev npm run types:check`
+- `ddev npm run check`
 
-If `bin/dev` says the checkout's container isn't running, say so instead of starting it.
+If `ddev` says the checkout's project isn't running, say so instead of starting it.
 
 ## Report
 
