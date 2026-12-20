@@ -129,7 +129,6 @@ const en = {
     'help.sections.installation': 'Installation and server',
 
     'collection.title': 'My collection',
-    'collection.welcome': 'Welcome, {name}.',
 
     'item_types.title': 'Item types',
     'item_types.description': 'The kinds of items you manage, with their names and properties.',
@@ -501,7 +500,6 @@ const fr: Record<TranslationKey, string> = {
     'help.sections.installation': 'Installation et serveur',
 
     'collection.title': 'Ma collection',
-    'collection.welcome': 'Bienvenue, {name}.',
 
     'item_types.title': 'Types d’items',
     'item_types.description': 'Les sortes d’items que vous gérez, avec leurs noms et leurs propriétés.',
