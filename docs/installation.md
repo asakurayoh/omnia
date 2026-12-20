@@ -83,8 +83,8 @@ bin/dev infra up                 # start / stop the shared PostgreSQL and Traefi
 bin/dev infra down
 ```
 
-Saving a file in `src/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server, queue worker and
-scheduler; frontend edits in `resources/` hot-reload through Vite.
+Saving a file that `nodemon.json` watches (`src/`, the migrations, `Cargo.toml`, `.env`…) rebuilds and restarts the
+server, queue worker and scheduler; frontend edits in `resources/` hot-reload through Vite.
 
 Tests create numbered copies of the checkout's database (`omnia_1`, …), which stay between runs.
 
