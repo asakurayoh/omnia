@@ -69,6 +69,20 @@ export type ItemType = ItemTypeName & {
     id: string;
     properties: Property[];
     header: ItemHeader;
+    /** How many items of every user have this type; only the Item types page sends it. */
+    items_count?: number;
+};
+
+/** A value of an item: text, a whole number, or yes/no. An empty value is left out. */
+export type ItemValue = string | number | boolean;
+
+/** An item of the collection; its values are keyed by property id. */
+export type Item = {
+    id: string;
+    item_type_id: string;
+    values: Record<string, ItemValue>;
+    created_at: string;
+    updated_at: string;
 };
 
 /** One page of a Laravel paginator, as the server sends it. */
@@ -81,7 +95,7 @@ export type Paginator<T> = {
     next_page_url: string | null;
 };
 
-export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types';
+export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items';
 
 /** Values before (`old`) and after (`attributes`) a change; the server sends `[]` when there are none. */
 export type ActivityChanges = {

@@ -26,6 +26,7 @@ const logNames: Record<ActivityLogName, TranslationKey> = {
     users: 'activity.log_users',
     settings: 'nav.settings',
     item_types: 'nav.item_types',
+    items: 'activity.log_items',
 };
 
 /** The authors that are not users. */

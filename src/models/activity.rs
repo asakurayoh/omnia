@@ -22,6 +22,7 @@ pub enum LogName {
     Users,
     Settings,
     ItemTypes,
+    Items,
 }
 
 impl LogName {
@@ -40,6 +41,7 @@ impl LogName {
             Self::Users => "users",
             Self::Settings => "settings",
             Self::ItemTypes => "item_types",
+            Self::Items => "items",
         }
     }
 }

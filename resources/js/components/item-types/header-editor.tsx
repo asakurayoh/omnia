@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { type Translate, useTranslation } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import {
     type HeaderProperty,
     insertFallbacks,
@@ -19,10 +19,10 @@ import {
     optionalEntries,
     renderHeader,
     sampleValues,
+    untitled,
     usedProperties,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
-import { capitalize, lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { ItemHeader, HeaderTemplate } from '@/types';
 
@@ -63,11 +63,6 @@ export function headerErrors(draft: HeaderDraft, properties: HeaderProperty[]): 
     });
 
     return errors;
-}
-
-/** “Untitled book”: what an item shows when no template is usable. */
-export function untitled(singular: string, t: Translate): string {
-    return capitalize(t('header.untitled', { singular: lowercaseName(singular.trim()) }));
 }
 
 type Props = {

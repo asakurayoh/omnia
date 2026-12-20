@@ -9,7 +9,13 @@ import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
 import type { ItemType } from '@/types';
 
-export default function ItemTypes({ itemTypes }: { itemTypes: ItemType[] }) {
+type Props = {
+    itemTypes: ItemType[];
+    /** How many items have a value for each property, by property id; properties without any are left out. */
+    propertyItemCounts: Record<string, number>;
+};
+
+export default function ItemTypes({ itemTypes, propertyItemCounts }: Props) {
     const t = useTranslation();
     // Dragging shows the new order at once, before the server has saved it.
     const [ordered, setOrdered] = useState(itemTypes);
@@ -60,6 +66,7 @@ export default function ItemTypes({ itemTypes }: { itemTypes: ItemType[] }) {
             />
             <EditPropertiesDialog
                 itemType={editingProperties}
+                itemCounts={propertyItemCounts}
                 onOpenChange={(open) => !open && setEditingProperties(null)}
                 onSaved={() => setEditingProperties(null)}
             />

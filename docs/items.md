@@ -1,0 +1,122 @@
+# Items
+
+An item is one thing of a user's collection, like a particular book: a value for some of the properties of its
+[item type](item-types.md). Every signed-in user adds, edits and deletes their own items on **My collection** (`/`),
+with a form built from the properties of the type. Nobody else sees or changes them; administrators read what happens
+to them in the [activity log](activity-log.md).
+
+## Data
+
+`items` (`app::models::Item`, in `src/models/item.rs` with `ItemFactory` and `ItemPolicy`):
+
+| Column | What |
+| --- | --- |
+| `id` | A ULID, like an item type's |
+| `user_id` | Its owner. Cascades on delete; not sent to the page |
+| `item_type_id` | Its type, which never changes. Cascades on delete: deleting a type deletes its items, every user's (see [what item types do with items](#what-item-types-do-with-items)) |
+| `values` | JSONB, required: the values, keyed by **property id** (`ItemValues`) |
+| `created_at`, `updated_at` | Timestamps. The list sorts by `created_at`, then `id`, descending (`Item::of`); `(user_id, created_at)` is indexed |
+
+`values` is keyed by property id, like the type's [header](item-types.md#header), so renaming a property, or its slug,
+changes nothing:
+
+```json
+{ "01J…": "Dune", "01J…": 1965, "01J…": true }
+```
+
+An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are values, as in
+`resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a text and a long text a
+string.
+
+## Routes
+
+| Action | Route | Handler |
+| --- | --- | --- |
+| The user's items and every item type | `GET /` | `collection::show` |
+| Add an item | `POST /items` | `items::store` |
+| Replace its values | `PUT /items/{item}` | `items::update` |
+| Delete it | `DELETE /items/{item}` | `items::destroy` |
+
+`collection::show` renders `Collection` with `items`, the user's items newest first, and `itemTypes`, every type in
+its order with its properties and header (`ItemType::ordered`). Every signed-in user gets the types, not only those
+with `manage item types`: they need them to add items.
+
+`POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
+`PUT /items/{item}` takes `values` only, and replaces them all: a value left out is removed. Both, and the delete,
+redirect to `/`. Another user's item answers `403` (`ItemPolicy::manage`).
+
+The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values and writes.
+
+## Validation
+
+`Item::resolve_values` checks `values` against the properties of the item's type, and drops the empty ones. Errors
+are keyed `values.<property id>`, so the form shows each under its field:
+
+| Refused | Key |
+| --- | --- |
+| A key that isn't a property of the type | `errors.invalid` |
+| A required property without a value | `errors.required` |
+| A value invalid for its kind (see below) | The kind's key |
+
+`PropertyKind::check` (`src/models/item_type_property.rs`) holds each kind's rule, for a value that isn't empty:
+
+| Kind | Form field | Accepted | Refused |
+| --- | --- | --- | --- |
+| `text` | An input, one line | A string of at most 255 characters | A longer one (`errors.too_long`) |
+| `long_text` | A textarea; line breaks are kept | Any string, no length limit | — |
+| `number` | `type="number"`, `step="1"` | A JSON whole number that fits a 64-bit integer | A decimal, or a whole number beyond 64 bits (`errors.whole_number`); a number sent as a string (`errors.invalid`) |
+| `boolean` | **Not set** / **Yes** / **No**; only **Yes** / **No** when required | `true` or `false` | Anything else (`errors.invalid`) |
+
+Any other type of value, like a number for a text, is `errors.invalid`. A new property kind states its form field
+and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a title
+(`PropertyKind::fits_header`): add its row here and to the help's table of fields,
+[`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
+
+## The page
+
+`resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog
+to choose a type when there are several, the list and its dialogs; the item form and the card live in
+`resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is newest
+first, so adding is a button in the page header rather than a dashed box after the last item (see
+[lists](design.md#lists)).
+
+Each card renders its title and subtitle with `renderHeader` (see [rendering](item-types.md#rendering)), or “Untitled
+{singular}” when no template is usable, and a badge with the type's singular name. Under them, it lists the other
+properties with a value, in the type's order: `otherProperties`, next to `renderHeader` in
+`resources/js/lib/item-header.ts`, leaves out the properties of the template **actually rendered**, so a fallback
+template that drops the year still shows the year as a labelled line. A yes/no shows “Yes” or “No”; **Not set** is
+empty, so hidden. Its Vitest tests are in `item-header.test.ts`.
+
+The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
+so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).
+
+## Activity log
+
+Items have their own log, `items` (`LogName::Items`). `Item` implements `ActivityModel` with `log_only(["values"])`,
+and each entry keeps, in its properties, what it needs to read once the type or its properties change or go:
+
+| Property | What |
+| --- | --- |
+| `item_type_id` | The item's type |
+| `singular`, `gender` | The type's singular name, for “Added an item: book”, and its gender, which picks the French article: « A ajouté une figurine » |
+| `labels` | Every property's label, by property id, to name the changed values |
+
+`Item::before_activity_logged` reads them from the item's type, so each write loads it first, with its properties. A
+created model comes back without its relations: `actions::items::create` creates the item `without_logging`, loads
+its type, then records the `created` entry itself (`ActivityLog::record_event`). `update` and `delete` load the type
+before writing, and their entries come from the model events.
+
+The [activity log](activity-log.md) page shows them as “Added an item: book”, “Edited an item: book”, with each
+changed value as “Label: old → new”, and “Deleted an item: book”.
+
+## What item types do with items
+
+- **Deleting an item type deletes its items,** every user's, in the same transaction, through the foreign key's
+  cascade. Its confirmation says how many: “Its properties and its 12 books will be deleted too.” The type's
+  `deleted` entry in the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)).
+- **A property that items use can't be deleted, nor change kind,** while any item, of any user, has a value for it.
+  Renaming it stays allowed, since `values` holds its id.
+
+For these messages, `GET /item-types` sends each type's `items_count`, and `propertyItemCounts`, the number of items
+holding a value for each property (`Item::counts_by_property`). [Item types](item-types.md#when-items-use-a-property)
+gives the details.

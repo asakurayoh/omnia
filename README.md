@@ -6,8 +6,9 @@ Manage your collection of everything.
 but everything you collect — hence the name.
 
 > [!NOTE]
-> Omnia is at an early stage. What works today is the groundwork: first-run setup, sign-in with Google or a one-time
-> code, and an admin settings page. Collections come next.
+> Omnia is at an early stage. What works today: first-run setup, sign-in with Google or a one-time code, an admin
+> settings page, item types with their properties, and a collection to add, edit and delete items in. Sorting,
+> filtering and searching the collection come next.
 
 ## Quick start
 
@@ -36,8 +37,9 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
 - [Set up email delivery](docs/help/en/email.md) and [Back up and restore](docs/help/en/backup.md)
 - [Get back into Omnia](docs/help/en/recover-access.md), [Troubleshooting](docs/help/en/troubleshooting.md) and the
   [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
-- [Item types, properties and items](docs/help/en/concepts.md), [Sign in](docs/help/en/sign-in.md),
-  [How sign-in works](docs/help/en/how-sign-in-works.md), [Change your name or email](docs/help/en/profile.md)
+- [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
+  [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
+  [Change your name or email](docs/help/en/profile.md)
 - [Manage item types](docs/help/en/item-types.md), [Property types](docs/help/en/property-kinds.md),
   [Settings](docs/help/en/settings.md), [Turn on Google sign-in](docs/help/en/google.md),
   [Activity log](docs/help/en/activity-log.md)
@@ -60,6 +62,7 @@ How the application works:
 - [Profile](docs/profile.md): editing one's name, and changing one's email through a confirmation link, with a link to undo it
 - [Settings](docs/settings.md): application settings and the admin page
 - [Item types](docs/item-types.md): the kinds of items, their properties and the admin page
+- [Items](docs/items.md): the items of each user's collection, their values and the **My collection** page
 - [Activity log](docs/activity-log.md): who signed in and changed what, and the admin page to read it
 - [Localization](docs/localization.md): English and French
 - [Interface design rules](docs/design.md): fields, dialogs, lists, tables and feedback

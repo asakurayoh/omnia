@@ -84,10 +84,12 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
     .await
 }
 
-/// Delete the type and its properties. The properties go one by one, before the type, so that the activity log
-/// records each rather than the database deleting them along with the type.
-pub async fn delete(item_type: ItemType) -> laravel::Result<()> {
+/// Delete the type, its properties and its items, of every user. The properties go one by one, before the type, so
+/// that the activity log records each rather than the database deleting them along with the type. The items go with
+/// the type, by the foreign key: the type's entry gives their number, rather than an entry each.
+pub async fn delete(mut item_type: ItemType) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        item_type.load_count(ItemType::items).await?;
         for property in item_type.properties().get().await? {
             property.delete().await?;
         }

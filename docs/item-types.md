@@ -2,7 +2,7 @@
 
 An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, the
 properties every item of that type will have, and its [header](#header), which properties make an item's title and
-subtitle. Items themselves are not built yet.
+subtitle. Users then add [items](items.md) of these types to their collection.
 
 ## Data
 
@@ -32,6 +32,8 @@ that already has item types needs `ddev laravel migrate:fresh --seed`.
 | `required` | Whether every item must fill it |
 | `position` | The order of the properties within their type |
 
+A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
+
 A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, `errors.slug_format`).
 The form suggests it from the plural or the label, and the server only checks it: an empty slug is refused
 (`errors.required`), never generated. Renaming a type or a property keeps its slug, and only the administrator changes
@@ -48,6 +50,12 @@ it.
 Each type is a card with its plural name and its number of properties, dragged by its grip to reorder once there are at
 least two. Its buttons edit the definition, the properties or the header, or delete the type after a confirmation. A
 last box, **New item type**, adds one; with no type yet, an empty state invites to create the first one.
+
+Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets
+`propertyItemCounts`: for each property that items use, the number of items, every user's, that have a value for it
+(`Item::counts_by_property`, which counts the keys of `items.values`). A property without one is left out. The
+confirmation of a deletion and the Properties dialog word their messages with them (see
+[when items use a property](#when-items-use-a-property)).
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -99,13 +107,35 @@ Each step opens alone. Saving the properties sends the whole list in its order, 
 deleted, one by one so that the [activity log](activity-log.md) records each. An `id` from another type is refused, and
 so are two properties with the same slug. Properties can swap their slugs in one save: the unique constraint on
 `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit. Deleting a property, or
-changing its kind, can also change the header, or refuse the save (see
-[when properties change](#when-properties-change)).
+changing its kind, is refused while items use it (see [when items use a property](#when-items-use-a-property)), and
+otherwise can change the header, or refuse the save (see [when properties change](#when-properties-change)).
 
 Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/header`, with properties named by slug,
 as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
 resolves the slugs to ids among the type's properties and updates the type through its model, so the activity log
 records it. The toast is `item_types.header_saved`.
+
+### When items use a property
+
+While at least one item, of any user, has a value for a property, `ItemType::save_properties` refuses, before any
+write:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| Deleting the property | `properties` | `errors.property_in_use` |
+| Changing its kind | `properties.{i}.kind` | `errors.property_in_use` |
+
+The Properties dialog refuses them first, in a destructive `Alert` after the list, with the number of items from
+`propertyItemCounts`: “Author can’t be deleted: 12 books have a value for it.”, “The type of Year can’t change: 12
+books have a value for it.”. Renaming a property, label or slug, stays allowed, since items hold its id.
+
+## Deleting a type
+
+`actions::item_types::delete` deletes, in one transaction, the type's properties one by one, so that the activity log
+records each, then the type, whose items go with it by the foreign key's cascade, every user's. It counts the items
+first, so the type's `deleted` entry gives their number in its `items` property. The confirmation says how many go,
+from `items_count`, like “Its properties and its 12 books will be deleted too. This can’t be undone.”; without
+items, “Its properties will be deleted too.”
 
 ## Header
 
@@ -182,15 +212,15 @@ because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix` from `TrimS
 ### Rendering
 
 `resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the preview of the
-**Header** step and, once items exist, by the item pages, so they always agree. Its Vitest unit tests run with
-`ddev npm test`.
+**Header** step and the item cards of **My collection** (see [items](items.md#the-page)), so they always agree. Its
+Vitest unit tests run with `ddev npm test`.
 
 - **Selection.** Templates are tried in order. A template is usable only when every property in its title and its
   subtitle has a value; the first usable one is rendered. When none is, the item shows “Untitled {singular}”
   (`header.untitled`), never a partial result: the singular is lowercased unless it starts with an acronym
   (`lowercaseName` in `resources/js/lib/text.ts`, so “Untitled DVD”), and the whole text is capitalized (`untitled()`
-  in `header-editor.tsx`), like “Untitled book” and « Livre sans titre ». A required property always has a value, so
-  a template made only of required ones is always usable.
+  in `resources/js/lib/item-header.ts`), like “Untitled book” and « Livre sans titre ». A required property always
+  has a value, so a template made only of required ones is always usable.
 - **Zones.** A zone renders its entries in order, each as prefix, value, suffix. A rendered template has no empty
   value, so an affix never shows without its value.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has

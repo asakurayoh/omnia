@@ -21,11 +21,14 @@ const en = {
     'common.next': 'Next',
     'common.page': 'Page {page} of {total}',
     'common.and': 'and',
+    'common.yes': 'Yes',
+    'common.no': 'No',
 
     'errors.required': 'This field is required.',
     'errors.email': 'Enter a valid email address.',
     'errors.too_long': 'This value is too long.',
     'errors.invalid': 'This value is not valid.',
+    'errors.whole_number': 'Enter a whole number.',
     'errors.too_many_attempts': 'Too many attempts. Try again later.',
     'errors.token_invalid': 'This setup token is not valid.',
     'errors.code_invalid': 'This code is not valid or has expired.',
@@ -47,6 +50,7 @@ const en = {
         'This change would leave a header template without a title. Add another property to its title in Header first.',
     'errors.email_taken': 'Another account already uses this address.',
     'errors.account_changed': 'Your account changed in the meantime. Reload the page and try again.',
+    'errors.property_in_use': 'Items have a value for this property.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -129,6 +133,27 @@ const en = {
     'help.sections.installation': 'Installation and server',
 
     'collection.title': 'My collection',
+    'collection.no_item_types_create':
+        'Before adding items to your collection, create an item type, like books or records, with the properties its items have.',
+    'collection.no_item_types_ask':
+        'Before adding items to your collection, an item type is needed, like books or records, with the properties its items have. Ask an administrator to create one.',
+    'collection.empty_title': 'Your collection is empty',
+    'collection.empty_description': 'Add your first item: a book, a record, or anything else you collect.',
+
+    'items.add': 'Add an item to my collection',
+    'items.choose_type': 'Choose the type of the new item.',
+    'items.new_masculine': 'New {name}',
+    'items.new_feminine': 'New {name}',
+    'items.edit_title': 'Edit {name}',
+    'items.not_set': 'Not set',
+    'items.added_masculine': '{type} {name} added.',
+    'items.added_feminine': '{type} {name} added.',
+    'items.saved_masculine': '{type} {name} saved.',
+    'items.saved_feminine': '{type} {name} saved.',
+    'items.deleted_masculine': '{type} {name} deleted.',
+    'items.deleted_feminine': '{type} {name} deleted.',
+    'items.delete_title': 'Delete {name}?',
+    'items.delete_description': 'It will be removed from your collection. This can’t be undone.',
 
     'item_types.title': 'Item types',
     'item_types.description': 'The kinds of items you manage, with their names and properties.',
@@ -166,6 +191,12 @@ const en = {
     'item_types.slug_description': 'Unique among item types.',
     'item_types.delete_title': 'Delete the {name} item type?',
     'item_types.delete_description': 'Its properties will be deleted too. This can’t be undone.',
+    'item_types.delete_description_item_masculine':
+        'Its properties and its only {items} will be deleted too. This can’t be undone.',
+    'item_types.delete_description_item_feminine':
+        'Its properties and its only {items} will be deleted too. This can’t be undone.',
+    'item_types.delete_description_items':
+        'Its properties and its {count} {items} will be deleted too. This can’t be undone.',
 
     'properties.empty_title': 'No properties yet',
     'properties.empty_description': 'Properties are the fields every item of this type will have.',
@@ -192,6 +223,10 @@ const en = {
         '{name} can’t become {kind}: it’s the whole title of template {templates}. Add another property to its title in Header first.',
     'properties.kind_refused_other':
         '{name} can’t become {kind}: it’s the whole title of templates {templates}. Add another property to their titles in Header first.',
+    'properties.delete_used_one': '{name} can’t be deleted: {count} {items} has a value for it.',
+    'properties.delete_used_other': '{name} can’t be deleted: {count} {items} have a value for it.',
+    'properties.kind_used_one': 'The type of {name} can’t change: {count} {items} has a value for it.',
+    'properties.kind_used_other': 'The type of {name} can’t change: {count} {items} have a value for it.',
     'properties.header_notice_one':
         '{name} is used in template {templates} of the header. Saving also removes it from there.',
     'properties.header_notice_other':
@@ -269,11 +304,12 @@ const en = {
     'settings.google_turned_off': 'Google sign-in disabled.',
     'activity.title': 'Activity log',
     'activity.description':
-        'Who did what in the application: sign-ins, users and their emails, settings and item types. Kept for a year.',
+        'Who did what in the application: sign-ins, users and their emails, settings, item types and items. Kept for a year.',
     'activity.filter_log': 'Log',
     'activity.all_logs': 'All logs',
     'activity.log_security': 'Security',
     'activity.log_users': 'Users',
+    'activity.log_items': 'Items',
     'activity.console': '[Console]',
     'activity.dev_toolbar': '[Dev toolbar]',
     'activity.setup': '[Setup]',
@@ -301,7 +337,7 @@ const en = {
     'activity.what': 'What',
     'activity.anonymous': 'No user',
     'activity.empty_title': 'No activity yet',
-    'activity.empty_description': 'Sign-ins and changes to users, settings and item types will show here.',
+    'activity.empty_description': 'Sign-ins and changes to users, settings, item types and items will show here.',
     'activity.no_match_title': 'No matching activity',
     'activity.no_match_description': 'No activity matches these filters.',
     'activity.clear_filters': 'Clear the filters',
@@ -312,12 +348,19 @@ const en = {
     'activity.property_updated': 'Edited the property {name}',
     'activity.property_deleted': 'Deleted the property {name}',
     'activity.item_types_reordered': 'Reordered the item types',
+    'activity.item_created_masculine': 'Added an item: {name}',
+    'activity.item_created_feminine': 'Added an item: {name}',
+    'activity.item_updated_masculine': 'Edited an item: {name}',
+    'activity.item_updated_feminine': 'Edited an item: {name}',
+    'activity.item_deleted_masculine': 'Deleted an item: {name}',
+    'activity.item_deleted_feminine': 'Deleted an item: {name}',
     'activity.settings_updated': 'Changed the settings',
     'activity.signed_in_code': 'Signed in with a code',
     'activity.signed_in_google': 'Signed in with Google',
     'activity.sign_in_refused': 'Sign-in refused',
     'activity.signed_out': 'Signed out',
     'activity.of_item_type': 'Item type: {name}',
+    'activity.items_deleted': 'Items deleted with it: {count}',
     'activity.reason_code_invalid': 'Wrong or expired code',
     'activity.reason_google_domain': 'Not an account of the Workspace domain',
     'activity.reason_google_unknown': 'No user has this Google address',
@@ -326,8 +369,6 @@ const en = {
     'activity.change': '{field}: {old} → {new}',
     'activity.header_changed': 'Header changed',
     'activity.empty_value': '—',
-    'activity.yes': 'Yes',
-    'activity.no': 'No',
     'activity.field_gender': 'Gender',
     'activity.field_google_client_id': 'Google client ID',
     'dev_toolbar.title': 'Dev toolbar',
@@ -389,11 +430,14 @@ const fr: Record<TranslationKey, string> = {
     'common.next': 'Suivant',
     'common.page': 'Page {page} de {total}',
     'common.and': 'et',
+    'common.yes': 'Oui',
+    'common.no': 'Non',
 
     'errors.required': 'Ce champ est obligatoire.',
     'errors.email': 'Saisissez une adresse courriel valide.',
     'errors.too_long': 'Cette valeur est trop longue.',
     'errors.invalid': 'Cette valeur n’est pas valide.',
+    'errors.whole_number': 'Entrez un nombre entier.',
     'errors.too_many_attempts': 'Trop de tentatives. Réessayez plus tard.',
     'errors.token_invalid': 'Ce jeton de configuration n’est pas valide.',
     'errors.code_invalid': 'Ce code n’est pas valide ou a expiré.',
@@ -415,6 +459,7 @@ const fr: Record<TranslationKey, string> = {
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
     'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
     'errors.account_changed': 'Votre compte a changé entre-temps. Rechargez la page et réessayez.',
+    'errors.property_in_use': 'Des items ont une valeur pour cette propriété.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -500,6 +545,28 @@ const fr: Record<TranslationKey, string> = {
     'help.sections.installation': 'Installation et serveur',
 
     'collection.title': 'Ma collection',
+    'collection.no_item_types_create':
+        'Avant d’ajouter des items à votre collection, créez un type d’item, comme des livres ou des disques, avec les propriétés de ses items.',
+    'collection.no_item_types_ask':
+        'Avant d’ajouter des items à votre collection, il faut un type d’item, comme des livres ou des disques, avec les propriétés de ses items. Demandez à un administrateur d’en créer un.',
+    'collection.empty_title': 'Votre collection est vide',
+    'collection.empty_description':
+        'Ajoutez votre premier item : un livre, un disque ou tout autre objet que vous collectionnez.',
+
+    'items.add': 'Ajouter un item à ma collection',
+    'items.choose_type': 'Choisissez le type du nouvel item.',
+    'items.new_masculine': 'Nouveau {name}',
+    'items.new_feminine': 'Nouvelle {name}',
+    'items.edit_title': 'Modifier {name}',
+    'items.not_set': 'Non défini',
+    'items.added_masculine': '{type} {name} ajouté.',
+    'items.added_feminine': '{type} {name} ajoutée.',
+    'items.saved_masculine': '{type} {name} enregistré.',
+    'items.saved_feminine': '{type} {name} enregistrée.',
+    'items.deleted_masculine': '{type} {name} supprimé.',
+    'items.deleted_feminine': '{type} {name} supprimée.',
+    'items.delete_title': 'Supprimer {name}?',
+    'items.delete_description': 'Cet item sera retiré de votre collection. Cette action est irréversible.',
 
     'item_types.title': 'Types d’items',
     'item_types.description': 'Les sortes d’items que vous gérez, avec leurs noms et leurs propriétés.',
@@ -537,6 +604,12 @@ const fr: Record<TranslationKey, string> = {
     'item_types.slug_description': 'Unique parmi les types d’items.',
     'item_types.delete_title': 'Supprimer le type d’item {name}?',
     'item_types.delete_description': 'Ses propriétés seront aussi supprimées. Cette action est irréversible.',
+    'item_types.delete_description_item_masculine':
+        'Ses propriétés et son seul {items} seront aussi supprimés. Cette action est irréversible.',
+    'item_types.delete_description_item_feminine':
+        'Ses propriétés et sa seule {items} seront aussi supprimées. Cette action est irréversible.',
+    'item_types.delete_description_items':
+        'Ses propriétés seront aussi supprimées, ainsi que ses {count} {items}. Cette action est irréversible.',
 
     'properties.empty_title': 'Aucune propriété pour l’instant',
     'properties.empty_description': 'Les propriétés sont les champs qu’aura chaque item de ce type.',
@@ -563,6 +636,14 @@ const fr: Record<TranslationKey, string> = {
         'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
     'properties.kind_refused_other':
         'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
+    'properties.delete_used_one':
+        'La propriété {name} ne peut pas être supprimée : {count} {items} a une valeur pour elle.',
+    'properties.delete_used_other':
+        'La propriété {name} ne peut pas être supprimée : {count} {items} ont une valeur pour elle.',
+    'properties.kind_used_one':
+        'Le type de la propriété {name} ne peut pas changer : {count} {items} a une valeur pour elle.',
+    'properties.kind_used_other':
+        'Le type de la propriété {name} ne peut pas changer : {count} {items} ont une valeur pour elle.',
     'properties.header_notice_one':
         'La propriété {name} figure dans le gabarit {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
     'properties.header_notice_other':
@@ -641,11 +722,12 @@ const fr: Record<TranslationKey, string> = {
     'settings.google_turned_off': 'Connexion Google désactivée.',
     'activity.title': 'Journal d’activité',
     'activity.description':
-        'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres et types d’items. Conservé un an.',
+        'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres, types d’items et items. Conservé un an.',
     'activity.filter_log': 'Journal',
     'activity.all_logs': 'Tous les journaux',
     'activity.log_security': 'Sécurité',
     'activity.log_users': 'Utilisateurs',
+    'activity.log_items': 'Items',
     'activity.console': '[Console]',
     'activity.dev_toolbar': '[Dev toolbar]',
     'activity.setup': '[Configuration initiale]',
@@ -674,7 +756,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.anonymous': 'Aucun utilisateur',
     'activity.empty_title': 'Aucune activité pour l’instant',
     'activity.empty_description':
-        'Les connexions et les modifications des utilisateurs, des paramètres et des types d’items s’afficheront ici.',
+        'Les connexions et les modifications des utilisateurs, des paramètres, des types d’items et des items s’afficheront ici.',
     'activity.no_match_title': 'Aucune activité correspondante',
     'activity.no_match_description': 'Aucune activité ne correspond à ces filtres.',
     'activity.clear_filters': 'Effacer les filtres',
@@ -685,12 +767,19 @@ const fr: Record<TranslationKey, string> = {
     'activity.property_updated': 'A modifié la propriété {name}',
     'activity.property_deleted': 'A supprimé la propriété {name}',
     'activity.item_types_reordered': 'A réordonné les types d’items',
+    'activity.item_created_masculine': 'A ajouté un {name}',
+    'activity.item_created_feminine': 'A ajouté une {name}',
+    'activity.item_updated_masculine': 'A modifié un {name}',
+    'activity.item_updated_feminine': 'A modifié une {name}',
+    'activity.item_deleted_masculine': 'A supprimé un {name}',
+    'activity.item_deleted_feminine': 'A supprimé une {name}',
     'activity.settings_updated': 'A modifié les paramètres',
     'activity.signed_in_code': 'Connexion avec un code',
     'activity.signed_in_google': 'Connexion avec Google',
     'activity.sign_in_refused': 'Connexion refusée',
     'activity.signed_out': 'Déconnexion',
     'activity.of_item_type': 'Type d’item : {name}',
+    'activity.items_deleted': 'Items supprimés avec lui : {count}',
     'activity.reason_code_invalid': 'Code erroné ou expiré',
     'activity.reason_google_domain': 'Compte hors du domaine Workspace',
     'activity.reason_google_unknown': 'Aucun utilisateur n’a cette adresse Google',
@@ -699,8 +788,6 @@ const fr: Record<TranslationKey, string> = {
     'activity.change': '{field} : {old} → {new}',
     'activity.header_changed': 'En-tête modifié',
     'activity.empty_value': '—',
-    'activity.yes': 'Oui',
-    'activity.no': 'Non',
     'activity.field_gender': 'Genre',
     'activity.field_google_client_id': 'ID client Google',
     'dev_toolbar.title': 'Barre de développement',

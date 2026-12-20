@@ -1,8 +1,8 @@
 # Activity log
 
 The activity log records who did what: sign-ins, sign-outs and refused sign-ins, setup, users and their email changes,
-settings changes, and changes to item types and their properties. Users with the `view activity log` permission read
-it on [`/activity-log`](#the-page). Entries are kept for a year.
+settings changes, changes to item types and their properties, and the items users add, edit and delete. Users with the
+`view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for a year.
 
 It is built on [`spatie-laravel-activitylog`](https://spatie.be/docs/laravel-activitylog-rust/v1/introduction), whose
 provider is registered in `src/app.rs`. The package owns the `activity_log` table, its migration and its `Activity`
@@ -27,6 +27,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
+| `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged | `Item` model events; `actions::items::create` for `created` |
 
 Each entry has:
 
@@ -47,7 +48,10 @@ Each entry has:
   changed. A creation records the new values, a deletion the last ones.
 - **Properties.** Item type, property and user entries keep the subject's `name` (a type's plural, a property's label, a
   user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their `email`. A property
-  also keeps its `item_type_id`, and the page names its type while the type exists. Sign-in, refused sign-in and
+  also keeps its `item_type_id`, and the page names its type while the type exists. A deleted type's entry keeps the
+  number of its items deleted with it (`items`). An item entry keeps its type's `item_type_id`, `singular` and
+  `gender`, and the `labels` of its properties by id, so it reads “Added an item: book” and names the changed values
+  once the type or its properties are renamed or gone (see [items](items.md#activity-log)). Sign-in, refused sign-in and
   sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
   `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
   `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
@@ -60,9 +64,10 @@ Some things are never recorded:
 - **Refusals beyond a limit,** so that visitors can't fill the log. Once an email address has had 5 wrong codes in an
   hour, its next attempts are refused without an entry. And each network address gets at most 20 recorded refusals an
   hour, whatever the email tried.
-- **Writes without model events:** bulk queries, raw SQL and `laravel::model::without_events`. This is why removed
-  properties, and the properties of a deleted type, are deleted one by one rather than by the database, and why
-  reordering logs its own entry.
+- **Writes without model events:** bulk queries, raw SQL, the database's cascades and
+  `laravel::model::without_events`. This is why removed properties, and the properties of a deleted type, are deleted
+  one by one rather than by the database, and why reordering logs its own entry. The items of a deleted type go by
+  the foreign key's cascade: the type's entry gives their number instead of an entry each.
 - **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
@@ -93,8 +98,10 @@ The server sends events and properties, never sentences: the page words them in 
 
 - **A model's changes:** implement `ActivityModel` next to the model. Start its options from its log's
   (`LogName::….options()`, which keeps only the columns that changed), and select only safe columns with `log_only`.
-  Fill `properties.name` in `before_activity_logged`. Then register the model with `spatie_activitylog::observe` in
-  `src/app.rs`.
+  Fill `properties.name` in `before_activity_logged`, or whatever names the subject once it's gone. Then register the
+  model with `spatie_activitylog::observe` in `src/app.rs`. When the entry needs a relation, load it before the
+  write; a created model comes back without its relations, so create it in `spatie_activitylog::without_logging`, load
+  them, and record its `created` entry with `ActivityLog::record_event`, as `actions::items::create` does.
 - **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
   (`by`), its subject (`about`, or `about_key` without loading it), its changes (`changes`) and its properties
   (`with`). A write that can't load its model, like turning Google off when no key decrypts the secret, records, with

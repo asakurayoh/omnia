@@ -2,11 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-import {
-    ItemTypeDialogBody,
-    ItemTypeDialogContent,
-    ItemTypeDialogFooter,
-} from '@/components/item-types/item-type-dialog';
+import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import {
     HeaderEditor,
     type HeaderDraft,
@@ -127,13 +123,13 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     };
 
     return (
-        <ItemTypeDialogContent
+        <FormDialogContent
             wide
             title={t('item_types.new')}
             description={t('common.step', { step: step + 1, total: steps.length, name: steps[step].title })}
         >
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-                <ItemTypeDialogBody>
+                <FormDialogBody>
                     {step === 0 && (
                         <ItemTypeNameFields
                             value={form.data}
@@ -164,8 +160,8 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                             errors={form.errors}
                         />
                     )}
-                </ItemTypeDialogBody>
-                <ItemTypeDialogFooter steps>
+                </FormDialogBody>
+                <FormDialogFooter steps>
                     {step > 0 ? (
                         <Button
                             type="button"
@@ -190,8 +186,8 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                         {last ? t('item_types.create') : steps[step + 1].name}
                         {!last && <ArrowRightIcon data-icon="inline-end" />}
                     </Button>
-                </ItemTypeDialogFooter>
+                </FormDialogFooter>
             </form>
-        </ItemTypeDialogContent>
+        </FormDialogContent>
     );
 }

@@ -121,10 +121,19 @@ in a title or a subtitle:
 
 Renaming a property, or changing its slug, doesn’t change the header.
 
+### Delete a property that items use
+
+While at least one item, in anyone’s collection, has a value for a property, Omnia refuses to delete the property or
+to change its type, since those values would be lost. The **Properties** dialog says why, with the number of items,
+like “Author can’t be deleted: 12 books have a value for it.” or “The type of Year can’t change: 12 books have a value
+for it.” You can still rename the property, or change its slug: the items keep their values.
+
 ## Reorder the item types
 
 Drag a card by its grip to move it. The new order is saved at once.
 
 ## Delete an item type
 
-Select the card’s delete button (the bin), then **Delete**. Its properties are deleted too, and this can’t be undone.
+Select the card’s delete button (the bin), then **Delete**. Its properties are deleted too, and so are its items, in
+every user’s collection: when the type has items, the confirmation says how many, like “Its properties and its 12
+books will be deleted too.” This can’t be undone.

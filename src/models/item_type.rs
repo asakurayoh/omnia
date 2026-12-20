@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use laravel::auth::policy;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model, update};
+use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{ItemTypeHeader, ItemTypeProperty, LogName, PropertyKind, User, permissions};
+use crate::models::{Item, ItemTypeHeader, ItemTypeProperty, LogName, PropertyKind, User, permissions};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -35,17 +35,24 @@ pub struct ItemType {
 
     #[has_many]
     pub properties: HasMany<ItemTypeProperty>,
+    #[has_many]
+    pub items: HasMany<Item>,
 }
 
 impl ItemType {
     /// Every item type in the administrator's order, with its properties in theirs.
     pub async fn ordered() -> laravel::Result<Vec<Self>> {
         Self::query()
-            .with(Self::properties.query(|properties| properties.order_by(ItemTypeProperty::position)))
+            .with(Self::properties_in_order())
             .order_by(Self::position)
             .order_by(Self::id)
             .get()
             .await
+    }
+
+    /// The type's properties in their order, to load with it.
+    pub fn properties_in_order() -> impl IntoEager<Self> {
+        Self::properties.query(|properties| properties.order_by(ItemTypeProperty::position))
     }
 
     /// The position after the last type, where a new one goes.
@@ -65,10 +72,11 @@ impl ItemType {
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
-    /// without adds a property, and properties left out are deleted. The header drops the properties deleted or no
-    /// longer fit for it, unless that leaves a template without a title. Run it in a transaction, as
-    /// `actions::item_types` does: a field that fails returns the validation error after earlier fields were written.
-    /// New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
+    /// deleted nor change kind. The header drops the properties deleted or no longer fit for it, unless that leaves a
+    /// template without a title. Run it in a transaction, as `actions::item_types` does: a field that fails returns the
+    /// validation error after earlier fields were written. New properties take their ids from `new_ids`, in their
+    /// order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
@@ -89,6 +97,19 @@ impl ItemType {
             .await?
             .into_iter()
             .partition(|property| kept.contains(&property.id));
+
+        let used = Item::counts_by_property(Some(self.id)).await?;
+        if removed.iter().any(|property| used.contains_key(&property.id)) {
+            invalid!("properties" => "errors.property_in_use");
+        }
+        for (index, field) in fields.iter().enumerate() {
+            let rekinded = existing
+                .iter()
+                .any(|property| Some(property.id) == field.id && property.kind != field.kind);
+            if rekinded && field.id.is_some_and(|id| used.contains_key(&id)) {
+                invalid!(format!("properties.{index}.kind") => "errors.property_in_use");
+            }
+        }
 
         // One by one rather than in one query, so that the activity log records each deletion...
         for property in removed {
@@ -170,9 +191,14 @@ impl ActivityModel for ItemType {
             .log_only(["singular", "plural", "gender", "slug", "header"])
     }
 
-    // The log shows the name the type had then, even once it's renamed or deleted.
+    // The log shows the name the type had then, even once it's renamed or deleted, and the number of items deleted
+    // with it, which `actions::item_types::delete` counts. Reading a count that wasn't loaded panics, but a loaded one
+    // serializes as `items_count`.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         activity.properties.insert("name".into(), self.plural.clone().into());
+        if let Some(items) = serde_json::to_value(self)?.get("items_count") {
+            activity.properties.insert("items".into(), items.clone());
+        }
 
         Ok(())
     }

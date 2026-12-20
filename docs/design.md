@@ -24,13 +24,22 @@ rule is decided, add it here.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
+- **A form with many fields puts each label at the left of its field,** like the item form, whose fields come from an
+  item type's properties. Fields stay one per row, never side by side. The switch follows the width of the
+  `FieldGroup`, not of the screen, so a dialog on a phone keeps its labels above its fields: from `@md/field-group`
+  (28rem), the `Field` gets
+  `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2`,
+  its `FieldLabel` `@md/field-group:pt-2` to line up with the control's text, and its `FieldError`
+  `@md/field-group:col-start-2` to sit under the control.
 
 ## Dialogs
 
 - **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it.
 - **Frame:** the header (title, then description) is set apart by a bottom border. On a short screen only the body
-  scrolls, so the title and the buttons stay in view: `DialogContent` gets
-  `flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0`, the header `border-b p-6`, the body
+  scrolls, so the title and the buttons stay in view. A dialog that holds a form uses `FormDialogContent`,
+  `FormDialogBody` and `FormDialogFooter` (`resources/js/components/form-dialog.tsx`; `wide` for a wide form like the
+  item form, `narrow` for a small choice like the item type picker, whose footer has no top border), which apply it:
+  `DialogContent` gets `flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0`, the header `border-b p-6`, the body
   `min-h-0 overflow-y-auto p-6`.
 - **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
   both hold a form, give the inner one `container={document.body}` to keep its form out of the outer one, and stop its
@@ -80,7 +89,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   without a border. A list nobody creates from, like the activity log, has no button, unless filters hide everything:
   it then says so and offers to clear them.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
-  button in the page header. It doesn't move when the list is reordered.
+  button in the page header. It doesn't move when the list is reordered. A list in newest-first order, like **My
+  collection**, is the exception: a new item goes at the top, so the dashed box would sit at the wrong end, and a button
+  in the page header, at the right of the title, adds instead (`flex flex-wrap items-end justify-between gap-4` around
+  the `h1` and the button).
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, the handle is
   greyed out and doesn't drag. A new item goes at the end.
@@ -101,7 +113,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A destructive action asks first,** in an alert dialog naming what goes, with **Cancel** and a destructive button.
 - **A successful save shows a toast.** The handler flashes it with a translation key, and the name its message shows
   if any: `toast::success("settings.google_saved")`, or `toast::success_naming("item_types.created", &name)`
-  (`src/support/toast.rs`). The toast shows the name in bold.
+  (`src/support/toast.rs`). The toast shows the name in bold. When only the page can name what was saved, like an item,
+  whose title comes from `renderHeader`, the page shows the toast itself in the visit's `onSuccess`
+  (`toast.success` from `@ui-sdk/react/toast`), the name in bold too.
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.

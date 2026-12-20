@@ -3,15 +3,21 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::item_types;
-use crate::models::{Gender, HeaderFields, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
+use crate::models::{Gender, HeaderFields, Item, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(ItemTypePolicy::manage, ()).await?;
 
+    let mut item_types = ItemType::ordered().await?;
+    item_types.load_count(ItemType::items).await?;
+
     Ok(inertia::render(
         "ItemTypes/Index",
-        props! { itemTypes => ItemType::ordered().await? },
+        props! {
+            itemTypes => item_types,
+            propertyItemCounts => Item::counts_by_property(None).await?,
+        },
     ))
 }
 

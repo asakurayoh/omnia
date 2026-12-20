@@ -1,11 +1,7 @@
 import { AlignLeftIcon, HashIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-import {
-    ItemTypeDialogBody,
-    ItemTypeDialogContent,
-    ItemTypeDialogFooter,
-} from '@/components/item-types/item-type-dialog';
+import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { isSlug } from '@/components/item-types/item-type-name-fields';
 import { FieldHelp } from '@/components/field-help';
 import { Button } from '@/components/ui/button';
@@ -59,7 +55,7 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
             onOpenChange={onOpenChange}
             container={typeof document === 'undefined' ? undefined : document.body}
         >
-            <ItemTypeDialogContent title={property ? t('properties.edit_title') : t('properties.add_title')}>
+            <FormDialogContent title={property ? t('properties.edit_title') : t('properties.add_title')}>
                 <PropertyForm
                     key={property?.key ?? 'new'}
                     property={property}
@@ -70,7 +66,7 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
                         onOpenChange(false);
                     }}
                 />
-            </ItemTypeDialogContent>
+            </FormDialogContent>
         </Dialog>
     );
 }
@@ -138,7 +134,7 @@ function PropertyForm({
 
     return (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <ItemTypeDialogBody>
+            <FormDialogBody>
                 <FieldGroup>
                     <Field data-invalid={!!errors.label}>
                         <FieldLabel htmlFor="property-label">{t('properties.label')}</FieldLabel>
@@ -213,8 +209,8 @@ function PropertyForm({
                         <FieldLabel htmlFor="property-required">{t('properties.required')}</FieldLabel>
                     </Field>
                 </FieldGroup>
-            </ItemTypeDialogBody>
-            <ItemTypeDialogFooter>
+            </FormDialogBody>
+            <FormDialogFooter>
                 <Button
                     type="submit"
                     disabled={unchanged}
@@ -224,7 +220,7 @@ function PropertyForm({
                     {property ? t('common.save') : t('common.add')}
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </ItemTypeDialogFooter>
+            </FormDialogFooter>
         </form>
     );
 }
