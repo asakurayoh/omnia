@@ -70,10 +70,6 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
             return Ok(None);
         };
 
-        EmailChange::query()
-            .filter(EmailChange::user_id.eq(user.id) & EmailChange::created_at.le(revert_cutoff()))
-            .delete()
-            .await?;
         void_confirmations(&user.id).await?;
 
         let last: Option<i32> = EmailChange::query()
@@ -116,6 +112,16 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
         .await?;
 
     Ok(Ok(()))
+}
+
+/// Delete the requests whose links have all expired, with the addresses they hold. The scheduler runs it daily.
+pub async fn prune() -> laravel::Result<()> {
+    EmailChange::query()
+        .filter(EmailChange::created_at.le(revert_cutoff()))
+        .delete()
+        .await?;
+
+    Ok(())
 }
 
 /// The address `user` asked to change to, until it's confirmed, cancelled or expired.

@@ -40,6 +40,8 @@ Google sign-in is not configured here: an administrator enters the OAuth client 
 
 - The web server: `./omnia`, with no arguments.
 - A **queue worker**: `./omnia queue:work`. Sign-in codes are queued emails; without a worker, nobody receives one.
+- The **scheduler**, from cron every minute: `* * * * * cd /path/to/omnia && ./omnia schedule:run >> /dev/null 2>&1`.
+  It runs the daily cleanup of expired [email changes](profile.md); `./omnia schedule:list` shows the tasks.
 - Migrations on each deploy, before starting the new binary: `./omnia migrate --force`.
 
 ## First run

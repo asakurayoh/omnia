@@ -521,23 +521,6 @@ async fn clearing_the_cache_keeps_the_links_working(app: Application) -> laravel
 }
 
 #[laravel::test]
-async fn a_new_request_deletes_the_requests_whose_links_all_expired(app: Application) -> laravel::Result<()> {
-    let user = ada().await?;
-    let mail = mail::fake();
-    request_change(&app, &mail, &user, NEW).await;
-    request_change(&app, &mail, &user, "countess@example.com").await;
-
-    app.travel(8.days());
-    request_change(&app, &mail, &user, "lovelace@example.org").await;
-
-    app.assert_database_count("email_changes", 1).await;
-    app.assert_database_has("email_changes", json!({ "new_email": "lovelace@example.org" }))
-        .await;
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn links_stop_working_with_age_even_with_a_valid_signature(app: Application) -> laravel::Result<()> {
     let user = ada().await?;
     let mail = mail::fake();

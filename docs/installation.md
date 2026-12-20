@@ -33,7 +33,7 @@ bin/dev up
 
 `bin/dev up` creates `.env` from `.env.example` with a new `APP_KEY` when there is none, starts the shared services,
 then this checkout's app container, which installs the npm packages, runs the migrations and starts the web server, a
-queue worker and Vite. It prints the addresses:
+queue worker, the scheduler (`schedule:work`) and Vite. It prints the addresses:
 
 ```text
 App:  http://omnia.localhost
@@ -66,7 +66,7 @@ container (or in a one-off container when the app is stopped):
 ```sh
 bin/dev up                       # start this checkout's app and print its addresses
 bin/dev down                     # stop it
-bin/dev logs                     # follow the server, queue worker and Vite output (sign-in codes appear here)
+bin/dev logs                     # follow the server, queue worker, scheduler and Vite output (codes appear here)
 bin/dev url                      # print the addresses
 bin/dev shell                    # a shell in the container
 bin/dev psql                     # a SQL shell on this checkout's database
@@ -83,8 +83,8 @@ bin/dev infra up                 # start / stop the shared PostgreSQL and Traefi
 bin/dev infra down
 ```
 
-Saving a file in `src/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server and queue worker;
-frontend edits in `resources/` hot-reload through Vite.
+Saving a file in `src/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server, queue worker and
+scheduler; frontend edits in `resources/` hot-reload through Vite.
 
 Tests create numbered copies of the checkout's database (`omnia_1`, …), which stay between runs.
 

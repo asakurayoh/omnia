@@ -30,14 +30,15 @@ current one, `email_changes::request`:
 - records the request in the `email_changes` table (`EmailChange`): the old and the new address, and a bcrypt hash of
   each link's random 40-character token. Emptying a hash voids its link;
 - voids the confirmation link of the user's earlier requests: a user has one **pending change** at most, the latest;
-- deletes the user's requests older than 7 days, whose links have all expired;
 - queues `ConfirmEmailChange` to the **new** address, with a temporary signed URL to
   `/email-confirmations/{email_change}/{token}`, valid 60 minutes;
 - queues `EmailChangeRequested` to the **old** address, for the user's security. It names the new address, says to
   ignore it if the user asked, and otherwise to use the **It wasn't me** link: a temporary signed URL to
   `/email-reversions/{email_change}/{token}`, valid 7 days, even once the change is confirmed.
 
-Being in a table, not the cache, the links survive `cache:clear`. Only the request limit below lives in the cache.
+Being in a table, not the cache, the links survive `cache:clear`. Only the request limit below lives in the cache. A
+[scheduled task](deployment.md#processes) runs `email_changes::prune` daily at midnight UTC: it deletes the requests
+older than 7 days, whose links have all expired, with the addresses they hold.
 
 Requests are limited to 5 an hour per user (`errors.too_many_attempts`), since each one emails an address of their
 choosing. Both emails are queued in the application's language, like the codes.
@@ -81,5 +82,3 @@ cancelled, replaced or already used, and `problem: "taken"` when another user ha
 - **Whoever controls an old address can take the account back for 7 days.** The warning link works even after the
   change is confirmed, and the oldest one wins. Someone who leaves a work address for a personal one, or leaves an
   address because it was compromised, stays exposed to whoever still reads it until the link expires.
-- **Old addresses can stay in the database.** There is no scheduled cleanup: the requests of a user who never asks
-  again stay in `email_changes`, inert, with the addresses they changed between.
