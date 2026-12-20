@@ -27,6 +27,7 @@ async fn the_profile_shows_the_name_and_email(app: Application) -> laravel::Resu
         .await
         .assert_inertia()
         .component("Profile/Edit")
+        .equals("appName", laravel::config().app.name.clone())
         .equals("name", "Ada")
         .equals("email", "ada@example.com")
         .equals("pendingEmail", json!(null))

@@ -21,7 +21,7 @@ export type DevToolbar = {
 };
 
 export type SharedProps = {
-    name: string;
+    appName: string;
     locale: Locale;
     auth: { user: User | null };
     status: string | null;

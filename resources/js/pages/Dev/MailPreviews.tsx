@@ -21,7 +21,7 @@ type Props = {
 
 export default function MailPreviews({ emails, locale, format }: Props) {
     const { url, props } = usePage<SharedProps>();
-    const { name } = props;
+    const { appName } = props;
     const t = useTranslation();
     const [device, setDevice] = useState<Device>('desktop');
 
@@ -46,7 +46,7 @@ export default function MailPreviews({ emails, locale, format }: Props) {
                         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeftIcon className="size-4" />
-                        {name}
+                        {appName}
                     </Link>
                     <h1 className="text-xl font-semibold">{t('mail_previews.title')}</h1>
                 </div>

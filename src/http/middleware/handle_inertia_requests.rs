@@ -21,7 +21,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
 
         Ok(props! {
-            name => laravel::config().app.name.clone(),
+            appName => laravel::config().app.name.clone(),
             locale => settings.locale,
             auth => json!({ "user": user }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),

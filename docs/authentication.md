@@ -43,7 +43,9 @@ link there.
 
 ## Shared props
 
-Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), and `locale`.
+Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), `locale`,
+and `appName`, the application's name. A page prop with the same key as a shared prop replaces it, which is why the
+application's name isn't shared as `name`: the profile page's own `name` would hide it.
 `permissions` lists the names of every permission the user's roles give them (see [permissions](permissions.md)).
 
 ## One-time codes

@@ -26,7 +26,7 @@ function initials(name: string): string {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-    const { name, auth } = usePage<SharedProps>().props;
+    const { appName, auth } = usePage<SharedProps>().props;
     const t = useTranslation();
     const user = auth.user;
 
@@ -35,7 +35,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <header className="border-b">
                 <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
                     <Link href="/" className="font-semibold">
-                        {name}
+                        {appName}
                     </Link>
                     <nav className="flex flex-1 items-center gap-1">
                         <Button variant="ghost" size="sm" render={<Link href="/" />}>

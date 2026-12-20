@@ -21,12 +21,12 @@ type Props = {
 };
 
 export default function Login({ googleEnabled, codeEnabled, email, honeypot }: Props) {
-    const { name, status } = usePage<SharedProps>().props;
+    const { appName, status } = usePage<SharedProps>().props;
     const t = useTranslation();
 
     return (
-        <AuthLayout title={t('login.title', { app: name })}>
-            <Head title={t('login.title', { app: name })} />
+        <AuthLayout title={t('login.title', { app: appName })}>
+            <Head title={t('login.title', { app: appName })} />
             <CardContent>
                 <FieldGroup>
                     {status && (

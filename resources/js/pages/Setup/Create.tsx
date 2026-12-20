@@ -22,7 +22,7 @@ type Props = {
 };
 
 export default function Create({ completedEmail }: Props) {
-    const { name, locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { appName, locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const [locale, setLocale] = useState<Locale>(appLocale);
     const [token, setToken] = useState('');
     const [administrator, setAdministrator] = useState<Administrator>({ name: '', email: '' });
@@ -44,11 +44,11 @@ export default function Create({ completedEmail }: Props) {
 
     return (
         <AuthShell>
-            <Head title={t('setup.title', { app: name })} />
+            <Head title={t('setup.title', { app: appName })} />
             {step === 'language' && (
                 <LanguageStep
                     t={t}
-                    appName={name}
+                    appName={appName}
                     locale={locale}
                     onLocaleChange={setLocale}
                     token={token}
@@ -67,7 +67,7 @@ export default function Create({ completedEmail }: Props) {
                     onBack={() => setStep('language')}
                 />
             )}
-            {step === 'done' && completedEmail && <DoneStep t={t} appName={name} email={completedEmail} />}
+            {step === 'done' && completedEmail && <DoneStep t={t} appName={appName} email={completedEmail} />}
         </AuthShell>
     );
 }
