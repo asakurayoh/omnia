@@ -11,6 +11,7 @@ pub mod item_type_headers;
 pub mod item_type_order;
 pub mod item_type_properties;
 pub mod item_types;
+pub mod items;
 pub mod login_codes;
 pub mod pending_emails;
 pub mod profile;

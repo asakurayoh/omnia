@@ -3,6 +3,7 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::LogName;
@@ -25,7 +26,24 @@ impl PropertyKind {
             Self::LongText | Self::Boolean => false,
         }
     }
+
+    /// Whether `value`, not empty, fits a property of this kind; the error is a translation key. A text holds at most
+    /// 255 characters, a long text has no limit, a number is a whole number, and a yes/no is `true` or `false`. A
+    /// new kind decides its own.
+    pub fn check(self, value: &Value) -> Result<(), &'static str> {
+        match (self, value) {
+            (Self::Text, Value::String(text)) if text.chars().count() > TEXT_LENGTH => Err("errors.too_long"),
+            (Self::Text | Self::LongText, Value::String(_)) => Ok(()),
+            (Self::Number, Value::Number(number)) if number.is_i64() => Ok(()),
+            (Self::Number, Value::Number(_)) => Err("errors.whole_number"),
+            (Self::Boolean, Value::Bool(_)) => Ok(()),
+            (Self::Text | Self::LongText | Self::Number | Self::Boolean, _) => Err("errors.invalid"),
+        }
+    }
 }
+
+/// The most characters of a text value.
+const TEXT_LENGTH: usize = 255;
 
 /// One field of the items of a type, like the author of a book.
 #[model]

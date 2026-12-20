@@ -18,6 +18,7 @@ import {
     propertiesLeavingHeader,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
+import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { ItemType, Property, PropertyDraft } from '@/types';
 
@@ -54,10 +55,12 @@ type Props = {
      * without a title, and the list tells which templates its changes will touch.
      */
     saved?: ItemType;
+    /** How many items have a value for each saved property, by id: those can't be deleted nor change kind. */
+    itemCounts?: Record<string, number>;
 };
 
 /** Step 2 of the item type wizard: its properties, added in a dialog and reordered by dragging. */
-export function PropertyList({ properties, onChange, error, saved }: Props) {
+export function PropertyList({ properties, onChange, error, saved, itemCounts = {} }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
@@ -68,12 +71,30 @@ export function PropertyList({ properties, onChange, error, saved }: Props) {
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
 
+    /** Why items keep the property as it is, with `key` ending in `_one` or `_other`, if any has a value for it. */
+    const usedBy = (property: PropertyDraft, key: 'delete_used' | 'kind_used'): string | undefined => {
+        const count = (property.id && itemCounts[property.id]) || 0;
+        if (!saved || count === 0) return;
+
+        return t(`properties.${key}_${count === 1 ? 'one' : 'other'}`, {
+            name: property.label,
+            count,
+            items: lowercaseName(count === 1 ? saved.singular : saved.plural),
+        });
+    };
+
     const change = (changed: PropertyDraft[]) => {
         setRefused(null);
         onChange(changed);
     };
 
     const remove = (property: PropertyDraft) => {
+        const used = usedBy(property, 'delete_used');
+        if (used) {
+            setRefused({ key: property.key, message: used });
+            return;
+        }
+
         const emptied = emptiedBy(property.key);
         if (emptied.length === 0) {
             change(properties.filter(({ key }) => key !== property.key));
@@ -88,6 +109,12 @@ export function PropertyList({ properties, onChange, error, saved }: Props) {
     };
 
     const refuseKind = (property: PropertyDraft): string | undefined => {
+        const savedKind = saved?.properties.find(({ id }) => id === property.id)?.kind;
+        if (savedKind && savedKind !== property.kind) {
+            const used = usedBy(property, 'kind_used');
+            if (used) return used;
+        }
+
         if (fitsHeader(property.kind)) return;
 
         const emptied = emptiedBy(property.key);

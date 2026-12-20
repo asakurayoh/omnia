@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { genders } from '@/components/item-types/item-type-name-fields';
 import { propertyKinds } from '@/components/item-types/property-dialog';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
+import { lowercaseName } from '@/lib/text';
 import type { ActivityChanges, ActivityEntry } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
@@ -66,6 +67,16 @@ function properties(entry: ActivityEntry): Record<string, unknown> {
     return Array.isArray(entry.properties) ? {} : entry.properties;
 }
 
+const itemEvents = ['created', 'updated', 'deleted'] as const;
+
+function isItemEvent(event: string | null): event is (typeof itemEvents)[number] {
+    return itemEvents.some((itemEvent) => itemEvent === event);
+}
+
+function record(value: unknown): Record<string, unknown> {
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
 function changes(entry: ActivityEntry): ActivityChanges {
     return Array.isArray(entry.changes) ? {} : entry.changes;
 }
@@ -76,6 +87,14 @@ export function describe(entry: ActivityEntry, t: Translate): ReactNode {
 
     if (entry.log === 'security' && entry.event === 'signed_in') {
         return t(signInMethods[String(props.method)] ?? 'activity.signed_in_code');
+    }
+
+    // “Added an item: book”: an item is named by its type, which the entry keeps in case the type is gone.
+    if (entry.subject_type === 'item' && isItemEvent(entry.event)) {
+        const gender = props.gender === 'feminine' ? 'feminine' : 'masculine';
+        const singular = typeof props.singular === 'string' ? lowercaseName(props.singular.trim()) : '';
+
+        return t(`activity.item_${entry.event}_${gender}`, { name: singular });
     }
 
     const key = sentences[`${entry.subject_type ?? entry.log}.${entry.event}`];
@@ -101,7 +120,7 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
             return t('activity.empty_value');
         }
         if (typeof raw === 'boolean') {
-            return t(raw ? 'activity.yes' : 'activity.no');
+            return t(raw ? 'common.yes' : 'common.no');
         }
         if (field === 'locale' && typeof raw === 'string' && raw in locales) {
             return locales[raw as Locale];
@@ -117,6 +136,25 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
             // A header is a whole structure: the entry says it changed rather than dumping it.
             if (field === 'header') {
                 lines.push(t('activity.header_changed'));
+                continue;
+            }
+            // An item's values are keyed by property id: one line per property that changed, with its label.
+            if (field === 'values') {
+                const labels = record(props.labels);
+                const before = record(old.values);
+                const after = record(attributes.values);
+                const ids = new Set([...Object.keys(labels), ...Object.keys(before), ...Object.keys(after)]);
+
+                for (const id of ids) {
+                    if (before[id] === after[id]) continue;
+                    lines.push(
+                        t('activity.change', {
+                            field: typeof labels[id] === 'string' ? labels[id] : id,
+                            old: value('', before[id]),
+                            new: value('', after[id]),
+                        }),
+                    );
+                }
                 continue;
             }
             const name = fieldLabels[field] ? t(fieldLabels[field]) : field;
@@ -145,8 +183,13 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
     }
 
     const itemType = typeof props.item_type_id === 'string' ? itemTypes.get(props.item_type_id) : undefined;
-    if (itemType) {
+    // An item's sentence already names its type.
+    if (itemType && entry.subject_type !== 'item') {
         lines.push(t('activity.of_item_type', { name: itemType }));
+    }
+
+    if (entry.subject_type === 'item_type' && isDeletion && typeof props.items === 'number' && props.items > 0) {
+        lines.push(t('activity.items_deleted', { count: props.items }));
     }
 
     if (typeof props.email === 'string') {

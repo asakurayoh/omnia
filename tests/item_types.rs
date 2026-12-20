@@ -1,7 +1,8 @@
-use app::models::{Gender, HeaderEntry, ItemType, ItemTypeProperty, PropertyKind, User};
+use app::models::{Gender, HeaderEntry, Item, ItemType, ItemTypeProperty, ItemValues, LogName, PropertyKind, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use spatie_activitylog::Activity;
 
 async fn item_type(plural: &str, position: i32, properties: &[(&str, &str)]) -> laravel::Result<ItemType> {
     let item_type = create!(ItemType::factory() {
@@ -39,6 +40,25 @@ fn comic_books(properties: Value, templates: Value) -> Value {
 
 fn property(label: &str, slug: &str) -> Value {
     json!({ "label": label, "slug": slug, "kind": "number", "required": true })
+}
+
+/// An item of `owner` with a value for each of `properties`.
+async fn item_with_values(
+    owner: &User,
+    item_type: &ItemType,
+    properties: &[&ItemTypeProperty],
+) -> laravel::Result<Item> {
+    let values: ItemValues = properties
+        .iter()
+        .map(|property| (property.id, json!("value")))
+        .collect();
+
+    create!(Item::factory() {
+        user_id: owner.id,
+        item_type_id: item_type.id,
+        values,
+    })
+    .await
 }
 
 async fn labels(item_type: &ItemType) -> laravel::Result<Vec<(String, String)>> {
@@ -470,6 +490,118 @@ async fn existing_properties_can_swap_their_slugs(app: Application) -> laravel::
             ("Auteur".into(), "illustrateur".into()),
             ("Illustrateur".into(), "auteur".into())
         ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_counts_the_items_of_each_type_and_property(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let user = User::factory().create().await?;
+    let books = item_type("Livres", 0, &[("Auteur", "auteur"), ("Pages", "pages")]).await?;
+    item_type("DVDs", 1, &[("Réalisateur", "realisateur")]).await?;
+    let author = books
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("auteur"))
+        .first_or_fail()
+        .await?;
+    item_with_values(&admin, &books, &[&author]).await?;
+    item_with_values(&user, &books, &[&author]).await?;
+    item_with_values(&user, &books, &[]).await?;
+
+    app.get("/item-types")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("itemTypes.0.items_count", 3)
+        .equals("itemTypes.1.items_count", 0)
+        .equals(&format!("propertyItemCounts.{}", author.id), 2)
+        .has_count("propertyItemCounts", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_property_that_items_use_keeps_its_kind_and_cannot_be_deleted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let user = User::factory().create().await?;
+    let books = item_type("Livres", 0, &[("Auteur", "auteur"), ("Pages", "pages")]).await?;
+    let author = books
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("auteur"))
+        .first_or_fail()
+        .await?;
+    let pages = books
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("pages"))
+        .first_or_fail()
+        .await?;
+    item_with_values(&user, &books, &[&author]).await?;
+    let path = format!("/item-types/{}/properties", books.id);
+    let field = |property: &ItemTypeProperty, label: &str, kind: &str| json!({ "id": property.id, "label": label, "slug": property.slug, "kind": kind, "required": false });
+
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({ "properties": [field(&pages, "Pages", "text")] }))
+        .await
+        .assert_invalid_messages(&[("properties", "errors.property_in_use")]);
+
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({ "properties": [field(&author, "Auteur", "long_text"), field(&pages, "Pages", "text")] }))
+        .await
+        .assert_invalid_messages(&[("properties.0.kind", "errors.property_in_use")]);
+
+    assert_eq!(
+        labels(&books).await?,
+        [("Auteur".into(), "auteur".into()), ("Pages".into(), "pages".into())]
+    );
+
+    // Renaming it, and deleting a property no item uses, stay allowed.
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({ "properties": [field(&author, "Autrice", "text")] }))
+        .await
+        .assert_redirect_to("/item-types");
+    assert_eq!(labels(&books).await?, [("Autrice".into(), "auteur".into())]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_item_type_deletes_its_items_and_logs_their_number(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let user = User::factory().create().await?;
+    let books = item_type("Livres", 0, &[("Auteur", "auteur")]).await?;
+    let dvds = item_type("DVDs", 1, &[]).await?;
+    item_with_values(&admin, &books, &[]).await?;
+    item_with_values(&user, &books, &[]).await?;
+    let kept = item_with_values(&user, &dvds, &[]).await?;
+
+    app.delete(format!("/item-types/{}", books.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/item-types");
+
+    let left: Vec<_> = Item::query().get().await?.into_iter().map(|item| item.id).collect();
+    assert_eq!(left, [kept.id]);
+
+    let deleted = Activity::query()
+        .filter(Activity::log_name.eq(LogName::ItemTypes.as_str()))
+        .filter(Activity::subject_type.eq("item_type"))
+        .filter(Activity::event.eq("deleted"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(deleted.properties["items"], json!(2));
+    // Rather than an entry for each item deleted with it.
+    assert_eq!(
+        Activity::query()
+            .filter(Activity::log_name.eq(LogName::Items.as_str()))
+            .filter(Activity::event.eq("deleted"))
+            .count()
+            .await?,
+        0
     );
 
     Ok(())

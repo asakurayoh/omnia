@@ -8,6 +8,7 @@ import {
     insertFallbacks,
     fitsHeader,
     joinEntries,
+    otherProperties,
     pruneTemplates,
     usedProperties,
     renderHeader,
@@ -106,6 +107,40 @@ describe('renderHeader', () => {
 
     it('never uses a template without a title', () => {
         expect(renderHeader([template([], [entry('author')]), template([entry('title')])], dune)?.template).toBe(1);
+    });
+});
+
+describe('otherProperties', () => {
+    const keys = books.map(({ key }) => key);
+    const templates = [
+        template([entry('title')], [entry('author'), entry('year', '(', ')')]),
+        template([entry('title')], [entry('author')]),
+        template([entry('title')]),
+    ];
+    const book = { title: 'Dune', author: 'Frank Herbert', year: 1965, publisher: 'Ace Books', read: true };
+
+    it('lists the properties with a value that the rendered template doesn’t use, in order', () => {
+        expect(otherProperties(keys, templates, book)).toEqual(['publisher', 'read']);
+    });
+
+    it('follows the template actually rendered', () => {
+        expect(otherProperties(keys, templates, { ...book, author: null })).toEqual(['year', 'publisher', 'read']);
+    });
+
+    it('lists every property with a value when no template is usable', () => {
+        expect(otherProperties(keys, templates, { author: 'Frank Herbert', year: 1965 })).toEqual(['author', 'year']);
+    });
+
+    it('treats a text of nothing but spaces as empty', () => {
+        expect(otherProperties(keys, templates, { ...book, author: '   ' })).toEqual(['year', 'publisher', 'read']);
+        expect(otherProperties(keys, templates, { title: ' ', author: 'Frank Herbert' })).toEqual(['author']);
+    });
+
+    it('counts zero and false as values', () => {
+        expect(otherProperties(keys, templates, { title: 'Dune', year: 0, read: false, summary: '' })).toEqual([
+            'year',
+            'read',
+        ]);
     });
 });
 

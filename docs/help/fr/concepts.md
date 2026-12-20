@@ -9,8 +9,7 @@ Omnia sert à cataloguer n’importe quelle collection : livres, disques, figuri
 collectionnez. Il ne sait pas d’avance ce que vous collectionnez : vous commencez donc par le décrire, avec des types
 d’items et leurs propriétés.
 
-Omnia n’enregistre pas d’items : les types d’items et les propriétés préparent leur forme, et **Ma collection**
-n’affiche que son titre.
+Chaque utilisateur ajoute ensuite ses items, les choses qu’il possède, à sa collection.
 
 ## Types d’items
 
@@ -35,8 +34,11 @@ titre d’un livre, avec son auteur en dessous. L’en-tête nomme chaque item, 
 
 ## Items et collections
 
-Un **item** est une chose que vous possédez, comme un livre en particulier, avec une valeur pour chaque propriété de
-son type. Votre **collection**, c’est l’ensemble de vos items.
+Un **item** est une chose que vous possédez, comme un livre en particulier, avec des valeurs pour les propriétés de son
+type : son titre, son auteur, le fait de l’avoir lu ou non. Les propriétés obligatoires ont toujours une valeur; les
+autres peuvent rester vides. Votre **collection**, c’est l’ensemble de vos items, et les autres utilisateurs ne la
+voient pas. Vous ajoutez, modifiez et supprimez vos items sous **Ma collection**, comme l’explique
+[Gérer sa collection](my-collection.md).
 
 ## Qui définit quoi
 

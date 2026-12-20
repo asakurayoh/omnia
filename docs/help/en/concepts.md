@@ -8,7 +8,7 @@ order: 1
 Omnia is meant to catalogue any kind of collection: books, records, figurines, board games, or anything else you
 collect. It doesn’t know in advance what you collect, so you describe it first, with item types and their properties.
 
-Omnia doesn’t store items: item types and properties prepare their shape, and **My collection** shows only its title.
+Then each user adds their items, the things they own, to their collection.
 
 ## Item types
 
@@ -33,8 +33,10 @@ title with its author below. The header names each item, at the top of its page 
 
 ## Items and collections
 
-An **item** is one thing you own, like a particular book, with a value for each property of its type. Your
-**collection** is all your items.
+An **item** is one thing you own, like a particular book, with values for the properties of its type: its title, its
+author, whether you have read it. Required properties always have a value; the others may stay empty. Your
+**collection** is all your items, and other users don’t see it. You add, edit and delete them under **My collection**,
+as [Manage your collection](my-collection.md) explains.
 
 ## Who defines what
 

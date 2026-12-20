@@ -8,11 +8,7 @@ import {
     headerFields,
     keyed,
 } from '@/components/item-types/header-editor';
-import {
-    ItemTypeDialogBody,
-    ItemTypeDialogContent,
-    ItemTypeDialogFooter,
-} from '@/components/item-types/item-type-dialog';
+import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
 import { propertiesError, PropertyList, propertyDrafts, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
@@ -37,13 +33,13 @@ export function EditNameDialog({ itemType, onOpenChange, onSaved }: DialogProps)
     return (
         <Dialog open={!!itemType} onOpenChange={onOpenChange}>
             {shown && (
-                <ItemTypeDialogContent
+                <FormDialogContent
                     wide
                     title={t('item_types.definition_of', { name: shown.plural })}
                     description={t('item_types.definition_title')}
                 >
                     <NameForm key={shown.id} itemType={shown} onSaved={onSaved} />
-                </ItemTypeDialogContent>
+                </FormDialogContent>
             )}
         </Dialog>
     );
@@ -66,10 +62,10 @@ function NameForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => vo
 
     return (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <ItemTypeDialogBody>
+            <FormDialogBody>
                 <ItemTypeNameFields value={form.data} onChange={form.setData} errors={form.errors} autoFill={false} />
-            </ItemTypeDialogBody>
-            <ItemTypeDialogFooter>
+            </FormDialogBody>
+            <FormDialogFooter>
                 <Button
                     type="submit"
                     disabled={form.processing || !form.isDirty}
@@ -79,32 +75,48 @@ function NameForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => vo
                     {t('common.save')}
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </ItemTypeDialogFooter>
+            </FormDialogFooter>
         </form>
     );
 }
 
-/** Step 2 of the wizard, alone, to change the properties of an item type. */
-export function EditPropertiesDialog({ itemType, onOpenChange, onSaved }: DialogProps) {
+/**
+ * Step 2 of the wizard, alone, to change the properties of an item type. `itemCounts` gives, by property id, how many
+ * items have a value for it.
+ */
+export function EditPropertiesDialog({
+    itemType,
+    itemCounts,
+    onOpenChange,
+    onSaved,
+}: DialogProps & { itemCounts: Record<string, number> }) {
     const t = useTranslation();
     const shown = useRetained(itemType);
 
     return (
         <Dialog open={!!itemType} onOpenChange={onOpenChange}>
             {shown && (
-                <ItemTypeDialogContent
+                <FormDialogContent
                     wide
                     title={t('item_types.properties_of', { name: shown.plural })}
                     description={t('item_types.properties_title')}
                 >
-                    <PropertiesForm key={shown.id} itemType={shown} onSaved={onSaved} />
-                </ItemTypeDialogContent>
+                    <PropertiesForm key={shown.id} itemType={shown} itemCounts={itemCounts} onSaved={onSaved} />
+                </FormDialogContent>
             )}
         </Dialog>
     );
 }
 
-function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => void }) {
+function PropertiesForm({
+    itemType,
+    itemCounts,
+    onSaved,
+}: {
+    itemType: ItemType;
+    itemCounts: Record<string, number>;
+    onSaved: () => void;
+}) {
     const t = useTranslation();
     const { shake, ...shaking } = useShake();
     const form = useForm({ properties: propertyDrafts(itemType.properties) });
@@ -124,9 +136,10 @@ function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: ()
 
     return (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <ItemTypeDialogBody>
+            <FormDialogBody>
                 <PropertyList
                     saved={itemType}
+                    itemCounts={itemCounts}
                     properties={form.data.properties}
                     onChange={(properties) => {
                         form.setData('properties', properties);
@@ -134,8 +147,8 @@ function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: ()
                     }}
                     error={propertiesError(form.errors)}
                 />
-            </ItemTypeDialogBody>
-            <ItemTypeDialogFooter>
+            </FormDialogBody>
+            <FormDialogFooter>
                 <Button
                     type="submit"
                     disabled={form.processing || !form.isDirty}
@@ -145,7 +158,7 @@ function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: ()
                     {t('common.save')}
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </ItemTypeDialogFooter>
+            </FormDialogFooter>
         </form>
     );
 }
@@ -158,13 +171,13 @@ export function EditHeaderDialog({ itemType, onOpenChange, onSaved }: DialogProp
     return (
         <Dialog open={!!itemType} onOpenChange={onOpenChange}>
             {shown && (
-                <ItemTypeDialogContent
+                <FormDialogContent
                     wide
                     title={t('item_types.header_of', { name: shown.plural })}
                     description={t('item_types.header_title')}
                 >
                     <HeaderForm key={shown.id} itemType={shown} onSaved={onSaved} />
-                </ItemTypeDialogContent>
+                </FormDialogContent>
             )}
         </Dialog>
     );
@@ -202,7 +215,7 @@ function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => 
 
     return (
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <ItemTypeDialogBody>
+            <FormDialogBody>
                 <HeaderEditor
                     value={form.data.header}
                     onChange={(header) => {
@@ -213,8 +226,8 @@ function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => 
                     singular={itemType.singular}
                     errors={form.errors}
                 />
-            </ItemTypeDialogBody>
-            <ItemTypeDialogFooter>
+            </FormDialogBody>
+            <FormDialogFooter>
                 <Button
                     type="submit"
                     disabled={form.processing || !(form.isDirty || openedOnDefault)}
@@ -224,7 +237,7 @@ function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => 
                     {t('common.save')}
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </ItemTypeDialogFooter>
+            </FormDialogFooter>
         </form>
     );
 }

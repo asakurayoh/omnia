@@ -1,3 +1,5 @@
+import type { Translate } from '@/lib/i18n';
+import { capitalize, lowercaseName } from '@/lib/text';
 import type { HeaderEntry, HeaderTemplate, PropertyKind } from '@/types';
 
 /**
@@ -14,7 +16,10 @@ export type HeaderProperty = { key: string; label: string; kind: PropertyKind; r
 
 export type Zone = 'title' | 'subtitle';
 
-/** Values by property key. Only `null`, `undefined` and `''` are empty: `0` and `false` are values. */
+/**
+ * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
+ * values, as on the server (`is_empty` in `src/models/item.rs`).
+ */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 
 export type Rendered = { template: number; title: string; subtitle: string };
@@ -48,7 +53,7 @@ export function joinEntries(parts: string[]): string {
 
 function valueOf(values: Values, key: string): string | null {
     const value = values[key];
-    if (value === null || value === undefined || value === '') return null;
+    if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
 
     return String(value);
 }
@@ -62,6 +67,11 @@ export function isUsable(template: HeaderTemplate, values: Values): boolean {
     return template.title.length > 0 && entriesOf(template).every((entry) => valueOf(values, entry.property) !== null);
 }
 
+/** “Untitled book”: what an item shows when no template is usable. */
+export function untitled(singular: string, t: Translate): string {
+    return capitalize(t('header.untitled', { singular: lowercaseName(singular.trim()) }));
+}
+
 /** The first usable template, rendered, or null when the item is untitled. */
 export function renderHeader(templates: HeaderTemplate[], values: Values): Rendered | null {
     const index = templates.findIndex((template) => isUsable(template, values));
@@ -72,6 +82,21 @@ export function renderHeader(templates: HeaderTemplate[], values: Values): Rende
         title: renderZone(templates[index].title, values),
         subtitle: renderZone(templates[index].subtitle, values),
     };
+}
+
+/**
+ * The properties an item shows under its header: those with a value that the rendered template doesn't use, in the
+ * order of `keys`. With no usable template, every property with a value.
+ */
+export function otherProperties(
+    keys: string[],
+    templates: HeaderTemplate[],
+    values: Values,
+    rendered: Rendered | null = renderHeader(templates, values),
+): string[] {
+    const used = new Set(rendered ? entriesOf(templates[rendered.template]).map(({ property }) => property) : []);
+
+    return keys.filter((key) => !used.has(key) && valueOf(values, key) !== null);
 }
 
 function sameEntries(a: HeaderEntry[], b: HeaderEntry[]): boolean {

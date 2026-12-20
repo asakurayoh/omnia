@@ -27,6 +27,18 @@ function tint(slug: string): string {
     return tints[hash % tints.length];
 }
 
+/** The type's initial on its color; `className` gives its size. */
+export function ItemTypeInitial({ itemType, className }: { itemType: ItemType; className: string }) {
+    return (
+        <span
+            aria-hidden
+            className={cn('flex shrink-0 items-center justify-center font-semibold', tint(itemType.slug), className)}
+        >
+            {itemType.plural.charAt(0).toUpperCase()}
+        </span>
+    );
+}
+
 type Actions = {
     onEdit: (itemType: ItemType) => void;
     onEditProperties: (itemType: ItemType) => void;
@@ -95,15 +107,7 @@ function ItemTypeCard({
                 )}
             >
                 <div className="flex flex-1 items-center gap-4 py-5 pr-3 pl-5">
-                    <span
-                        aria-hidden
-                        className={cn(
-                            'flex size-11 shrink-0 items-center justify-center rounded-xl text-lg font-semibold',
-                            tint(itemType.slug),
-                        )}
-                    >
-                        {itemType.plural.charAt(0).toUpperCase()}
-                    </span>
+                    <ItemTypeInitial itemType={itemType} className="size-11 rounded-xl text-lg" />
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <h2 className="truncate text-base font-semibold">{itemType.plural}</h2>
                         <p className="text-muted-foreground text-sm">

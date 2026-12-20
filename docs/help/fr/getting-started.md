@@ -82,5 +82,6 @@ Vous avez un Omnia avec son administrateur et un premier type d’item. À parti
 
 - Permettez aux utilisateurs de se connecter avec Google, si ce n’est pas déjà fait :
   [Activer la connexion Google](google.md).
+- Ajoutez votre premier livre sous **Ma collection** : [Gérer sa collection](my-collection.md).
 - Ajoutez d’autres types d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête de l’application.
 - Découvrez à quoi sert chaque partie d’Omnia : [Types d’items, propriétés et items](concepts.md).

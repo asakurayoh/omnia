@@ -1,0 +1,74 @@
+---
+section: using
+order: 5
+---
+
+# Gérer sa collection
+
+Votre collection, c’est l’ensemble de vos items : les livres, les disques ou tout ce que vous collectionnez, chacun
+décrit par les propriétés de son type d’item. Ouvrez-la depuis **Ma collection**, dans l’en-tête de l’application;
+c’est aussi la page où vous arrivez à la connexion. Les autres utilisateurs ne voient pas votre collection et ne
+peuvent pas la modifier; les administrateurs qui consultent le journal d’activité voient ce que vous ajoutez, modifiez
+et supprimez. Pour savoir ce que sont les types d’items et les propriétés, voir
+[Types d’items, propriétés et items](concepts.md).
+
+## Avant votre premier item
+
+Chaque item appartient à un type d’item. Tant qu’il n’y en a aucun, **Ma collection** l’indique. Si vous gérez les
+types d’items, sélectionnez **Créer un type d’item**; sinon, demandez à un administrateur d’en créer un.
+
+## Ajouter un item
+
+1. Sélectionnez **Ajouter un item à ma collection**. Une fois que votre collection a des items, le bouton se trouve à
+   droite du titre de la page.
+2. S’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire s’ouvre
+   aussitôt.
+3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre ». Il a un champ par propriété du type,
+   dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une valeur.
+4. Sélectionnez **Ajouter**.
+
+Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection.
+
+## Remplir les champs
+
+Chaque champ dépend du type de sa propriété :
+
+| Type de propriété | Champ | Ce qu’il accepte |
+| --- | --- | --- |
+| **Texte** | Une ligne | Jusqu’à 255 caractères |
+| **Texte long** | Une zone pour des paragraphes | Toute longueur. Les sauts de ligne sont conservés |
+| **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
+| **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
+
+Quand une valeur est refusée, la raison s’affiche sous son champ.
+
+## Consulter sa collection
+
+Les items s’affichent du plus récent au plus ancien, une carte chacun. Une carte montre :
+
+- le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
+  d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
+  afficher, la carte indique « Livre sans titre »;
+- le nom de son type d’item, comme **Livre**, à côté du titre;
+- chaque autre propriété qui a une valeur, avec son libellé. Les propriétés vides sont masquées, y compris un Oui/Non
+  laissé à **Non défini**.
+
+Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
+
+## Modifier un item
+
+1. Sur la carte de l’item, sélectionnez **Modifier**. Le formulaire s’ouvre, rempli, avec le nom de l’item, comme
+   « Modifier Dune ».
+2. Changez les valeurs. **Enregistrer** devient disponible dès qu’une valeur a changé.
+3. Sélectionnez **Enregistrer**.
+
+Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
+
+## Supprimer un item
+
+1. Sur la carte de l’item, sélectionnez le bouton de suppression (la corbeille).
+2. Sélectionnez **Supprimer**.
+
+L’item est retiré de votre collection. C’est irréversible.
+
+Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.

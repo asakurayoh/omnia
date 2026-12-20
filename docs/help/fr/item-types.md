@@ -126,6 +126,14 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
 
 Renommer une propriété, ou changer son slug, ne change pas l’en-tête.
 
+### Supprimer une propriété utilisée par des items
+
+Tant qu’au moins un item, dans la collection de n’importe qui, a une valeur pour une propriété, Omnia refuse de
+supprimer la propriété ou de changer son type, puisque ces valeurs seraient perdues. La boîte de dialogue
+**Propriétés** indique pourquoi, avec le nombre d’items, comme « La propriété Auteur ne peut pas être supprimée :
+12 livres ont une valeur pour elle. » ou « Le type de la propriété Année ne peut pas changer : 12 livres ont une valeur
+pour elle. » Vous pouvez toujours renommer la propriété, ou changer son slug : les items gardent leurs valeurs.
+
 ## Réordonner les types d’items
 
 Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt.
@@ -133,4 +141,6 @@ Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregis
 ## Supprimer un type d’item
 
 Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Supprimer**. Ses propriétés sont aussi
-supprimées, et c’est irréversible.
+supprimées, tout comme ses items, dans la collection de chaque utilisateur : quand le type a des items, la
+confirmation indique combien, comme « Ses propriétés seront aussi supprimées, ainsi que ses 12 livres. » C’est
+irréversible.

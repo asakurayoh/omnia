@@ -78,5 +78,6 @@ A message confirms **Item type Books created.**, and the page shows a Books card
 You have an Omnia with its administrator and a first item type. From here:
 
 - Let users sign in with Google, if they don’t yet: [Turn on Google sign-in](google.md).
+- Add your first book under **My collection**: [Manage your collection](my-collection.md).
 - Add other item types, or change Books, from **Item types** in the application’s header.
 - Learn what each part of Omnia is for: [Item types, properties and items](concepts.md).
