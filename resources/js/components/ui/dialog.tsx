@@ -19,7 +19,7 @@ function DialogOverlay({
     return (
         <DialogPrimitive.DialogBackdrop
             className={cn(
-                'data-open:animate-in data-closed:animate-out data-closed:fill-mode-forwards data-closed:fade-out-0 data-open:fade-in-0 fixed inset-0 z-50 m-0 bg-black/80 duration-200',
+                'data-open:animate-in data-closed:animate-out data-closed:fill-mode-forwards data-closed:fade-out-0 data-open:fade-in-0 fixed inset-0 z-50 m-0 bg-black/50 backdrop-blur-sm duration-200',
                 className,
             )}
             {...props}
