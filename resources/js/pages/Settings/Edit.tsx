@@ -309,7 +309,7 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                             </FieldGroup>
                         </FieldSet>
                     </FieldGroup>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 *:w-full sm:flex-row sm:*:w-auto">
                         <SaveButton processing={processing} shaking={shaking} />
                         <DialogClose render={<Button type="button" variant="outline" />}>
                             {t('common.cancel')}
