@@ -21,6 +21,8 @@ Run them in Omnia's folder, as `./omnia <command>`.
 | `google:configure --client-id=… --client-secret=… --domain=…` | The same, without questions, for scripts |
 | `google:disable` | Turns Google sign-in off, after a confirmation |
 | `google:disable --force` | The same, without confirmation |
+| `user:email <current> <new>` | Gives the account using the current address the new one, after a confirmation, for someone who lost their email and can't sign in anymore. Unlinks its Google account and signs it out everywhere. See [Get back into Omnia](recover-access.md#someone-lost-their-email-or-google-account) |
+| `user:email <current> <new> --force` | The same, without confirmation |
 | `migrate --force` | Updates the database's tables, after installing or updating Omnia |
 | `key:generate --show` | Prints a new encryption key, for `APP_KEY` |
 | `queue:work` | Runs the queue worker, which sends the emails |
@@ -28,7 +30,8 @@ Run them in Omnia's folder, as `./omnia <command>`.
 | `schedule:list` | Lists the scheduled tasks |
 | `activitylog:clean --force` | Deletes the activity log entries older than a year now, instead of waiting for the scheduler. `--days=30` keeps only the last 30 days |
 
-`google:configure` and `google:disable` end with status `1` when nothing was saved or the confirmation was declined.
+`google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation
+was declined.
 
 Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
 development only.

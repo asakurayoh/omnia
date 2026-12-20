@@ -40,6 +40,7 @@ droite, et sélectionnez **Se déconnecter**.
 | « Aucun compte n’utilise cette adresse Google » | Connectez-vous avec le compte Google de votre adresse Omnia, ou demandez à un administrateur de vous ajouter. |
 | « Connectez-vous avec un compte Google Workspace de votre organisation » | Utilisez votre compte Google du travail. |
 | « Trop de tentatives » | Attendez une heure, puis réessayez. |
+| Vous avez perdu votre courriel et ne pouvez pas non plus vous connecter avec Google | Demandez à la personne qui a installé Omnia : elle peut donner une autre adresse à votre compte depuis le serveur. Si vous pouvez encore vous connecter, changez plutôt votre adresse depuis votre profil. |
 | « La connexion n’est pas configurée » | Aucun moyen de connexion ne fonctionne encore sur ce serveur. Prévenez l’administrateur. |
 
 Pour comprendre pourquoi Omnia fonctionne ainsi, voir [Comment fonctionne la connexion](how-sign-in-works.md).

@@ -21,6 +21,8 @@ Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles 
 | `google:configure --client-id=… --client-secret=… --domain=…` | La même chose, sans questions, pour les scripts |
 | `google:disable` | Désactive la connexion Google, après une confirmation |
 | `google:disable --force` | La même chose, sans confirmation |
+| `user:email <actuelle> <nouvelle>` | Donne la nouvelle adresse au compte qui utilise l’adresse actuelle, après une confirmation, pour une personne qui a perdu son courriel et ne peut plus se connecter. Délie son compte Google et le déconnecte partout. Voir [Reprendre l’accès à Omnia](recover-access.md#une-personne-a-perdu-son-courriel-ou-son-compte-google) |
+| `user:email <actuelle> <nouvelle> --force` | La même chose, sans confirmation |
 | `migrate --force` | Met à jour les tables de la base de données, après une installation ou une mise à jour |
 | `key:generate --show` | Affiche une nouvelle clé de chiffrement, pour `APP_KEY` |
 | `queue:work` | Lance le traitement de file d’attente, qui envoie les courriels |
@@ -28,8 +30,8 @@ Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles 
 | `schedule:list` | Liste les tâches planifiées |
 | `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le planificateur. `--days=30` ne garde que les 30 derniers jours |
 
-`google:configure` et `google:disable` se terminent avec le statut `1` quand rien n’a été enregistré ou que la
-confirmation a été refusée.
+`google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
+que la confirmation a été refusée.
 
 Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
 administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.

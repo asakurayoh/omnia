@@ -42,6 +42,7 @@ const sentences: Record<string, TranslationKey> = {
     'user.email_change_cancelled': 'activity.email_change_cancelled',
     'user.email_change_confirmed': 'activity.email_change_confirmed',
     'user.email_change_reverted': 'activity.email_change_reverted',
+    'user.email_replaced': 'activity.email_replaced',
     'security.setup_completed': 'activity.setup_completed',
     'security.setup_token_generated': 'activity.setup_token_generated',
     'security.activity_log_cleared': 'activity.activity_log_cleared',
@@ -127,7 +128,7 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
     if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {
         lines.push(t('activity.change', { field: t('common.email'), old: props.old_email, new: props.new_email }));
     }
-    if (entry.event === 'email_change_confirmed' || entry.event === 'email_change_reverted') {
+    if (['email_change_confirmed', 'email_change_reverted', 'email_replaced'].includes(entry.event ?? '')) {
         lines.push(t('activity.signed_out_everywhere'));
     }
     if (props.google_unlinked) {

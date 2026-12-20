@@ -6,8 +6,8 @@ permission: manage settings
 
 # Reprendre l’accès à Omnia
 
-Voici les moyens de rentrer quand la connexion échoue pour un administrateur. Ils demandent tous la ligne de commande
-du serveur, dans le dossier d’Omnia.
+Voici les moyens de rentrer quand la connexion échoue, pour un administrateur ou pour toute autre personne. Ils
+demandent tous la ligne de commande du serveur, dans le dossier d’Omnia.
 
 ## Personne ne peut se connecter
 
@@ -36,6 +36,28 @@ courriels fonctionne, désactivez Google pour que les gens se connectent par cod
 
 La commande demande une confirmation. Configurez ensuite Google de nouveau avec
 [Activer la connexion Google](google.md).
+
+## Une personne a perdu son courriel ou son compte Google
+
+On se connecte avec son adresse courriel, par code ou avec le compte Google de cette adresse. Une personne qui a perdu
+ces deux accès (une boîte de courriel fermée à son départ d’une entreprise, et son compte Google supprimé avec elle) ne
+peut plus se connecter, ni confirmer une nouvelle adresse depuis son profil. Si c’est le seul administrateur, personne
+ne peut non plus l’aider depuis Omnia. Donnez à son compte une adresse qu’elle peut lire :
+
+```sh
+./omnia user:email ancienne@example.com nouvelle@example.com
+```
+
+La commande nomme le compte et demande une confirmation. Ensuite :
+
+- le compte se connecte avec la nouvelle adresse, par code ou avec le compte Google de cette adresse;
+- son compte Google est délié, et il est déconnecté partout;
+- les liens déjà envoyés par courriel pour ce compte cessent de fonctionner, y compris les liens
+  **Ce n’était pas moi** envoyés à l’ancienne adresse.
+
+Rien ne change quand aucun compte n’utilise la première adresse, que la seconde n’est pas une adresse courriel valide
+ou qu’un compte l’utilise déjà, celui-ci compris. Le journal d’activité consigne le changement, par **[Console]**.
+Dites à la personne de se connecter avec la nouvelle adresse.
 
 ## Le jeton d’installation a été divulgué
 

@@ -145,6 +145,42 @@ async fn reverting_an_email_change_is_logged(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
+async fn an_email_changed_by_the_console_is_logged_as_the_console(app: Application) -> laravel::Result<()> {
+    let ada = create!(User::factory() {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        provider: Provider::GOOGLE,
+        provider_id: "google-ada",
+    })
+    .await?;
+
+    app.command("user:email --force ada@example.com lovelace@example.com")
+        .await
+        .assert_successful();
+
+    assert_eq!(
+        events().await?,
+        ["users.created", "security.email_replaced"],
+        "the new address and the Google unlinking are not logged twice"
+    );
+    let replaced = last_activity().await?;
+    assert_eq!(replaced.causer_type.as_deref(), Some("console"));
+    assert_eq!(replaced.subject_type.as_deref(), Some("user"));
+    assert_eq!(replaced.subject_id.as_deref(), Some(ada.id.to_string().as_str()));
+    assert_eq!(
+        replaced.properties,
+        json!({
+            "name": "Ada Lovelace",
+            "old_email": "ada@example.com",
+            "new_email": "lovelace@example.com",
+            "google_unlinked": true,
+        })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn cancelling_without_a_pending_change_logs_nothing(app: Application) -> laravel::Result<()> {
     let ada = User::factory().create().await?;
 

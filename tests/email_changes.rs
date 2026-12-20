@@ -2,6 +2,7 @@ use app::actions::email_changes::{self, Rejected};
 use app::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use app::models::User;
 use app::testing::{login_form, request_change, revert_link};
+use laravel::auth::RememberToken;
 use laravel::auth::social::Provider;
 use laravel::cache;
 use laravel::db::{self, values};
@@ -20,6 +21,7 @@ async fn ada() -> laravel::Result<User> {
         email: OLD,
         provider: Provider::GOOGLE,
         provider_id: "google-ada",
+        remember_token: RememberToken::from("ada-remember-token"),
     })
     .await
 }

@@ -38,6 +38,7 @@ Omnia remembers you on this browser. To sign out, open the menu under your initi
 | “No account uses this Google address” | Sign in with the Google account of your Omnia address, or ask an administrator to add you. |
 | “Sign in with an account of your organization’s Google Workspace” | Use your work Google account. |
 | “Too many attempts” | Wait an hour, then try again. |
+| You lost your email and can't sign in with Google either | Ask whoever installed Omnia: they can give your account another address from the server. If you can still sign in, change your address from your profile instead. |
 | “Sign-in is not configured” | Neither way works on this server yet. Tell the administrator. |
 
 To know why Omnia works this way, see [How sign-in works](how-sign-in-works.md).

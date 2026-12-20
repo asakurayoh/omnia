@@ -32,7 +32,7 @@ The filtered address can be bookmarked or shared with another administrator.
 | --- | --- |
 | A user's name | The person signed in, or the person whose sign-in or email link it is |
 | **[Setup]** | The setup page, which created the first administrator |
-| **[Console]** | A command run on the server, like `setup:token` or `google:configure` |
+| **[Console]** | A command run on the server, like `setup:token`, `google:configure` or `user:email` |
 | **[Visitor]** | Someone not signed in, for a refused sign-in |
 | **[Dev toolbar]** | The development shortcuts; never on a production server |
 
@@ -40,7 +40,7 @@ The filtered address can be bookmarked or shared with another administrator.
 
 | Log | Entries |
 | --- | --- |
-| **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, and every step of an email change. Sign-ins, refusals and sign-outs keep the network address |
+| **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, every step of an email change, and an email changed from the server. Sign-ins, refusals and sign-outs keep the network address |
 | **Users** | A user created or renamed, or their Google account linked |
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered |

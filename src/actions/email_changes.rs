@@ -12,6 +12,9 @@
 //!
 //! Every write happens in a transaction that locks the user's row, so that two requests never interleave, and numbers
 //! each request of a user in order (`sequence`), which the reversions follow.
+//!
+//! The `user:email` command changes an email at once instead, without links, for an owner who lost their inbox or
+//! Google account. It signs them out and unlinks Google the same way, and voids all their links.
 
 use laravel::db::{self, col};
 use laravel::model::{create, update};
@@ -41,6 +44,17 @@ pub enum Rejected {
     /// Tampered with, expired, cancelled, replaced or already used.
     Invalid,
     /// Another user has the address the link would set.
+    Taken,
+}
+
+/// Why the console didn't change an email.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Unchanged {
+    /// No user has the current address.
+    UnknownUser,
+    /// The user already has the new address.
+    Same,
+    /// Another user has the new address.
     Taken,
 }
 
@@ -173,6 +187,64 @@ pub async fn revert(change: &Ulid, token: &str) -> laravel::Result<Result<User, 
     use_link(change, token, Link::Revert).await
 }
 
+/// The user whose address is `current`, if the console may give them `new`, without changing anything.
+pub async fn check_replacement(current: &str, new: &str) -> laravel::Result<Result<User, Unchanged>> {
+    let Some(user) = User::find_by_email(current).await? else {
+        return Ok(Err(Unchanged::UnknownUser));
+    };
+
+    Ok(match refuse_replacement(&user, new).await? {
+        Some(unchanged) => Err(unchanged),
+        None => Ok(user),
+    })
+}
+
+/// Give the user whose address is `current` the address `new` at once, without links: for an owner who lost their
+/// inbox or Google account, by the console. Unlink their Google account, end all their sessions, and void all their
+/// links, the "It wasn't me" ones included, since the lost inbox may hold one.
+pub async fn replace(current: &str, new: &str) -> laravel::Result<Result<User, Unchanged>> {
+    let Some(unlocked) = User::find_by_email(current).await? else {
+        return Ok(Err(Unchanged::UnknownUser));
+    };
+
+    db::transaction(async |_| {
+        let Some(user) = lock(unlocked.id).await?.filter(|user| user.email == current) else {
+            return Ok(Err(Unchanged::UnknownUser));
+        };
+
+        if let Some(unchanged) = refuse_replacement(&user, new).await? {
+            return Ok(Err(unchanged));
+        }
+
+        let google_unlinked = user.provider_id.is_some();
+        let Ok(user) = apply(user, new).await? else {
+            return Ok(Err(Unchanged::Taken));
+        };
+
+        update!(EmailChange::query().filter(EmailChange::user_id.eq(user.id)) {
+            hashed_confirm_token: None::<String>,
+            hashed_revert_token: None::<String>,
+        })
+        .await?;
+
+        // By whoever runs the command, not the user, who proved nothing...
+        step("email_replaced", &user, current, new, Some(google_unlinked))
+            .record()
+            .await?;
+
+        Ok(Ok(user))
+    })
+    .await
+}
+
+async fn refuse_replacement(user: &User, new: &str) -> laravel::Result<Option<Unchanged>> {
+    if user.email == new {
+        return Ok(Some(Unchanged::Same));
+    }
+
+    Ok(User::find_by_email(new).await?.map(|_| Unchanged::Taken))
+}
+
 #[derive(Clone, Copy)]
 enum Link {
     Confirm,
@@ -260,11 +332,12 @@ async fn find(change: &Ulid, token: &str, link: Link) -> laravel::Result<Result<
         .ok_or(Rejected::Invalid))
 }
 
-/// Give `user` the address `email`, proven by the link, unlink their Google account and end all their sessions.
+/// Give `user` the address `email`, which a link or the console vouches for, unlink their Google account and end all
+/// their sessions.
 async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Rejected>> {
     // A savepoint, so that an address another user took at the last moment only undoes this...
     let applied = db::transaction(async move |_| {
-        // The link's own entry records this change, Google unlinking included...
+        // The caller's own entry records this change, Google unlinking included...
         without_logging(async {
             update!(user {
                 email: email,
@@ -304,17 +377,20 @@ async fn log_step(
     new_email: &str,
     google_unlinked: Option<bool>,
 ) -> laravel::Result<()> {
+    step(event, user, old_email, new_email, google_unlinked)
+        .by(user)
+        .record()
+        .await
+}
+
+/// The security log entry of a step of the change of `user` from `old_email` to `new_email`, by whoever is acting.
+fn step<'a>(event: &'a str, user: &User, old_email: &str, new_email: &str, google_unlinked: Option<bool>) -> Entry<'a> {
     let mut properties = json!({ "name": user.name, "old_email": old_email, "new_email": new_email });
     if let Some(unlinked) = google_unlinked {
         properties["google_unlinked"] = unlinked.into();
     }
 
-    Entry::new(LogName::Security, event)
-        .by(user)
-        .about(user)
-        .with(properties)
-        .record()
-        .await
+    Entry::new(LogName::Security, event).about(user).with(properties)
 }
 
 /// Void the confirmation link of `user` that still works, the latest request's, if any: their pending change.

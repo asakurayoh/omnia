@@ -3,8 +3,9 @@
 Every signed-in user edits their own name and email at `/profile`, from the avatar menu. The name changes at once. A
 new email only replaces the old one once a link sent to the new address is used; the user then signs in again with it,
 with Google or a [one-time code](authentication.md#one-time-codes). The old address gets a warning with an
-**It wasn't me** link that puts it back, for 3 days. Name changes, and each step of an email change, are in the
-[activity log](activity-log.md).
+**It wasn't me** link that puts it back, for 3 days. When the owner lost their inbox or Google account, the server's
+[`user:email`](#from-the-command-line) command changes the address instead. Name changes, and each step of an email
+change, are in the [activity log](activity-log.md).
 
 ## Routes
 
@@ -77,6 +78,30 @@ each link works once. Under the lock, a request also checks that the user hasn't
 sends nothing. An address another user took at the last moment is caught by the unique index and treated as taken. The
 page explains a failed link instead of showing a bare `403`: `problem: "invalid"` for a link tampered with, expired,
 cancelled, replaced or already used, and `problem: "taken"` when another user has the address.
+
+## From the command line
+
+When the owner of an account lost their inbox and can't sign in with Google either, no link can reach them:
+`user:email` gives the account another address at once, from the server. It is the way back in for a sole
+administrator, since nobody else can help them in the application.
+
+```sh
+ddev laravel user:email ada@example.com lovelace@example.com
+ddev laravel user:email ada@example.com lovelace@example.com --force   # without confirmation, for scripts
+```
+
+It lowercases both addresses, then refuses, with "Nothing was changed." and status `1`, when no user has the current
+address, the new one is not a valid email, or another user has it. Otherwise it names the account and asks for
+confirmation (default no; declining exits with status `1`), unless `--force` is given. When the account already has the
+new address, it says so and exits with status `0`.
+
+`email_changes::replace` then does what a confirmation link does, under the same lock (see
+[Using a link](#using-a-link)): it sets the email and `email_verified_at`, unlinks Google and ends every session of the
+user. It also voids all their links, the **It wasn't me** ones included, since the lost inbox may hold one. Without the
+Google unlinking, the lost Google account would still sign in: Google sign-in matches the linked account before the
+email. Codes already sent to the old address stop working by themselves, since no user has that address anymore.
+
+The `email_replaced` entry in the activity log is by **[Console]**, not by the user, who proved nothing.
 
 ## Limits
 

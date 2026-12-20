@@ -6,8 +6,8 @@ permission: manage settings
 
 # Get back into Omnia
 
-These are the ways back in when sign-in fails for an administrator. They all need the server's command line, in
-Omnia's folder.
+These are the ways back in when sign-in fails, for an administrator or for anyone else. They all need the server's
+command line, in Omnia's folder.
 
 ## Nobody can sign in
 
@@ -33,6 +33,27 @@ so people sign in by code:
 ```
 
 It asks for confirmation. Then set Google up again with [Turn on Google sign-in](google.md).
+
+## Someone lost their email or Google account
+
+People sign in with their email address, by code or with the Google account of that address. Someone who lost both
+ways in (a mailbox closed when they left a company, its Google account deleted with it) can no longer sign in, nor
+confirm a new address from their profile. When they are the only administrator, nobody can help them from Omnia
+either. Give their account an address they can read:
+
+```sh
+./omnia user:email old@example.com new@example.com
+```
+
+It names the account and asks for confirmation. Then:
+
+- the account signs in with the new address, by code or with the Google account of that address;
+- its Google account is unlinked, and it is signed out everywhere;
+- the links already emailed for it stop working, including the **It wasn’t me** links sent to the old address.
+
+Nothing changes when no account uses the first address, when the second isn't a valid email address, or when an
+account already uses it, this one included. The activity log records the change, by **[Console]**. Tell the person to
+sign in with the new address.
 
 ## The setup token leaked
 

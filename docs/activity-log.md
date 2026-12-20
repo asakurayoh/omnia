@@ -22,6 +22,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `security` | `activity_log_cleared` | The dev toolbar empties the log; this entry is then the only one | `actions::activity_log::clear` |
 | `security` | `email_change_requested`, `email_change_cancelled` | A user asks to [change their email](profile.md), or cancels the change | `actions::email_changes` |
 | `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere | `actions::email_changes` |
+| `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the user is signed out everywhere | `actions::email_changes` |
 | `users` | `created`, `updated` | A user is created or renamed, or their Google account is linked | `User` model events |
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included | `ItemType` and `ItemTypeProperty` model events |
@@ -35,10 +36,11 @@ Each entry has:
   - On authenticated routes, the `attribute_activity` middleware attributes everything the request records to the
     signed-in user, model events included.
   - A sign-in and a Google account's linking are their user's, since nobody is signed in yet. So are the steps of an
-    email change, the links' included: using one proves control of the address it was sent to.
+    email change, the links' included: using one proves control of the address it was sent to. An email replaced by
+    `user:email` (`email_replaced`) is the console's, since its user proved nothing.
   - **[Setup]** creates the first administrator, who is then the author of the rest of setup.
-  - What the console commands (`setup:token`, `google:configure`, `google:disable`, `db:seed`) record is by
-    **[Console]**, and what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar`
+  - What the console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`, `db:seed`) record is
+    by **[Console]**, and what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar`
     middleware on their routes). Both use `activity_log::as_author`.
   - A refused sign-in is by **[Visitor]**.
 - **The changes,** for model events: the values before (`old`) and after (`attributes`), limited to the columns that
@@ -48,7 +50,8 @@ Each entry has:
   also keeps its `item_type_id`, and the page names its type while the type exists. Sign-in, refused sign-in and
   sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
   `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
-  `new_email`; a confirmed or reverted change also says whether its Google account was unlinked (`google_unlinked`).
+  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -60,8 +63,8 @@ Some things are never recorded:
 - **Writes without model events:** bulk queries, raw SQL and `laravel::model::without_events`. This is why removed
   properties, and the properties of a deleted type, are deleted one by one rather than by the database, and why
   reordering logs its own entry.
-- **A user's email in the `users` log:** the email change entries say more. The email links change the address with
-  `spatie_activitylog::without_logging`, so that it isn't logged twice.
+- **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
+  the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
   keeps only updates).
 - **Positions** in the changes: a new order gets its own entry instead.

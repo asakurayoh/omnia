@@ -49,7 +49,8 @@ impl User {
 }
 
 impl ActivityModel for User {
-    // The email changes through a link, whose own entries (`actions::email_changes`) say more than a column would.
+    // The email changes through a link or `user:email`, whose own entries (`actions::email_changes`) say more than a
+    // column would.
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::Users.options().log_only(["name", "provider", "provider_id"])
     }

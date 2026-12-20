@@ -33,7 +33,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | --- | --- |
 | Le nom d’un utilisateur | La personne connectée, ou celle à qui appartient la connexion ou le lien courriel |
 | **[Installation]** | La page de configuration, qui a créé le premier administrateur |
-| **[Console]** | Une commande lancée sur le serveur, comme `setup:token` ou `google:configure` |
+| **[Console]** | Une commande lancée sur le serveur, comme `setup:token`, `google:configure` ou `user:email` |
 | **[Visiteur]** | Une personne non connectée, pour une connexion refusée |
 | **[Dev toolbar]** | Les raccourcis de développement; jamais sur un serveur de production |
 
@@ -41,7 +41,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 
 | Journal | Entrées |
 | --- | --- |
-| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, et chaque étape d’un changement de courriel. Les connexions, les refus et les déconnexions gardent l’adresse réseau |
+| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse réseau |
 | **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
 | **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné |

@@ -1,6 +1,7 @@
 mod google_configure;
 mod google_disable;
 mod setup_token;
+mod user_email;
 
 use laravel::schedule::{self, Schedule};
 
