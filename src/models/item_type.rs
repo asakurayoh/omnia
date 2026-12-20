@@ -1,0 +1,141 @@
+use std::collections::HashSet;
+
+use laravel::auth::policy;
+use laravel::model::{HasMany, create, model, update};
+use laravel::prelude::*;
+use laravel::str::Ulid;
+use laravel::time::Timestamp;
+use laravel::validation::invalid;
+use serde::{Deserialize, Serialize};
+
+use crate::models::{ItemTypeProperty, PropertyKind, User};
+
+/// The grammatical gender of a type's name, so French text can say « Nouvelle facture » or « Nouveau client ».
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Gender {
+    Masculine,
+    Feminine,
+}
+
+/// A kind of item, like invoices or clients, defined by an administrator with its own properties.
+#[model]
+pub struct ItemType {
+    pub id: Ulid,
+    pub singular: String,
+    pub plural: String,
+    pub gender: Gender,
+    pub slug: String,
+    pub position: i32,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[has_many]
+    pub properties: HasMany<ItemTypeProperty>,
+}
+
+impl ItemType {
+    /// Every item type in the administrator's order, with its properties in theirs.
+    pub async fn ordered() -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .with(Self::properties.query(|properties| properties.order_by(ItemTypeProperty::position)))
+            .order_by(Self::position)
+            .order_by(Self::id)
+            .get()
+            .await
+    }
+
+    /// The position after the last type, where a new one goes.
+    pub async fn next_position() -> laravel::Result<i32> {
+        let last: Option<i32> = Self::query().max(Self::position).await?;
+
+        Ok(last.map_or(0, |last| last + 1))
+    }
+
+    /// Put the types in the order of `ids`. Types left out keep their position.
+    pub async fn reorder(ids: &[Ulid]) -> laravel::Result<()> {
+        for (position, id) in (0..).zip(ids) {
+            update!(Self::query().filter(Self::id.eq(*id)) { position }).await?;
+        }
+
+        Ok(())
+    }
+
+    /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
+    /// without adds a property, and properties left out are deleted. Run it in a transaction: a field that fails
+    /// returns the validation error after earlier fields were written.
+    pub async fn save_properties(&self, fields: Vec<PropertyFields>) -> laravel::Result<()> {
+        let mut slugs = HashSet::new();
+        for (index, field) in fields.iter().enumerate() {
+            if !slugs.insert(field.slug.as_str()) {
+                invalid!(format!("properties.{index}.slug") => "errors.slug_taken");
+            }
+        }
+
+        let mut existing = self.properties().get().await?;
+        let kept: Vec<Ulid> = fields.iter().filter_map(|field| field.id).collect();
+
+        self.properties()
+            .filter(ItemTypeProperty::id.is_not_in(kept))
+            .delete()
+            .await?;
+
+        for (position, (index, field)) in (0..).zip(fields.into_iter().enumerate()) {
+            let Some(id) = field.id else {
+                create!(self.properties() {
+                    label: field.label,
+                    slug: field.slug,
+                    kind: field.kind,
+                    required: field.required,
+                    position,
+                })
+                .await?;
+                continue;
+            };
+
+            let Some(property) = existing.iter_mut().find(|property| property.id == id) else {
+                invalid!(format!("properties.{index}.id") => "errors.invalid");
+            };
+
+            update!(property {
+                label: field.label,
+                slug: field.slug,
+                kind: field.kind,
+                required: field.required,
+                position,
+            })
+            .await?;
+        }
+
+        Ok(())
+    }
+}
+
+/// A property as a form sends it, when creating a type or changing its properties.
+#[laravel::input]
+pub struct PropertyFields {
+    /// The property it changes, or none for a new one.
+    pub id: Option<Ulid>,
+    #[validate(required.message("errors.required"), max_length(255).message("errors.too_long"))]
+    pub label: String,
+    #[validate(
+        required.message("errors.required"),
+        max_length(255).message("errors.too_long"),
+        regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("errors.slug_format")
+    )]
+    pub slug: String,
+    #[validate(invalid = "errors.invalid")]
+    pub kind: PropertyKind,
+    #[serde(default)]
+    pub required: bool,
+}
+
+/// Only administrators define item types.
+pub struct ItemTypePolicy;
+
+#[policy]
+impl ItemTypePolicy {
+    pub fn manage(user: &User) -> bool {
+        user.is_admin
+    }
+}

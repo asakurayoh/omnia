@@ -7,9 +7,13 @@ import { type Locale, translator } from '@/lib/i18n';
 type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
+    params?: Record<string, string | number>;
 };
 
-/** Show a flashed `toast`. Its message is a translation key, like every message from the server. */
+/**
+ * Show a flashed `toast`. Its message is a translation key, like every message from the server; its `params` show in
+ * bold.
+ */
 export function useFlashToast(): void {
     const { locale } = usePage<{ locale: Locale }>().props;
 
@@ -24,7 +28,9 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](t.message(data.message) ?? data.message);
+            toast[data.type](
+                data.params ? t.boldMessage(data.message, data.params) : (t.message(data.message) ?? data.message),
+            );
         });
     }, [locale]);
 }

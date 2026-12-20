@@ -13,6 +13,10 @@ const en = {
     'common.cancel': 'Cancel',
     'common.optional': 'Optional',
     'common.help': 'More information',
+    'common.step': 'Step {step} of {total} – {name}',
+    'common.add': 'Add',
+    'common.edit': 'Edit',
+    'common.delete': 'Delete',
 
     'errors.required': 'This field is required.',
     'errors.email': 'Enter a valid email address.',
@@ -29,6 +33,9 @@ const en = {
     'errors.google_client_unknown': 'Google has no OAuth client with this client ID.',
     'errors.google_secret_wrong': 'Google refused this client secret.',
     'errors.google_unreachable': 'Google can’t be reached to check the credentials. Try again later.',
+    'errors.slug_format': 'Use only lowercase letters, digits and hyphens.',
+    'errors.slug_taken': 'This slug is already used.',
+    'errors.properties_required': 'Add at least one property.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -64,10 +71,65 @@ const en = {
 
     'nav.dashboard': 'Dashboard',
     'nav.settings': 'Settings',
+    'nav.item_types': 'Item types',
     'nav.logout': 'Log out',
 
     'dashboard.title': 'Dashboard',
     'dashboard.welcome': 'Welcome, {name}.',
+
+    'item_types.title': 'Item types',
+    'item_types.description': 'The kinds of items you manage, with their names and properties.',
+    'item_types.new': 'New item type',
+    'item_types.empty_title': 'No item types yet',
+    'item_types.empty_description':
+        'An item type defines the shape of your items: what they are called and the properties they have.',
+    'item_types.create_first': 'Create an item type',
+    'item_types.property_count_one': '{count} property',
+    'item_types.property_count_other': '{count} properties',
+    'item_types.properties': 'Properties',
+    'item_types.definition': 'Definition',
+    'item_types.definition_title': 'Item type definition',
+    'item_types.properties_title': 'Item type properties',
+    'item_types.definition_of': 'Definition of {name}',
+    'item_types.properties_of': 'Properties of {name}',
+    'item_types.create': 'Create',
+    'item_types.created': 'Item type {name} created.',
+    'item_types.saved': 'Item type {name} saved.',
+    'item_types.properties_saved': 'Properties of {name} saved.',
+    'item_types.deleted': 'Item type {name} deleted.',
+    'item_types.singular': 'Singular name',
+    'item_types.singular_placeholder': 'Invoice',
+    'item_types.plural': 'Plural name',
+    'item_types.plural_placeholder': 'Invoices',
+    'item_types.plural_suggestions': 'Suggestions',
+    'item_types.gender': 'Gender in French',
+    'item_types.gender_description': 'Agrees French text with the name, like “{example}”.',
+    'item_types.masculine': 'Masculine',
+    'item_types.feminine': 'Feminine',
+    'item_types.slug': 'Slug',
+    'item_types.slug_description': 'Unique among item types.',
+    'item_types.delete_title': 'Delete the {name} item type?',
+    'item_types.delete_description': 'Its properties will be deleted too. This can’t be undone.',
+
+    'properties.empty_title': 'No properties yet',
+    'properties.empty_description': 'Properties are the fields every item of this type will have.',
+    'properties.add': 'Add a property',
+    'properties.add_title': 'New property',
+    'properties.edit_title': 'Edit the property',
+    'properties.label': 'Label',
+    'properties.label_placeholder': 'Amount',
+    'properties.slug_description': 'Unique among the properties of this type.',
+    'properties.kind': 'Type',
+    'properties.kind_text': 'Text',
+    'properties.kind_text_hint': 'A short line, like a name',
+    'properties.kind_long_text': 'Long text',
+    'properties.kind_long_text_hint': 'Paragraphs, like a description',
+    'properties.kind_number': 'Number',
+    'properties.kind_number_hint': 'A quantity or an amount',
+    'properties.kind_boolean': 'Yes/No',
+    'properties.kind_boolean_hint': 'A choice between yes and no',
+    'properties.required': 'Required',
+    'common.reorder': 'Drag to reorder',
 
     'settings.title': 'Settings',
     'settings.saved': 'Settings saved.',
@@ -112,6 +174,10 @@ const fr: Record<TranslationKey, string> = {
     'common.cancel': 'Annuler',
     'common.optional': 'Facultatif',
     'common.help': 'Plus d’information',
+    'common.step': 'Étape {step} de {total} – {name}',
+    'common.add': 'Ajouter',
+    'common.edit': 'Modifier',
+    'common.delete': 'Supprimer',
 
     'errors.required': 'Ce champ est obligatoire.',
     'errors.email': 'Saisissez une adresse courriel valide.',
@@ -129,6 +195,9 @@ const fr: Record<TranslationKey, string> = {
     'errors.google_client_unknown': 'Google ne trouve aucun client OAuth avec cet ID client.',
     'errors.google_secret_wrong': 'Google a refusé ce code secret du client.',
     'errors.google_unreachable': 'Impossible de joindre Google pour vérifier les identifiants. Réessayez plus tard.',
+    'errors.slug_format': 'Utilisez seulement des lettres minuscules, des chiffres et des traits d’union.',
+    'errors.slug_taken': 'Ce slug est déjà utilisé.',
+    'errors.properties_required': 'Ajoutez au moins une propriété.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -164,10 +233,65 @@ const fr: Record<TranslationKey, string> = {
 
     'nav.dashboard': 'Tableau de bord',
     'nav.settings': 'Paramètres',
+    'nav.item_types': 'Types d’items',
     'nav.logout': 'Se déconnecter',
 
     'dashboard.title': 'Tableau de bord',
     'dashboard.welcome': 'Bienvenue, {name}.',
+
+    'item_types.title': 'Types d’items',
+    'item_types.description': 'Les sortes d’items que vous gérez, avec leurs noms et leurs propriétés.',
+    'item_types.new': 'Nouveau type d’item',
+    'item_types.empty_title': 'Aucun type d’item pour l’instant',
+    'item_types.empty_description':
+        'Un type d’item définit la forme de vos items : comment on les appelle et les propriétés qu’ils ont.',
+    'item_types.create_first': 'Créer un type d’item',
+    'item_types.property_count_one': '{count} propriété',
+    'item_types.property_count_other': '{count} propriétés',
+    'item_types.properties': 'Propriétés',
+    'item_types.definition': 'Définition',
+    'item_types.definition_title': 'Définition du type d’item',
+    'item_types.properties_title': 'Propriétés du type d’item',
+    'item_types.definition_of': 'Définition de {name}',
+    'item_types.properties_of': 'Propriétés de {name}',
+    'item_types.create': 'Créer',
+    'item_types.created': 'Type d’item {name} créé.',
+    'item_types.saved': 'Type d’item {name} enregistré.',
+    'item_types.properties_saved': 'Propriétés de {name} enregistrées.',
+    'item_types.deleted': 'Type d’item {name} supprimé.',
+    'item_types.singular': 'Nom au singulier',
+    'item_types.singular_placeholder': 'Facture',
+    'item_types.plural': 'Nom au pluriel',
+    'item_types.plural_placeholder': 'Factures',
+    'item_types.plural_suggestions': 'Suggestions',
+    'item_types.gender': 'Genre en français',
+    'item_types.gender_description': 'Accorde les textes en français avec le nom, par exemple « {example} ».',
+    'item_types.masculine': 'Masculin',
+    'item_types.feminine': 'Féminin',
+    'item_types.slug': 'Slug',
+    'item_types.slug_description': 'Unique parmi les types d’items.',
+    'item_types.delete_title': 'Supprimer le type d’item {name}?',
+    'item_types.delete_description': 'Ses propriétés seront aussi supprimées. Cette action est irréversible.',
+
+    'properties.empty_title': 'Aucune propriété pour l’instant',
+    'properties.empty_description': 'Les propriétés sont les champs qu’aura chaque item de ce type.',
+    'properties.add': 'Ajouter une propriété',
+    'properties.add_title': 'Nouvelle propriété',
+    'properties.edit_title': 'Modifier la propriété',
+    'properties.label': 'Libellé',
+    'properties.label_placeholder': 'Montant',
+    'properties.slug_description': 'Unique parmi les propriétés de ce type.',
+    'properties.kind': 'Type',
+    'properties.kind_text': 'Texte',
+    'properties.kind_text_hint': 'Une courte ligne, comme un nom',
+    'properties.kind_long_text': 'Texte long',
+    'properties.kind_long_text_hint': 'Des paragraphes, comme une description',
+    'properties.kind_number': 'Nombre',
+    'properties.kind_number_hint': 'Une quantité ou un montant',
+    'properties.kind_boolean': 'Oui/Non',
+    'properties.kind_boolean_hint': 'Un choix entre oui et non',
+    'properties.required': 'Obligatoire',
+    'common.reorder': 'Glisser pour réordonner',
 
     'settings.title': 'Paramètres',
     'settings.saved': 'Paramètres enregistrés.',
@@ -213,7 +337,9 @@ export type Translate = {
      * Translate a message from the server. The server sends keys like `errors.required` so that it
      * never has to know the language; anything else (a framework message) is shown as it came.
      */
-    message: (message: string | null | undefined) => string | undefined;
+    message: (message: string | null | undefined, replacements?: Record<string, string | number>) => string | undefined;
+    /** Like `t.message`, with each replacement in bold, such as the name of what a toast is about. */
+    boldMessage: (message: string, replacements: Record<string, string | number>) => ReactNode;
 };
 
 function isTranslationKey(key: string): key is TranslationKey {
@@ -231,8 +357,21 @@ export function translator(locale: Locale): Translate {
             .split(/(\{\w+\})/)
             .map((part, index) => createElement(Fragment, { key: index }, replacements[part.slice(1, -1)] ?? part));
 
-    t.message = (message: string | null | undefined) =>
-        message && isTranslationKey(message) ? t(message) : (message ?? undefined);
+    t.message = (message: string | null | undefined, replacements?: Record<string, string | number>) =>
+        message && isTranslationKey(message) ? t(message, replacements) : (message ?? undefined);
+
+    t.boldMessage = (message: string, replacements: Record<string, string | number>) =>
+        isTranslationKey(message)
+            ? t.rich(
+                  message,
+                  Object.fromEntries(
+                      Object.entries(replacements).map(([name, value]) => [
+                          name,
+                          createElement('strong', { className: 'font-semibold' }, value),
+                      ]),
+                  ),
+              )
+            : message;
 
     return t;
 }
