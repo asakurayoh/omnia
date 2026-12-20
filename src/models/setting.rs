@@ -67,7 +67,7 @@ impl Setting {
 
     /// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or
     /// empty secret keeps the saved one; an empty client ID turns Google off without asking Google, unless a secret
-    /// came with it.
+    /// or a domain came with it.
     pub async fn configure_google(
         &mut self,
         client_id: &str,
@@ -77,7 +77,7 @@ impl Setting {
         let client_secret = client_secret.filter(|secret| !secret.is_empty());
 
         if client_id.is_empty() {
-            if client_secret.is_some() {
+            if client_secret.is_some() || domain.is_some_and(|domain| !domain.is_empty()) {
                 return Ok(Err(Rejected::MissingClientId));
             }
 

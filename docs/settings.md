@@ -37,8 +37,9 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   - The dialog always opens on the saved values: **Cancel** closes it and drops what was typed. The secret is never
     sent back to the page, so its field opens empty; leaving it empty keeps the saved one. **Save** stays disabled
     until a field changes.
-  - Emptying the client ID turns Google sign-in off. A secret typed with an empty client ID is refused instead, with
-    `errors.required` under the client ID, and nothing changes.
+  - Emptying the client ID turns Google sign-in off. A secret or a domain sent with an empty client ID is refused
+    instead, with `errors.required` under the client ID, and nothing changes. Since the dialog opens on the saved
+    domain, turning Google off from it means emptying the domain too; **Disable** does it in one click.
   - Before saving, the values are checked (see [checking the Google credentials](#checking-the-google-credentials)).
     When a check fails, the dialog stays open with the error under its field, the **Save** button shakes once its
     spinner is gone, and nothing is saved. Otherwise, the dialog closes with a `settings.google_saved` toast.

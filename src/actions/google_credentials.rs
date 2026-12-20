@@ -16,7 +16,7 @@ const CLIENT_ID_SUFFIX: &str = ".apps.googleusercontent.com";
 /// Why Google sign-in can't use a client.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Rejected {
-    /// A secret without a client ID.
+    /// A secret or a domain without a client ID.
     MissingClientId,
     /// A client ID without a secret, given or saved.
     MissingSecret,

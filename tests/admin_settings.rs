@@ -330,6 +330,24 @@ async fn a_secret_needs_a_client_id(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn a_domain_needs_a_client_id(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    let google = client::fake();
+
+    app.put("/settings/google")
+        .acting_as(&admin)
+        .form([("client_id", ""), ("domain", "example.com")])
+        .await
+        .assert_invalid_messages(&[("client_id", "errors.required")]);
+
+    assert!(Setting::current().await?.has_google());
+    google.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_empty_client_id_turns_google_off(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     with_google("123-abc.apps.googleusercontent.com", "secret").await?;
