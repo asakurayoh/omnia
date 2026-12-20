@@ -8,10 +8,12 @@
         <p style="margin: 0; text-align: center; font-size: 18px; font-weight: 600;">{{ email }}</p>
     {% endcall %}
     <p>{{ text.if_you }}</p>
+    <p>{{ text.if_not_you }}</p>
+    {{ mail.button(text.button, url, align="center") }}
 {% endblock %}
 
 {% block subcopy %}
-    {% call mail.subcopy() %}{{ text.if_not_you }}{% endcall %}
+    {% call mail.subcopy() %}{{ text.expires }}{% endcall %}
 {% endblock %}
 
 {% block footer %}

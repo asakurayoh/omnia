@@ -18,7 +18,7 @@ Routes live in `src/routes/web.rs`, in these layers:
 | --- | --- | --- |
 | `/setup` | none | anyone, until the first administrator exists ([setup](setup.md)) |
 | `/login`, `/login/code`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
-| `/email-confirmations/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#changing-the-email)) |
+| `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
 Admin-only pages also check `is_admin` with a policy (see [settings](settings.md)).

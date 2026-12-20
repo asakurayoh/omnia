@@ -1,6 +1,7 @@
 pub mod collection;
 pub mod dev;
 pub mod email_confirmations;
+pub mod email_reversions;
 pub mod general_settings;
 pub mod google_sessions;
 pub mod google_settings;

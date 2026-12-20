@@ -158,8 +158,16 @@ async fn the_emails_render_in_the_application_language(_app: Application) -> lar
     );
     assert!(confirm.subject().contains("Confirmez votre nouveau courriel"));
 
-    let warning = mail::render(EmailChangeRequested::new("lovelace@example.com", Locale::En))?;
-    assert!(warning.html().is_some_and(|html| html.contains("lovelace@example.com")));
+    let warning = mail::render(EmailChangeRequested::new(
+        "lovelace@example.com",
+        "https://omnia.test/undo",
+        Locale::En,
+    ))?;
+    assert!(
+        warning
+            .html()
+            .is_some_and(|html| html.contains("lovelace@example.com") && html.contains("https://omnia.test/undo"))
+    );
 
     Ok(())
 }

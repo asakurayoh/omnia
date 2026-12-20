@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions::email_changes;
+use crate::actions::email_changes::{self, Refused};
 use crate::models::User;
 use crate::support::{self, toast};
 
@@ -48,8 +48,10 @@ pub async fn update(
             invalid!(email => "errors.invalid");
         }
 
-        if email_changes::request(&user, &form.email).await?.is_err() {
-            invalid!(email => "errors.too_many_attempts");
+        match email_changes::request(&user, &form.email).await? {
+            Ok(()) => {}
+            Err(Refused::TooManyRequests) => invalid!(email => "errors.too_many_attempts"),
+            Err(Refused::Stale) => invalid!(email => "errors.account_changed"),
         }
     }
 

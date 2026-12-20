@@ -123,12 +123,15 @@ impl ConfirmEmailChange {
     }
 }
 
-/// Sent to the old address, for the user's security, when someone asks to change it.
+pub const REVERT_EMAIL_CHANGE_DAYS: u32 = 7;
+
+/// Sent to the old address, for the user's security, when someone asks to change it. Its link undoes the change.
 #[derive(Mailable)]
 #[mail(subject = "{subject}")]
 pub struct EmailChangeRequested {
     pub subject: String,
     pub email: String,
+    pub url: String,
     pub text: EmailChangeRequestedText,
 }
 
@@ -138,12 +141,15 @@ pub struct EmailChangeRequestedText {
     pub intro: String,
     pub if_you: &'static str,
     pub if_not_you: &'static str,
+    pub button: &'static str,
+    pub expires: String,
     pub footer: String,
 }
 
 impl EmailChangeRequested {
-    pub fn new(email: &str, locale: Locale) -> Self {
+    pub fn new(email: &str, url: &str, locale: Locale) -> Self {
         let app = &laravel::config().app.name;
+        let days = REVERT_EMAIL_CHANGE_DAYS;
 
         let (subject, text) = match locale {
             Locale::Fr => (
@@ -154,7 +160,11 @@ impl EmailChangeRequested {
                         "Quelqu’un tente de changer le courriel de votre compte {app} pour l’adresse suivante :"
                     ),
                     if_you: "Si c’est vous, ignorez ce courriel.",
-                    if_not_you: "Ce courriel vous est envoyé pour votre sécurité. Si ce n’est pas vous, le changement n’aura lieu que si quelqu’un confirme le lien envoyé à la nouvelle adresse; connectez-vous et annulez la demande dans votre profil.",
+                    if_not_you: "Sinon, utilisez ce lien : votre adresse sera rétablie et toutes les sessions de votre compte seront fermées.",
+                    button: "Ce n’était pas moi",
+                    expires: format!(
+                        "Ce lien fonctionne pendant {days} jours, même si le changement a déjà été confirmé. Ce courriel vous est envoyé pour votre sécurité."
+                    ),
                     footer: format!("© {app}. Tous droits réservés."),
                 },
             ),
@@ -164,7 +174,11 @@ impl EmailChangeRequested {
                     heading: "Email change requested",
                     intro: format!("Someone is trying to change the email of your {app} account to this address:"),
                     if_you: "If it’s you, ignore this email.",
-                    if_not_you: "This email is sent for your security. If it isn’t you, the change only happens if someone confirms the link sent to the new address; sign in and cancel the request in your profile.",
+                    if_not_you: "If it isn’t, use this link: your address will be put back and every session of your account will be ended.",
+                    button: "It wasn’t me",
+                    expires: format!(
+                        "This link works for {days} days, even if the change was already confirmed. This email is sent for your security."
+                    ),
                     footer: format!("© {app}. All rights reserved."),
                 },
             ),
@@ -173,6 +187,7 @@ impl EmailChangeRequested {
         Self {
             subject,
             email: email.to_owned(),
+            url: url.to_owned(),
             text,
         }
     }

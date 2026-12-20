@@ -5,7 +5,7 @@ import { FieldHelp } from '@/components/field-help';
 import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useShake } from '@/hooks/use-shake';
@@ -34,6 +34,9 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
             </div>
             {pendingEmail && <PendingEmail email={pendingEmail} />}
             <Card>
+                <CardHeader>
+                    <CardTitle>{t('profile.identity')}</CardTitle>
+                </CardHeader>
                 <CardContent>
                     {/* Remounted on new values, so the fields show what is saved, not what was typed. */}
                     <Form

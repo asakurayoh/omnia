@@ -2,8 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    collection, email_confirmations, general_settings, google_sessions, google_settings, item_type_order,
-    item_type_properties, item_types, login_codes, pending_emails, profile, sessions, settings, setup, setup_tokens,
+    collection, email_confirmations, email_reversions, general_settings, google_sessions, google_settings,
+    item_type_order, item_type_properties, item_types, login_codes, pending_emails, profile, sessions, settings, setup,
+    setup_tokens,
 };
 use crate::http::middleware::{redirect_to_setup, require_mail_delivery};
 
@@ -25,10 +26,12 @@ pub fn routes(route: &mut Router) {
             });
         });
 
-        // The link emailed to a new address works signed in or not, on any device...
+        // The links emailed to the new and the old address work signed in or not, on any device...
         route.middleware(require_mail_delivery).group(|route| {
             route.get("/email-confirmations/{user}/{token}", email_confirmations::create);
             route.post("/email-confirmations/{user}/{token}", email_confirmations::store);
+            route.get("/email-reversions/{user}/{reversion}/{token}", email_reversions::create);
+            route.post("/email-reversions/{user}/{reversion}/{token}", email_reversions::store);
         });
 
         route.middleware(Authenticate).group(|route| {

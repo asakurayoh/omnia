@@ -1,5 +1,5 @@
 //! The link emailed to a new address. Opening it only shows a button, so that mail scanners that open links don't
-//! change the email; the button does. Both work signed in or not, on any device.
+//! change the email; the button does. Both work signed in or not, on any device. Reversion links work the same way.
 
 use laravel::auth::Auth;
 use laravel::inertia::{self, Inertia, Page, props};
@@ -17,40 +17,56 @@ pub async fn create(Params((user, token)): Params<(Ulid, String)>, request: Requ
         Err(Rejected::Invalid)
     };
 
-    let (account, email, problem) = match checked {
-        Ok((user, email)) => (Some(user.name), Some(email), None),
-        Err(Rejected::Invalid) => (None, None, Some("invalid")),
-        Err(Rejected::Taken) => (None, None, Some("taken")),
-    };
-
-    Ok(inertia::render(
-        "Auth/ConfirmEmail",
-        props! { account, email, problem, action => request.full_url() },
-    ))
+    Ok(page("confirm", checked, &request))
 }
 
-/// Change the email, sign the user out (the action ends their other sessions) and offer to sign in again.
 pub async fn store(
     auth: Auth<User>,
     inertia: Inertia,
     Params((user, token)): Params<(Ulid, String)>,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    // Back to the link, which then says why it didn't work...
     if !request.has_valid_signature() {
-        return Ok(Redirect::to(request.full_url()));
+        return Ok(back_to_link(&request));
     }
 
-    let user = match email_changes::confirm(&user, &token).await? {
-        Ok(user) => user,
-        Err(_) => return Ok(Redirect::to(request.full_url())),
+    match email_changes::confirm(&user, &token).await? {
+        Ok(user) => sign_in_again(&auth, &inertia, &user, "profile.email_changed").await,
+        Err(_) => Ok(back_to_link(&request)),
+    }
+}
+
+/// The page of a link that changes the email (`confirm` or `revert`): what it would do, or why it can't.
+pub(super) fn page(purpose: &str, checked: Result<(User, String), Rejected>, request: &Request) -> Page {
+    let (account, email, problem) = match checked {
+        Ok((user, email)) => (Some(user.name), Some(email), None),
+        Err(rejected) => (None, None, Some(rejected)),
     };
 
+    inertia::render(
+        "Auth/EmailLink",
+        props! { purpose, account, email, problem, action => request.full_url() },
+    )
+}
+
+/// Back to the link, which then says why it didn't work.
+pub(super) fn back_to_link(request: &Request) -> Redirect {
+    Redirect::to(request.full_url())
+}
+
+/// Once a link changed the email of `user`: sign this browser out if it was theirs (the action ended their other
+/// sessions), and offer to sign in with the address the link set.
+pub(super) async fn sign_in_again(
+    auth: &Auth<User>,
+    inertia: &Inertia,
+    user: &User,
+    status: &str,
+) -> laravel::Result<Redirect> {
     // Another user signed in on this browser stays signed in...
     if auth.id().await? == Some(user.id) {
         auth.logout_current_device().await?;
         inertia.clear_history();
     }
 
-    Ok(Redirect::to(route!(sessions::create, email = &user.email)?).with("status", "profile.email_changed"))
+    Ok(Redirect::to(route!(sessions::create, email = &user.email)?).with("status", status))
 }

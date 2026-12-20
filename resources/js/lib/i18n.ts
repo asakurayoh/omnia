@@ -37,6 +37,7 @@ const en = {
     'errors.slug_taken': 'This slug is already used.',
     'errors.properties_required': 'Add at least one property.',
     'errors.email_taken': 'Another account already uses this address.',
+    'errors.account_changed': 'Your account changed in the meantime. Reload the page and try again.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -78,6 +79,7 @@ const en = {
 
     'profile.title': 'Profile',
     'profile.description': 'Your name and the email address you sign in with.',
+    'profile.identity': 'Identity',
     'profile.name': 'Name',
     'profile.email_help':
         'A link is sent to the new address to confirm it. Your email only changes once you use it, and you then sign in again.',
@@ -90,17 +92,21 @@ const en = {
     'profile.cancel_change': 'Cancel the change',
     'profile.change_cancelled': 'Email change cancelled.',
     'profile.email_changed': 'Your email was changed. Sign in with your new address.',
+    'profile.email_reverted': 'Your email was put back and every session ended. Sign in again.',
 
-    'confirm_email.title': 'Confirm your new email',
-    'confirm_email.description': 'The account of {account} will use {email} from now on.',
-    'confirm_email.sign_in_again': 'It will then be signed out on every device, to sign in again with this address.',
-    'confirm_email.submit': 'Confirm',
-    'confirm_email.invalid_title': 'This link doesn’t work',
-    'confirm_email.invalid_description':
-        'It has expired, was already used, or a newer change replaced it. Ask for the change again in your profile.',
-    'confirm_email.taken_title': 'Address already used',
-    'confirm_email.taken_description': 'Another account now uses this address. Choose another one in your profile.',
-    'confirm_email.to_profile': 'Go to my profile',
+    'email_link.confirm_title': 'Confirm your new email',
+    'email_link.confirm_description': 'The account of {account} will use {email} from now on.',
+    'email_link.confirm_submit': 'Confirm',
+    'email_link.revert_title': 'Put back your email',
+    'email_link.revert_description':
+        'The account of {account} will use {email} again, and any change waiting for confirmation will be cancelled.',
+    'email_link.revert_submit': 'Put back my email',
+    'email_link.signed_out': 'It will then be signed out on every device, to sign in again with this address.',
+    'email_link.invalid_title': 'This link doesn’t work',
+    'email_link.invalid_description': 'It has expired, was already used, or no longer applies.',
+    'email_link.taken_title': 'Address already used',
+    'email_link.taken_description': 'Another account now uses this address. An administrator can help you.',
+    'email_link.to_app': 'Go to the application',
 
     'collection.title': 'My collection',
     'collection.welcome': 'Welcome, {name}.',
@@ -245,6 +251,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.slug_taken': 'Ce slug est déjà utilisé.',
     'errors.properties_required': 'Ajoutez au moins une propriété.',
     'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
+    'errors.account_changed': 'Votre compte a changé entre-temps. Rechargez la page et réessayez.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -286,6 +293,7 @@ const fr: Record<TranslationKey, string> = {
 
     'profile.title': 'Profil',
     'profile.description': 'Votre nom et l’adresse courriel avec laquelle vous vous connectez.',
+    'profile.identity': 'Identité',
     'profile.name': 'Nom',
     'profile.email_help':
         'Un lien est envoyé à la nouvelle adresse pour la confirmer. Votre courriel ne change qu’une fois le lien utilisé, puis vous vous reconnectez.',
@@ -299,19 +307,23 @@ const fr: Record<TranslationKey, string> = {
     'profile.cancel_change': 'Annuler le changement',
     'profile.change_cancelled': 'Changement de courriel annulé.',
     'profile.email_changed': 'Votre courriel a été changé. Connectez-vous avec votre nouvelle adresse.',
+    'profile.email_reverted': 'Votre courriel a été rétabli et toutes les sessions ont été fermées. Reconnectez-vous.',
 
-    'confirm_email.title': 'Confirmez votre nouveau courriel',
-    'confirm_email.description': 'Le compte de {account} utilisera désormais {email}.',
-    'confirm_email.sign_in_again':
+    'email_link.confirm_title': 'Confirmez votre nouveau courriel',
+    'email_link.confirm_description': 'Le compte de {account} utilisera désormais {email}.',
+    'email_link.confirm_submit': 'Confirmer',
+    'email_link.revert_title': 'Rétablissez votre courriel',
+    'email_link.revert_description':
+        'Le compte de {account} utilisera de nouveau {email}, et tout changement en attente de confirmation sera annulé.',
+    'email_link.revert_submit': 'Rétablir mon courriel',
+    'email_link.signed_out':
         'Il sera ensuite déconnecté sur tous les appareils, pour se reconnecter avec cette adresse.',
-    'confirm_email.submit': 'Confirmer',
-    'confirm_email.invalid_title': 'Ce lien ne fonctionne pas',
-    'confirm_email.invalid_description':
-        'Il a expiré, a déjà servi ou un changement plus récent l’a remplacé. Refaites la demande dans votre profil.',
-    'confirm_email.taken_title': 'Adresse déjà utilisée',
-    'confirm_email.taken_description':
-        'Un autre compte utilise maintenant cette adresse. Choisissez-en une autre dans votre profil.',
-    'confirm_email.to_profile': 'Aller à mon profil',
+    'email_link.invalid_title': 'Ce lien ne fonctionne pas',
+    'email_link.invalid_description': 'Il a expiré, a déjà servi ou ne s’applique plus.',
+    'email_link.taken_title': 'Adresse déjà utilisée',
+    'email_link.taken_description':
+        'Un autre compte utilise maintenant cette adresse. Un administrateur peut vous aider.',
+    'email_link.to_app': 'Aller à l’application',
 
     'collection.title': 'Ma collection',
     'collection.welcome': 'Bienvenue, {name}.',
