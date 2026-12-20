@@ -9,8 +9,8 @@ Omnia sert à cataloguer n’importe quelle collection : livres, disques, figuri
 collectionnez. Il ne sait pas d’avance ce que vous collectionnez : vous commencez donc par le décrire, avec des types
 d’items et leurs propriétés.
 
-Omnia n’enregistre pas d’items : les types d’items et les propriétés préparent leur forme. **Ma collection**
-affiche un message de bienvenue.
+Omnia n’enregistre pas d’items : les types d’items et les propriétés préparent leur forme, et **Ma collection**
+n’affiche que son titre.
 
 ## Types d’items
 

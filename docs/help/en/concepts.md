@@ -8,7 +8,7 @@ order: 1
 Omnia is meant to catalogue any kind of collection: books, records, figurines, board games, or anything else you
 collect. It doesn’t know in advance what you collect, so you describe it first, with item types and their properties.
 
-Omnia doesn’t store items: item types and properties prepare their shape. **My collection** shows a welcome.
+Omnia doesn’t store items: item types and properties prepare their shape, and **My collection** shows only its title.
 
 ## Item types
 
