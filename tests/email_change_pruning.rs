@@ -19,10 +19,10 @@ async fn pruning_deletes_the_requests_whose_links_all_expired(app: Application) 
     let user = User::factory().create().await?;
 
     email_change(&user, "expired@example.com", 0).await?;
-    app.travel(2.days());
+    app.travel(1.day());
     email_change(&user, "recent@example.com", 1).await?;
 
-    app.travel(6.days());
+    app.travel(2.days().hours(12));
     email_changes::prune().await?;
 
     app.assert_database_count("email_changes", 1).await;

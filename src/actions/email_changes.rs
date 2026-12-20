@@ -4,7 +4,7 @@
 //! Each request is an `EmailChange` row holding both links' tokens, hashed:
 //!
 //! - Its confirmation link works for an hour, once, and only for the latest request: a new request replaces it.
-//! - Its reversion link puts back the address it changed from, for a week. Reverting voids that link and the newer
+//! - Its reversion link puts back the address it changed from, for 3 days. Reverting voids that link and the newer
 //!   ones, but keeps the older ones: someone who took over the account and changed the email again can't void the
 //!   link its owner received.
 //! - Confirming or reverting signs the user out everywhere and unlinks their Google account, which may belong to

@@ -345,7 +345,7 @@ async fn reverting_a_pending_change_cancels_it(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
-async fn a_warning_link_works_once_and_for_a_week(app: Application) -> laravel::Result<()> {
+async fn a_warning_link_works_once_and_for_three_days(app: Application) -> laravel::Result<()> {
     let user = ada().await?;
     let mail = mail::fake();
     request_change(&app, &mail, &user, NEW).await;
@@ -359,7 +359,7 @@ async fn a_warning_link_works_once_and_for_a_week(app: Application) -> laravel::
     request_change(&app, &mail, &user, NEW).await;
     let expired = revert_link(&mail);
 
-    app.travel(8.days());
+    app.travel(4.days());
 
     app.get(&expired).await.assert_inertia().equals("problem", "invalid");
 
@@ -468,14 +468,14 @@ async fn a_tampered_warning_link_changes_nothing(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn a_warning_link_still_works_after_six_days(app: Application) -> laravel::Result<()> {
+async fn a_warning_link_still_works_after_two_days(app: Application) -> laravel::Result<()> {
     let user = ada().await?;
     let mail = mail::fake();
     let link = request_change(&app, &mail, &user, NEW).await;
     let revert = revert_link(&mail);
     app.post(&link).await;
 
-    app.travel(6.days());
+    app.travel(2.days());
 
     app.post(&revert)
         .await
@@ -534,7 +534,7 @@ async fn links_stop_working_with_age_even_with_a_valid_signature(app: Applicatio
     );
     assert!(email_changes::check_reversion(&change, &revert_token).await?.is_ok());
 
-    app.travel(7.days());
+    app.travel(3.days());
     assert_eq!(
         email_changes::check_reversion(&change, &revert_token)
             .await?

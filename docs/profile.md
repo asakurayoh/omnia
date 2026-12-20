@@ -3,7 +3,7 @@
 Every signed-in user edits their own name and email at `/profile`, from the avatar menu. The name changes at once. A
 new email only replaces the old one once a link sent to the new address is used; the user then signs in again with it,
 with Google or a [one-time code](authentication.md#one-time-codes). The old address gets a warning with an
-**It wasn't me** link that puts it back, for a week.
+**It wasn't me** link that puts it back, for 3 days.
 
 ## Routes
 
@@ -34,11 +34,11 @@ current one, `email_changes::request`:
   `/email-confirmations/{email_change}/{token}`, valid 60 minutes;
 - queues `EmailChangeRequested` to the **old** address, for the user's security. It names the new address, says to
   ignore it if the user asked, and otherwise to use the **It wasn't me** link: a temporary signed URL to
-  `/email-reversions/{email_change}/{token}`, valid 7 days, even once the change is confirmed.
+  `/email-reversions/{email_change}/{token}`, valid 3 days, even once the change is confirmed.
 
 Being in a table, not the cache, the links survive `cache:clear`. Only the request limit below lives in the cache. A
 [scheduled task](deployment.md#processes) runs `email_changes::prune` daily at midnight UTC: it deletes the requests
-older than 7 days, whose links have all expired, with the addresses they hold.
+older than 3 days, whose links have all expired, with the addresses they hold.
 
 Requests are limited to 5 an hour per user (`errors.too_many_attempts`), since each one emails an address of their
 choosing. Both emails are queued in the application's language, like the codes.
@@ -79,6 +79,6 @@ cancelled, replaced or already used, and `problem: "taken"` when another user ha
 
 ## Limits
 
-- **Whoever controls an old address can take the account back for 7 days.** The warning link works even after the
+- **Whoever controls an old address can take the account back for 3 days.** The warning link works even after the
   change is confirmed, and the oldest one wins. Someone who leaves a work address for a personal one, or leaves an
   address because it was compromised, stays exposed to whoever still reads it until the link expires.

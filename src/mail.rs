@@ -123,7 +123,7 @@ impl ConfirmEmailChange {
     }
 }
 
-pub const REVERT_EMAIL_CHANGE_DAYS: u32 = 7;
+pub const REVERT_EMAIL_CHANGE_DAYS: u32 = 3;
 
 /// Sent to the old address, for the user's security, when someone asks to change it. Its link undoes the change.
 #[derive(Mailable)]
