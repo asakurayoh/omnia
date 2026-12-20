@@ -3,7 +3,10 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::{env, fs};
 
-use pulldown_cmark::{CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd, html};
+use pulldown_cmark::{CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd, TextMergeStream, html};
+
+#[path = "src/support/typography.rs"]
+mod typography;
 
 const HELP: &str = "docs/help";
 const LOCALES: [&str; 2] = ["en", "fr"];
@@ -14,6 +17,7 @@ fn main() {
     println!("cargo::rerun-if-changed=database/migrations");
     println!("cargo::rerun-if-changed=database/schema");
     println!("cargo::rerun-if-changed={HELP}");
+    println!("cargo::rerun-if-changed=src/support/typography.rs");
 
     let pages = help_pages();
     let out = Path::new(&env::var("OUT_DIR").unwrap()).join("help.rs");
@@ -45,7 +49,7 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
                 continue;
             }
             let slug = path.file_stem().unwrap().to_str().unwrap().to_owned();
-            let source = parse(&slug, &fs::read_to_string(&path).unwrap())
+            let source = parse(&slug, locale, &fs::read_to_string(&path).unwrap())
                 .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
             pages.entry(slug).or_default().insert(locale, source);
         }
@@ -90,7 +94,7 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
     pages
 }
 
-fn parse(slug: &str, text: &str) -> Result<Source, String> {
+fn parse(slug: &str, locale: &str, text: &str) -> Result<Source, String> {
     let rest = text.strip_prefix("---\n").ok_or("starts without front matter")?;
     let (front_matter, markdown) = rest.split_once("\n---\n").ok_or("front matter is not closed")?;
 
@@ -184,6 +188,11 @@ fn parse(slug: &str, text: &str) -> Result<Source, String> {
         }
     }
 
+    if locale == "fr" {
+        title = title.map(|title| typography::french(&title));
+        events = french_typography(events);
+    }
+
     let mut html = String::new();
     html::push_html(&mut html, events.into_iter());
 
@@ -216,6 +225,31 @@ fn help_link(url: &str) -> Result<Option<(String, Option<String>)>, String> {
             "links to {url}: help pages only link to other help pages and to full URLs"
         )),
     }
+}
+
+/// Gives a French page its non-breaking spaces, in its text but never in code. Line breaks of the source become
+/// spaces first, so one after `«` or before `:` or `»` is made non-breaking too.
+fn french_typography(events: Vec<Event>) -> Vec<Event> {
+    let events = events.into_iter().map(|event| match event {
+        Event::SoftBreak => Event::Text(" ".into()),
+        event => event,
+    });
+    let mut in_code_block = false;
+
+    TextMergeStream::new(events)
+        .map(|event| match event {
+            Event::Start(Tag::CodeBlock(_)) => {
+                in_code_block = true;
+                event
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                in_code_block = false;
+                event
+            }
+            Event::Text(text) if !in_code_block => Event::Text(typography::french(&text).into()),
+            event => event,
+        })
+        .collect()
 }
 
 fn plain_text(events: &[Event]) -> String {

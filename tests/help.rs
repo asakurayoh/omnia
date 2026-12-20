@@ -164,6 +164,35 @@ async fn pages_are_in_the_application_language(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn french_pages_keep_colons_with_their_words(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    app.get("/help/sign-in")
+        .await
+        .assert_inertia()
+        .satisfies("html", |html: String| html.contains("\u{a0}:"));
+
+    Ok(())
+}
+
+#[test]
+fn french_code_keeps_its_ordinary_spaces() {
+    for page in PAGES {
+        let html = page.content(Locale::Fr).html;
+        for code in html.split("<code").skip(1) {
+            let (code, _) = code.split_once("</code>").expect("every <code> is closed");
+            assert!(
+                !code.contains('\u{a0}'),
+                "{}: code got a non-breaking space: {code}",
+                page.slug
+            );
+        }
+    }
+}
+
+#[laravel::test]
 async fn unknown_pages_are_not_found(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
 

@@ -59,3 +59,21 @@ bold ([toast rule](design.md#feedback)).
 
 Emails are rendered on the server in the application's language. Each mailable picks its texts from the `Locale` it is
 given (see `src/mail.rs`), and callers pass `Setting::current().await?.locale`.
+
+## French typography
+
+French text follows the Quebec rules of the [OQLF][oqlf-spacing]: a space before `:` and inside `« »`, none before `;`,
+`!` and `?`. Type ordinary spaces, never a non-breaking one: where the text is shown, the space before `:` and inside
+`« »` becomes a non-breaking space (U+00A0), so a line never breaks between a word and its `:` or inside quotes.
+
+- **Interface:** `translator` applies it to each French string of `i18n.ts`, before its placeholders are replaced, so a
+  value such as a user's name stays as it is.
+- **Help:** `build.rs` applies it to the text of the French pages, never to code (see
+  [help pages](help-pages.md#how-it-is-built)).
+- **Emails:** pass each French text that contains a `:` or `« »` through `support::typography::french`, as
+  `src/mail.rs` does. It applies to the whole text, values included, such as the application's name. Only the HTML
+  body keeps the non-breaking spaces: the plain-text body the framework generates from it has ordinary ones.
+
+The rule lives in `src/support/typography.rs`, which `build.rs` includes too, and in `frenchTypography` in `i18n.ts`.
+
+[oqlf-spacing]: https://vitrinelinguistique.oqlf.gouv.qc.ca/22039/la-typographie/espacement/espacement-avant-et-apres-les-signes-de-ponctuation-et-les-symboles

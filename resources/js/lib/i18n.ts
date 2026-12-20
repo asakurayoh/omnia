@@ -644,14 +644,26 @@ function isTranslationKey(key: string): key is TranslationKey {
     return key in en;
 }
 
+/**
+ * French typography (OQLF): a non-breaking space before `:` and inside `« »`, so a line never breaks there. The
+ * dictionary keeps ordinary spaces, and replacement values, such as a user's name, are left as they are.
+ */
+function frenchTypography(text: string): string {
+    return text.replace(/ :/g, '\u00a0:').replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
+}
+
+function template(locale: Locale, key: TranslationKey): string {
+    return locale === 'fr' ? frenchTypography(translations.fr[key]) : translations[locale][key];
+}
+
 export function translator(locale: Locale): Translate {
     const t = (key: TranslationKey, replacements: Record<string, string | number> = {}) =>
-        translations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
+        template(locale, key).replace(/\{(\w+)\}/g, (match, name: string) =>
             name in replacements ? String(replacements[name]) : match,
         );
 
     t.rich = (key: TranslationKey, replacements: Record<string, ReactNode>) =>
-        translations[locale][key]
+        template(locale, key)
             .split(/(\{\w+\})/)
             .map((part, index) => createElement(Fragment, { key: index }, replacements[part.slice(1, -1)] ?? part));
 

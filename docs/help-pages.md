@@ -32,9 +32,10 @@ permission: manage item types
 
 The title, the only `#` heading, is the page's title in the index. Pages are for the reader, in their language and with
 the labels the interface shows them; each keeps to one Diátaxis type (a tutorial, a how-to guide, a reference or an
-explanation). French pages are in Quebec French. Pages for whoever installs Omnia, in the `installation` section, need
-`manage settings`, since they can only be read in the application once Omnia is set up. Mark a page `public` only when
-it helps someone who can't sign in, like **Sign in**.
+explanation). French pages are in Quebec French; type ordinary spaces before `:` and inside `« »`, the build makes them
+non-breaking (see [French typography](localization.md#french-typography)). Pages for whoever installs Omnia, in the
+`installation` section, need `manage settings`, since they can only be read in the application once Omnia is set up.
+Mark a page `public` only when it helps someone who can't sign in, like **Sign in**.
 
 Links stay within the help, so they work in both places:
 
@@ -66,8 +67,9 @@ It fails the build, naming the file, when:
 - a public page links to a page that isn't public;
 - a link points to a page that needs a permission the linking page doesn't need.
 
-The rendering adds an `id` to each heading and turns links to pages into `/help/<slug>`. Raw HTML in a page goes
-through unchanged: the pages are part of the code, not user input.
+The rendering adds an `id` to each heading and turns links to pages into `/help/<slug>`. On French pages, it turns the
+space before `:` and inside `« »` into a non-breaking one in the text and the title, never in code or raw HTML. Raw HTML
+in a page goes through unchanged: the pages are part of the code, not user input.
 
 In the development environment, saving a page rebuilds and restarts the server (`nodemon.json` watches `docs/help/`).
 
@@ -102,4 +104,4 @@ button.
 `Help/Show` renders the HTML with Tailwind's typography plugin (`prose`), and sends clicks on links to other help pages
 through Inertia instead of reloading the application.
 
-`tests/help.rs` checks who sees what and that every `permission` exists.
+`tests/help.rs` checks who sees what, that every `permission` exists, and the non-breaking spaces of French pages.

@@ -158,6 +158,10 @@ async fn the_emails_render_in_the_application_language(_app: Application) -> lar
             .is_some_and(|html| html.contains("https://omnia.test/link"))
     );
     assert!(confirm.subject().contains("Confirmez votre nouveau courriel"));
+    assert!(
+        confirm.html().is_some_and(|html| html.contains("confirmez-la\u{a0}:")),
+        "French emails keep the colon with its word"
+    );
 
     let warning = mail::render(EmailChangeRequested::new(
         "lovelace@example.com",

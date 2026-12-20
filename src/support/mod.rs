@@ -3,3 +3,4 @@ pub mod honeypot;
 pub mod mail;
 pub mod mailpit;
 pub mod toast;
+pub mod typography;

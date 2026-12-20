@@ -12,7 +12,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
 - `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
-- `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`).
+- `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`, French `typography`, shared with `build.rs`).
 - `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).

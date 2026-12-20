@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::actions::email_changes;
 use crate::models::Locale;
+use crate::support::typography::french;
 
 pub const LOGIN_CODE_MINUTES: u32 = 10;
 
@@ -19,7 +20,7 @@ pub struct LoginCode {
 #[derive(Serialize)]
 pub struct LoginCodeText {
     pub heading: &'static str,
-    pub intro: &'static str,
+    pub intro: String,
     pub expires: String,
     pub ignore: &'static str,
     pub footer: String,
@@ -35,7 +36,7 @@ impl LoginCode {
                 format!("Votre code de connexion à {app}"),
                 LoginCodeText {
                     heading: "Votre code de connexion",
-                    intro: "Saisissez ce code pour vous connecter :",
+                    intro: french("Saisissez ce code pour vous connecter :"),
                     expires: format!("Il expire dans {minutes} minutes et ne peut servir qu’une fois."),
                     ignore: "Si vous n’avez pas demandé ce code, ignorez ce courriel.",
                     footer: format!("© {app}. Tous droits réservés."),
@@ -45,7 +46,7 @@ impl LoginCode {
                 format!("Your {app} sign-in code"),
                 LoginCodeText {
                     heading: "Your sign-in code",
-                    intro: "Enter this code to sign in:",
+                    intro: "Enter this code to sign in:".into(),
                     expires: format!("It expires in {minutes} minutes and works only once."),
                     ignore: "If you didn’t ask for this code, ignore this email.",
                     footer: format!("© {app}. All rights reserved."),
@@ -79,7 +80,7 @@ pub struct ConfirmEmailChangeText {
     pub intro: String,
     pub button: &'static str,
     pub expires: String,
-    pub ignore: &'static str,
+    pub ignore: String,
     pub footer: String,
 }
 
@@ -93,12 +94,16 @@ impl ConfirmEmailChange {
                 format!("Confirmez votre nouveau courriel pour {app}"),
                 ConfirmEmailChangeText {
                     heading: "Confirmez votre nouveau courriel",
-                    intro: format!("Pour que votre compte {app} utilise désormais cette adresse, confirmez-la :"),
+                    intro: french(&format!(
+                        "Pour que votre compte {app} utilise désormais cette adresse, confirmez-la :"
+                    )),
                     button: "Confirmer mon courriel",
                     expires: format!(
                         "Ce lien expire dans {minutes} minutes et ne peut servir qu’une fois. Vous devrez ensuite vous reconnecter."
                     ),
-                    ignore: "Si vous n’avez pas demandé ce changement, ignorez ce courriel : votre compte ne changera pas.",
+                    ignore: french(
+                        "Si vous n’avez pas demandé ce changement, ignorez ce courriel : votre compte ne changera pas.",
+                    ),
                     footer: format!("© {app}. Tous droits réservés."),
                 },
             ),
@@ -111,7 +116,7 @@ impl ConfirmEmailChange {
                     expires: format!(
                         "This link expires in {minutes} minutes and works only once. You will then sign in again."
                     ),
-                    ignore: "If you didn’t ask for this change, ignore this email: your account won’t change.",
+                    ignore: "If you didn’t ask for this change, ignore this email: your account won’t change.".into(),
                     footer: format!("© {app}. All rights reserved."),
                 },
             ),
@@ -142,7 +147,7 @@ pub struct EmailChangeRequestedText {
     pub heading: &'static str,
     pub intro: String,
     pub if_you: &'static str,
-    pub if_not_you: &'static str,
+    pub if_not_you: String,
     pub button: &'static str,
     pub expires: String,
     pub footer: String,
@@ -158,11 +163,13 @@ impl EmailChangeRequested {
                 format!("Demande de changement du courriel de votre compte {app}"),
                 EmailChangeRequestedText {
                     heading: "Changement de courriel demandé",
-                    intro: format!(
+                    intro: french(&format!(
                         "Quelqu’un tente de changer le courriel de votre compte {app} pour l’adresse suivante :"
-                    ),
+                    )),
                     if_you: "Si c’est vous, ignorez ce courriel.",
-                    if_not_you: "Sinon, utilisez ce lien : votre adresse sera rétablie et toutes les sessions de votre compte seront fermées.",
+                    if_not_you: french(
+                        "Sinon, utilisez ce lien : votre adresse sera rétablie et toutes les sessions de votre compte seront fermées.",
+                    ),
                     button: "Ce n’était pas moi",
                     expires: format!(
                         "Ce lien fonctionne pendant {days} jours, même si le changement a déjà été confirmé. Ce courriel vous est envoyé pour votre sécurité."
@@ -176,7 +183,7 @@ impl EmailChangeRequested {
                     heading: "Email change requested",
                     intro: format!("Someone is trying to change the email of your {app} account to this address:"),
                     if_you: "If it’s you, ignore this email.",
-                    if_not_you: "If it isn’t, use this link: your address will be put back and every session of your account will be ended.",
+                    if_not_you: "If it isn’t, use this link: your address will be put back and every session of your account will be ended.".into(),
                     button: "It wasn’t me",
                     expires: format!(
                         "This link works for {days} days, even if the change was already confirmed. This email is sent for your security."
