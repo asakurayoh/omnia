@@ -64,6 +64,13 @@ evidence-kit ui record --flow .evidence/flows/item-types.mjs --url https://omnia
   --storage-state .evidence/auth.json --claim "Creating an item type adds it to the list"
 ```
 
+Pace the flow so a reviewer can read every caption and follow every step without pausing the video. The skill aims for
+6 to 20 seconds; Omnia's flows run 20 to 40 seconds, so that each step stays on screen long enough:
+
+- After each `h.caption(…)`, hold at least 2.5 seconds (`await h.hold(2500)`).
+- Between two actions under the same caption, such as adding two properties, hold about a second.
+- On the result the claim is about, hold 3 to 4 seconds.
+
 These examples, and the `app` address in `.evidence.json`, are the main checkout's. A checkout in another folder, or a
 worktree from `ddev worktree add`, has its own: take it from `ddev describe` and always pass it with `--url`.
 
