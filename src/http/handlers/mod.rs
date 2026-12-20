@@ -7,6 +7,7 @@ pub mod general_settings;
 pub mod google_sessions;
 pub mod google_settings;
 pub mod help_pages;
+pub mod item_type_headers;
 pub mod item_type_order;
 pub mod item_type_properties;
 pub mod item_types;

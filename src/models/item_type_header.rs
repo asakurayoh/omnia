@@ -1,0 +1,183 @@
+use std::collections::HashSet;
+
+use laravel::db;
+use laravel::prelude::*;
+use laravel::str::Ulid;
+use laravel::validation::{InvalidInput, invalid};
+use serde::{Deserialize, Serialize};
+
+use crate::models::PropertyKind;
+
+/// How the items of a type present themselves: the first template whose properties all have a value gives their
+/// title and subtitle. Properties are named by id, which stays the same when they're renamed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
+pub struct ItemTypeHeader {
+    pub subtitle_position: SubtitlePosition,
+    pub templates: Vec<HeaderTemplate>,
+}
+
+/// Where the subtitle shows, for every template of the type.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum SubtitlePosition {
+    #[default]
+    Below,
+    Above,
+}
+
+/// One way to present an item: the properties of its title and of its subtitle, in their order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeaderTemplate {
+    pub title: Vec<HeaderEntry>,
+    pub subtitle: Vec<HeaderEntry>,
+}
+
+/// A property in a title or a subtitle, with the text around its value there.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeaderEntry {
+    pub property: Ulid,
+    pub prefix: String,
+    pub suffix: String,
+}
+
+impl ItemTypeHeader {
+    /// Remove from every template the properties that aren't in `kept`, then merge the templates this made identical
+    /// into the first of them. Returns whether anything was removed. Refuses, with an error on `properties`, to leave
+    /// a template without a title.
+    pub fn keep_only(&mut self, kept: &HashSet<Ulid>) -> laravel::Result<bool> {
+        let mut removed = false;
+        for template in &mut self.templates {
+            for zone in [&mut template.title, &mut template.subtitle] {
+                let before = zone.len();
+                zone.retain(|entry| kept.contains(&entry.property));
+                removed |= zone.len() != before;
+            }
+
+            if template.title.is_empty() {
+                invalid!("properties" => "errors.header_title_emptied");
+            }
+        }
+
+        if removed {
+            let mut merged = Vec::with_capacity(self.templates.len());
+            for template in self.templates.drain(..) {
+                if !merged.contains(&template) {
+                    merged.push(template);
+                }
+            }
+            self.templates = merged;
+        }
+
+        Ok(removed)
+    }
+}
+
+/// A header as a form sends it, naming its properties by slug, since the properties of a new type have no id yet.
+#[laravel::input]
+pub struct HeaderFields {
+    #[validate(required.message("errors.invalid"), invalid = "errors.invalid")]
+    pub subtitle_position: SubtitlePosition,
+    #[serde(default)]
+    #[validate(max_items(100).message("errors.invalid"))]
+    pub templates: Vec<TemplateFields>,
+}
+
+/// A template as a form sends it.
+#[laravel::input]
+pub struct TemplateFields {
+    #[serde(default)]
+    #[validate(max_items(20).message("errors.invalid"))]
+    pub title: Vec<EntryFields>,
+    #[serde(default)]
+    #[validate(max_items(20).message("errors.invalid"))]
+    pub subtitle: Vec<EntryFields>,
+}
+
+/// A property of a title or a subtitle. Its prefix and suffix are kept as typed, spaces included: they decide where
+/// the space between two values goes.
+#[laravel::input]
+pub struct EntryFields {
+    #[validate(required.message("errors.invalid"))]
+    pub property: String,
+    #[serde(default)]
+    pub prefix: String,
+    #[serde(default)]
+    pub suffix: String,
+}
+
+/// The most characters of a prefix or a suffix.
+const AFFIX_LENGTH: usize = 20;
+
+impl HeaderFields {
+    /// The header with its slugs replaced by the ids of the type's `properties`, given as slug, kind and id. A type
+    /// with a property that fits a header needs a template, and each template a title. Every property must fit a
+    /// header and appear once per template. Affixes are measured here, as validation rules skip text made only of
+    /// spaces.
+    pub fn resolve<'a>(
+        self,
+        properties: impl IntoIterator<Item = (&'a str, PropertyKind, Ulid)>,
+    ) -> laravel::Result<ItemTypeHeader> {
+        let fit_for_header: Vec<(&str, Ulid)> = properties
+            .into_iter()
+            .filter(|(_, kind, _)| kind.fits_header())
+            .map(|(slug, _, id)| (slug, id))
+            .collect();
+
+        let mut errors = InvalidInput::new();
+        if self.templates.is_empty() && !fit_for_header.is_empty() {
+            errors.add("header.templates", "errors.header_templates_required");
+        }
+
+        let mut templates = Vec::with_capacity(self.templates.len());
+        for (index, template) in self.templates.into_iter().enumerate() {
+            if template.title.is_empty() {
+                errors.add(
+                    format!("header.templates.{index}.title"),
+                    "errors.header_title_required",
+                );
+            }
+
+            let mut used = HashSet::new();
+            let mut zone = |name: &str, entries: Vec<EntryFields>| -> Vec<HeaderEntry> {
+                let mut resolved = Vec::with_capacity(entries.len());
+                for (position, entry) in entries.into_iter().enumerate() {
+                    let path = format!("header.templates.{index}.{name}.{position}");
+                    for (affix, text) in [("prefix", &entry.prefix), ("suffix", &entry.suffix)] {
+                        if text.chars().count() > AFFIX_LENGTH {
+                            errors.add(format!("{path}.{affix}"), "errors.too_long");
+                        }
+                    }
+
+                    let path = format!("{path}.property");
+                    let property = fit_for_header.iter().find(|(slug, _)| *slug == entry.property);
+                    match property {
+                        None => {
+                            errors.add(path, "errors.invalid");
+                        }
+                        Some((_, id)) if !used.insert(*id) => {
+                            errors.add(path, "errors.header_property_twice");
+                        }
+                        Some((_, id)) => resolved.push(HeaderEntry {
+                            property: *id,
+                            prefix: entry.prefix,
+                            suffix: entry.suffix,
+                        }),
+                    }
+                }
+                resolved
+            };
+            let title = zone("title", template.title);
+            let subtitle = zone("subtitle", template.subtitle);
+            templates.push(HeaderTemplate { title, subtitle });
+        }
+
+        if !errors.is_empty() {
+            return Err(errors.into());
+        }
+
+        Ok(ItemTypeHeader {
+            subtitle_position: self.subtitle_position,
+            templates,
+        })
+    }
+}

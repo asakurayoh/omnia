@@ -25,7 +25,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the user is signed out everywhere | `actions::email_changes` |
 | `users` | `created`, `updated` | A user is created or renamed, or their Google account is linked | `User` model events |
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
-| `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included | `ItemType` and `ItemTypeProperty` model events |
+| `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 
 Each entry has:
@@ -77,7 +77,7 @@ Some things are never recorded:
 
 `/activity-log` (`activity_log::index`) needs the `view activity log` [permission](permissions.md), which `admin` has
 (`ActivityLogPolicy::view`); others get a `403`.
-The **Activity** link sits after **Settings** in the header, for those with the permission.
+The **Activity** link sits after **Settings** in the application's header, for those with the permission.
 
 The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
 date, the author and a sentence about what happened, with the changed values and the other properties under it. Two

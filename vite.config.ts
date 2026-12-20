@@ -41,6 +41,9 @@ export default defineConfig(({ isSsrBuild }) => ({
             'skills-lock.json',
         ],
     },
+    test: {
+        include: ['resources/js/**/*.test.ts'],
+    },
     plugins: lazyPlugins(() => [
         laravel({
             input: 'resources/js/app.tsx',

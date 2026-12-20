@@ -30,6 +30,9 @@ libellé, un slug et un type (texte, texte long, nombre ou oui/non), et peut êt
 Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
 champs, dans le même ordre.
 
+Le type choisit aussi les propriétés qui forment l’**en-tête** de ses items, leur titre et leur sous-titre, comme le
+titre d’un livre, avec son auteur en dessous. L’en-tête nomme chaque item, en haut de sa fiche et dans les listes.
+
 ## Items et collections
 
 Un **item** est une chose que vous possédez, comme un livre en particulier, avec une valeur pour chaque propriété de
@@ -37,7 +40,7 @@ son type. Votre **collection**, c’est l’ensemble de vos items.
 
 ## Qui définit quoi
 
-Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête; leur page
-d’aide **Gérer les types d’items** explique comment. Le compte créé à la configuration d’Omnia est un
-administrateur qui a toutes les permissions : il gère les types d’items et les paramètres, et consulte le journal
-d’activité.
+Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête de
+l’application; leur page d’aide **Gérer les types d’items** explique comment. Le compte créé à la configuration
+d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items et les paramètres, et
+consulte le journal d’activité.

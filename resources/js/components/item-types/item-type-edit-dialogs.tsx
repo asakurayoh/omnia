@@ -1,6 +1,13 @@
 import { useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 
+import {
+    HeaderEditor,
+    type HeaderDraft,
+    headerErrors,
+    headerFields,
+    keyed,
+} from '@/components/item-types/header-editor';
 import {
     ItemTypeDialogBody,
     ItemTypeDialogContent,
@@ -13,6 +20,7 @@ import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { defaultTemplates } from '@/lib/item-header';
 import type { ItemType } from '@/types';
 
 type DialogProps = {
@@ -118,6 +126,7 @@ function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: ()
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
             <ItemTypeDialogBody>
                 <PropertyList
+                    saved={itemType}
                     properties={form.data.properties}
                     onChange={(properties) => {
                         form.setData('properties', properties);
@@ -130,6 +139,85 @@ function PropertiesForm({ itemType, onSaved }: { itemType: ItemType; onSaved: ()
                 <Button
                     type="submit"
                     disabled={form.processing || !form.isDirty}
+                    className={shaking.className}
+                    onAnimationEnd={shaking.onAnimationEnd}
+                >
+                    {t('common.save')}
+                </Button>
+                <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
+            </ItemTypeDialogFooter>
+        </form>
+    );
+}
+
+/** Step 3 of the wizard, alone, to change how the items of a type present themselves. */
+export function EditHeaderDialog({ itemType, onOpenChange, onSaved }: DialogProps) {
+    const t = useTranslation();
+    const shown = useRetained(itemType);
+
+    return (
+        <Dialog open={!!itemType} onOpenChange={onOpenChange}>
+            {shown && (
+                <ItemTypeDialogContent
+                    wide
+                    title={t('item_types.header_of', { name: shown.plural })}
+                    description={t('item_types.header_title')}
+                >
+                    <HeaderForm key={shown.id} itemType={shown} onSaved={onSaved} />
+                </ItemTypeDialogContent>
+            )}
+        </Dialog>
+    );
+}
+
+function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => void }) {
+    const t = useTranslation();
+    const { shake, ...shaking } = useShake();
+    // The editor references properties by id, which a renamed slug doesn't change.
+    const properties = propertyDrafts(itemType.properties);
+    // A type whose properties couldn't make a title has no template: once they can, it opens on the default ones.
+    const [initial] = useState<HeaderDraft>(() => ({
+        subtitle_position: itemType.header.subtitle_position,
+        templates:
+            itemType.header.templates.length > 0
+                ? itemType.header.templates.map(keyed)
+                : defaultTemplates(properties).map(keyed),
+    }));
+    const openedOnDefault = itemType.header.templates.length === 0 && initial.templates.length > 0;
+    const form = useForm({ header: initial });
+    form.transform((data) => ({ header: headerFields(data.header, properties) }));
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        const errors = headerErrors(form.data.header, properties);
+        if (Object.keys(errors).length > 0) {
+            form.setError(errors as typeof form.errors);
+            shake();
+            return;
+        }
+
+        form.put(`/item-types/${itemType.id}/header`, { onSuccess: onSaved, onError: () => shake() });
+    };
+
+    return (
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <ItemTypeDialogBody>
+                <HeaderEditor
+                    value={form.data.header}
+                    onChange={(header) => {
+                        form.setData('header', header);
+                        form.clearErrors();
+                    }}
+                    properties={properties}
+                    singular={itemType.singular}
+                    errors={form.errors}
+                />
+            </ItemTypeDialogBody>
+            <ItemTypeDialogFooter>
+                <Button
+                    type="submit"
+                    disabled={form.processing || !(form.isDirty || openedOnDefault)}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >

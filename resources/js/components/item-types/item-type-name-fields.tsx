@@ -8,6 +8,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { type Locale, type TranslationKey, useTranslation } from '@/lib/i18n';
 import { pluralSuggestions } from '@/lib/plural';
 import { slug } from '@/lib/slug';
+import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { Gender, ItemTypeName } from '@/types';
 
@@ -32,10 +33,7 @@ function genderExample(singular: string, gender: Gender): string | null {
     const name = singular.trim();
     if (!name) return null;
 
-    // An acronym like "DVD" keeps its capitals.
-    const lowered = /^.\p{Lu}/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
-
-    return `${gender === 'feminine' ? 'Nouvelle' : 'Nouveau'} ${lowered}`;
+    return `${gender === 'feminine' ? 'Nouvelle' : 'Nouveau'} ${lowercaseName(name)}`;
 }
 
 type Props = {

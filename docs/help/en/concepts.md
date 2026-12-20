@@ -28,6 +28,9 @@ slug and a type (text, long text, number, or yes/no), and may be required.
 Defining the properties once, on the type, keeps the items of that type consistent: every book has the same fields, in
 the same order.
 
+The type also chooses the properties that make the **header** of its items, their title and subtitle, like a book’s
+title with its author below. The header names each item, at the top of its page and in lists.
+
 ## Items and collections
 
 An **item** is one thing you own, like a particular book, with a value for each property of its type. Your
@@ -35,6 +38,6 @@ An **item** is one thing you own, like a particular book, with a value for each 
 
 ## Who defines what
 
-Administrators create item types and their properties under **Item types**, in the header; their help page
-**Manage item types** explains how. The account created when Omnia is set up is an administrator with every
+Administrators create item types and their properties under **Item types**, in the application’s header; their help
+page **Manage item types** explains how. The account created when Omnia is set up is an administrator with every
 permission: it manages item types and settings, and reads the activity log.

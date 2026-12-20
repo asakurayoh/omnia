@@ -1,33 +1,44 @@
 //! Item types and their properties, each saved in one transaction.
 
 use laravel::db;
-use laravel::model::create;
-use laravel::str::Ulid;
+use laravel::model::{create, update};
+use laravel::str::{self, Ulid};
 use serde_json::json;
 
 use crate::actions::activity_log::Entry;
-use crate::models::{Gender, ItemType, ItemTypeProperty, LogName, PropertyFields};
+use crate::models::{Gender, HeaderFields, ItemType, ItemTypeProperty, LogName, PropertyFields};
 
-/// A new type with its properties, after the other types.
+/// A new type with its properties and its header, after the other types.
 pub async fn create(
     singular: String,
     plural: String,
     gender: Gender,
     slug: String,
     properties: Vec<PropertyFields>,
+    header: HeaderFields,
 ) -> laravel::Result<ItemType> {
     let position = ItemType::next_position().await?;
 
+    // The header names its properties by id: the new properties get theirs now, so the type is created with it.
+    let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
+
     db::transaction(async move |_| {
-        let item_type = create!(ItemType {
+        let header = header.resolve(
+            properties
+                .iter()
+                .zip(&ids)
+                .map(|(property, id)| (property.slug.as_str(), property.kind, *id)),
+        )?;
+        let mut item_type = create!(ItemType {
             singular,
             plural,
             gender,
             slug,
             position,
+            header,
         })
         .await?;
-        item_type.save_properties(properties).await?;
+        item_type.save_properties(properties, ids).await?;
 
         Ok(item_type)
     })
@@ -36,10 +47,10 @@ pub async fn create(
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
-pub async fn replace_properties(item_type: &ItemType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
+pub async fn replace_properties(item_type: &mut ItemType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let before = property_order(item_type).await?;
-        item_type.save_properties(properties).await?;
+        item_type.save_properties(properties, []).await?;
         let after = property_order(item_type).await?;
 
         let kept: Vec<_> = before.iter().filter(|id| after.contains(id)).collect();
@@ -51,6 +62,22 @@ pub async fn replace_properties(item_type: &ItemType, properties: Vec<PropertyFi
                 .record()
                 .await?;
         }
+
+        Ok(())
+    })
+    .await
+}
+
+/// Replace the type's header, whose properties are named by slug.
+pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let properties = item_type.properties().get().await?;
+        let header = header.resolve(
+            properties
+                .iter()
+                .map(|property| (property.slug.as_str(), property.kind, property.id)),
+        )?;
+        update!(item_type { header }).await?;
 
         Ok(())
     })

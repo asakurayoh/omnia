@@ -62,6 +62,7 @@ ddev laravel migrate             # any application command (route:list, setup:to
 ddev cargo test                  # tests (filter by name: ddev cargo test posts)
 ddev cargo fmt
 ddev cargo clippy --all-targets
+ddev npm test                    # frontend unit tests (Vitest)
 ddev npm run types:check
 ddev npm run check               # or check:fix
 ddev npm install <package>

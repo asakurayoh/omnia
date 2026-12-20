@@ -7,7 +7,7 @@ permission: manage settings
 # Premiers pas
 
 Dans ce tutoriel, vous configurez un Omnia tout neuf, vous vous connectez comme administrateur et vous créez votre
-premier type d’item : des livres, avec un auteur, un nombre de pages et le fait de les avoir lus ou non. Comptez une
+premier type d’item : des livres, avec un titre, un nombre de pages et le fait de les avoir lus ou non. Comptez une
 dizaine de minutes.
 
 Il vous faut :
@@ -51,27 +51,28 @@ Avec la connexion Google seulement, sélectionnez **Continuer avec Google**, pui
 l’adresse saisie à l’étape 2. Si vous avez indiqué un domaine Google Workspace, ce doit être un compte de ce
 domaine.
 
-Vous arrivez sur **Ma collection**, qui vous souhaite la bienvenue. L’en-tête compte trois liens de plus,
-**Types d’items**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur.
+Vous arrivez sur **Ma collection**, qui vous souhaite la bienvenue. L’en-tête de l’application compte trois
+liens de plus, **Types d’items**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur.
 
 ## 4. Créer le type d’item Livres
 
 Un type d’item est une sorte de chose que vous collectionnez. Créez-en un pour les livres :
 
-1. Dans l’en-tête, sélectionnez **Types d’items**, puis **Créer un type d’item**.
+1. Dans l’en-tête de l’application, sélectionnez **Types d’items**, puis **Créer un type d’item**.
 2. Dans **Nom au singulier**, tapez `Livre`. Omnia propose `Livres` comme pluriel et `livres` comme slug.
 3. Dans **Genre en français**, gardez **Masculin** : les textes diront « Nouveau livre ».
 4. Sélectionnez **Propriétés →**.
 
-## 5. Ajouter ses propriétés
+## 5. Ajouter ses propriétés et son en-tête
 
 Les propriétés sont les champs qui décrivent un livre. Ajoutez-en trois :
 
-1. Sélectionnez **Ajouter une propriété**. Dans **Libellé**, tapez `Auteur`; gardez le type **Texte**, activez
+1. Sélectionnez **Ajouter une propriété**. Dans **Libellé**, tapez `Titre`; gardez le type **Texte**, activez
    **Obligatoire**, puis sélectionnez **Ajouter**.
 2. Ajoutez `Pages`, de type **Nombre**.
 3. Ajoutez `Lu`, de type **Oui/Non**.
-4. Sélectionnez **Créer**.
+4. Sélectionnez **En-tête →**. Omnia propose `Titre` comme titre de chaque livre : gardez-le.
+5. Sélectionnez **Créer**.
 
 Un message confirme **Type d’item Livres créé.**, et la page affiche une carte Livres avec 3 propriétés.
 
@@ -81,5 +82,5 @@ Vous avez un Omnia avec son administrateur et un premier type d’item. À parti
 
 - Permettez aux utilisateurs de se connecter avec Google, si ce n’est pas déjà fait :
   [Activer la connexion Google](google.md).
-- Ajoutez d’autres types d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête.
+- Ajoutez d’autres types d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête de l’application.
 - Découvrez à quoi sert chaque partie d’Omnia : [Types d’items, propriétés et items](concepts.md).

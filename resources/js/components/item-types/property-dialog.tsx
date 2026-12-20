@@ -31,6 +31,11 @@ export const propertyKinds: { kind: PropertyKind; icon: LucideIcon; label: Trans
     { kind: 'boolean', icon: ToggleRightIcon, label: 'properties.kind_boolean', hint: 'properties.kind_boolean_hint' },
 ];
 
+/** The kind's option, its icon and its label. */
+export function kindOf(kind: PropertyKind | undefined) {
+    return propertyKinds.find((option) => option.kind === kind) ?? propertyKinds[0];
+}
+
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -38,11 +43,13 @@ type Props = {
     property: PropertyDraft | null;
     /** The slugs of the type's other properties. */
     takenSlugs: string[];
+    /** Why the property can't be saved as it is, if the header of its type prevents it. */
+    refuse?: (property: PropertyDraft) => string | undefined;
     onSubmit: (property: PropertyDraft) => void;
 };
 
 /** Adds or edits one property, over the dialog of its item type. */
-export function PropertyDialog({ open, onOpenChange, property, takenSlugs, onSubmit }: Props) {
+export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refuse, onSubmit }: Props) {
     const t = useTranslation();
 
     return (
@@ -57,6 +64,7 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, onSub
                     key={property?.key ?? 'new'}
                     property={property}
                     takenSlugs={takenSlugs}
+                    refuse={refuse}
                     onSubmit={(submitted) => {
                         onSubmit(submitted);
                         onOpenChange(false);
@@ -72,10 +80,12 @@ type Errors = Partial<Record<'label' | 'slug', TranslationKey>>;
 function PropertyForm({
     property,
     takenSlugs,
+    refuse,
     onSubmit,
 }: {
     property: PropertyDraft | null;
     takenSlugs: string[];
+    refuse?: (property: PropertyDraft) => string | undefined;
     onSubmit: (property: PropertyDraft) => void;
 }) {
     const t = useTranslation();
@@ -86,6 +96,7 @@ function PropertyForm({
     const [kind, setKind] = useState<PropertyKind>(property?.kind ?? 'text');
     const [required, setRequired] = useState(property?.required ?? false);
     const [errors, setErrors] = useState<Errors>({});
+    const [kindRefusal, setKindRefusal] = useState<string>();
     const unchanged =
         !!property &&
         label.trim() === property.label &&
@@ -104,21 +115,25 @@ function PropertyForm({
         else if (!isSlug(slugText)) found.slug = 'errors.slug_format';
         else if (takenSlugs.includes(slugText)) found.slug = 'errors.slug_taken';
 
-        setErrors(found);
-
-        if (Object.keys(found).length > 0) {
-            shake();
-            return;
-        }
-
-        onSubmit({
+        const submitted = {
             id: property?.id,
             key: property?.key ?? crypto.randomUUID(),
             label: label.trim(),
             slug: slugText,
             kind,
             required,
-        });
+        };
+        const refusal = refuse?.(submitted);
+
+        setErrors(found);
+        setKindRefusal(refusal);
+
+        if (Object.keys(found).length > 0 || refusal) {
+            shake();
+            return;
+        }
+
+        onSubmit(submitted);
     };
 
     return (
@@ -159,14 +174,22 @@ function PropertyForm({
                         />
                         <FieldError>{errors.slug && t(errors.slug)}</FieldError>
                     </Field>
-                    <Field>
+                    <Field data-invalid={!!kindRefusal}>
                         <FieldLabel id="property-kind">{t('properties.kind')}</FieldLabel>
                         <Select<PropertyKind>
                             value={kind}
-                            onValueChange={(value) => value && setKind(value)}
+                            onValueChange={(value) => {
+                                if (!value) return;
+                                setKind(value);
+                                setKindRefusal(undefined);
+                            }}
                             items={propertyKinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
                         >
-                            <SelectTrigger aria-labelledby="property-kind" className="w-full">
+                            <SelectTrigger
+                                aria-labelledby="property-kind"
+                                aria-invalid={!!kindRefusal}
+                                className="w-full"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -179,6 +202,7 @@ function PropertyForm({
                                 ))}
                             </SelectContent>
                         </Select>
+                        <FieldError>{kindRefusal}</FieldError>
                     </Field>
                     <Field orientation="horizontal">
                         <Checkbox

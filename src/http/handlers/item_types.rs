@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::item_types;
-use crate::models::{Gender, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
+use crate::models::{Gender, HeaderFields, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -15,8 +15,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-/// A new type with its properties. The wizard also sends it after its first step, as a live validation of the name
-/// fields only.
+/// A new type with its properties and its header. The wizard also sends it after its first step, as a live
+/// validation of the name fields only.
 #[laravel::input]
 #[validate(authorize(ItemTypePolicy::manage))]
 pub struct StoreItemType {
@@ -38,10 +38,20 @@ pub struct StoreItemType {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
+    #[validate(required.message("errors.required"))]
+    header: HeaderFields,
 }
 
 pub async fn store(Valid(form): Valid<StoreItemType>) -> laravel::Result<Redirect> {
-    let item_type = item_types::create(form.singular, form.plural, form.gender, form.slug, form.properties).await?;
+    let item_type = item_types::create(
+        form.singular,
+        form.plural,
+        form.gender,
+        form.slug,
+        form.properties,
+        form.header,
+    )
+    .await?;
 
     toast::success_naming("item_types.created", &item_type.plural)?;
 

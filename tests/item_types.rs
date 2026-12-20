@@ -1,13 +1,12 @@
-use app::models::{Gender, ItemType, ItemTypeProperty, PropertyKind, User};
+use app::models::{Gender, HeaderEntry, ItemType, ItemTypeProperty, PropertyKind, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 async fn item_type(plural: &str, position: i32, properties: &[(&str, &str)]) -> laravel::Result<ItemType> {
-    let item_type = create!(ItemType {
+    let item_type = create!(ItemType::factory() {
         singular: plural.trim_end_matches('s'),
         plural,
-        gender: Gender::Masculine,
         slug: plural.to_lowercase(),
         position,
     })
@@ -27,13 +26,14 @@ async fn item_type(plural: &str, position: i32, properties: &[(&str, &str)]) -> 
     Ok(item_type)
 }
 
-fn comic_books(properties: Value) -> Value {
+fn comic_books(properties: Value, templates: Value) -> Value {
     json!({
         "singular": "Bande dessinée",
         "plural": "Bandes dessinées",
         "gender": "feminine",
         "slug": "bandes-dessinees",
         "properties": properties,
+        "header": { "subtitle_position": "below", "templates": templates },
     })
 }
 
@@ -83,7 +83,7 @@ async fn other_users_cannot_manage_item_types(app: Application) -> laravel::Resu
     app.get("/item-types").acting_as(&user).await.assert_forbidden();
     app.post("/item-types")
         .acting_as(&user)
-        .json(comic_books(json!([property("Pages", "pages")])))
+        .json(comic_books(json!([property("Pages", "pages")]), json!([])))
         .await
         .assert_forbidden();
     app.put(&path)
@@ -94,6 +94,11 @@ async fn other_users_cannot_manage_item_types(app: Application) -> laravel::Resu
     app.put(format!("{path}/properties"))
         .acting_as(&user)
         .json(json!({ "properties": [property("Pages", "pages")] }))
+        .await
+        .assert_forbidden();
+    app.put(format!("{path}/header"))
+        .acting_as(&user)
+        .json(json!({ "header": { "subtitle_position": "below", "templates": [] } }))
         .await
         .assert_forbidden();
     app.put("/item-types/order")
@@ -115,10 +120,13 @@ async fn administrators_create_an_item_type_with_its_properties(app: Application
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(comic_books(json!([
-            property("Scénariste", "scenariste"),
-            property("Pages", "page-count"),
-        ])))
+        .json(comic_books(
+            json!([property("Scénariste", "scenariste"), property("Pages", "page-count")]),
+            json!([{
+                "title": [{ "property": "scenariste", "prefix": "", "suffix": "" }],
+                "subtitle": [{ "property": "page-count", "prefix": " (", "suffix": " p.) " }],
+            }]),
+        ))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -139,6 +147,15 @@ async fn administrators_create_an_item_type_with_its_properties(app: Application
             ("Pages".into(), "page-count".into())
         ]
     );
+    let properties = created.properties().order_by(ItemTypeProperty::position).get().await?;
+    let entry = |index: usize, prefix: &str, suffix: &str| HeaderEntry {
+        property: properties[index].id,
+        prefix: prefix.into(),
+        suffix: suffix.into(),
+    };
+    assert_eq!(created.header.templates.len(), 1);
+    assert_eq!(created.header.templates[0].title, [entry(0, "", "")]);
+    assert_eq!(created.header.templates[0].subtitle, [entry(1, " (", " p.) ")]);
 
     Ok(())
 }
@@ -152,7 +169,7 @@ async fn the_wizard_checks_the_name_before_the_properties(app: Application) -> l
         .acting_as(&admin)
         .precognitive()
         .header("Precognition-Validate-Only", "singular,plural,gender,slug")
-        .json(comic_books(json!([])))
+        .json(json!({ "singular": "Roman", "plural": "Romans", "gender": "masculine", "slug": "romans" }))
         .await
         .assert_successful_precognition();
 
@@ -175,11 +192,11 @@ async fn an_item_type_needs_valid_properties(app: Application) -> laravel::Resul
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(comic_books(json!([])))
+        .json(comic_books(json!([]), json!([])))
         .await
         .assert_invalid_messages(&[("properties", "errors.properties_required")]);
 
-    let mut without_slugs = comic_books(json!([property("Pages", "")]));
+    let mut without_slugs = comic_books(json!([property("Pages", "")]), json!([]));
     without_slugs["slug"] = json!("");
     app.post("/item-types")
         .acting_as(&admin)
@@ -189,24 +206,58 @@ async fn an_item_type_needs_valid_properties(app: Application) -> laravel::Resul
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(comic_books(json!([
-            property("Pages", "pages"),
-            property("Planches", "pages"),
-            property("Tome", "Tome!"),
-        ])))
+        .json(comic_books(
+            json!([
+                property("Pages", "pages"),
+                property("Planches", "pages"),
+                property("Tome", "Tome!"),
+            ]),
+            json!([]),
+        ))
         .await
         .assert_invalid_messages(&[("properties.2.slug", "errors.slug_format")]);
 
     app.post("/item-types")
         .acting_as(&admin)
-        .json(comic_books(json!([
-            property("Pages", "pages"),
-            property("Planches", "pages"),
-        ])))
+        .json(comic_books(
+            json!([property("Pages", "pages"), property("Planches", "pages")]),
+            json!([{ "title": [{ "property": "pages" }] }]),
+        ))
         .await
         .assert_invalid_messages(&[("properties.1.slug", "errors.slug_taken")]);
 
     assert!(ItemType::ordered().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_item_type_needs_a_valid_header(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let pages = json!([property("Pages", "pages")]);
+
+    let mut without_header = comic_books(pages.clone(), json!([]));
+    without_header.as_object_mut().expect("an object").remove("header");
+    app.post("/item-types")
+        .acting_as(&admin)
+        .json(without_header)
+        .await
+        .assert_invalid_messages(&[("header", "errors.required")]);
+
+    app.post("/item-types")
+        .acting_as(&admin)
+        .json(comic_books(pages.clone(), json!([])))
+        .await
+        .assert_invalid_messages(&[("header.templates", "errors.header_templates_required")]);
+
+    app.post("/item-types")
+        .acting_as(&admin)
+        .json(comic_books(pages, json!([{ "title": [{ "property": "tome" }] }])))
+        .await
+        .assert_invalid_messages(&[("header.templates.0.title.0.property", "errors.invalid")]);
+
+    assert!(ItemType::ordered().await?.is_empty());
+    assert_eq!(ItemTypeProperty::query().count().await?, 0);
 
     Ok(())
 }

@@ -15,8 +15,11 @@ pub struct UpdateItemTypeProperties {
     properties: Vec<PropertyFields>,
 }
 
-pub async fn update(item_type: ItemType, Valid(form): Valid<UpdateItemTypeProperties>) -> laravel::Result<Redirect> {
-    item_types::replace_properties(&item_type, form.properties).await?;
+pub async fn update(
+    mut item_type: ItemType,
+    Valid(form): Valid<UpdateItemTypeProperties>,
+) -> laravel::Result<Redirect> {
+    item_types::replace_properties(&mut item_type, form.properties).await?;
 
     toast::success_naming("item_types.properties_saved", &item_type.plural)?;
 
