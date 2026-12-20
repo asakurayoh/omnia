@@ -1,17 +1,25 @@
-import { move } from '@dnd-kit/helpers';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
-import { PropertyDialog, propertyKinds } from '@/components/item-types/property-dialog';
+import { kindOf, PropertyDialog } from '@/components/item-types/property-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
-import { useTranslation } from '@/lib/i18n';
+import { type Translate, useTranslation } from '@/lib/i18n';
+import {
+    fitsHeader,
+    templatesMergedWithout,
+    templatesTitledOnlyBy,
+    templatesUsing,
+    propertiesLeavingHeader,
+} from '@/lib/item-header';
+import { reorder } from '@/lib/reorder';
 import { cn } from '@/lib/utils';
-import type { Property, PropertyDraft } from '@/types';
+import type { ItemType, Property, PropertyDraft } from '@/types';
 
 /** The properties of a type, ready to edit in a form. */
 export function propertyDrafts(properties: Property[]): PropertyDraft[] {
@@ -28,18 +36,85 @@ export function propertiesError(errors: Record<string, string | undefined>): str
     return errors.properties ?? Object.entries(errors).find(([field]) => field.startsWith('properties.'))?.[1];
 }
 
+/** “templates 1, 2 and 3”, with the key ending in `_one` or `_other`. */
+function templateNumbers(indices: number[], t: Translate): { count: 'one' | 'other'; templates: string } {
+    return {
+        count: indices.length === 1 ? 'one' : 'other',
+        templates: t.list(indices.map((index) => String(index + 1))),
+    };
+}
+
 type Props = {
     properties: PropertyDraft[];
     onChange: (properties: PropertyDraft[]) => void;
     /** A message from the server, or a translation key. */
     error?: string;
+    /**
+     * The type as saved, when editing it. Its header refuses a deletion or a kind change that would leave a template
+     * without a title, and the list tells which templates its changes will touch.
+     */
+    saved?: ItemType;
 };
 
 /** Step 2 of the item type wizard: its properties, added in a dialog and reordered by dragging. */
-export function PropertyList({ properties, onChange, error }: Props) {
+export function PropertyList({ properties, onChange, error, saved }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
+    const [refused, setRefused] = useState<{ key: string; message: string } | null>(null);
+    const templates = saved?.header.templates ?? [];
+    const removed = saved ? propertiesLeavingHeader(templates, properties) : new Set<string>();
+
+    /** The templates whose whole title would be gone once this property is removed too. */
+    const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
+
+    const change = (changed: PropertyDraft[]) => {
+        setRefused(null);
+        onChange(changed);
+    };
+
+    const remove = (property: PropertyDraft) => {
+        const emptied = emptiedBy(property.key);
+        if (emptied.length === 0) {
+            change(properties.filter(({ key }) => key !== property.key));
+            return;
+        }
+
+        const { count, templates: numbers } = templateNumbers(emptied, t);
+        setRefused({
+            key: property.key,
+            message: t(`properties.delete_refused_${count}`, { name: property.label, templates: numbers }),
+        });
+    };
+
+    const refuseKind = (property: PropertyDraft): string | undefined => {
+        if (fitsHeader(property.kind)) return;
+
+        const emptied = emptiedBy(property.key);
+        if (emptied.length === 0) return;
+
+        const { count, templates: numbers } = templateNumbers(emptied, t);
+
+        return t(`properties.kind_refused_${count}`, {
+            name: property.label,
+            kind: t(kindOf(property.kind).label),
+            templates: numbers,
+        });
+    };
+
+    const notices = (saved?.properties ?? []).flatMap((property) => {
+        const using = removed.has(property.id) ? templatesUsing(templates, property.id) : [];
+        if (using.length === 0) return [];
+
+        const { count, templates: numbers } = templateNumbers(using, t);
+
+        return [t(`properties.header_notice_${count}`, { name: property.label, templates: numbers })];
+    });
+    const merged = removed.size > 0 ? templatesMergedWithout(templates, removed) : [];
+    if (merged.length > 0) {
+        const { count, templates: numbers } = templateNumbers(merged, t);
+        notices.push(t(`properties.header_merge_${count}`, { templates: numbers }));
+    }
 
     const edit = (property: PropertyDraft | null) => {
         setEditing(property);
@@ -47,7 +122,7 @@ export function PropertyList({ properties, onChange, error }: Props) {
     };
 
     const save = (property: PropertyDraft) => {
-        onChange(
+        change(
             properties.some(({ key }) => key === property.key)
                 ? properties.map((existing) => (existing.key === property.key ? property : existing))
                 : [...properties, property],
@@ -74,12 +149,7 @@ export function PropertyList({ properties, onChange, error }: Props) {
                 <>
                     <DragDropProvider
                         onDragEnd={(event) => {
-                            if (event.canceled) return;
-                            const keys = move(
-                                properties.map(({ key }) => key),
-                                event,
-                            );
-                            onChange(keys.flatMap((key) => properties.filter((property) => property.key === key)));
+                            if (!event.canceled) change(reorder(properties, ({ key }) => key, event));
                         }}
                     >
                         <ul className="divide-y rounded-xl border">
@@ -89,8 +159,9 @@ export function PropertyList({ properties, onChange, error }: Props) {
                                     property={property}
                                     index={index}
                                     sortable={properties.length > 1}
+                                    refused={refused?.key === property.key}
                                     onEdit={() => edit(property)}
-                                    onDelete={() => onChange(properties.filter(({ key }) => key !== property.key))}
+                                    onDelete={() => remove(property)}
                                 />
                             ))}
                         </ul>
@@ -101,12 +172,29 @@ export function PropertyList({ properties, onChange, error }: Props) {
                     </Button>
                 </>
             )}
+            {refused && (
+                <Alert variant="destructive">
+                    <TriangleAlertIcon />
+                    <AlertDescription>{refused.message}</AlertDescription>
+                </Alert>
+            )}
+            {notices.length > 0 && (
+                <Alert>
+                    <InfoIcon />
+                    <AlertDescription>
+                        {notices.map((notice) => (
+                            <p key={notice}>{notice}</p>
+                        ))}
+                    </AlertDescription>
+                </Alert>
+            )}
             <FieldError>{t.message(error)}</FieldError>
             <PropertyDialog
                 open={open}
                 onOpenChange={setOpen}
                 property={editing}
                 takenSlugs={properties.filter(({ key }) => key !== editing?.key).map(({ slug }) => slug)}
+                refuse={saved ? refuseKind : undefined}
                 onSubmit={save}
             />
         </div>
@@ -117,18 +205,21 @@ function PropertyRow({
     property,
     index,
     sortable,
+    refused,
     onEdit,
     onDelete,
 }: {
     property: PropertyDraft;
     index: number;
     sortable: boolean;
+    /** Its deletion was just refused. */
+    refused: boolean;
     onEdit: () => void;
     onDelete: () => void;
 }) {
     const t = useTranslation();
     const { ref, handleRef, isDragging } = useSortable({ id: property.key, index, disabled: !sortable });
-    const kind = propertyKinds.find(({ kind }) => kind === property.kind) ?? propertyKinds[0];
+    const kind = kindOf(property.kind);
 
     return (
         <li
@@ -158,7 +249,10 @@ function PropertyRow({
                 size="icon"
                 aria-label={t('common.delete')}
                 onClick={onDelete}
-                className="text-muted-foreground hover:text-destructive"
+                className={cn(
+                    'text-muted-foreground hover:text-destructive',
+                    refused && 'bg-destructive/10 text-destructive hover:bg-destructive/15',
+                )}
             >
                 <Trash2Icon />
             </Button>

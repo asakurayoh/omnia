@@ -7,7 +7,8 @@ permission: view activity log
 # Journal d’activité
 
 Le journal d’activité montre qui a fait quoi dans Omnia : connexions, utilisateurs et leurs adresses courriel,
-paramètres et types d’items. Ouvrez-le depuis **Activité**, dans l’en-tête. Les entrées sont conservées un an.
+paramètres et types d’items. Ouvrez-le depuis **Activité**, dans l’en-tête de l’application. Les entrées sont
+conservées un an.
 
 ## Le consulter
 
@@ -44,7 +45,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration initiale et les jetons de configuration, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
 | **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
-| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné |
+| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête d’un type modifié |
 
 Certaines choses ne sont jamais consignées :
 

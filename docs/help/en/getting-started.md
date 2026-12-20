@@ -7,7 +7,7 @@ permission: manage settings
 # Getting started
 
 In this tutorial, you set up a fresh Omnia, sign in as its administrator and create your first item type: books, with
-an author, a number of pages and whether you have read them. It takes about ten minutes.
+a title, a number of pages and whether you have read them. It takes about ten minutes.
 
 You need:
 
@@ -48,27 +48,28 @@ With email delivery, sign in with a code:
 With Google sign-in only, select **Continue with Google**, then pick the Google account of the address you entered in
 step 2. If you gave a Google Workspace domain, it must be an account of that domain.
 
-You land on **My collection**, which welcomes you. The header has three more links, **Item types**, **Settings** and
-**Activity**, because you are the administrator.
+You land on **My collection**, which welcomes you. The application’s header has three more links, **Item types**,
+**Settings** and **Activity**, because you are the administrator.
 
 ## 4. Create the Books item type
 
 An item type is a kind of thing you collect. Create one for books:
 
-1. In the header, select **Item types**, then **Create an item type**.
+1. In the application’s header, select **Item types**, then **Create an item type**.
 2. In **Singular name**, type `Book`. Omnia suggests `Books` as the plural and `books` as the slug.
 3. In **Gender in French**, keep **Masculine**: French text will say « Nouveau livre ».
 4. Select **Properties →**.
 
-## 5. Add its properties
+## 5. Add its properties and header
 
 Properties are the fields that describe a book. Add three:
 
-1. Select **Add a property**. In **Label**, type `Author`; keep the **Text** type, turn on **Required**, then select
+1. Select **Add a property**. In **Label**, type `Title`; keep the **Text** type, turn on **Required**, then select
    **Add**.
 2. Add `Pages`, of type **Number**.
 3. Add `Read`, of type **Yes/No**.
-4. Select **Create**.
+4. Select **Header →**. Omnia suggests `Title` as the title of each book: keep it.
+5. Select **Create**.
 
 A message confirms **Item type Books created.**, and the page shows a Books card with 3 properties.
 
@@ -77,5 +78,5 @@ A message confirms **Item type Books created.**, and the page shows a Books card
 You have an Omnia with its administrator and a first item type. From here:
 
 - Let users sign in with Google, if they don’t yet: [Turn on Google sign-in](google.md).
-- Add other item types, or change Books, from **Item types** in the header.
+- Add other item types, or change Books, from **Item types** in the application’s header.
 - Learn what each part of Omnia is for: [Item types, properties and items](concepts.md).

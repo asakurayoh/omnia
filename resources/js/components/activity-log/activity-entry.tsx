@@ -114,6 +114,11 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
 
     if (!isCreation && !isDeletion) {
         for (const field of Object.keys(attributes)) {
+            // A header is a whole structure: the entry says it changed rather than dumping it.
+            if (field === 'header') {
+                lines.push(t('activity.header_changed'));
+                continue;
+            }
             const name = fieldLabels[field] ? t(fieldLabels[field]) : field;
             lines.push(
                 t('activity.change', {

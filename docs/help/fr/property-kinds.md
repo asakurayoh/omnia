@@ -8,12 +8,15 @@ permission: manage item types
 
 Chaque propriété d’un type d’item a un type, choisi dans **Type** quand on l’ajoute ou la modifie.
 
-| Type | Ce qu’il contient | Exemple |
-| --- | --- | --- |
-| **Texte** | Une courte ligne | Un auteur, un éditeur, une référence |
-| **Texte long** | Des paragraphes | Une description, des notes |
-| **Nombre** | Une quantité ou un montant | Un nombre de pages, un prix |
-| **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet |
+| Type | Ce qu’il contient | Exemple | Titre et sous-titre |
+| --- | --- | --- | --- |
+| **Texte** | Une courte ligne | Un auteur, un éditeur, une référence | Oui |
+| **Texte long** | Des paragraphes | Une description, des notes | Non, trop long |
+| **Nombre** | Une quantité ou un montant | Un nombre de pages, un prix | Oui |
+| **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet | Non |
+
+**Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item, dans
+l’[en-tête](item-types.md#configurer-len-tête) du type d’item.
 
 ## Autres champs d’une propriété
 

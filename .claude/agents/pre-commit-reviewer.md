@@ -40,6 +40,7 @@ Run them all through `ddev`, never on the host, and report each one's result:
 - `ddev cargo test`
 - `ddev npm run types:check`
 - `ddev npm run check`
+- `ddev npm test`
 
 If `ddev` says the checkout's project isn't running, say so instead of starting it.
 

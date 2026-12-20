@@ -8,12 +8,15 @@ permission: manage item types
 
 Each property of an item type has a type, chosen in **Type** when adding or editing it.
 
-| Type | What it holds | Example |
-| --- | --- | --- |
-| **Text** | A short line | An author, a publisher, a reference |
-| **Long text** | Paragraphs | A description, notes |
-| **Number** | A quantity or an amount | A number of pages, a price |
-| **Yes/No** | A choice between yes and no | Read, signed, complete |
+| Type | What it holds | Example | Title and subtitle |
+| --- | --- | --- | --- |
+| **Text** | A short line | An author, a publisher, a reference | Yes |
+| **Long text** | Paragraphs | A description, notes | No, too long |
+| **Number** | A quantity or an amount | A number of pages, a price | Yes |
+| **Yes/No** | A choice between yes and no | Read, signed, complete | No |
+
+**Title and subtitle** says whether the property can be part of an item’s title or subtitle, in the item type’s
+[header](item-types.md#set-up-the-header).
 
 ## Other fields of a property
 

@@ -54,9 +54,21 @@ export type ItemTypeName = {
     slug: string;
 };
 
+/** A property in a zone of a header template, with the text shown around its value. */
+export type HeaderEntry = { property: string; prefix: string; suffix: string };
+
+export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
+
+/**
+ * How an item presents itself: the first template whose properties all have a value. The server stores properties by
+ * id and receives them by slug.
+ */
+export type ItemHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
+
 export type ItemType = ItemTypeName & {
     id: string;
     properties: Property[];
+    header: ItemHeader;
 };
 
 /** One page of a Laravel paginator, as the server sends it. */

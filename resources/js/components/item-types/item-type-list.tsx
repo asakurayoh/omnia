@@ -1,7 +1,7 @@
 import { move } from '@dnd-kit/helpers';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { ListChecksIcon, PencilIcon, PlusIcon, ShapesIcon, Trash2Icon } from 'lucide-react';
+import { ListChecksIcon, PanelTopIcon, PencilIcon, PlusIcon, ShapesIcon, Trash2Icon } from 'lucide-react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
 import { EmptyState } from '@/components/empty-state';
@@ -30,6 +30,7 @@ function tint(slug: string): string {
 type Actions = {
     onEdit: (itemType: ItemType) => void;
     onEditProperties: (itemType: ItemType) => void;
+    onEditHeader: (itemType: ItemType) => void;
     onDelete: (itemType: ItemType) => void;
 };
 
@@ -47,7 +48,7 @@ export function ItemTypeGrid({
 
     return (
         <DragDropProvider onDragEnd={(event) => !event.canceled && onReorder(move(itemTypes, event))}>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2">
                 {itemTypes.map((itemType, index) => (
                     <ItemTypeCard
                         key={itemType.id}
@@ -78,6 +79,7 @@ function ItemTypeCard({
     sortable,
     onEdit,
     onEditProperties,
+    onEditHeader,
     onDelete,
 }: { itemType: ItemType; index: number; sortable: boolean } & Actions) {
     const t = useTranslation();
@@ -112,7 +114,7 @@ function ItemTypeCard({
                     </div>
                     <DragHandle ref={handleRef} disabled={!sortable} className="ml-auto self-start" />
                 </div>
-                <div className="flex items-center gap-1 border-t px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
                     <Button variant="ghost" size="sm" onClick={() => onEdit(itemType)}>
                         <PencilIcon />
                         {t('common.edit')}
@@ -120,6 +122,10 @@ function ItemTypeCard({
                     <Button variant="ghost" size="sm" onClick={() => onEditProperties(itemType)}>
                         <ListChecksIcon />
                         {t('item_types.properties')}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => onEditHeader(itemType)}>
+                        <PanelTopIcon />
+                        {t('item_types.header')}
                     </Button>
                     <Button
                         variant="ghost"

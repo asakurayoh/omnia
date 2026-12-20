@@ -33,6 +33,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
 - Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), both from the main checkout; never use `git worktree add` or `remove` directly (evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
+- Run frontend unit tests (Vitest): `ddev npm test`
 - Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel migrate`)
 - Lint Rust: `ddev cargo clippy --all-targets`
 - Format Rust: `ddev cargo fmt`

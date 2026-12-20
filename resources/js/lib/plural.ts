@@ -1,6 +1,7 @@
 import pluralize from 'pluralize';
 
 import type { Locale } from '@/lib/i18n';
+import { capitalize } from '@/lib/text';
 
 const frenchExceptions: Record<string, string> = { ail: 'aulx', oeil: 'yeux', œil: 'yeux', ciel: 'cieux' };
 const auEuWithS = ['bleu', 'émeu', 'landau', 'pneu', 'sarrau', 'lieu'];
@@ -22,7 +23,7 @@ function frenchWord(word: string): string {
         word.length > 1 && word === word.toUpperCase() ? plural.slice(kept).toUpperCase() : plural.slice(kept);
     const result = word.slice(0, kept) + ending;
 
-    return kept === 0 && word[0] !== lower[0] ? result.charAt(0).toUpperCase() + result.slice(1) : result;
+    return kept === 0 && word[0] !== lower[0] ? capitalize(result) : result;
 }
 
 function frenchRule(word: string): string {

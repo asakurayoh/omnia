@@ -1,7 +1,8 @@
 # Item types
 
-An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, and the
-properties every item of that type will have. Items themselves are not built yet.
+An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, the
+properties every item of that type will have, and its [header](#header), which properties make an item's title and
+subtitle. Items themselves are not built yet.
 
 ## Data
 
@@ -14,6 +15,10 @@ properties every item of that type will have. Items themselves are not built yet
 | `gender` | `masculine` or `feminine` (`Gender`), so French text can say « Nouvelle figurine » or « Nouveau livre » |
 | `slug` | Required and unique |
 | `position` | The order of the list. A new type goes at the end |
+| `header` | JSON, required, set when the type is created: its [header](#header) |
+
+`header` has no default, and existing rows get no backfill, since there is no production data: a development database
+that already has item types needs `ddev laravel migrate:fresh --seed`.
 
 `item_type_properties` (`app::models::ItemTypeProperty`), deleted with their type, one by one so that the
 [activity log](activity-log.md) records each (`actions::item_types::delete`):
@@ -21,7 +26,7 @@ properties every item of that type will have. Items themselves are not built yet
 | Column | What |
 | --- | --- |
 | `id`, `item_type_id` | ULIDs, like the type's |
-| `label` | The name of the field |
+| `label` | The name of the property |
 | `slug` | Required, and unique within its type |
 | `kind` | `text`, `long_text`, `number` or `boolean` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
@@ -38,17 +43,18 @@ it.
 ## The page
 
 `/item-types` (`item_types::index`) is for users with the `manage item types` [permission](permissions.md)
-(`ItemTypePolicy::manage`); others get a `403`. The **Item types** link shows in the header only for them.
+(`ItemTypePolicy::manage`); others get a `403`. The **Item types** link shows in the application's header only for them.
 
 Each type is a card with its plural name and its number of properties, dragged by its grip to reorder once there are at
-least two. Its buttons edit the definition, edit the properties, or delete the type after a confirmation. A last box,
-**New item type**, adds one; with no type yet, an empty state invites to create the first one.
+least two. Its buttons edit the definition, the properties or the header, or delete the type after a confirmation. A
+last box, **New item type**, adds one; with no type yet, an empty state invites to create the first one.
 
 | Action | Route | Handler |
 | --- | --- | --- |
 | Create a type and its properties | `POST /item-types` | `item_types::store` |
 | Rename a type | `PUT /item-types/{item_type}` | `item_types::update` |
 | Replace its properties | `PUT /item-types/{item_type}/properties` | `item_type_properties::update` |
+| Replace its header | `PUT /item-types/{item_type}/header` | `item_type_headers::update` |
 | Delete it | `DELETE /item-types/{item_type}` | `item_types::destroy` |
 | Reorder the types | `PUT /item-types/order` | `item_type_order::update` |
 
@@ -57,7 +63,7 @@ Each change shows a toast, except reordering: the cards move at once, before the
 
 ## Creating a type
 
-**New item type** opens a dialog in two [steps](design.md#dialogs-in-steps):
+**New item type** opens a dialog in three [steps](design.md#dialogs-in-steps):
 
 1. **Definition**: singular, plural, gender and slug. The fields have no placeholders. The plural is suggested from
    the singular, and the slug follows the plural, until the administrator edits them. The gender's help adds a French
@@ -67,9 +73,21 @@ Each change shows a toast, except reordering: the cards move at once, before the
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
    and the list reorders by dragging.
+3. **Header**: the [templates](#header) and the subtitle position, prefilled with the
+   [default](#default-and-generate-fallbacks), so **Create** works without a change. The precognitive call of step 1
+   checks only the definition's fields, so the header missing from its data is fine.
 
 **Create** sends the whole type in one request, saved in one transaction (`item_types::create`, in
-`src/actions/item_types.rs`).
+`src/actions/item_types.rs`). The header in the request names its properties by slug, since new properties have no id
+yet. The action gives each new property its ULID up front, resolves the header's slugs to those ids, inserts the type
+with its final header, then saves the properties with those ids, so the `created` entry of the activity log holds the
+real header.
+
+Going back to step 2 saves nothing, so step 3 keeps its templates when it comes back: it drops the properties that
+were removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls
+back to the default if none is left. When a property was dropped, templates that became identical are merged, keeping
+the first, as the server does (see [when properties change](#when-properties-change)); otherwise identical templates
+stay.
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
 When the two disagree, both are offered, the application's language first.
@@ -80,4 +98,155 @@ Each step opens alone. Saving the properties sends the whole list in its order, 
 (`item_types::replace_properties`): a property with an `id` is updated, one without is added, and the ones left out are
 deleted, one by one so that the [activity log](activity-log.md) records each. An `id` from another type is refused, and
 so are two properties with the same slug. Properties can swap their slugs in one save: the unique constraint on
-`(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit.
+`(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit. Deleting a property, or
+changing its kind, can also change the header, or refuse the save (see
+[when properties change](#when-properties-change)).
+
+Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/header`, with properties named by slug,
+as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
+resolves the slugs to ids among the type's properties and updates the type through its model, so the activity log
+records it. The toast is `item_types.header_saved`.
+
+## Header
+
+The header says how an item presents itself, at the top of its page, in a list or in a picker: a title, and an
+optional subtitle, built from its property values. It is an ordered list of **templates**, and an item uses the first
+one whose properties all have a value (see [rendering](#rendering)).
+
+### Shape
+
+`item_types.header` is JSON (`jsonb`), an `ItemTypeHeader` (`src/models/item_type_header.rs`), with properties
+referenced by id, which stays the same when a property's slug is renamed:
+
+```json
+{
+  "subtitle_position": "below",
+  "templates": [
+    {
+      "title": [{ "property": "01J…", "prefix": "", "suffix": "" }],
+      "subtitle": [
+        { "property": "01J…", "prefix": "", "suffix": "" },
+        { "property": "01J…", "prefix": "(", "suffix": ")" }
+      ]
+    }
+  ]
+}
+```
+
+| Key | What |
+| --- | --- |
+| `subtitle_position` | `below` or `above`: where the subtitle shows, for the whole type. It only changes the order of the zones, in the editor and the result |
+| `templates` | In order of preference. Empty when no property can be the title |
+| `title`, `subtitle` | The zones of a template: entries in order. The title needs at least one, the subtitle may have none |
+| `property` | The property's id; its slug in requests |
+| `prefix`, `suffix` | Shown around the value, kept exactly as typed, spaces included. Empty by default. They belong to the entry, so the same property can have other ones in another zone or template |
+
+The page receives it as is, in `itemTypes[].header` (the `ItemHeader` type in `resources/js/types/index.ts`). The
+requests, `POST /item-types` and `PUT /item-types/{item_type}/header`, use the same shape with slugs
+(`HeaderFields`), which `HeaderFields::resolve` validates and turns into ids in the transaction.
+
+### Eligible properties
+
+Only short values fit a title or a subtitle:
+
+| Kind | Title / subtitle |
+| --- | --- |
+| `text` | yes |
+| `number` | yes |
+| `long_text` | no (too long) |
+| `boolean` | no |
+
+`PropertyKind::fits_header` holds the rule on the server, and `fitsHeader` in `resources/js/lib/item-header.ts`
+in the interface. A new property kind states its eligibility when it is introduced: add its row here, its case to
+both functions, and its answer to the **Title and subtitle** column of the help's
+[property types](help/en/property-kinds.md).
+
+### Validation
+
+The server checks the header at creation and when it is replaced:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| A `subtitle_position` other than `below` or `above` | `header.subtitle_position` | `errors.invalid` |
+| No template, when the type has an eligible property | `header.templates` | `errors.header_templates_required` |
+| A template without a title | `header.templates.{i}.title` | `errors.header_title_required` |
+| An unknown or ineligible property | `header.templates.{i}.{title\|subtitle}.{j}.property` | `errors.invalid` |
+| A property twice in one template, title and subtitle together (on the second one) | The same | `errors.header_property_twice` |
+| A prefix or a suffix over 20 characters | `….prefix`, `….suffix` | `errors.too_long` |
+| More than 100 templates, or more than 20 entries in a zone | `header.templates`, or the zone | `errors.invalid` |
+
+A property may appear in several templates. A missing prefix or suffix is an empty one. Affixes keep their spaces
+because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix` from `TrimStrings` and
+`ConvertEmptyStringsToNull` (`::except`); a new field that needs its spaces goes in that list.
+
+### Rendering
+
+`resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the preview of the
+**Header** step and, once items exist, by the item pages, so they always agree. Its Vitest unit tests run with
+`ddev npm test`.
+
+- **Selection.** Templates are tried in order. A template is usable only when every property in its title and its
+  subtitle has a value; the first usable one is rendered. When none is, the item shows “Untitled {singular}”
+  (`header.untitled`), never a partial result: the singular is lowercased unless it starts with an acronym
+  (`lowercaseName` in `resources/js/lib/text.ts`, so “Untitled DVD”), and the whole text is capitalized (`untitled()`
+  in `header-editor.tsx`), like “Untitled book” and « Livre sans titre ». A required property always has a value, so
+  a template made only of required ones is always usable.
+- **Zones.** A zone renders its entries in order, each as prefix, value, suffix. A rendered template has no empty
+  value, so an affix never shows without its value.
+- **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
+  one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
+  after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the
+  affixes:
+
+  | Subtitle | Result |
+  | --- | --- |
+  | Author, Year with prefix `(` and suffix `)` | Frank Herbert (1965) |
+  | Author, Year with prefix ` (`, which starts with a space | Frank Herbert (1965) |
+  | Author with suffix `,`, Year | Frank Herbert, 1965 |
+  | Author, Year with prefix `· ` | Frank Herbert · 1965 |
+  | Series, Volume with prefix `Vol. ` | Dune Vol. 3 |
+
+- **Position.** The subtitle shows below the title, or above it with `subtitle_position: "above"`.
+
+The step opens on a sentence saying what the header is for (`header.description`), in the wizard and the edit
+dialog alike. The preview renders a sample item, with a fixed example value for each kind, and names the template it
+uses. Its **Simulate empty** checkboxes empty optional properties, to show the fallbacks at work.
+
+### Default and Generate fallbacks
+
+**Generate fallbacks**, on a template, inserts right after it the variants without some of its optional properties,
+from the most complete to the simplest, with their affixes. It skips a variant with an empty title, and one identical
+to an existing template, and stops at the 100-template limit (`maxTemplates`). Two templates are **identical** when
+their title entries and their subtitle entries are the same, in the same order, comparing the property, the prefix
+and the suffix.
+
+The default, which step 3 opens on, is one template whose title is the first required `text` property, otherwise the
+first `text`, otherwise the first `number`, without affixes or subtitle, followed by its generated fallbacks if any.
+Its subtitle position is `below`. With no eligible property, it has no template, and items show “Untitled
+{singular}”.
+
+When the last template has an optional property, some items may use no template: the step warns about it.
+
+### When properties change
+
+Saving the properties of an existing type (`item_types::replace_properties`, through `ItemType::save_properties`)
+reconciles the header in the same transaction. For each property deleted, or whose kind is no longer eligible:
+
+- if removing it would leave a template without a title, the save is refused, with
+  `errors.header_title_emptied` on `properties`, and nothing is saved;
+- otherwise its entries leave every template, then identical templates are merged (the first is kept), and the type
+  is updated through its model, so the activity log records the new header.
+
+`ItemTypeHeader::keep_only` does both.
+
+The Properties dialog warns before the server does. It refuses the deletion or the new kind, naming the templates
+whose whole title it is, and it gives notice, before saving, of the templates a property will leave and of the ones
+that will merge. A renamed property, label or slug, changes nothing, since the header holds its id. A header without
+templates stays as it is.
+
+### Activity log
+
+`header` is in `ItemType`'s `log_only`: any change to it, from the **Header** dialog or a properties save, is an
+`updated` entry of the type. At creation, the `created` entry holds the header, already resolved to property ids
+(see [creating a type](#creating-a-type)). The [activity log](activity-log.md) page shows the change as “Header
+changed” (`activity.header_changed`) rather than its JSON.

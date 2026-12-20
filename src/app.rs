@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::{ConvertEmptyStringsToNull, TrimStrings};
 use laravel::{Application, inertia, model};
 use spatie_permission::Role;
 
@@ -72,6 +73,11 @@ pub fn configure() -> ApplicationBuilder {
             if !proxies.is_empty() {
                 middleware.trust_proxies(proxies);
             }
+
+            // A header's prefixes and suffixes keep their spaces, which decide where two values are joined.
+            let affixes = ["header.*.prefix", "header.*.suffix"];
+            middleware.replace(TrimStrings::except(affixes));
+            middleware.replace(ConvertEmptyStringsToNull::except(affixes));
 
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));

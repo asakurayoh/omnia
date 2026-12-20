@@ -1,6 +1,6 @@
 use app::actions::activity_log::{self, Entry};
 use app::actions::security_log::{self, Method, Reason};
-use app::models::{Author, Gender, ItemType, ItemTypeProperty, LogName, PropertyKind, Setting, User};
+use app::models::{Author, ItemType, ItemTypeProperty, LogName, PropertyKind, Setting, User};
 use app::testing::{google_accepts, last_login_code, login_form, with_google};
 use laravel::auth::social::{self, Provider};
 use laravel::mail;
@@ -24,14 +24,7 @@ async fn last_entry_but_users() -> laravel::Result<Activity> {
 }
 
 async fn books() -> laravel::Result<ItemType> {
-    let item_type = create!(ItemType {
-        singular: "Livre",
-        plural: "Livres",
-        gender: Gender::Masculine,
-        slug: "livres",
-        position: 0,
-    })
-    .await?;
+    let item_type = create!(ItemType::factory() { singular: "Livre", plural: "Livres", slug: "livres" }).await?;
     create!(item_type.properties() {
         label: "Auteur",
         slug: "auteur",
@@ -133,12 +126,14 @@ async fn item_type_changes_are_logged_as_the_administrator_who_made_them(app: Ap
             "gender": "masculine",
             "slug": "livres",
             "properties": [{ "label": "Auteur", "slug": "auteur", "kind": "text", "required": true }],
+            "header": { "subtitle_position": "below", "templates": [{ "title": [{ "property": "auteur" }] }] },
         }))
         .await
         .assert_redirect_to("/item-types");
     let item_type = ItemType::first_where(ItemType::slug.eq("livres"))
         .await?
         .expect("the type");
+    let author_id = item_type.properties().first_or_fail().await?.id;
 
     app.put(format!("/item-types/{}", item_type.id))
         .acting_as(&admin)
@@ -170,6 +165,15 @@ async fn item_type_changes_are_logged_as_the_administrator_who_made_them(app: Ap
             ("item_type_property".to_owned(), "deleted".to_owned(), json!("Auteur")),
             ("item_type".to_owned(), "deleted".to_owned(), json!("Romans")),
         ]
+    );
+
+    let creation = &entries_but_users().await?[0];
+    assert_eq!(
+        creation.attribute_changes["attributes"]["header"],
+        json!({ "subtitle_position": "below", "templates": [{
+            "title": [{ "property": author_id, "prefix": "", "suffix": "" }],
+            "subtitle": [],
+        }] })
     );
 
     let update = &entries_but_users().await?[2];
@@ -213,6 +217,72 @@ async fn each_removed_property_is_logged(app: Application) -> laravel::Result<()
     assert_eq!(
         entries_but_users().await?[2].properties["item_type_id"],
         json!(item_type.id.to_string())
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn header_changes_are_logged_on_their_type(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let item_type = books().await?;
+    let pages = create!(item_type.properties() {
+        label: "Pages",
+        slug: "pages",
+        kind: PropertyKind::Number,
+        required: false,
+        position: 1,
+    })
+    .await?;
+    let author = item_type
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("auteur"))
+        .first_or_fail()
+        .await?;
+    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "" });
+
+    app.put(format!("/item-types/{}/header", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "header": { "subtitle_position": "below", "templates": [
+            { "title": [{ "property": "auteur" }], "subtitle": [{ "property": "pages" }] },
+        ] } }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let activity = last_entry_but_users().await?;
+    assert_eq!(activity.subject_type.as_deref(), Some("item_type"));
+    assert_eq!(activity.event.as_deref(), Some("updated"));
+    assert_eq!(activity.causer_id.as_deref(), Some(admin.id.to_string().as_str()));
+    assert_eq!(activity.properties["name"], json!("Livres"));
+    assert_eq!(activity.attribute_changes["old"]["header"]["templates"], json!([]));
+    assert_eq!(
+        activity.attribute_changes["attributes"]["header"]["templates"],
+        json!([{ "title": [entry(author.id)], "subtitle": [entry(pages.id)] }])
+    );
+
+    let before = entries_but_users().await?.len();
+    app.put(format!("/item-types/{}/header", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "header": { "subtitle_position": "below", "templates": [
+            { "title": [{ "property": "auteur" }], "subtitle": [{ "property": "pages" }] },
+        ] } }))
+        .await
+        .assert_redirect_to("/item-types");
+    assert_eq!(entries_but_users().await?.len(), before, "the same header logs nothing");
+
+    app.put(format!("/item-types/{}/properties", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "properties": [
+            { "id": author.id, "label": "Auteur", "slug": "auteur", "kind": "text", "required": true },
+        ] }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let activity = last_entry_but_users().await?;
+    assert_eq!(activity.subject_type.as_deref(), Some("item_type"));
+    assert_eq!(
+        activity.attribute_changes["attributes"]["header"]["templates"],
+        json!([{ "title": [entry(author.id)], "subtitle": [] }])
     );
 
     Ok(())

@@ -7,12 +7,20 @@ import {
     ItemTypeDialogContent,
     ItemTypeDialogFooter,
 } from '@/components/item-types/item-type-dialog';
+import {
+    HeaderEditor,
+    type HeaderDraft,
+    headerErrors,
+    headerFields,
+    keyed,
+} from '@/components/item-types/header-editor';
 import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
 import { propertiesError, PropertyList, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { pruneTemplates } from '@/lib/item-header';
 import type { ItemTypeName, PropertyDraft } from '@/types';
 
 type Props = {
@@ -48,13 +56,23 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     const t = useTranslation();
     const { shake, ...shaking } = useShake();
     const [step, setStep] = useState(0);
-    const form = useForm('post', '/item-types', { ...emptyName, properties: [] as PropertyDraft[] });
-    form.transform((data) => ({ ...data, properties: propertyFields(data.properties) }));
+    const form = useForm('post', '/item-types', {
+        ...emptyName,
+        properties: [] as PropertyDraft[],
+        // Set on the way to step 3, from the properties of step 2.
+        header: null as HeaderDraft | null,
+    });
+    form.transform((data) => ({
+        ...data,
+        properties: propertyFields(data.properties),
+        header: data.header ? headerFields(data.header, data.properties) : undefined,
+    }));
 
-    // Each step has a title for the header and a short name for the buttons that lead to it.
+    // Each step has a title for the dialog's header and a short name for the buttons that lead to it.
     const steps = [
         { title: t('item_types.definition_title'), name: t('item_types.definition') },
         { title: t('item_types.properties_title'), name: t('item_types.properties') },
+        { title: t('item_types.header_title'), name: t('item_types.header') },
     ];
     const last = step === steps.length - 1;
 
@@ -72,8 +90,27 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             return;
         }
 
-        if (form.data.properties.length === 0) {
-            form.setError('properties', 'errors.properties_required');
+        const { properties, header } = form.data;
+
+        if (step === 1) {
+            if (properties.length === 0) {
+                form.setError('properties', 'errors.properties_required');
+                shake();
+                return;
+            }
+
+            // Step 3 keeps its templates, without what the properties no longer allow, or starts from the default.
+            form.setData('header', {
+                subtitle_position: header?.subtitle_position ?? 'below',
+                templates: pruneTemplates(header?.templates ?? [], properties, keyed),
+            });
+            setStep(2);
+            return;
+        }
+
+        const errors = header ? headerErrors(header, properties) : {};
+        if (Object.keys(errors).length > 0) {
+            form.setError(errors as typeof form.errors);
             shake();
             return;
         }
@@ -81,7 +118,9 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         form.submit({
             onSuccess: onCreated,
             onError: (errors) => {
-                if (nameFields.some((field) => field in errors)) setStep(0);
+                const fields = Object.keys(errors);
+                if (nameFields.some((field) => fields.includes(field))) setStep(0);
+                else if (fields.some((field) => field === 'properties' || field.startsWith('properties.'))) setStep(1);
                 shake();
             },
         });
@@ -111,6 +150,18 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                                 form.clearErrors();
                             }}
                             error={propertiesError(form.errors)}
+                        />
+                    )}
+                    {step === 2 && form.data.header && (
+                        <HeaderEditor
+                            value={form.data.header}
+                            onChange={(header) => {
+                                form.setData('header', header);
+                                form.clearErrors();
+                            }}
+                            properties={form.data.properties}
+                            singular={form.data.singular}
+                            errors={form.errors}
                         />
                     )}
                 </ItemTypeDialogBody>

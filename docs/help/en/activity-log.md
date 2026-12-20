@@ -7,7 +7,7 @@ permission: view activity log
 # Activity log
 
 The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings and item types. Open
-it from **Activity**, in the header. Entries are kept for a year.
+it from **Activity**, in the application’s header. Entries are kept for a year.
 
 ## Reading it
 
@@ -43,7 +43,7 @@ The filtered address can be bookmarked or shared with another administrator.
 | **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, every step of an email change, and an email changed from the server. Sign-ins, refusals and sign-outs keep the IP address |
 | **Users** | A user created or renamed, or their Google account linked |
 | **Settings** | The language or Google sign-in changed |
-| **Item types** | A type or a property created, changed, deleted or reordered |
+| **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header changed |
 
 Some things are never recorded:
 

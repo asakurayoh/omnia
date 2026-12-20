@@ -43,14 +43,16 @@ An edit dialog changes something in one go, like the Google settings dialog.
 - The primary action comes first, then **Cancel**, aligned left.
 - On a phone they stack at full width, primary on top: `flex flex-col gap-2 *:w-full sm:flex-row sm:*:w-auto`.
 - The primary action stays disabled until something differs from what the dialog opened on: `form.isDirty` with
-  `useForm`, the `isDirty` slot prop with `<Form>`. Changing a value back disables it again.
+  `useForm`, the `isDirty` slot prop with `<Form>`. Changing a value back disables it again. The exception is a
+  dialog that opens on a generated default, like **Header** when the stored header has no template: saving the
+  default is itself the change, so the primary action is enabled at once.
 
 ### Dialogs in steps
 
 A dialog in steps (a wizard) guides the creation of something that takes several steps, like a new item type.
 
 - The title names the whole task, like **New item type**. The description gives the step and its title:
-  `common.step` (“Step 1 of 2 – Item type definition”).
+  `common.step` (“Step 1 of 3 – Item type definition”).
 - Buttons are named after the step they lead to. At the left: **Cancel** on the first step, then the previous step
   with an arrow (**← Definition**). At the right: the next step with an arrow (**Properties →**), or the final action
   like **Create** on the last step.
@@ -60,6 +62,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the next step with Precognition (`form.validate({ only: [...] })`), so the error shows on its own step.
 - Editing later opens one step alone, as an edit dialog. Its title names the step and what it edits, like “Definition
   of Books”; its description is the step's title, without the step number.
+- A step whose purpose isn't obvious from its name opens with one sentence saying what it is for, in muted small text
+  (`text-muted-foreground text-sm`) above its content, like **Header**. The step's edit dialog shows it too.
 - Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
   close button and **Cancel** still do.
 
@@ -101,6 +105,11 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.
+- **A refusal or a notice about a list in a dialog** shows in an `Alert` right after the list, not in a toast: the
+  destructive variant with a warning icon when an action on the list is refused, like deleting a property that is the
+  whole title of an item header template; the default variant with an info icon for a notice about what saving will do,
+  like removing that property from the item header too; the default variant with a warning icon for a possible problem
+  that doesn't block saving, like a last item header template that isn't always usable.
 
 ## Reading pages
 

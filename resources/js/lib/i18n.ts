@@ -20,6 +20,7 @@ const en = {
     'common.previous': 'Previous',
     'common.next': 'Next',
     'common.page': 'Page {page} of {total}',
+    'common.and': 'and',
 
     'errors.required': 'This field is required.',
     'errors.email': 'Enter a valid email address.',
@@ -39,6 +40,11 @@ const en = {
     'errors.slug_format': 'Use only lowercase letters, digits and hyphens.',
     'errors.slug_taken': 'This slug is already used.',
     'errors.properties_required': 'Add at least one property.',
+    'errors.header_templates_required': 'Add at least one template.',
+    'errors.header_title_required': 'Add at least one property to the title.',
+    'errors.header_property_twice': 'A property can appear only once per template.',
+    'errors.header_title_emptied':
+        'This change would leave a header template without a title. Add another property to its title in Header first.',
     'errors.email_taken': 'Another account already uses this address.',
     'errors.account_changed': 'Your account changed in the meantime. Reload the page and try again.',
 
@@ -138,12 +144,16 @@ const en = {
     'item_types.definition': 'Definition',
     'item_types.definition_title': 'Item type definition',
     'item_types.properties_title': 'Item type properties',
+    'item_types.header': 'Header',
+    'item_types.header_title': 'Item header',
     'item_types.definition_of': 'Definition of {name}',
     'item_types.properties_of': 'Properties of {name}',
+    'item_types.header_of': 'Header of {name}',
     'item_types.create': 'Create',
     'item_types.created': 'Item type {name} created.',
     'item_types.saved': 'Item type {name} saved.',
     'item_types.properties_saved': 'Properties of {name} saved.',
+    'item_types.header_saved': 'Header of {name} saved.',
     'item_types.deleted': 'Item type {name} deleted.',
     'item_types.singular': 'Singular name',
     'item_types.plural': 'Plural name',
@@ -175,6 +185,56 @@ const en = {
     'properties.kind_boolean': 'Yes/No',
     'properties.kind_boolean_hint': 'A choice between yes and no',
     'properties.required': 'Required',
+    'properties.delete_refused_one':
+        '{name} can’t be deleted: it’s the whole title of template {templates}. Add another property to its title in Header first.',
+    'properties.delete_refused_other':
+        '{name} can’t be deleted: it’s the whole title of templates {templates}. Add another property to their titles in Header first.',
+    'properties.kind_refused_one':
+        '{name} can’t become {kind}: it’s the whole title of template {templates}. Add another property to its title in Header first.',
+    'properties.kind_refused_other':
+        '{name} can’t become {kind}: it’s the whole title of templates {templates}. Add another property to their titles in Header first.',
+    'properties.header_notice_one':
+        '{name} is used in template {templates} of the header. Saving also removes it from there.',
+    'properties.header_notice_other':
+        '{name} is used in templates {templates} of the header. Saving also removes it from there.',
+    'properties.header_merge_one':
+        'Template {templates} then becomes identical to an earlier one and is merged into it.',
+    'properties.header_merge_other':
+        'Templates {templates} then become identical to earlier ones and are merged into them.',
+    'header.description':
+        'The header names each item: it shows at the top of the item’s page, and in lists and pickers.',
+    'header.preview': 'Preview',
+    'header.using_template': 'Using template {n}',
+    'header.no_usable_template': 'No usable template',
+    'header.simulate_empty': 'Simulate empty:',
+    'header.untitled': 'Untitled {singular}',
+    'header.templates': 'Templates',
+    'header.templates_description': 'The first template whose properties all have a value is used.',
+    'header.subtitle_position': 'Subtitle position',
+    'header.below': 'Below title',
+    'header.above': 'Above title',
+    'header.template': 'Template {n}',
+    'header.generate_fallbacks': 'Generate fallbacks',
+    'header.duplicate': 'Duplicate',
+    'header.title': 'Title',
+    'header.subtitle': 'Subtitle',
+    'header.add_template': 'Add a template',
+    'header.remove': 'Remove {name}',
+    'header.in_title': '{name} in the title',
+    'header.in_subtitle': '{name} in the subtitle',
+    'header.affixes_description': 'Shown around the value, only when the template is used.',
+    'header.prefix': 'Prefix',
+    'header.suffix': 'Suffix',
+    'header.example': 'Example:',
+    'header.space': 'Space',
+    'header.too_long': 'Too long',
+    'header.not_eligible': 'Not eligible',
+    'header.in_template': 'In this template',
+    'header.untitled_hint':
+        'Some items may show “{untitled}”: the last template needs {properties}. Generate its fallbacks to cover them.',
+    'header.no_title_property':
+        'No property can be the title: only text and number properties can, and this type has {properties}. Items will show “{untitled}”.',
+    'header.no_templates': 'No template: items will show “{untitled}”.',
     'common.reorder': 'Drag to reorder',
 
     'settings.title': 'Settings',
@@ -265,6 +325,7 @@ const en = {
     'activity.google_secret_changed': 'Google client secret changed',
     'activity.ip': 'IP address: {ip}',
     'activity.change': '{field}: {old} → {new}',
+    'activity.header_changed': 'Header changed',
     'activity.empty_value': '—',
     'activity.yes': 'Yes',
     'activity.no': 'No',
@@ -328,6 +389,7 @@ const fr: Record<TranslationKey, string> = {
     'common.previous': 'Précédent',
     'common.next': 'Suivant',
     'common.page': 'Page {page} de {total}',
+    'common.and': 'et',
 
     'errors.required': 'Ce champ est obligatoire.',
     'errors.email': 'Saisissez une adresse courriel valide.',
@@ -347,6 +409,11 @@ const fr: Record<TranslationKey, string> = {
     'errors.slug_format': 'Utilisez seulement des lettres minuscules, des chiffres et des traits d’union.',
     'errors.slug_taken': 'Ce slug est déjà utilisé.',
     'errors.properties_required': 'Ajoutez au moins une propriété.',
+    'errors.header_templates_required': 'Ajoutez au moins un gabarit.',
+    'errors.header_title_required': 'Ajoutez au moins une propriété au titre.',
+    'errors.header_property_twice': 'Une propriété ne peut figurer qu’une fois par gabarit.',
+    'errors.header_title_emptied':
+        'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
     'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
     'errors.account_changed': 'Votre compte a changé entre-temps. Rechargez la page et réessayez.',
 
@@ -449,12 +516,16 @@ const fr: Record<TranslationKey, string> = {
     'item_types.definition': 'Définition',
     'item_types.definition_title': 'Définition du type d’item',
     'item_types.properties_title': 'Propriétés du type d’item',
+    'item_types.header': 'En-tête',
+    'item_types.header_title': 'En-tête des items',
     'item_types.definition_of': 'Définition de {name}',
     'item_types.properties_of': 'Propriétés de {name}',
+    'item_types.header_of': 'En-tête de {name}',
     'item_types.create': 'Créer',
     'item_types.created': 'Type d’item {name} créé.',
     'item_types.saved': 'Type d’item {name} enregistré.',
     'item_types.properties_saved': 'Propriétés de {name} enregistrées.',
+    'item_types.header_saved': 'En-tête de {name} enregistré.',
     'item_types.deleted': 'Type d’item {name} supprimé.',
     'item_types.singular': 'Nom au singulier',
     'item_types.plural': 'Nom au pluriel',
@@ -486,6 +557,56 @@ const fr: Record<TranslationKey, string> = {
     'properties.kind_boolean': 'Oui/Non',
     'properties.kind_boolean_hint': 'Un choix entre oui et non',
     'properties.required': 'Obligatoire',
+    'properties.delete_refused_one':
+        'La propriété {name} ne peut pas être supprimée : elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
+    'properties.delete_refused_other':
+        'La propriété {name} ne peut pas être supprimée : elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
+    'properties.kind_refused_one':
+        'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
+    'properties.kind_refused_other':
+        'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
+    'properties.header_notice_one':
+        'La propriété {name} figure dans le gabarit {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
+    'properties.header_notice_other':
+        'La propriété {name} figure dans les gabarits {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
+    'properties.header_merge_one':
+        'Le gabarit {templates} devient alors identique à un gabarit précédent et y est fusionné.',
+    'properties.header_merge_other':
+        'Les gabarits {templates} deviennent alors identiques à des gabarits précédents et y sont fusionnés.',
+    'header.description':
+        'L’en-tête nomme chaque item : il s’affiche en haut de sa fiche, ainsi que dans les listes et les sélecteurs.',
+    'header.preview': 'Aperçu',
+    'header.using_template': 'Gabarit {n} utilisé',
+    'header.no_usable_template': 'Aucun gabarit utilisable',
+    'header.simulate_empty': 'Simuler vide :',
+    'header.untitled': '{singular} sans titre',
+    'header.templates': 'Gabarits',
+    'header.templates_description': 'Le premier gabarit dont toutes les propriétés ont une valeur est utilisé.',
+    'header.subtitle_position': 'Position du sous-titre',
+    'header.below': 'Sous le titre',
+    'header.above': 'Au-dessus du titre',
+    'header.template': 'Gabarit {n}',
+    'header.generate_fallbacks': 'Générer les replis',
+    'header.duplicate': 'Dupliquer',
+    'header.title': 'Titre',
+    'header.subtitle': 'Sous-titre',
+    'header.add_template': 'Ajouter un gabarit',
+    'header.remove': 'Retirer {name}',
+    'header.in_title': '{name} dans le titre',
+    'header.in_subtitle': '{name} dans le sous-titre',
+    'header.affixes_description': 'Affichés autour de la valeur, seulement quand le gabarit est utilisé.',
+    'header.prefix': 'Préfixe',
+    'header.suffix': 'Suffixe',
+    'header.example': 'Exemple :',
+    'header.space': 'Espace',
+    'header.too_long': 'Trop long',
+    'header.not_eligible': 'Non admissible',
+    'header.in_template': 'Dans ce gabarit',
+    'header.untitled_hint':
+        'Certains items pourraient afficher « {untitled} » : le dernier gabarit exige {properties}. Générez ses replis pour les couvrir.',
+    'header.no_title_property':
+        'Aucune propriété ne peut servir de titre : seules les propriétés de type texte ou nombre le peuvent, et ce type a {properties}. Les items afficheront « {untitled} ».',
+    'header.no_templates': 'Aucun gabarit : les items afficheront « {untitled} ».',
     'common.reorder': 'Glisser pour réordonner',
 
     'settings.title': 'Paramètres',
@@ -578,6 +699,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.google_secret_changed': 'Code secret du client Google modifié',
     'activity.ip': 'Adresse IP : {ip}',
     'activity.change': '{field} : {old} → {new}',
+    'activity.header_changed': 'En-tête modifié',
     'activity.empty_value': '—',
     'activity.yes': 'Oui',
     'activity.no': 'Non',
@@ -637,6 +759,8 @@ export type Translate = {
     message: (message: string | null | undefined, replacements?: Record<string, string | number>) => string | undefined;
     /** Like `t.message`, with each replacement in bold, such as the name of what a toast is about. */
     boldMessage: (message: string, replacements: Record<string, string | number>) => ReactNode;
+    /** Items joined as in a sentence: “1, 2 and 3”. */
+    list: (items: string[]) => string;
 };
 
 function isTranslationKey(key: string): key is TranslationKey {
@@ -681,6 +805,11 @@ export function translator(locale: Locale): Translate {
                   ),
               )
             : message;
+
+    t.list = (items: string[]) =>
+        items.length > 1
+            ? `${items.slice(0, -1).join(', ')} ${t('common.and')} ${items[items.length - 1]}`
+            : (items[0] ?? '');
 
     return t;
 }

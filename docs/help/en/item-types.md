@@ -6,8 +6,9 @@ permission: manage item types
 
 # Manage item types
 
-Item types are managed from **Item types**, in the header. Each type shows as a card with its name and its number of
-properties. To learn what types and properties are for, see [Item types, properties and items](concepts.md).
+Item types are managed from **Item types**, in the application’s header. Each type shows as a card with its name and
+its number of properties. To learn what types and properties are for, see
+[Item types, properties and items](concepts.md).
 
 ## Create an item type
 
@@ -22,7 +23,80 @@ properties. To learn what types and properties are for, see [Item types, propert
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
    properties by their grip to order them.
-5. Select **Create**.
+5. Select **Header →**.
+6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
+   described in [Set up the header](#set-up-the-header).
+7. Select **Create**.
+
+If you go back to **Properties** and remove a property, or change its type to **Long text** or **Yes/No**, the header
+drops it; when no template is left, the suggested header comes back.
+
+## Set up the header
+
+The header names each item: it chooses which properties make the item’s title and subtitle, shown at the top of its
+page, and in lists and pickers. The step and the **Header** dialog open with a reminder of this. The header is a list of
+**templates**: Omnia uses the first one whose properties all have a value, so the next ones take over for items with
+missing values. You set it up in the last step of [creating a type](#create-an-item-type), or later with the **Header**
+button of its card.
+
+For example, books with three templates:
+
+| Template | Title | Subtitle | Dune shows |
+| --- | --- | --- | --- |
+| 1 | Title | Author, Year between `(` and `)` | Dune<br>Frank Herbert (1965) |
+| 2 | Title | Author | Dune<br>Frank Herbert |
+| 3 | Title | | Dune |
+
+Dune uses template 1. With its year empty, it would use template 2; with its author empty too, template 3. When no
+template can be used, the item shows “Untitled book”.
+
+### Choose the properties of a template
+
+Each template has two zones, **Title** and **Subtitle**.
+
+- To add a property to a zone, select **Add a property** in that zone, then choose one. Only **Text** and **Number**
+  properties can be chosen (see [Property types](property-kinds.md)), each once per template.
+- The title needs at least one property. The subtitle may stay empty. Each zone holds up to 20 properties.
+- To remove a property, select its ×. To reorder them, drag them by their grip.
+
+Omnia puts a space between the values of a zone, like “Frank Herbert 1965”.
+
+### Add a prefix or a suffix
+
+Select a property in a zone, then fill in its **Prefix**, its **Suffix**, or both: `(` and `)` around a year, `Vol. `
+before a volume number, or `,` after an author. They show only with the value, and only in that zone of that template:
+the same property can have others elsewhere. Each holds up to 20 characters, spaces included.
+
+Omnia already separates the values with a space; put any other punctuation in the prefixes and suffixes. A prefix that
+starts with a space, or a suffix that ends with one, replaces that space rather than adding another.
+
+### Add fallback templates
+
+- **Generate fallbacks**, on a template, adds after it copies of the template without one or more of its optional
+  properties, from the most complete to the simplest. It skips the copies already in the list and the ones that
+  would have no title. You can then change or delete them.
+- **Add a template** adds a template. A template’s buttons duplicate it or delete it. A type holds up to 100
+  templates: **Add a template** and **Generate fallbacks** stop there.
+- Drag a template by its grip to reorder the list: Omnia tries the templates from top to bottom.
+
+A required property always has a value, so a template made only of required properties can always be used. When the
+last template has an optional property, a warning says that some items may show “Untitled book”: generate its
+fallbacks, or end the list with a template made only of required properties.
+
+### Put the subtitle above the title
+
+**Subtitle position** applies to the whole item type: **Below title**, the default, or **Above title**. With
+**Above title**, each template shows its **Subtitle** zone first, in the order of the result.
+
+### Check the header in the preview
+
+**Preview** shows an item with example values, and which template it uses, like “Using template 1”. To see which
+template takes over when a value is missing, check the property under **Simulate empty**.
+
+### When no property can be the title
+
+If the type has only **Long text** and **Yes/No** properties, the step has no template and items show “Untitled book”.
+Add a **Text** or **Number** property to the type to give its items a title.
 
 ## Change an item type
 
@@ -32,6 +106,20 @@ On the type’s card:
   needed.
 - **Properties** opens its properties: add, edit, delete or reorder them, then select **Save**. Nothing changes until
   you save.
+- **Header** opens its header: change it as described in [Set up the header](#set-up-the-header), then select
+  **Save**.
+
+### Delete a property used in the header
+
+When you delete a property that the header uses, or change its type to **Long text** or **Yes/No**, which can’t be
+in a title or a subtitle:
+
+- If the property is the whole title of a template, Omnia refuses and names the templates. Add another property to
+  their titles in **Header** first, then delete it.
+- Otherwise, the dialog warns that saving also removes the property from the templates where it appears. Templates
+  that become identical are merged into one.
+
+Renaming a property, or changing its slug, doesn’t change the header.
 
 ## Reorder the item types
 

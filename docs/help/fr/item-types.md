@@ -6,8 +6,8 @@ permission: manage item types
 
 # Gérer les types d’items
 
-Les types d’items se gèrent depuis **Types d’items**, dans l’en-tête. Chaque type s’affiche sous forme de carte, avec
-son nom et son nombre de propriétés. Pour savoir à quoi servent les types et les propriétés, voir
+Les types d’items se gèrent depuis **Types d’items**, dans l’en-tête de l’application. Chaque type s’affiche sous forme
+de carte, avec son nom et son nombre de propriétés. Pour savoir à quoi servent les types et les propriétés, voir
 [Types d’items, propriétés et items](concepts.md).
 
 ## Créer un type d’item
@@ -23,7 +23,85 @@ son nom et son nombre de propriétés. Pour savoir à quoi servent les types et 
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type**
    et si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
    [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
-5. Sélectionnez **Créer**.
+5. Sélectionnez **En-tête →**.
+6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
+   modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
+7. Sélectionnez **Créer**.
+
+Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long** ou **Oui/Non**,
+l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient.
+
+## Configurer l’en-tête
+
+L’en-tête nomme chaque item : il détermine quelles propriétés forment le titre et le sous-titre de l’item, affichés en
+haut de sa fiche, ainsi que dans les listes et les sélecteurs. L’étape et la fenêtre **En-tête** s’ouvrent sur ce
+rappel. L’en-tête est une liste de **gabarits** : Omnia utilise le premier dont toutes les propriétés ont une valeur, et
+les suivants prennent le relais pour les items auxquels il manque des valeurs. Vous le configurez à la dernière étape de
+la [création d’un type](#créer-un-type-ditem), ou plus tard avec le bouton **En-tête** de sa carte.
+
+Par exemple, des livres avec trois gabarits :
+
+| Gabarit | Titre | Sous-titre | Dune s’affiche |
+| --- | --- | --- | --- |
+| 1 | Titre | Auteur, Année entre `(` et `)` | Dune<br>Frank Herbert (1965) |
+| 2 | Titre | Auteur | Dune<br>Frank Herbert |
+| 3 | Titre | | Dune |
+
+Dune utilise le gabarit 1. Sans année, il utiliserait le gabarit 2; sans auteur non plus, le gabarit 3. Quand aucun
+gabarit ne peut servir, l’item affiche « Livre sans titre ».
+
+### Choisir les propriétés d’un gabarit
+
+Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
+
+- Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en
+  une. Seules les propriétés **Texte** et **Nombre** peuvent être choisies (voir
+  [Types de propriétés](property-kinds.md)), chacune une seule fois par gabarit.
+- Le titre exige au moins une propriété. Le sous-titre peut rester vide. Chaque zone contient au plus 20 propriétés.
+- Pour retirer une propriété, sélectionnez son ×. Pour les réordonner, glissez-les par leur poignée.
+
+Omnia met une espace entre les valeurs d’une zone, comme « Frank Herbert 1965 ».
+
+### Ajouter un préfixe ou un suffixe
+
+Sélectionnez une propriété dans une zone, puis remplissez son **Préfixe**, son **Suffixe**, ou les deux : `(` et `)`
+autour d’une année, `Vol. ` devant un numéro de volume, ou `,` après un auteur. Ils s’affichent seulement avec la
+valeur, et seulement dans cette zone de ce gabarit : la même propriété peut en avoir d’autres ailleurs. Chacun contient
+au plus 20 caractères, espaces compris.
+
+Omnia sépare déjà les valeurs par une espace; mettez toute autre ponctuation dans les préfixes et les suffixes. Un
+préfixe qui commence par une espace, ou un suffixe qui se termine par une espace, remplace cette espace au lieu d’en
+ajouter une autre.
+
+### Ajouter des gabarits de repli
+
+- **Générer les replis**, sur un gabarit, ajoute après lui des copies du gabarit sans une ou plusieurs de ses
+  propriétés facultatives, du plus complet au plus simple. Il omet les copies déjà présentes dans la liste et celles
+  qui n’auraient pas de titre. Vous pouvez ensuite les modifier ou les supprimer.
+- **Ajouter un gabarit** ajoute un gabarit. Les boutons d’un gabarit le dupliquent ou le suppriment. Un type compte au
+  plus 100 gabarits : **Ajouter un gabarit** et **Générer les replis** s’arrêtent là.
+- Glissez un gabarit par sa poignée pour réordonner la liste : Omnia essaie les gabarits de haut en bas.
+
+Une propriété obligatoire a toujours une valeur : un gabarit fait seulement de propriétés obligatoires peut donc
+toujours servir. Quand le dernier gabarit a une propriété facultative, un avertissement indique que certains items
+pourraient afficher « Livre sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de
+propriétés obligatoires.
+
+### Placer le sous-titre au-dessus du titre
+
+**Position du sous-titre** s’applique à tout le type d’item : **Sous le titre**, par défaut, ou
+**Au-dessus du titre**. Avec **Au-dessus du titre**, chaque gabarit présente d’abord sa zone **Sous-titre**, dans
+l’ordre du résultat.
+
+### Vérifier l’en-tête dans l’aperçu
+
+**Aperçu** montre un item avec des valeurs d’exemple, et le gabarit qu’il utilise, comme « Gabarit 1 utilisé ». Pour
+voir quel gabarit prend le relais quand une valeur manque, cochez la propriété sous **Simuler vide**.
+
+### Quand aucune propriété ne peut servir de titre
+
+Si le type n’a que des propriétés **Texte long** et **Oui/Non**, l’étape n’a aucun gabarit, et les items affichent
+« Livre sans titre ». Ajoutez une propriété **Texte** ou **Nombre** au type pour donner un titre à ses items.
 
 ## Modifier un type d’item
 
@@ -33,6 +111,20 @@ Sur la carte du type :
   besoin.
 - **Propriétés** ouvre ses propriétés : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, puis sélectionnez
   **Enregistrer**. Rien ne change tant que vous n’enregistrez pas.
+- **En-tête** ouvre son en-tête : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête),
+  puis sélectionnez **Enregistrer**.
+
+### Supprimer une propriété utilisée dans l’en-tête
+
+Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long** ou
+**Oui/Non**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+
+- Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse et nomme les gabarits. Ajoutez d’abord une
+  autre propriété à leur titre dans **En-tête**, puis supprimez-la.
+- Sinon, la boîte de dialogue prévient que l’enregistrement retire aussi la propriété des gabarits où elle figure. Les
+  gabarits qui deviennent identiques sont fusionnés.
+
+Renommer une propriété, ou changer son slug, ne change pas l’en-tête.
 
 ## Réordonner les types d’items
 

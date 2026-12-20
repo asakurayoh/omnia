@@ -17,6 +17,16 @@ pub enum PropertyKind {
     Boolean,
 }
 
+impl PropertyKind {
+    /// Whether a property of this kind may be in a type's header, in a title or a subtitle. A new kind decides it.
+    pub fn fits_header(self) -> bool {
+        match self {
+            Self::Text | Self::Number => true,
+            Self::LongText | Self::Boolean => false,
+        }
+    }
+}
+
 /// One field of the items of a type, like the author of a book.
 #[model]
 pub struct ItemTypeProperty {

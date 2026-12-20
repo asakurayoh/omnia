@@ -68,7 +68,7 @@ How the application works:
 
 - Read [AGENTS.md](AGENTS.md): project layout, commands and code conventions (for people and coding agents alike).
 - Run everything through `ddev`, never `cargo` or `npm` on the host.
-- Before committing: `ddev cargo test`, `ddev cargo clippy --all-targets`, `ddev cargo fmt`,
+- Before committing: `ddev cargo test`, `ddev cargo clippy --all-targets`, `ddev cargo fmt`, `ddev npm test`,
   `ddev npm run types:check` and `ddev npm run check`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
 - Update the documentation in `docs/` with every feature.

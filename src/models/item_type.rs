@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 
 use laravel::auth::policy;
-use laravel::model::{HasMany, create, model, update};
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
-use laravel::str::Ulid;
+use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
 use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{ItemTypeProperty, LogName, PropertyKind, User, permissions};
+use crate::models::{ItemTypeHeader, ItemTypeProperty, LogName, PropertyKind, User, permissions};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -29,6 +29,7 @@ pub struct ItemType {
     pub gender: Gender,
     pub slug: String,
     pub position: i32,
+    pub header: ItemTypeHeader,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -64,9 +65,16 @@ impl ItemType {
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
-    /// without adds a property, and properties left out are deleted. Run it in a transaction, as
+    /// without adds a property, and properties left out are deleted. The header drops the properties deleted or no
+    /// longer fit for it, unless that leaves a template without a title. Run it in a transaction, as
     /// `actions::item_types` does: a field that fails returns the validation error after earlier fields were written.
-    pub async fn save_properties(&self, fields: Vec<PropertyFields>) -> laravel::Result<()> {
+    /// New properties take their ids from `new_ids`, in their order, then fresh ones.
+    pub async fn save_properties(
+        &mut self,
+        fields: Vec<PropertyFields>,
+        new_ids: impl IntoIterator<Item = Ulid>,
+    ) -> laravel::Result<()> {
+        let mut new_ids = new_ids.into_iter();
         let mut slugs = HashSet::new();
         for (index, field) in fields.iter().enumerate() {
             if !slugs.insert(field.slug.as_str()) {
@@ -89,7 +97,9 @@ impl ItemType {
 
         for (position, (index, field)) in (0..).zip(fields.into_iter().enumerate()) {
             let Some(id) = field.id else {
+                let id = new_ids.next().unwrap_or_else(str::ulid);
                 create!(self.properties() {
+                    id,
                     label: field.label,
                     slug: field.slug,
                     kind: field.kind,
@@ -114,7 +124,42 @@ impl ItemType {
             .await?;
         }
 
+        self.drop_properties_leaving_header().await
+    }
+
+    async fn drop_properties_leaving_header(&mut self) -> laravel::Result<()> {
+        let fit_for_header: HashSet<Ulid> = self
+            .properties()
+            .get()
+            .await?
+            .into_iter()
+            .filter(|property| property.kind.fits_header())
+            .map(|property| property.id)
+            .collect();
+
+        let mut header = self.header.clone();
+        if header.keep_only(&fit_for_header)? {
+            update!(self { header }).await?;
+        }
+
         Ok(())
+    }
+}
+
+#[factory(ItemType)]
+pub struct ItemTypeFactory;
+
+impl ItemTypeFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<ItemType> {
+        let singular = fake.word();
+        create!(ItemType {
+            plural: format!("{singular}s"),
+            singular,
+            gender: Gender::Masculine,
+            slug: fake.unique().slug(),
+            position: 0,
+            header: ItemTypeHeader::default(),
+        })
     }
 }
 
@@ -122,7 +167,7 @@ impl ActivityModel for ItemType {
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::ItemTypes
             .options()
-            .log_only(["singular", "plural", "gender", "slug"])
+            .log_only(["singular", "plural", "gender", "slug", "header"])
     }
 
     // The log shows the name the type had then, even once it's renamed or deleted.
