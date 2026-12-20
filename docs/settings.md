@@ -39,7 +39,7 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   - Emptying the client ID turns Google sign-in off.
   - Before saving, the values are checked (see [checking the Google credentials](#checking-the-google-credentials)).
     When a check fails, the dialog stays open with the error under its field, the **Save** button shakes once its
-    spinner is gone, and nothing is saved. Otherwise, the dialog closes with a `settings.saved` toast.
+    spinner is gone, and nothing is saved. Otherwise, the dialog closes with a `settings.google_saved` toast.
   - **Disable** (`DELETE /settings/google`, `google_settings::destroy`) erases the client ID, secret and domain after a
     confirmation dialog. The dialog warns that without working email nobody can sign in afterwards. It ends with a
     `settings.google_turned_off` toast, and the badge turns back to **Not configured**.

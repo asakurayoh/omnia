@@ -31,7 +31,10 @@ pub async fn update(Valid(form): Valid<UpdateGoogleSettings>) -> laravel::Result
         invalid!(rejected.field() => rejected.message());
     }
 
-    inertia::flash("toast", json!({ "type": "success", "message": "settings.saved" }))?;
+    inertia::flash(
+        "toast",
+        json!({ "type": "success", "message": "settings.google_saved" }),
+    )?;
 
     Ok(Redirect::to("/settings"))
 }
