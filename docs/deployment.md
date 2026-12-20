@@ -24,6 +24,10 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
 - **Email.** `log` and `mailpit` (the default in `.env.example`, which only works in the
   [development environment](installation.md#email)) are not real mailers: without `MAIL_MAILER=resend`, the login page
   hides the code form (see [the login page](authentication.md#the-login-page)) and emails can't be changed.
+- **Sessions and cache.** `.env.example` and the install guide set `SESSION_DRIVER=database` and
+  `CACHE_STORE=database`. Unset, the framework falls back to `cookie` sessions and the per-process `memory` cache:
+  ending a user's sessions (see [profile](profile.md)) misses their other devices, and the login codes and rate limits
+  are lost on every restart.
 - **Proxies.** `TRUSTED_PROXIES` lists the proxies in front of Omnia. Without it, every client seems to come from the
   proxy, and the per-address limits on setup tokens and code requests apply to everyone at once.
 - **`APP_KEY`** encrypts sessions **and** the secrets saved in the `settings` table (see [settings](settings.md)). Keep

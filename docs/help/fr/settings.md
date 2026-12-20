@@ -18,7 +18,7 @@ Ils sont enregistrés dans la base de données d’Omnia : ils survivent donc au
 
 **Configurer** ouvre une boîte de dialogue avec :
 
-| Champ | Quoi |
+| Champ | Description |
 | --- | --- |
 | **URI de redirection autorisé** | L’adresse à inscrire chez Google, avec un bouton **Copier**. Elle vient de l’adresse d’Omnia sur le serveur |
 | **ID client** | L’ID du client OAuth fourni par Google, qui se termine par `.apps.googleusercontent.com` |

@@ -1,6 +1,6 @@
 ---
 section: using
-order: 2
+order: 4
 ---
 
 # Changer son nom ou son courriel
@@ -13,6 +13,10 @@ vos initiales, en haut à droite : **Profil**.
 Tapez le nouveau nom et sélectionnez **Enregistrer**. Il change aussitôt.
 
 ## Changer son adresse courriel
+
+Vous ne pouvez changer votre adresse que si le serveur envoie des courriels. Sinon, le champ du courriel ne peut pas
+être modifié : adressez-vous à la personne qui a installé Omnia, qui peut donner une autre adresse à votre compte
+depuis le serveur.
 
 Omnia ne change votre adresse qu’une fois que vous avez prouvé que vous pouvez lire la nouvelle.
 
@@ -27,9 +31,6 @@ utilisez le compte Google de la nouvelle adresse.
 Pour renoncer avant de confirmer, sélectionnez **Annuler le changement** dans votre profil. Demander une autre adresse
 remplace le changement en attente de confirmation. Vous pouvez demander 5 changements par heure; au-delà, Omnia
 affiche « Trop de tentatives ».
-
-Si le champ du courriel ne peut pas être modifié, ce serveur n’envoie pas de courriels : adressez-vous à un
-administrateur.
 
 ## Si vous n’avez pas demandé le changement
 

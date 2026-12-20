@@ -98,10 +98,11 @@ async fn users_without_permissions_see_the_pages_for_every_user(app: Application
         .has_count("sections", 1)
         .equals("sections.0.key", "using")
         .has_count("sections.0.pages", 4)
-        .equals("sections.0.pages.0.slug", "sign-in")
-        .equals("sections.0.pages.0.title", "Sign in")
-        .equals("sections.0.pages.1.slug", "profile")
-        .equals("sections.0.pages.2.slug", "concepts");
+        .equals("sections.0.pages.0.slug", "concepts")
+        .equals("sections.0.pages.1.slug", "sign-in")
+        .equals("sections.0.pages.1.title", "Sign in")
+        .equals("sections.0.pages.2.slug", "how-sign-in-works")
+        .equals("sections.0.pages.3.slug", "profile");
     app.get("/help/concepts")
         .acting_as(&user)
         .await
@@ -132,6 +133,7 @@ async fn administrators_see_every_section_in_order(app: Application) -> laravel:
         .equals("sections.0.key", "start")
         .equals("sections.1.key", "using")
         .equals("sections.2.key", "administration")
+        .equals("sections.2.pages.3.slug", "google")
         .equals("sections.3.key", "installation")
         .equals("sections.3.pages.0.slug", "install");
     app.get("/help/install")
@@ -153,7 +155,7 @@ async fn pages_are_in_the_application_language(app: Application) -> laravel::Res
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("sections.0.pages.0.title", "Se connecter");
+        .equals("sections.0.pages.1.title", "Se connecter");
     app.get("/help/sign-in")
         .acting_as(&user)
         .await

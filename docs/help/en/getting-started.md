@@ -12,40 +12,44 @@ an author, a number of pages and whether you have read them. It takes about ten 
 You need:
 
 - an Omnia that is installed and running, but not set up yet (see [Install Omnia on a server](install.md));
-- email delivery set up on it (see [Set up email delivery](email.md));
-- access to the server's command line.
+- a way to sign in: email delivery (see [Set up email delivery](email.md)), Google sign-in set up from the server (see
+  [Turn on Google sign-in](google.md#from-the-server)), or both;
+- access to the server’s command line.
 
 ## 1. Get the setup token
 
 Until it has an administrator, Omnia asks for a setup token, so that only someone with access to the server can claim
-it. On the server, in Omnia's folder, run:
+it. On the server, in Omnia’s folder, run:
 
 ```sh
-./omnia setup:token
+sudo -u omnia ./omnia setup:token
 ```
 
 It prints a token like `4Q7P-K2ZD-9XWM`. Keep it at hand.
 
 ## 2. Create the administrator
 
-1. Open Omnia's address in your browser. Every page leads to the setup page.
+1. Open Omnia’s address in your browser. Every page leads to the setup page.
 2. Pick the language of the application: **English** or **Français**. The page switches at once.
-3. Enter the setup token, then select **Continue**. Case, spaces and dashes don't matter.
+3. Enter the setup token, then select **Continue**. Case, spaces and dashes don’t matter.
 4. Enter your name and your email address, then select **Finish setup**. This address is the one you will sign in
-   with.
+   with: with Google sign-in, enter the address of your Google account.
 
 The page says **Setup complete**. Select **Sign in**.
 
 ## 3. Sign in
 
-On a fresh install, you sign in with a code sent by email.
+With email delivery, sign in with a code:
 
 1. Your address is already filled in. Select **Email me a code**.
 2. Open the email from Omnia and enter its six-character code.
 3. Select **Sign in**.
 
-You land on **My collection**. The header has three more links, **Item types**, **Settings** and **Activity**, because
-you are the administrator.
+With Google sign-in only, select **Continue with Google**, then pick the Google account of the address you entered in
+step 2. If you gave a Google Workspace domain, it must be an account of that domain.
+
+You land on **My collection**, which welcomes you. The header has three more links, **Item types**, **Settings** and
+**Activity**, because you are the administrator.
 
 ## 4. Create the Books item type
 
@@ -58,7 +62,7 @@ An item type is a kind of thing you collect. Create one for books:
 
 ## 5. Add its properties
 
-Properties are the fields every book will have. Add three:
+Properties are the fields that describe a book. Add three:
 
 1. Select **Add a property**. In **Label**, type `Author`; keep the **Text** type, turn on **Required**, then select
    **Add**.
@@ -68,10 +72,10 @@ Properties are the fields every book will have. Add three:
 
 A message confirms **Item type Books created.**, and the page shows a Books card with 3 properties.
 
-## What's next
+## What’s next
 
 You have an Omnia with its administrator and a first item type. From here:
 
-- Let people sign in with Google: [Turn on Google sign-in](google.md).
-- Add other kinds of items, or change Books, from **Item types** in the header.
+- Let users sign in with Google, if they don’t yet: [Turn on Google sign-in](google.md).
+- Add other item types, or change Books, from **Item types** in the header.
 - Learn what each part of Omnia is for: [Item types, properties and items](concepts.md).

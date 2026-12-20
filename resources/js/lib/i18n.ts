@@ -30,7 +30,7 @@ const en = {
     'errors.code_invalid': 'This code is not valid or has expired.',
     'errors.code_attempts': 'Too many wrong codes. Ask for a new one.',
     'errors.domain_invalid': 'Enter a domain only, like example.com.',
-    'errors.google_unknown': 'No account uses this Google address. Ask an administrator to add you.',
+    'errors.google_unknown': 'No account uses this Google address.',
     'errors.google_domain': 'Sign in with an account of your organization’s Google Workspace.',
     'errors.google_client_id_format': 'A Google client ID ends with .apps.googleusercontent.com.',
     'errors.google_client_unknown': 'Google has no OAuth client with this client ID.',
@@ -338,8 +338,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.code_invalid': 'Ce code n’est pas valide ou a expiré.',
     'errors.code_attempts': 'Trop de codes erronés. Demandez-en un nouveau.',
     'errors.domain_invalid': 'Saisissez seulement un domaine, par exemple example.com.',
-    'errors.google_unknown':
-        'Aucun compte n’utilise cette adresse Google. Demandez à un administrateur de vous ajouter.',
+    'errors.google_unknown': 'Aucun compte n’utilise cette adresse Google.',
     'errors.google_domain': 'Connectez-vous avec un compte Google Workspace de votre organisation.',
     'errors.google_client_id_format': 'Un ID client Google se termine par .apps.googleusercontent.com.',
     'errors.google_client_unknown': 'Google ne trouve aucun client OAuth avec cet ID client.',

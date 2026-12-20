@@ -1,6 +1,6 @@
 ---
 section: administration
-order: 4
+order: 5
 permission: view activity log
 ---
 
@@ -14,7 +14,7 @@ paramètres et types d’items. Ouvrez-le depuis **Activité**, dans l’en-têt
 Le tableau liste les entrées de la plus récente à la plus ancienne, 50 par page; **Précédent** et **Suivant**
 passent d’une page à l’autre. Chaque ligne indique :
 
-| Colonne | Quoi |
+| Colonne | Description |
 | --- | --- |
 | **Quand** | La date et l’heure |
 | **Qui** | L’utilisateur qui l’a fait, ou un des auteurs ci-dessous |
@@ -35,13 +35,13 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | **[Installation]** | La page de configuration, qui a créé le premier administrateur |
 | **[Console]** | Une commande lancée sur le serveur, comme `setup:token`, `google:configure` ou `user:email` |
 | **[Visiteur]** | Une personne non connectée, pour une connexion refusée |
-| **[Dev toolbar]** | Les raccourcis de développement; jamais sur un serveur de production |
+| **[Dev toolbar]** | La barre de développement, des raccourcis pour les développeurs; jamais sur un serveur de production |
 
 ## Ce qui est consigné
 
 | Journal | Entrées |
 | --- | --- |
-| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse réseau |
+| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration et les jetons d’installation, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
 | **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
 | **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné |
@@ -51,5 +51,5 @@ Certaines choses ne sont jamais consignées :
 - les secrets : le code secret du client Google et le jeton d’installation n’apparaissent jamais, seulement le fait
   qu’ils ont été enregistrés ou générés;
 - les connexions refusées au-delà d’une limite, pour que personne ne puisse remplir le journal : après 5 codes erronés
-  en une heure pour une adresse, et au-delà de 20 refus par heure depuis une même adresse réseau;
+  en une heure pour une adresse, et au-delà de 20 refus par heure depuis une même adresse IP;
 - les connexions mémorisées par le navigateur, et une connexion Google annulée par son utilisateur.

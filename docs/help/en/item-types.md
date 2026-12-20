@@ -16,15 +16,17 @@ properties. To learn what types and properties are for, see [Item types, propert
    - **Singular name** and **Plural name**, like `Figurine` and `Figurines`. Omnia suggests the plural; when English
      and French rules disagree, it offers both.
    - **Gender in French**, so French text agrees with the name, like « Nouvelle figurine ».
-   - **Slug**, which follows the plural until you change it. It must be unique among item types.
+   - **Slug**, which follows the plural until you change it. It is lowercase letters and digits, in words joined by
+     single hyphens, like `comic-books`, and unique among item types.
 3. Select **Properties →**. If the slug is already used, Omnia says so here.
-4. Add at least one property: select **Add a property**, fill in its label, kind and whether it is required, then
-   select **Add**. Drag the properties by their grip to order them.
+4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
+   **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
+   properties by their grip to order them.
 5. Select **Create**.
 
 ## Change an item type
 
-On the type's card:
+On the type’s card:
 
 - **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the slug yourself if
   needed.
@@ -37,10 +39,4 @@ Drag a card by its grip to move it. The new order is saved at once.
 
 ## Delete an item type
 
-Select the card's delete button (the bin), then **Delete**. Its properties are deleted too, and this can't be undone.
-
-## Rules
-
-- A slug is lowercase letters and digits, in words joined by single hyphens, like `comic-books`.
-- A property's slug is unique within its type; two types may both have an `author` property.
-- For the kinds of properties, see [Property kinds](property-kinds.md).
+Select the card’s delete button (the bin), then **Delete**. Its properties are deleted too, and this can’t be undone.

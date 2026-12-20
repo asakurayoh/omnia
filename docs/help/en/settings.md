@@ -7,20 +7,20 @@ permission: manage settings
 # Settings
 
 **Settings**, in the header, holds the settings of the whole application. Only administrators see it. They are saved
-in Omnia's database, so they survive updates.
+in Omnia’s database, so they survive updates.
 
 | Setting | What it does |
 | --- | --- |
 | **Language** | The language of the whole application, **English** or **Français**, for everyone. It is saved as soon as you pick it. |
-| **Google sign-in** | Lets people sign in with their Google account. **Enabled** or **Not configured**. See [Turn on Google sign-in](google.md). |
+| **Google sign-in** | Lets users sign in with their Google account. **Enabled** or **Not configured**. See [Turn on Google sign-in](google.md). |
 
 ## Google sign-in
 
 **Configure** opens a dialog with:
 
-| Field | What |
+| Field | Description |
 | --- | --- |
-| **Authorized redirect URI** | The address to register in Google, with a **Copy** button. It comes from Omnia's address on the server |
+| **Authorized redirect URI** | The address to register in Google, with a **Copy** button. It comes from Omnia’s address on the server |
 | **Client ID** | The OAuth client ID from Google, ending with `.apps.googleusercontent.com` |
 | **Client secret** | Its secret, stored encrypted. Once saved, leave it empty to keep it |
 | **Google Workspace domain** | Optional. Only accounts of this domain, like `example.com`, may sign in with Google |

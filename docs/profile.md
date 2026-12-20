@@ -61,7 +61,9 @@ Both links work the same way, on one page (`Auth/EmailLink`, with `purpose` set 
      Google sign-in links the account whose verified address is the new one (see [Google](authentication.md#google));
    - ends every session of the user: their rows in the `sessions` table and their "remember me" token. This browser
      is signed out too if it was theirs; another user signed in on it stays signed in. Sessions on other devices only
-     end with the `database` session driver (`SESSION_DRIVER`), the default: other drivers keep no rows to delete.
+     end with the `database` session driver (`SESSION_DRIVER`), which `.env.example` and the
+     [install guide](help/en/install.md#3-configure-it) set: other drivers, like the framework's default `cookie`, keep
+     no rows to delete.
 
    It then redirects to `/login?email=<address>` with the `profile.email_changed` or `profile.email_reverted` status.
 

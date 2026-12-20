@@ -1,30 +1,32 @@
 ---
 section: using
-order: 3
+order: 1
 ---
 
 # Item types, properties and items
 
 Omnia is meant to catalogue any kind of collection: books, records, figurines, board games, or anything else you
-collect. It doesn't know in advance what you collect, so you describe it first. Three ideas make that work.
+collect. It doesn’t know in advance what you collect, so you describe it first, with item types and their properties.
+
+Omnia doesn’t store items: item types and properties prepare their shape. **My collection** shows a welcome.
 
 ## Item types
 
-An **item type** is a kind of thing you collect, like books or vinyls. It has a name in the singular and in the plural,
-so that Omnia can say “1 book” and “3 books”. Because Omnia also speaks French, it knows the type's gender in French,
-to write « Nouveau livre » but « Nouvelle figurine ».
+An **item type** is a kind of thing you collect, like books or records. It has a name in the singular and in the
+plural, so that Omnia can say “1 book” and “3 books”. Because Omnia also speaks French, it knows the type’s gender in
+French, to write « Nouveau livre » but « Nouvelle figurine ».
 
 Each item type also has a **slug**: a short name in lowercase letters, digits and hyphens, like `comic-books`. It
 identifies the type in addresses and stays the same when you rename the type.
 
 ## Properties
 
-The **properties** of an item type are the fields every item of that type has. Books might have an author, a number of
-pages and whether you have read them; vinyls might have an artist and a speed. Each property has a label, a slug and a
-kind (text, long text, number, or yes/no), and may be required.
+The **properties** of an item type are the fields that describe one item of that type. Books might have an author, a
+number of pages and whether you have read them; records might have an artist and a speed. Each property has a label, a
+slug and a type (text, long text, number, or yes/no), and may be required.
 
-Defining the properties once, on the type, keeps every item of that type consistent: all your books have the same
-fields, in the same order.
+Defining the properties once, on the type, keeps the items of that type consistent: every book has the same fields, in
+the same order.
 
 ## Items and collections
 
@@ -33,5 +35,6 @@ An **item** is one thing you own, like a particular book, with a value for each 
 
 ## Who defines what
 
-Only administrators define item types and their properties, from **Item types** in the header; their help explains
-how.
+Administrators create item types and their properties under **Item types**, in the header; their help page
+**Manage item types** explains how. The account created when Omnia is set up is an administrator with every
+permission: it manages item types and settings, and reads the activity log.

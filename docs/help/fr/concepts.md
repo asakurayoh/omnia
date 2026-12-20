@@ -1,17 +1,20 @@
 ---
 section: using
-order: 3
+order: 1
 ---
 
 # Types d’items, propriétés et items
 
-Omnia sert à cataloguer n’importe quelle collection : livres, vinyles, figurines, jeux de société, ou tout ce que vous
-collectionnez. Il ne sait pas d’avance ce que vous collectionnez : vous commencez donc par le décrire. Trois notions
-rendent cela possible.
+Omnia sert à cataloguer n’importe quelle collection : livres, disques, figurines, jeux de société, ou tout ce que vous
+collectionnez. Il ne sait pas d’avance ce que vous collectionnez : vous commencez donc par le décrire, avec des types
+d’items et leurs propriétés.
+
+Omnia n’enregistre pas d’items : les types d’items et les propriétés préparent leur forme. **Ma collection**
+affiche un message de bienvenue.
 
 ## Types d’items
 
-Un **type d’item** est une sorte de chose que vous collectionnez, comme les livres ou les vinyles. Il a un nom au
+Un **type d’item** est une sorte de chose que vous collectionnez, comme les livres ou les disques. Il a un nom au
 singulier et au pluriel, pour qu’Omnia puisse écrire « 1 livre » et « 3 livres ». Il connaît aussi le genre du nom en
 français, pour écrire « Nouveau livre », mais « Nouvelle figurine ».
 
@@ -20,12 +23,12 @@ Chaque type d’item a aussi un **slug** : un nom court en lettres minuscules, c
 
 ## Propriétés
 
-Les **propriétés** d’un type d’item sont les champs qu’a chaque item de ce type. Des livres peuvent avoir un auteur, un
-nombre de pages et le fait d’avoir été lus; des vinyles, un artiste et une vitesse. Chaque propriété a un libellé, un
-slug et une sorte (texte, texte long, nombre ou oui/non), et peut être obligatoire.
+Les **propriétés** d’un type d’item sont les champs qui décrivent un item de ce type. Des livres peuvent avoir un
+auteur, un nombre de pages et le fait d’avoir été lus; des disques, un artiste et une vitesse. Chaque propriété a un
+libellé, un slug et un type (texte, texte long, nombre ou oui/non), et peut être obligatoire.
 
-Définir les propriétés une seule fois, sur le type, garde tous les items de ce type cohérents : tous vos livres ont
-les mêmes champs, dans le même ordre.
+Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
+champs, dans le même ordre.
 
 ## Items et collections
 
@@ -34,5 +37,7 @@ son type. Votre **collection**, c’est l’ensemble de vos items.
 
 ## Qui définit quoi
 
-Seuls les administrateurs définissent les types d’items et leurs propriétés, depuis **Types d’items** dans l’en-tête;
-leur aide explique comment.
+Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête; leur page
+d’aide **Gérer les types d’items** explique comment. Le compte créé à la configuration d’Omnia est un
+administrateur qui a toutes les permissions : il gère les types d’items et les paramètres, et consulte le journal
+d’activité.

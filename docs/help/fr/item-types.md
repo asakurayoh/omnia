@@ -17,10 +17,12 @@ son nom et son nombre de propriétés. Pour savoir à quoi servent les types et 
    - **Nom au singulier** et **Nom au pluriel**, comme `Figurine` et `Figurines`. Omnia propose le pluriel; quand les
      règles du français et de l’anglais diffèrent, il propose les deux.
    - **Genre en français**, pour accorder les textes avec le nom, comme « Nouvelle figurine ».
-   - **Slug**, qui suit le pluriel tant que vous ne le changez pas. Il doit être unique parmi les types d’items.
+   - **Slug**, qui suit le pluriel tant que vous ne le changez pas. Il se compose de lettres minuscules et de chiffres,
+     en mots reliés par un seul trait d’union, comme `bandes-dessinees`, et il est unique parmi les types d’items.
 3. Sélectionnez **Propriétés →**. Si le slug est déjà utilisé, Omnia le signale à cette étape.
-4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son libellé, sa sorte et si elle
-   est obligatoire, puis sélectionnez **Ajouter**. Glissez les propriétés par leur poignée pour les ordonner.
+4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type**
+   et si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
+   [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
 5. Sélectionnez **Créer**.
 
 ## Modifier un type d’item
@@ -40,10 +42,3 @@ Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregis
 
 Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Supprimer**. Ses propriétés sont aussi
 supprimées, et c’est irréversible.
-
-## Règles
-
-- Un slug se compose de lettres minuscules et de chiffres, en mots reliés par un seul trait d’union, comme
-  `bandes-dessinees`.
-- Le slug d’une propriété est unique dans son type; deux types peuvent tous deux avoir une propriété `auteur`.
-- Pour les sortes de propriétés, voir [Sortes de propriétés](property-kinds.md).

@@ -1,6 +1,6 @@
 ---
 section: administration
-order: 4
+order: 5
 permission: view activity log
 ---
 
@@ -13,7 +13,7 @@ it from **Activity**, in the header. Entries are kept for a year.
 
 The table lists the entries newest first, 50 a page; **Previous** and **Next** move between pages. Each row gives:
 
-| Column | What |
+| Column | Description |
 | --- | --- |
 | **When** | The date and time |
 | **Who** | The user who did it, or one of the authors below |
@@ -30,17 +30,17 @@ The filtered address can be bookmarked or shared with another administrator.
 
 | Author | Who |
 | --- | --- |
-| A user's name | The person signed in, or the person whose sign-in or email link it is |
+| A user’s name | The person signed in, or the person whose sign-in or email link it is |
 | **[Setup]** | The setup page, which created the first administrator |
 | **[Console]** | A command run on the server, like `setup:token`, `google:configure` or `user:email` |
 | **[Visitor]** | Someone not signed in, for a refused sign-in |
-| **[Dev toolbar]** | The development shortcuts; never on a production server |
+| **[Dev toolbar]** | The dev toolbar, shortcuts for developers; never on a production server |
 
 ## What is recorded
 
 | Log | Entries |
 | --- | --- |
-| **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, every step of an email change, and an email changed from the server. Sign-ins, refusals and sign-outs keep the network address |
+| **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, every step of an email change, and an email changed from the server. Sign-ins, refusals and sign-outs keep the IP address |
 | **Users** | A user created or renamed, or their Google account linked |
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered |
@@ -49,5 +49,5 @@ Some things are never recorded:
 
 - secrets: the Google client secret and the setup token never appear, only that one was saved or generated;
 - refused sign-ins past a limit, so that nobody can fill the log: after 5 wrong codes in an hour for an address, and
-  past 20 refusals an hour from one network address;
+  past 20 refusals an hour from one IP address;
 - sign-ins remembered by the browser, and a Google sign-in cancelled by its user.

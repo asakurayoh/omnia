@@ -6,17 +6,17 @@ permission: manage settings
 
 # Install Omnia on a server
 
-This guide puts Omnia on a server of your own, from the source code. At the end, Omnia answers at its address and waits
-for its administrator.
+This guide puts Omnia on a server of your own, from the source code. At the end, Omnia runs as a service and its setup
+page waits for the administrator.
 
 ## What you need
 
-- A Linux server that keeps a process running, with a domain name and HTTPS in front of it (a reverse proxy such as
-  Caddy or nginx, or your host's load balancer).
+- A Linux server with systemd, a domain name, and HTTPS through a reverse proxy, such as Caddy or nginx, or through
+  your host’s load balancer.
 - PostgreSQL, with an empty database for Omnia.
-- An account at [Resend](https://resend.com) to send emails, with your domain verified. Without it, Omnia works with
-  Google sign-in only, set up from the server (see [Turn on Google sign-in](google.md#from-the-server)). See
-  [Set up email delivery](email.md).
+- An account at [Resend](https://resend.com) to send emails, with your domain verified (see
+  [Set up email delivery](email.md)). Without it, Omnia works with Google sign-in only, set up from the server (see
+  [Turn on Google sign-in](google.md#from-the-server)).
 - To build: Git, [Rust](https://rustup.rs) 1.99 or later and [Node.js](https://nodejs.org) 24 (24.11 or later), on
   the server or on another machine of the same architecture.
 
@@ -48,7 +48,7 @@ Generate an encryption key:
 ./omnia key:generate --show
 ```
 
-Then create a `.env` file in Omnia's folder with these settings. Omnia reads it on every start, including the commands
+Then create a `.env` file in Omnia’s folder with these settings. Omnia reads it on every start, including the commands
 you run by hand:
 
 ```ini
@@ -59,42 +59,122 @@ APP_KEY=base64:…          # the key generated above
 DATABASE_URL=postgres://omnia:secret@localhost:5432/omnia
 SERVER_HOST=127.0.0.1
 SERVER_PORT=8000
+TRUSTED_PROXIES=127.0.0.1 # the reverse proxy's address
+SESSION_DRIVER=database
+CACHE_STORE=database
 ```
 
-Keep `APP_KEY` safe and never change it: it encrypts the sessions and the secrets saved in the settings. Add the email
-variables from [Set up email delivery](email.md). Every variable is described in the
+Keep `APP_KEY` safe and never change it: it encrypts the sessions and the secrets saved in the settings.
+
+`SESSION_DRIVER` and `CACHE_STORE` keep the sessions and the cache in the database. Without them, the sessions live in
+the browsers’ cookies, where signing someone out everywhere can’t reach their other devices. And the cache, which holds
+the sign-in codes and the limits on attempts, lives in the web server’s memory, lost at every restart.
+
+Add the email variables from [Set up email delivery](email.md). Every variable is described in the
 [Server reference](server-reference.md#environment-variables).
+
+Last, give the folder to an `omnia` user, which Omnia runs as, and make `.env`, with its secrets, readable by it only:
+
+```sh
+sudo useradd --system --home-dir /opt/omnia --shell /usr/sbin/nologin omnia
+sudo chown -R omnia: /opt/omnia
+sudo chmod 600 /opt/omnia/.env
+```
 
 ## 4. Start it
 
-1. Create the tables: `./omnia migrate --force`. Never run `./omnia db:seed`: it fills Omnia with demo data and a
-   demo administrator, skipping setup.
-2. Start the web server, `./omnia`, and a queue worker, `./omnia queue:work`, with your service manager (systemd, for
-   instance), so they restart with the server. The worker sends the emails; without it, nobody gets a sign-in code.
-3. Run the scheduler every minute, from cron:
+1. Create the tables: `sudo -u omnia ./omnia migrate --force`. Never run `./omnia db:seed`: it fills Omnia with demo
+   data and a demo administrator, skipping setup.
+2. Point your reverse proxy at `127.0.0.1:8000`. In `TRUSTED_PROXIES`, keep `127.0.0.1` when the proxy runs on the same
+   server, or put its address. Without it, every visitor seems to come from the proxy, and the limits on sign-in
+   attempts apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`.
+3. Start the web server: `sudo -u omnia ./omnia`. Open Omnia’s address: the setup page shows. Stop the server with
+   Ctrl+C.
 
-   ```cron
-   * * * * * cd /opt/omnia && ./omnia schedule:run >> /dev/null 2>&1
-   ```
+## 5. Run it as services
 
-4. Point your reverse proxy at `127.0.0.1:8000`, and set `TRUSTED_PROXIES` to its address (`127.0.0.1` when it runs on
-   the same server). Without it, every visitor seems to come from the proxy, and the limits on sign-in attempts would
-   apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`.
+Omnia needs three processes running: the web server, the queue worker, which sends the emails, and the scheduler, which
+runs the daily cleanups (see [Processes](server-reference.md#processes)). These systemd units start them with the
+server and restart them when they stop, as the `omnia` user.
 
-Open Omnia's address: the setup page shows.
+The web server, in `/etc/systemd/system/omnia.service`:
 
-## 5. Create the administrator
+```ini
+[Unit]
+Description=Omnia web server
+After=network.target postgresql.service
 
-1. On the server, in Omnia's folder, run `./omnia setup:token`. It prints a token like `4Q7P-K2ZD-9XWM`.
-2. On the setup page, pick the language, enter the token and select **Continue**.
-3. Enter the administrator's name and email address, then select **Finish setup**.
+[Service]
+User=omnia
+WorkingDirectory=/opt/omnia
+ExecStart=/opt/omnia/omnia
+Restart=always
 
-The administrator signs in with this address, by email code. Without email delivery, first set up Google from the
-server (see [Turn on Google sign-in](google.md#from-the-server)). The [Getting started](getting-started.md) tutorial
-walks through these first steps in detail.
+[Install]
+WantedBy=multi-user.target
+```
+
+The queue worker, in `/etc/systemd/system/omnia-worker.service`:
+
+```ini
+[Unit]
+Description=Omnia queue worker
+After=network.target postgresql.service
+
+[Service]
+User=omnia
+WorkingDirectory=/opt/omnia
+ExecStart=/opt/omnia/omnia queue:work
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+The scheduler runs `schedule:run` every minute, with a timer. In `/etc/systemd/system/omnia-scheduler.service`:
+
+```ini
+[Unit]
+Description=Omnia scheduled tasks
+
+[Service]
+Type=oneshot
+User=omnia
+WorkingDirectory=/opt/omnia
+ExecStart=/opt/omnia/omnia schedule:run
+```
+
+And in `/etc/systemd/system/omnia-scheduler.timer`:
+
+```ini
+[Unit]
+Description=Run Omnia's scheduled tasks every minute
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+```
+
+Then start them all:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now omnia omnia-worker omnia-scheduler.timer
+```
+
+Their output goes to the journal (see [Server logs](troubleshooting.md#server-logs)). Open Omnia’s address: the setup
+page shows. To create the administrator and sign in, follow [Getting started](getting-started.md).
 
 ## Update Omnia
 
-1. Build the new version, as in step 1.
-2. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/`.
-3. Run `./omnia migrate --force`, then restart the web server and the queue worker.
+1. [Back up](backup.md) the database and the `.env` file.
+2. Build the new version, as in step 1.
+3. Stop Omnia, since its program can’t be replaced while it runs:
+   `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.
+4. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/` and `.env`. Then give them
+   back to the `omnia` user: `sudo chown -R omnia: /opt/omnia`.
+5. Update the tables: `sudo -u omnia ./omnia migrate --force`.
+6. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

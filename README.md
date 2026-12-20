@@ -32,13 +32,13 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
 
 - [Install Omnia on a server](docs/help/en/install.md), then [Getting started](docs/help/en/getting-started.md): from
   a fresh install to the first item type
-- [Set up email delivery](docs/help/en/email.md) and [Turn on Google sign-in](docs/help/en/google.md)
+- [Set up email delivery](docs/help/en/email.md) and [Back up and restore](docs/help/en/backup.md)
 - [Get back into Omnia](docs/help/en/recover-access.md), [Troubleshooting](docs/help/en/troubleshooting.md) and the
   [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
-- [Sign in](docs/help/en/sign-in.md), [Change your name or email](docs/help/en/profile.md),
-  [How sign-in works](docs/help/en/how-sign-in-works.md)
-- [Item types, properties and items](docs/help/en/concepts.md), [Manage item types](docs/help/en/item-types.md),
-  [Property kinds](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md),
+- [Item types, properties and items](docs/help/en/concepts.md), [Sign in](docs/help/en/sign-in.md),
+  [How sign-in works](docs/help/en/how-sign-in-works.md), [Change your name or email](docs/help/en/profile.md)
+- [Manage item types](docs/help/en/item-types.md), [Property types](docs/help/en/property-kinds.md),
+  [Settings](docs/help/en/settings.md), [Turn on Google sign-in](docs/help/en/google.md),
   [Activity log](docs/help/en/activity-log.md)
 
 ## Documentation

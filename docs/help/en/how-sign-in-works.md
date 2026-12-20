@@ -1,6 +1,6 @@
 ---
 section: using
-order: 4
+order: 3
 public: true
 ---
 
@@ -19,8 +19,8 @@ two-step verification.
 
 ## No sign-up
 
-Omnia holds a private collection: nobody can create an account on their own. The first account, the administrator's,
-is created when Omnia is installed. Only existing accounts can sign in.
+Omnia holds a private collection, so it has no sign-up. Its only account is the administrator’s, created when Omnia is
+set up. If needed, whoever installed Omnia changes its address from the server. Only this account can sign in.
 
 For the same reason, the sign-in page never tells whether an address has an account: it says it sent a code either
 way. Someone trying addresses learns nothing.
@@ -30,12 +30,12 @@ way. Someone trying addresses learns nothing.
 A code is short to type, works once and expires after 10 minutes. Omnia limits how many codes it sends and how many
 wrong codes it accepts, so that guessing one is not possible. Simple bots are turned away from the form too.
 
-Codes only exist when the server can send emails. Otherwise, the sign-in page doesn't offer them.
+Codes only exist when the server can send emails. Otherwise, the sign-in page doesn’t offer them.
 
 ## Google
 
 With Google, Omnia matches the Google account with your Omnia account by its verified email address, then remembers
-the link: changing your address at Google later doesn't lock you out. An administrator can limit Google sign-in to the
+the link: changing your address at Google later doesn’t lock you out. An administrator can limit Google sign-in to the
 accounts of one Google Workspace organization.
 
 ## Changing your address
@@ -46,5 +46,5 @@ page **Change your name or email** explains how.
 
 ## What Omnia records
 
-Omnia records each sign-in, refused attempt and sign-out, with the network address it came from, in an activity log
+Omnia records each sign-in, refused attempt and sign-out, with the IP address it came from, in an activity log
 that administrators can read. Changes to your email address are recorded there too.

@@ -1,12 +1,12 @@
 ---
 section: using
-order: 4
+order: 3
 public: true
 ---
 
 # Comment fonctionne la connexion
 
-Omnia n’a ni mot de passe ni formulaire d’inscription. Cette page explique pourquoi, et ce que ça implique pour vous.
+Omnia n’a ni mot de passe ni formulaire d’inscription. Cette page explique pourquoi, et ce que cela implique pour vous.
 
 ## Pas de mot de passe
 
@@ -20,8 +20,9 @@ la validation en deux étapes.
 
 ## Pas d’inscription
 
-Omnia contient une collection privée : personne ne peut se créer un compte de lui-même. Le premier compte, celui de
-l’administrateur, est créé à l’installation d’Omnia. Seuls les comptes existants peuvent se connecter.
+Omnia contient une collection privée : il n’a donc pas d’inscription. Son seul compte est celui de l’administrateur,
+créé à la configuration d’Omnia. Au besoin, la personne qui a installé Omnia change son adresse depuis le serveur.
+Seul ce compte peut se connecter.
 
 Pour la même raison, la page de connexion ne dit jamais si une adresse a un compte : elle indique avoir envoyé un code
 dans tous les cas. Quelqu’un qui essaie des adresses n’apprend rien.
@@ -48,6 +49,6 @@ connecté, la page d’aide **Changer son nom ou son courriel** explique comment
 
 ## Ce qu’Omnia consigne
 
-Omnia consigne chaque connexion, tentative refusée et déconnexion, avec l’adresse réseau d’où elle vient, dans un
+Omnia consigne chaque connexion, tentative refusée et déconnexion, avec l’adresse IP d’où elle vient, dans un
 journal d’activité que les administrateurs peuvent consulter. Les changements de votre adresse courriel y sont aussi
 consignés.

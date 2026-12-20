@@ -18,7 +18,7 @@ then the only way in.
 
 ## 2. Configure Omnia
 
-Set these environment variables on the server:
+Add these lines to the `.env` file in Omnia’s folder, on the server:
 
 ```ini
 MAIL_MAILER=resend
@@ -27,10 +27,12 @@ MAIL_FROM_ADDRESS=omnia@example.com   # an address of the verified domain
 MAIL_FROM_NAME=Omnia
 ```
 
-Restart the web server and the queue worker. Emails are sent by the queue worker, so it must be running.
+Restart the web server and the queue worker, which sends the emails: `sudo systemctl restart omnia omnia-worker` with
+the units of [Install Omnia on a server](install.md#5-run-it-as-services).
 
 ## 3. Check it
 
 Sign out, enter your address on the sign-in page and select **Email me a code**. The code should arrive within a minute.
-If the sign-in page doesn't offer a code, `MAIL_MAILER` is not `resend`. If no email arrives, see
-[Troubleshooting](troubleshooting.md).
+If the sign-in page doesn’t offer a code, see
+[The sign-in page doesn’t offer a code](troubleshooting.md#the-sign-in-page-doesnt-offer-a-code). If no email arrives,
+see [Codes or confirmation links never arrive](troubleshooting.md#codes-or-confirmation-links-never-arrive).

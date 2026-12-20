@@ -1,13 +1,26 @@
 ---
 section: installation
-order: 6
+order: 5
 permission: manage settings
 ---
 
 # Dépannage
 
 Les solutions aux problèmes qu’un administrateur peut rencontrer sur un serveur Omnia. Pour les problèmes de connexion
-d’un utilisateur, voir [Se connecter](sign-in.md#quand-ça-ne-fonctionne-pas).
+d’un utilisateur, voir [Se connecter](sign-in.md#quand-cela-ne-fonctionne-pas).
+
+## Journaux du serveur
+
+La plupart des réponses commencent dans les journaux d’Omnia. Omnia les écrit sur sa sortie d’erreur standard
+(`LOG_CHANNEL=stderr`, la valeur par défaut), à partir du niveau `info` (`LOG_LEVEL=info`). Lisez-les là où votre
+gestionnaire de services recueille cette sortie :
+
+- avec les unités systemd d’[Installer Omnia sur un serveur](install.md#5-le-faire-tourner-comme-service) :
+  `sudo journalctl -u omnia -u omnia-worker -u omnia-scheduler --since today`, ou avec `-f` pour les suivre;
+- dans un conteneur : `docker logs <conteneur>`.
+
+Pour en voir plus, mettez `LOG_LEVEL=debug` dans le fichier `.env` et redémarrez Omnia. Remettez ensuite `info` : le
+niveau `debug` écrit beaucoup.
 
 ## La page de connexion ne propose pas de code
 
@@ -16,11 +29,12 @@ Omnia propose des codes seulement s’il peut envoyer des courriels : `MAIL_MAIL
 
 ## Les codes ou les liens de confirmation n’arrivent jamais
 
-1. Vérifiez que le traitement de file d’attente est en marche (`./omnia queue:work`) : c’est lui qui envoie tous les
+1. Vérifiez que le processus de file d’attente est en marche (`./omnia queue:work`) : c’est lui qui envoie tous les
    courriels.
 2. Vérifiez l’expéditeur : `MAIL_FROM_ADDRESS` doit appartenir à un domaine vérifié chez Resend, et `RESEND_API_KEY`
    être valide.
-3. Cherchez des erreurs de Resend dans la sortie du traitement de file d’attente.
+3. Cherchez des erreurs de Resend dans les journaux du processus de file d’attente : `sudo journalctl -u omnia-worker`
+   (voir [Journaux du serveur](#journaux-du-serveur)).
 4. Vérifiez que l’adresse de la personne est bien celle de son compte Omnia : Omnia n’envoie pas de code aux adresses
    inconnues, et ne le dit pas.
 
@@ -37,7 +51,7 @@ compte Omnia.
 
 ## Tout le monde voit « Trop de tentatives »
 
-Omnia limite les tentatives de connexion par adresse réseau de visiteur. Derrière un proxy inverse sans
+Omnia limite les tentatives de connexion par adresse IP de visiteur. Derrière un proxy inverse sans
 `TRUSTED_PROXIES`, tous les visiteurs semblent venir du proxy et partagent une seule limite. Inscrivez l’adresse du
 proxy dans `TRUSTED_PROXIES`. Voir la [Référence du serveur](server-reference.md#variables-denvironnement).
 
@@ -48,8 +62,9 @@ redémarrez Omnia.
 
 ## Toutes les pages affichent une erreur du serveur
 
-Si le journal d’erreurs nomme une colonne, comme « error occurred while decoding column google_client_secret »,
-`APP_KEY` a changé. Voir [Reprendre l’accès à Omnia](recover-access.md#la-clé-de-chiffrement-a-été-perdue-ou-changée).
+Si les [journaux du serveur](#journaux-du-serveur) nomment une colonne, comme « error occurred while decoding column
+google_client_secret », `APP_KEY` a changé. Voir
+[Reprendre l’accès à Omnia](recover-access.md#la-clé-de-chiffrement-a-été-perdue-ou-changée).
 
 ## Accès bloqué
 

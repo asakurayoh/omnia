@@ -1,13 +1,14 @@
 ---
-section: installation
-order: 3
+section: administration
+order: 4
 permission: manage settings
 ---
 
 # Activer la connexion Google
 
-Avec la connexion Google, les gens se connectent avec leur compte Google plutôt qu’avec un code par courriel. Chaque
-personne a quand même besoin d’un compte dans Omnia, avec l’adresse de son compte Google.
+Avec la connexion Google, les utilisateurs se connectent avec leur compte Google plutôt qu’avec un code par courriel.
+Seuls les comptes existants peuvent se connecter : le compte Google de chaque utilisateur doit utiliser l’adresse de son
+compte Omnia.
 
 Il vous faut un compte Google qui peut créer des projets dans la
 [console Google Cloud](https://console.cloud.google.com), et être administrateur d’Omnia.
@@ -24,8 +25,14 @@ La console Google Cloud s’affiche dans la langue de votre compte Google; les l
 1. Ouvrez la [page des identifiants de la console Google Cloud](https://console.cloud.google.com/apis/credentials),
    dans le projet de votre choix (créez-en un au besoin).
 2. Si Google le demande, configurez l’écran de consentement OAuth : le nom de l’application (Omnia), un courriel
-   d’assistance et l’audience. Choisissez **Interne** (*Internal*) pour réserver la connexion à votre organisation
-   Google Workspace.
+   d’assistance et l’audience :
+   - **Interne** (*Internal*) quand vos utilisateurs ont des comptes de votre organisation Google Workspace, et que le
+     projet lui appartient : seuls ses comptes peuvent se connecter.
+   - **Externe** (*External*) sinon, par exemple avec des comptes Gmail personnels : tous les comptes Google passent
+     l’étape de Google, et Omnia ne connecte que ses comptes existants. Omnia ne demande à Google que le nom, l’adresse
+     courriel et le profil : cela fonctionne donc même quand l’application est en mode test (*Testing*), sans inscrire
+     d’utilisateurs test ni publier l’application (voir
+     [Manage App Audience](https://support.google.com/cloud/answer/15549945), chez Google).
 3. Sélectionnez **Créer des identifiants** (*Create credentials*), puis **ID client OAuth** (*OAuth client ID*).
 4. Comme **Type d’application** (*Application type*), choisissez **Application Web** (*Web application*).
 5. Sous **URI de redirection autorisés** (*Authorized redirect URIs*), ajoutez l’URI copié depuis Omnia.
@@ -42,7 +49,7 @@ Omnia vérifie le client auprès de Google avant de l’enregistrer. Une fois en
 
 Si une erreur s’affiche sous un champ :
 
-| Erreur | Quoi faire |
+| Erreur | Solution |
 | --- | --- |
 | Un ID client Google se termine par .apps.googleusercontent.com | Copiez l’ID client au complet |
 | Google ne trouve aucun client OAuth avec cet ID client | Vérifiez l’ID client, et que le client n’a pas été supprimé |
@@ -52,14 +59,15 @@ Si une erreur s’affiche sous un champ :
 ## Depuis le serveur
 
 Quand personne ne peut se connecter à Omnia (pas d’envoi de courriels ni de connexion Google), configurez plutôt Google
-depuis le serveur :
+depuis le serveur. Cela fonctionne aussi avant la configuration, pour un Omnia sans envoi de courriels :
 
 ```sh
-./omnia google:configure
+sudo -u omnia ./omnia google:configure
 ```
 
 La commande affiche l’URI de redirection et les étapes ci-dessus (en anglais), puis demande l’ID client, le code secret
-et le domaine facultatif. Voir la [Référence du serveur](server-reference.md#commandes).
+et le domaine facultatif. Elle les vérifie auprès de Google et les enregistre. Pour les passer en options, dans un
+script, voir la [Référence du serveur](server-reference.md#commandes).
 
 ## La désactiver
 

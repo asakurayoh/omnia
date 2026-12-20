@@ -13,7 +13,8 @@ dizaine de minutes.
 Il vous faut :
 
 - un Omnia installé et démarré, mais pas encore configuré (voir [Installer Omnia sur un serveur](install.md));
-- l’envoi de courriels configuré (voir [Configurer l’envoi de courriels](email.md));
+- un moyen de vous connecter : l’envoi de courriels (voir [Configurer l’envoi de courriels](email.md)), la connexion
+  Google configurée depuis le serveur (voir [Activer la connexion Google](google.md#depuis-le-serveur)), ou les deux;
 - un accès à la ligne de commande du serveur.
 
 ## 1. Obtenir le jeton d’installation
@@ -22,7 +23,7 @@ Tant qu’il n’a pas d’administrateur, Omnia demande un jeton d’installati
 serveur puisse se l’approprier. Sur le serveur, dans le dossier d’Omnia, lancez :
 
 ```sh
-./omnia setup:token
+sudo -u omnia ./omnia setup:token
 ```
 
 La commande affiche un jeton comme `4Q7P-K2ZD-9XWM`. Gardez-le sous la main.
@@ -34,20 +35,24 @@ La commande affiche un jeton comme `4Q7P-K2ZD-9XWM`. Gardez-le sous la main.
 3. Saisissez le jeton d’installation, puis sélectionnez **Continuer**. Les majuscules, les espaces et les tirets n’ont
    pas d’importance.
 4. Saisissez votre nom et votre adresse courriel, puis sélectionnez **Terminer la configuration**. C’est avec cette
-   adresse que vous vous connecterez.
+   adresse que vous vous connecterez : avec la connexion Google, saisissez l’adresse de votre compte Google.
 
 La page indique **Configuration terminée**. Sélectionnez **Me connecter**.
 
 ## 3. Se connecter
 
-Sur une nouvelle installation, vous vous connectez avec un code envoyé par courriel.
+Avec l’envoi de courriels, connectez-vous avec un code :
 
 1. Votre adresse est déjà remplie. Sélectionnez **M’envoyer un code**.
 2. Ouvrez le courriel d’Omnia et saisissez son code de six caractères.
 3. Sélectionnez **Se connecter**.
 
-Vous arrivez sur **Ma collection**. L’en-tête compte trois liens de plus, **Types d’items**, **Paramètres** et
-**Activité**, parce que vous êtes l’administrateur.
+Avec la connexion Google seulement, sélectionnez **Continuer avec Google**, puis choisissez le compte Google de
+l’adresse saisie à l’étape 2. Si vous avez indiqué un domaine Google Workspace, ce doit être un compte de ce
+domaine.
+
+Vous arrivez sur **Ma collection**, qui vous souhaite la bienvenue. L’en-tête compte trois liens de plus,
+**Types d’items**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur.
 
 ## 4. Créer le type d’item Livres
 
@@ -60,7 +65,7 @@ Un type d’item est une sorte de chose que vous collectionnez. Créez-en un pou
 
 ## 5. Ajouter ses propriétés
 
-Les propriétés sont les champs qu’aura chaque livre. Ajoutez-en trois :
+Les propriétés sont les champs qui décrivent un livre. Ajoutez-en trois :
 
 1. Sélectionnez **Ajouter une propriété**. Dans **Libellé**, tapez `Auteur`; gardez le type **Texte**, activez
    **Obligatoire**, puis sélectionnez **Ajouter**.
@@ -74,6 +79,7 @@ Un message confirme **Type d’item Livres créé.**, et la page affiche une car
 
 Vous avez un Omnia avec son administrateur et un premier type d’item. À partir d’ici :
 
-- Permettez la connexion avec Google : [Activer la connexion Google](google.md).
-- Ajoutez d’autres sortes d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête.
+- Permettez aux utilisateurs de se connecter avec Google, si ce n’est pas déjà fait :
+  [Activer la connexion Google](google.md).
+- Ajoutez d’autres types d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête.
 - Découvrez à quoi sert chaque partie d’Omnia : [Types d’items, propriétés et items](concepts.md).

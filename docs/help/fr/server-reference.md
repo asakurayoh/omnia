@@ -1,6 +1,6 @@
 ---
 section: installation
-order: 5
+order: 6
 permission: manage settings
 ---
 
@@ -11,7 +11,8 @@ Les commandes, les processus et les variables d’environnement d’un serveur O
 
 ## Commandes
 
-Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles s’affichent en anglais.
+Lancez-les dans le dossier d’Omnia, sous l’utilisateur `omnia` d’Omnia : `sudo -u omnia ./omnia <commande>`. Elles
+s’affichent en anglais.
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
@@ -25,10 +26,10 @@ Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles 
 | `user:email <actuelle> <nouvelle> --force` | La même chose, sans confirmation |
 | `migrate --force` | Met à jour les tables de la base de données, après une installation ou une mise à jour |
 | `key:generate --show` | Affiche une nouvelle clé de chiffrement, pour `APP_KEY` |
-| `queue:work` | Lance le traitement de file d’attente, qui envoie les courriels |
-| `schedule:run` | Exécute les tâches planifiées dues; à lancer chaque minute |
+| `queue:work` | Lance le processus de file d’attente, qui envoie les courriels |
+| `schedule:run` | Exécute les tâches planifiées dues; à lancer toutes les minutes |
 | `schedule:list` | Liste les tâches planifiées |
-| `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le planificateur. `--days=30` ne garde que les 30 derniers jours |
+| `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le passage quotidien du planificateur. `--days=30` ne garde que les 30 derniers jours |
 
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
 que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou
@@ -42,15 +43,15 @@ administrateur de démonstration, sans passer par la configuration. Elle sert au
 | Processus | Commande | Pourquoi |
 | --- | --- | --- |
 | Serveur Web | `./omnia` | Sert l’application |
-| Traitement de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
-| Planificateur | `./omnia schedule:run`, chaque minute avec cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an |
+| Processus de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
+| Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an |
 
 ## Variables d’environnement
 
 Définissez-les dans l’environnement des processus d’Omnia, ou dans un fichier `.env` dans son dossier. L’environnement
 l’emporte sur le fichier.
 
-| Variable | Obligatoire | Quoi |
+| Variable | Obligatoire | Description |
 | --- | --- | --- |
 | `APP_ENV` | Oui | `production` |
 | `APP_DEBUG` | Oui | `false`, pour que les erreurs ne montrent pas leurs détails aux visiteurs |
@@ -58,6 +59,10 @@ l’emporte sur le fichier.
 | `APP_KEY` | Oui | Chiffre les sessions et les secrets enregistrés dans les paramètres. Ne la changez jamais sans inscrire l’ancienne dans `APP_PREVIOUS_KEYS` |
 | `APP_PREVIOUS_KEYS` | Non | Les anciennes valeurs d’`APP_KEY`, séparées par des virgules, encore acceptées pour lire ce qu’elles ont chiffré |
 | `DATABASE_URL` | Oui | La base de données PostgreSQL, comme `postgres://user:password@host:5432/omnia` |
+| `LOG_CHANNEL` | Non | Où vont les journaux : `stderr` par défaut; `stderr,daily` écrit aussi un fichier par jour dans `storage/logs/` |
+| `LOG_LEVEL` | Non | Les messages les moins importants consignés : `info` par défaut, `debug` pour en voir plus, `warn` ou `error` pour en voir moins |
+| `SESSION_DRIVER` | Oui | `database`, pour que déconnecter une personne partout ferme ses sessions sur tous ses appareils. Sans elle, les sessions vivent dans les témoins des navigateurs |
+| `CACHE_STORE` | Oui | `database`, pour que les codes de connexion et les limites de tentatives survivent à un redémarrage. Sans elle, ils vivent dans la mémoire du serveur Web |
 | `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |
 | `TRUSTED_PROXIES` | Derrière un proxy | Les adresses ou réseaux du proxy inverse ou de l’équilibreur de charge, séparés par des virgules, comme `10.0.0.0/8`, ou `*` |
 | `MAIL_MAILER` | Pour le courriel | `resend` |

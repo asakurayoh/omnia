@@ -19,7 +19,7 @@ adresse courriel : la connexion Google est alors le seul moyen d’entrer.
 
 ## 2. Configurer Omnia
 
-Définissez ces variables d’environnement sur le serveur :
+Ajoutez ces lignes au fichier `.env` du dossier d’Omnia, sur le serveur :
 
 ```ini
 MAIL_MAILER=resend
@@ -28,11 +28,13 @@ MAIL_FROM_ADDRESS=omnia@example.com   # une adresse du domaine vérifié
 MAIL_FROM_NAME=Omnia
 ```
 
-Redémarrez le serveur Web et le traitement de file d’attente. C’est lui qui envoie les courriels : il doit être en
-marche.
+Redémarrez le serveur Web et le processus de file d’attente, qui envoie les courriels :
+`sudo systemctl restart omnia omnia-worker` avec les unités
+d’[Installer Omnia sur un serveur](install.md#5-le-faire-tourner-comme-service).
 
 ## 3. Vérifier
 
 Déconnectez-vous, saisissez votre adresse sur la page de connexion et sélectionnez **M’envoyer un code**. Le code
-devrait arriver en moins d’une minute. Si la page de connexion ne propose pas de code, `MAIL_MAILER` n’est pas
-`resend`. Si aucun courriel n’arrive, voir [Dépannage](troubleshooting.md).
+devrait arriver en moins d’une minute. Si la page de connexion ne propose pas de code, voir
+[La page de connexion ne propose pas de code](troubleshooting.md#la-page-de-connexion-ne-propose-pas-de-code). Si aucun
+courriel n’arrive, voir le [Dépannage](troubleshooting.md#les-codes-ou-les-liens-de-confirmation-narrivent-jamais).
