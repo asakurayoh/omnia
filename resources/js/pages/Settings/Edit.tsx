@@ -84,13 +84,16 @@ export default function Edit({ locale, google }: Props) {
 
 /**
  * The save button. While saving, and for at least 200 ms, a spinner replaces its label without changing its size.
- * A shake from `useShake` waits until the spinner is gone, so it isn't hidden under it.
+ * A shake from `useShake` waits until the spinner is gone, so it isn't hidden under it. It stays disabled until a
+ * field changes.
  */
 function SaveButton({
     processing,
+    changed,
     shaking,
 }: {
     processing: boolean;
+    changed: boolean;
     shaking?: Omit<ReturnType<typeof useShake>, 'shake'>;
 }) {
     const t = useTranslation();
@@ -99,7 +102,7 @@ function SaveButton({
     return (
         <Button
             type="submit"
-            disabled={saving}
+            disabled={saving || !changed}
             className={cn('relative', !saving && shaking?.className)}
             onAnimationEnd={shaking?.onAnimationEnd}
         >
@@ -202,7 +205,7 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
             onStart={shaking.onAnimationEnd}
             className="flex min-h-0 flex-col gap-6 overflow-y-auto p-6"
         >
-            {({ errors, processing }) => (
+            {({ errors, processing, isDirty }) => (
                 <>
                     <FieldGroup>
                         <FieldSet>
@@ -310,7 +313,7 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                         </FieldSet>
                     </FieldGroup>
                     <div className="flex flex-col gap-2 *:w-full sm:flex-row sm:*:w-auto">
-                        <SaveButton processing={processing} shaking={shaking} />
+                        <SaveButton processing={processing} changed={isDirty} shaking={shaking} />
                         <DialogClose render={<Button type="button" variant="outline" />}>
                             {t('common.cancel')}
                         </DialogClose>

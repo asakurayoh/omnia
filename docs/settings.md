@@ -35,7 +35,8 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
     on a phone ([dialog buttons](design.md#buttons-of-an-edit-dialog)). On a short screen, only the form scrolls: the
     dialog's title stays in view.
   - The dialog always opens on the saved values: **Cancel** closes it and drops what was typed. The secret is never
-    sent back to the page, so its field opens empty; leaving it empty keeps the saved one.
+    sent back to the page, so its field opens empty; leaving it empty keeps the saved one. **Save** stays disabled
+    until a field changes.
   - Emptying the client ID turns Google sign-in off.
   - Before saving, the values are checked (see [checking the Google credentials](#checking-the-google-credentials)).
     When a check fails, the dialog stays open with the error under its field, the **Save** button shakes once its
