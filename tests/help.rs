@@ -1,20 +1,93 @@
 use app::help::PAGES;
 use app::models::{Locale, Setting, User};
-use laravel::model::update;
+use app::testing::{last_login_code, login_form};
+use laravel::mail;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn guests_are_sent_to_the_login_page(app: Application) -> laravel::Result<()> {
+async fn guests_only_see_the_public_pages(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
 
-    app.get("/help").await.assert_redirect_to("/login");
-    app.get("/help/sign-in").await.assert_redirect_to("/login");
+    app.get("/help")
+        .await
+        .assert_inertia()
+        .component("Help/Index")
+        .has_count("sections", 1)
+        .equals("sections.0.key", "using")
+        .has_count("sections.0.pages", 2)
+        .equals("sections.0.pages.0.slug", "sign-in")
+        .equals("sections.0.pages.1.slug", "how-sign-in-works");
+    app.get("/help/sign-in")
+        .await
+        .assert_inertia()
+        .component("Help/Show")
+        .equals("section", "using")
+        .equals("title", "Sign in");
+    app.get("/help/nothing").await.assert_not_found();
 
     Ok(())
 }
 
 #[laravel::test]
-async fn users_only_see_the_pages_for_everyone(app: Application) -> laravel::Result<()> {
+async fn guests_sign_in_to_read_the_other_pages(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.get("/help/concepts").await.assert_redirect_to("/login");
+    app.get("/help/profile").await.assert_redirect_to("/login");
+    app.get("/help/item-types").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_land_back_on_the_page_once_signed_in(app: Application) -> laravel::Result<()> {
+    let admin = create!(User::factory().admin() { email: "ada@example.com" }).await?;
+    let mail = mail::fake();
+
+    let visit = app.get("/help/install").await;
+    visit.assert_redirect_to("/login");
+    let code_sent = app
+        .post("/login/code")
+        .with_cookies_from(&visit)
+        .form(&login_form(&app, "ada@example.com").await)
+        .await;
+    let code = last_login_code(&mail);
+
+    app.post("/login")
+        .with_cookies_from(&code_sent)
+        .form([("code", code)])
+        .await
+        .assert_redirect_to("/help/install")
+        .assert_authenticated_as(&admin);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_read_the_help_in_the_application_language(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    app.get("/help/sign-in")
+        .await
+        .assert_inertia()
+        .equals("title", "Se connecter")
+        .equals("locale", "fr");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_help_waits_for_setup(app: Application) -> laravel::Result<()> {
+    app.get("/help").await.assert_redirect_to("/setup");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_without_permissions_see_the_pages_for_every_user(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
     app.get("/help")
@@ -24,15 +97,23 @@ async fn users_only_see_the_pages_for_everyone(app: Application) -> laravel::Res
         .component("Help/Index")
         .has_count("sections", 1)
         .equals("sections.0.key", "using")
+        .has_count("sections.0.pages", 4)
         .equals("sections.0.pages.0.slug", "sign-in")
-        .equals("sections.0.pages.0.title", "Sign in");
-    app.get("/help/sign-in")
+        .equals("sections.0.pages.0.title", "Sign in")
+        .equals("sections.0.pages.1.slug", "profile")
+        .equals("sections.0.pages.2.slug", "concepts");
+    app.get("/help/concepts")
         .acting_as(&user)
         .await
         .assert_inertia()
         .component("Help/Show")
         .equals("section", "using")
-        .equals("title", "Sign in");
+        .equals("title", "Item types, properties and items");
+    app.get("/help/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("title", "Change your name or email");
     app.get("/help/install").acting_as(&user).await.assert_not_found();
     app.get("/help/item-types").acting_as(&user).await.assert_not_found();
 

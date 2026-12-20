@@ -18,7 +18,8 @@ outline to propose).
 Read `AGENTS.md` first. Then look at the change with `git status`, `git diff HEAD` and the untracked files. The
 documentation is `docs/`, `README.md` and `AGENTS.md`, plus the Claude Code files that instruct agents:
 `.claude/agents/*.md` and the hooks of `.claude/settings.json`. `docs/help/` is the help for the people who use,
-administer and install Omnia, shown in the application by permission; read `docs/help-pages.md` for its rules.
+administer and install Omnia, shown in the application to signed-in users by permission, and its `public` pages to
+signed-out visitors; read `docs/help-pages.md` for its rules.
 
 Check, in this order:
 
@@ -31,8 +32,8 @@ Check, in this order:
    environment variable or installation step) is reflected in the help page that covers it, in `docs/help/en/` and
    `docs/help/fr/`. When no page covers it, a new one is needed: name the section, the permission and the Diátaxis
    type it should have, and its link in the README's help list. Check that the labels quoted match the interface in
-   each language (`resources/js/lib/i18n.ts`, the emails in `src/mail.rs`), that each page's `permission` is the one
-   the code checks for what it describes, and that the English and French pages say the same thing.
+   each language (`resources/js/lib/i18n.ts`, the emails in `src/mail.rs`), that each page's `permission` (or `public`)
+   matches who the code lets do what it describes, and that the English and French pages say the same thing.
 3. **Accuracy.** What the docs say matches the code as it will be committed, not only the lines in the diff: route
    paths and methods, handler, action and model names, command names and flags, settings columns, environment
    variables, translation keys, file paths, durations and limits. Open the code to verify each claim the change touches,

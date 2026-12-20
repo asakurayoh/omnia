@@ -27,7 +27,8 @@ See [Development environment](docs/installation.md) for the details.
 ## Help
 
 For the people who install, administer and use Omnia. The same pages show in the application, under **Help** in the
-avatar menu, for each user's permissions. Also in [French](docs/help/fr/).
+avatar menu, for each user's permissions, and to signed-out visitors for the public ones (see
+[help pages](docs/help-pages.md#routes)). Also in [French](docs/help/fr/).
 
 - [Install Omnia on a server](docs/help/en/install.md), then [Getting started](docs/help/en/getting-started.md): from
   a fresh install to the first item type

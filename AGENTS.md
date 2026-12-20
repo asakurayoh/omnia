@@ -17,7 +17,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
 - `docs/` — Project documentation for developers; update it with every feature.
-- `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it by permission (see `docs/help-pages.md`).
+- `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it to signed-in users by permission and its public pages to signed-out visitors (see `docs/help-pages.md`).
 - `database/migrations/` — Database migrations.
 - `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`).
 - `resources/js/pages/` — Inertia React page components.

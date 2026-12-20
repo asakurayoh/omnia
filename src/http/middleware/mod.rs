@@ -1,11 +1,13 @@
 mod activity_causer;
 mod handle_inertia_requests;
+mod help;
 mod mail_delivery;
 mod setup;
 mod spam;
 
 pub use activity_causer::{attribute_activity, attribute_to_dev_toolbar};
 pub use handle_inertia_requests::HandleInertiaRequests;
+pub use help::sign_in_for_restricted_help;
 pub use mail_delivery::require_mail_delivery;
 pub use setup::redirect_to_setup;
 pub use spam::protect_against_spam;

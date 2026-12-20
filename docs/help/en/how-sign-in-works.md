@@ -1,6 +1,7 @@
 ---
 section: using
 order: 4
+public: true
 ---
 
 # How sign-in works
@@ -40,8 +41,8 @@ accounts of one Google Workspace organization.
 ## Changing your address
 
 Since your email address is how you prove who you are, changing it is protected twice: the new address must be
-confirmed by a link, and the old one receives a link to undo the change for 3 days. See
-[Change your name or email](profile.md).
+confirmed by a link, and the old one receives a link to undo the change for 3 days. Once you are signed in, the help
+page **Change your name or email** explains how.
 
 ## What Omnia records
 

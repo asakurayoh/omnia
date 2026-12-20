@@ -9,7 +9,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import AuthLayout from '@/layouts/auth-layout';
+import AuthLayout, { SignInHelpLink } from '@/layouts/auth-layout';
 import { useTranslation } from '@/lib/i18n';
 
 /**
@@ -162,6 +162,7 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn, honeypot
                 <Button variant="link" size="sm" render={<Link href={`/login?email=${encodeURIComponent(email)}`} />}>
                     {t('code.other_email')}
                 </Button>
+                <SignInHelpLink />
             </CardFooter>
         </AuthLayout>
     );

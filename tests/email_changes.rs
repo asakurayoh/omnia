@@ -1,7 +1,7 @@
 use app::actions::email_changes::{self, Rejected};
-use app::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
+use app::mail::{ConfirmEmailChange, EmailChangeRequested};
 use app::models::User;
-use app::testing::{login_form, request_change, revert_link};
+use app::testing::{last_login_code, login_form, request_change, revert_link};
 use laravel::auth::RememberToken;
 use laravel::auth::social::Provider;
 use laravel::cache;
@@ -36,13 +36,7 @@ fn link_parts(path: &str) -> (Ulid, String) {
 /// Sign in as `email` with a one-time code, and return the response that carries the signed-in session.
 async fn sign_in(app: &Application, mail: &MailFake, email: &str) -> TestResponse {
     let requested = app.post("/login/code").form(&login_form(app, email).await).await;
-    let code = mail
-        .queued::<LoginCode>()
-        .last()
-        .expect("a queued code")
-        .mailable()
-        .code
-        .clone();
+    let code = last_login_code(mail);
 
     app.post("/login")
         .with_cookies_from(&requested)

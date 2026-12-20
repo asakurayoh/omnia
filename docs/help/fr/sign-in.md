@@ -1,6 +1,7 @@
 ---
 section: using
 order: 1
+public: true
 ---
 
 # Se connecter
@@ -44,3 +45,6 @@ droite, et sélectionnez **Se déconnecter**.
 | « La connexion n’est pas configurée » | Aucun moyen de connexion ne fonctionne encore sur ce serveur. Prévenez l’administrateur. |
 
 Pour comprendre pourquoi Omnia fonctionne ainsi, voir [Comment fonctionne la connexion](how-sign-in-works.md).
+
+Vous n’avez pas besoin d’être connecté pour lire cette page : le lien **Besoin d’aide?**, sur la page de connexion
+et sur celle où vous saisissez le code, y mène.

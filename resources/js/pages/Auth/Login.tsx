@@ -5,11 +5,11 @@ import { GoogleIcon } from '@/components/google-icon';
 import { type Honeypot, HoneypotFields } from '@/components/honeypot-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { CardContent } from '@/components/ui/card';
+import { CardContent, CardFooter } from '@/components/ui/card';
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import AuthLayout from '@/layouts/auth-layout';
+import AuthLayout, { SignInHelpLink } from '@/layouts/auth-layout';
 import { useTranslation } from '@/lib/i18n';
 import type { SharedProps } from '@/types';
 
@@ -90,6 +90,9 @@ export default function Login({ googleEnabled, codeEnabled, email, honeypot }: P
                     )}
                 </FieldGroup>
             </CardContent>
+            <CardFooter className="justify-center">
+                <SignInHelpLink />
+            </CardFooter>
         </AuthLayout>
     );
 }

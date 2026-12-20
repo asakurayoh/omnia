@@ -25,6 +25,8 @@ struct Source {
     section: String,
     order: u32,
     permission: Option<String>,
+    /// Readable by signed-out visitors; otherwise a page needs a signed-in user.
+    public: bool,
     title: String,
     html: String,
     anchors: HashSet<String>,
@@ -58,6 +60,12 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
                 let Some(linked) = pages.get(target).and_then(|translations| translations.get(locale)) else {
                     panic!("{HELP}/{locale}/{slug}.md links to {target}.md, which is not a help page");
                 };
+                if source.public && !linked.public {
+                    panic!(
+                        "{HELP}/{locale}/{slug}.md is public and links to {target}.md, which is not: \
+                         signed-out visitors would be sent to sign in"
+                    );
+                }
                 if linked.permission.is_some() && linked.permission != source.permission {
                     panic!(
                         "{HELP}/{locale}/{slug}.md links to {target}.md, which needs another permission: \
@@ -72,8 +80,10 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
             }
         }
         let [first, second] = LOCALES.map(|locale| &translations[locale]);
-        if (&first.section, first.order, &first.permission) != (&second.section, second.order, &second.permission) {
-            panic!("{slug}.md has a different section, order or permission in each language");
+        if (&first.section, first.order, &first.permission, first.public)
+            != (&second.section, second.order, &second.permission, second.public)
+        {
+            panic!("{slug}.md has a different section, order, permission or public in each language");
         }
     }
 
@@ -84,7 +94,7 @@ fn parse(slug: &str, text: &str) -> Result<Source, String> {
     let rest = text.strip_prefix("---\n").ok_or("starts without front matter")?;
     let (front_matter, markdown) = rest.split_once("\n---\n").ok_or("front matter is not closed")?;
 
-    let (mut section, mut order, mut permission) = (None, None, None);
+    let (mut section, mut order, mut permission, mut public) = (None, None, None, false);
     for line in front_matter.lines() {
         let (key, value) = line
             .split_once(':')
@@ -95,8 +105,17 @@ fn parse(slug: &str, text: &str) -> Result<Source, String> {
             "section" => return Err(format!("unknown section {value}, expected one of {SECTIONS:?}")),
             "order" => order = Some(value.parse().map_err(|_| format!("order {value} is not a number"))?),
             "permission" => permission = Some(value),
+            "public" => {
+                public = value
+                    .parse()
+                    .map_err(|_| format!("public {value} is not true or false"))?
+            }
             key => return Err(format!("unknown front matter key {key}")),
         }
+    }
+
+    if public && permission.is_some() {
+        return Err("is public and needs a permission: a page is one or the other".into());
     }
 
     let mut title = None;
@@ -172,6 +191,7 @@ fn parse(slug: &str, text: &str) -> Result<Source, String> {
         section: section.ok_or("has no section")?,
         order: order.ok_or("has no order")?,
         permission,
+        public,
         title: title.ok_or("has no title (`# …`)")?,
         html,
         anchors,
@@ -235,10 +255,11 @@ fn generate(pages: &BTreeMap<String, BTreeMap<&'static str, Source>>) -> String 
         let source = &translations["en"];
         let _ = writeln!(
             code,
-            "    Page {{ slug: {slug:?}, section: {:?}, permission: {:?}, en: Content {{ title: {:?}, html: {:?} }}, \
-             fr: Content {{ title: {:?}, html: {:?} }} }},",
+            "    Page {{ slug: {slug:?}, section: {:?}, permission: {:?}, public: {:?}, \
+             en: Content {{ title: {:?}, html: {:?} }}, fr: Content {{ title: {:?}, html: {:?} }} }},",
             source.section,
             source.permission,
+            source.public,
             source.title,
             source.html,
             translations["fr"].title,

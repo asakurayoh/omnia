@@ -1,8 +1,7 @@
 use app::actions::activity_log::{self, Entry};
 use app::actions::security_log::{self, Method, Reason};
-use app::mail::LoginCode;
 use app::models::{Author, Gender, ItemType, ItemTypeProperty, LogName, PropertyKind, Setting, User};
-use app::testing::{google_accepts, login_form, with_google};
+use app::testing::{google_accepts, last_login_code, login_form, with_google};
 use laravel::auth::social::{self, Provider};
 use laravel::mail;
 use laravel::model::{create, update};
@@ -287,13 +286,7 @@ async fn code_sign_ins_and_sign_outs_are_logged(app: Application) -> laravel::Re
         .post("/login/code")
         .form(&login_form(&app, "ada@example.com").await)
         .await;
-    let code = mail
-        .queued::<LoginCode>()
-        .last()
-        .expect("a code")
-        .mailable()
-        .code
-        .clone();
+    let code = last_login_code(&mail);
 
     app.post("/login")
         .with_cookies_from(&response)

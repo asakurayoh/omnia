@@ -10,7 +10,7 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 use spatie_activitylog::Activity;
 
-use crate::mail::{ConfirmEmailChange, EmailChangeRequested};
+use crate::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use crate::models::{Setting, User};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -63,6 +63,13 @@ pub fn code_form(response: &TestResponse, email: &str) -> Vec<(String, String)> 
 /// The fields the login page submits to ask for a code for `email`.
 pub async fn login_form(app: &Application, email: &str) -> Vec<(String, String)> {
     code_form(&app.get("/login").await, email)
+}
+
+/// The code of the last sign-in email sent.
+pub fn last_login_code(mail: &MailFake) -> String {
+    let queued = mail.queued::<LoginCode>();
+
+    queued.last().expect("a queued code").mailable().code.clone()
 }
 
 /// A test application as in the local environment, with the dev toolbar: `APP_ENV` must stay `testing` in tests.

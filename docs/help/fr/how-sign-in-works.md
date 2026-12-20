@@ -1,6 +1,7 @@
 ---
 section: using
 order: 4
+public: true
 ---
 
 # Comment fonctionne la connexion
@@ -42,8 +43,8 @@ connexion Google aux comptes d’une organisation Google Workspace.
 ## Changer son adresse
 
 Puisque votre adresse courriel sert à prouver qui vous êtes, la changer est doublement protégée : la nouvelle adresse
-doit être confirmée par un lien, et l’ancienne reçoit un lien pour annuler le changement pendant 3 jours. Voir
-[Changer son nom ou son courriel](profile.md).
+doit être confirmée par un lien, et l’ancienne reçoit un lien pour annuler le changement pendant 3 jours. Une fois
+connecté, la page d’aide **Changer son nom ou son courriel** explique comment faire.
 
 ## Ce qu’Omnia consigne
 

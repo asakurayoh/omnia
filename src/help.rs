@@ -10,10 +10,18 @@ include!(concat!(env!("OUT_DIR"), "/help.rs"));
 pub struct Page {
     pub slug: &'static str,
     pub section: &'static str,
-    /// The permission a user needs to read the page; everyone reads a page without one.
+    /// The permission a user needs to read the page; every signed-in user reads a page without one.
     pub permission: Option<&'static str>,
+    /// Readable by signed-out visitors too, never with a permission (`build.rs` checks).
+    pub public: bool,
     en: Content,
     fr: Content,
+}
+
+/// Who reads the help: a signed-out visitor, or a signed-in user with the names of their permissions.
+pub enum Reader {
+    Visitor,
+    User(Vec<String>),
 }
 
 pub struct Content {
@@ -33,9 +41,13 @@ impl Page {
         }
     }
 
-    pub fn readable_with(&self, permissions: &[String]) -> bool {
-        self.permission
-            .is_none_or(|permission| permissions.iter().any(|name| name == permission))
+    pub fn readable_by(&self, reader: &Reader) -> bool {
+        match reader {
+            Reader::Visitor => self.public,
+            Reader::User(permissions) => self
+                .permission
+                .is_none_or(|permission| permissions.iter().any(|name| name == permission)),
+        }
     }
 }
 
@@ -52,15 +64,15 @@ struct Entry {
     title: &'static str,
 }
 
-/// The sections with pages readable with these permissions, in their order, titled in this language.
-pub fn sections_readable_with(permissions: &[String], locale: Locale) -> Vec<Section> {
+/// The sections with pages this reader may read, in their order, titled in this language.
+pub fn sections_readable_by(reader: &Reader, locale: Locale) -> Vec<Section> {
     SECTIONS
         .iter()
         .map(|key| Section {
             key,
             pages: PAGES
                 .iter()
-                .filter(|page| page.section == *key && page.readable_with(permissions))
+                .filter(|page| page.section == *key && page.readable_by(reader))
                 .map(|page| Entry {
                     slug: page.slug,
                     title: page.content(locale).title,

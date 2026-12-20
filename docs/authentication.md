@@ -17,6 +17,7 @@ Routes live in `src/routes/web.rs`, in these layers:
 | `GET /login`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
 | `POST /login`, `/login/code` | the same, `require_mail_delivery`, and `protect_against_spam` on `POST /login/code` | guests, when codes can be delivered |
 | `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
+| `/help`, `/help/{page}` | `redirect_to_setup`, and `sign_in_for_restricted_help` on `/help/{page}` | anyone for public pages; guests sign in for the others ([help pages](help-pages.md#routes)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
 Admin pages also check a permission with a policy (see [permissions](permissions.md)).
@@ -37,6 +38,8 @@ back button can't show pages from the session.
 
 When neither works, the page says so and points to the `google:configure` command (see
 [settings](settings.md#from-the-command-line)).
+
+**Need help?**, under the sign-in and code forms, opens the public [help page](help-pages.md#routes) on signing in.
 
 `/login?email=…` pre-fills the email field; the setup confirmation and a confirmed [email change](profile.md)
 link there.

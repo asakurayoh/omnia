@@ -1,7 +1,7 @@
 use app::actions::login_codes::{self, Rejected};
 use app::mail::LoginCode;
 use app::models::{Locale, Setting, User};
-use app::testing::{code_form, honeypot_fields, login_form};
+use app::testing::{code_form, honeypot_fields, last_login_code, login_form};
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::TestResponse;
@@ -19,13 +19,7 @@ async fn request_code(app: &Application, mail: &mail::MailFake) -> (TestResponse
         .post("/login/code")
         .form(&login_form(app, "Ada@Example.com").await)
         .await;
-    let code = mail
-        .queued::<LoginCode>()
-        .last()
-        .expect("a queued code")
-        .mailable()
-        .code
-        .clone();
+    let code = last_login_code(mail);
 
     (response, code)
 }

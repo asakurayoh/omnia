@@ -62,6 +62,7 @@ const en = {
     'login.unavailable_title': 'Sign-in is not configured',
     'login.unavailable':
         'Neither Google nor email sign-in is available. An administrator can run {command} on the server.',
+    'login.help': 'Need help?',
 
     'code.title': 'Check your email',
     'code.description': 'Enter the code we emailed to {email}.',
@@ -81,6 +82,7 @@ const en = {
     'nav.profile': 'Profile',
     'nav.help': 'Help',
     'nav.logout': 'Log out',
+    'nav.sign_in': 'Sign in',
 
     'profile.title': 'Profile',
     'profile.description': 'Your name and the email address you sign in with.',
@@ -369,6 +371,7 @@ const fr: Record<TranslationKey, string> = {
     'login.unavailable_title': 'La connexion n’est pas configurée',
     'login.unavailable':
         'Ni Google ni le courriel ne sont disponibles. Un administrateur peut lancer {command} sur le serveur.',
+    'login.help': 'Besoin d’aide?',
 
     'code.title': 'Consultez vos courriels',
     'code.description': 'Saisissez le code reçu par courriel à {email}.',
@@ -388,6 +391,7 @@ const fr: Record<TranslationKey, string> = {
     'nav.profile': 'Profil',
     'nav.help': 'Aide',
     'nav.logout': 'Se déconnecter',
+    'nav.sign_in': 'Se connecter',
 
     'profile.title': 'Profil',
     'profile.description': 'Votre nom et l’adresse courriel avec laquelle vous vous connectez.',

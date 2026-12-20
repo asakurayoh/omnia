@@ -113,3 +113,15 @@ Pages that show text to read rather than a form, like the help.
 - **A page under an index** starts with a breadcrumb back to it (`components/ui/breadcrumb.tsx`).
 - **Long text** is set with Tailwind's typography plugin, `prose prose-neutral dark:prose-invert`, which keeps lines
   to a comfortable reading width (about 65 characters).
+
+## Pages for signed-out visitors
+
+- **Sign-in and setup pages** are a centered card on the muted background, in `resources/js/layouts/auth-layout.tsx`:
+  `AuthLayout`, or `AuthShell` around an `AuthCard` for a page that switches cards, like setup's steps.
+- **A page a visitor reads**, like the help, keeps the muted background, with the application's name (a link to the
+  help index) and a **Sign in** button above a reading column (`GuestLayout`, in
+  `resources/js/layouts/auth-layout.tsx`). A page that both visitors and users open picks its layout from `auth.user`,
+  like `HelpLayout` (`resources/js/layouts/help-layout.tsx`): signed in, it keeps the application's header and avatar
+  menu.
+- **A link to the help** on a sign-in page is discreet: a small link button in muted text, in the card's footer
+  (`SignInHelpLink`, in `resources/js/layouts/auth-layout.tsx`).

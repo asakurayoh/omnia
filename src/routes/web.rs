@@ -6,7 +6,9 @@ use crate::http::handlers::{
     google_settings, help_pages, item_type_order, item_type_properties, item_types, login_codes, pending_emails,
     profile, sessions, settings, setup, setup_tokens,
 };
-use crate::http::middleware::{attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery};
+use crate::http::middleware::{
+    attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/setup", setup::create);
@@ -42,11 +44,16 @@ pub fn routes(route: &mut Router) {
             route.post("/email-reversions/{email_change}/{token}", email_reversions::store);
         });
 
+        // Outside Authenticate: visitors read the public pages, and sign_in_for_restricted_help sends them to sign in
+        // for the others.
+        route.get("/help", help_pages::index);
+        route
+            .get("/help/{page}", help_pages::show)
+            .middleware(sign_in_for_restricted_help);
+
         route.middleware((Authenticate, attribute_activity)).group(|route| {
             route.get("/", collection::show);
             route.post("/logout", sessions::destroy);
-            route.get("/help", help_pages::index);
-            route.get("/help/{page}", help_pages::show);
             route.get("/profile", profile::edit);
             route.put("/profile", profile::update);
             route.delete("/profile/pending-email", pending_emails::destroy);

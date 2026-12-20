@@ -1,6 +1,7 @@
 ---
 section: using
 order: 1
+public: true
 ---
 
 # Sign in
@@ -42,3 +43,6 @@ Omnia remembers you on this browser. To sign out, open the menu under your initi
 | “Sign-in is not configured” | Neither way works on this server yet. Tell the administrator. |
 
 To know why Omnia works this way, see [How sign-in works](how-sign-in-works.md).
+
+You don't need to be signed in to read this page: the **Need help?** link, on the sign-in page and on the page where
+you enter the code, leads to it.
