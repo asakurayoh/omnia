@@ -160,6 +160,26 @@ const en = {
         'Users will then sign in with a code sent by email. If email delivery doesn’t work on this server, nobody will be able to sign in.',
     'settings.google_saved': 'Google sign-in saved.',
     'settings.google_turned_off': 'Google sign-in disabled.',
+    'dev_toolbar.title': 'Dev toolbar',
+    'dev_toolbar.open': 'Open the dev toolbar',
+    'dev_toolbar.new_setup_token': 'New setup token',
+    'dev_toolbar.login_code': 'Get a sign-in code',
+    'dev_toolbar.unknown_email': 'No user has this address, so no code can sign in with it.',
+    'dev_toolbar.sign_in': 'Sign in as',
+    'dev_toolbar.sign_in_as': 'Sign in as {name}',
+    'dev_toolbar.fake_google': 'Add a fake Google client',
+    'dev_toolbar.remove_google': 'Remove the Google client',
+    'dev_toolbar.language': 'Language',
+    'dev_toolbar.theme': 'Theme',
+    'dev_toolbar.theme_system': 'System',
+    'dev_toolbar.theme_light': 'Light',
+    'dev_toolbar.theme_dark': 'Dark',
+    'dev_toolbar.reset': 'Reset the application',
+    'dev_toolbar.reset_title': 'Reset the application?',
+    'dev_toolbar.reset_description':
+        'Every user, item type and setting will be erased, and everyone signed out. A new setup token will then be shown.',
+    'dev_toolbar.copy': 'Copy',
+    'dev_toolbar.copied': 'Copied',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -321,6 +341,26 @@ const fr: Record<TranslationKey, string> = {
         'Les utilisateurs se connecteront alors avec un code envoyé par courriel. Si l’envoi de courriels ne fonctionne pas sur ce serveur, personne ne pourra se connecter.',
     'settings.google_saved': 'Connexion Google enregistrée.',
     'settings.google_turned_off': 'Connexion Google désactivée.',
+    'dev_toolbar.title': 'Barre de développement',
+    'dev_toolbar.open': 'Ouvrir la barre de développement',
+    'dev_toolbar.new_setup_token': 'Nouveau jeton d’installation',
+    'dev_toolbar.login_code': 'Obtenir un code de connexion',
+    'dev_toolbar.unknown_email': 'Aucun utilisateur n’a cette adresse : aucun code ne permet de s’y connecter.',
+    'dev_toolbar.sign_in': 'Se connecter en tant que',
+    'dev_toolbar.sign_in_as': 'Se connecter en tant que {name}',
+    'dev_toolbar.fake_google': 'Ajouter un faux client Google',
+    'dev_toolbar.remove_google': 'Retirer le client Google',
+    'dev_toolbar.language': 'Langue',
+    'dev_toolbar.theme': 'Thème',
+    'dev_toolbar.theme_system': 'Système',
+    'dev_toolbar.theme_light': 'Clair',
+    'dev_toolbar.theme_dark': 'Sombre',
+    'dev_toolbar.reset': 'Réinitialiser l’application',
+    'dev_toolbar.reset_title': 'Réinitialiser l’application?',
+    'dev_toolbar.reset_description':
+        'Tous les utilisateurs, types d’items et paramètres seront effacés, et tout le monde sera déconnecté. Un nouveau jeton d’installation sera ensuite affiché.',
+    'dev_toolbar.copy': 'Copier',
+    'dev_toolbar.copied': 'Copié',
 };
 
 const translations: Record<Locale, Record<TranslationKey, string>> = { en, fr };

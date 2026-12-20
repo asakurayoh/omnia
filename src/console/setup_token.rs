@@ -1,10 +1,7 @@
 use laravel::console::{Console, command};
-use laravel::model::update;
 
 use crate::models::{Setting, User};
 use crate::support::codes;
-
-const TOKEN_LENGTH: usize = 12;
 
 /// Show the token that unlocks the setup page, until the first administrator exists.
 #[command("setup:token")]
@@ -24,12 +21,7 @@ pub async fn setup_token(
 
     let token = match settings.setup_token.as_deref() {
         Some(token) if !regenerate => token.to_owned(),
-        _ => {
-            let token = codes::generate(TOKEN_LENGTH);
-            update!(settings { setup_token: &token }).await?;
-
-            token
-        }
+        _ => settings.regenerate_setup_token().await?,
     };
 
     console.line(codes::grouped(&token));

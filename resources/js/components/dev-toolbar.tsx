@@ -1,0 +1,291 @@
+import { router, usePage } from '@inertiajs/react';
+import {
+    CheckIcon,
+    CopyIcon,
+    KeyRoundIcon,
+    LogInIcon,
+    MailIcon,
+    RotateCcwIcon,
+    ShieldCheckIcon,
+    ShieldOffIcon,
+    WrenchIcon,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+
+import {
+    AlertDialog,
+    AlertDialogClose,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { type Locale, locales, useTranslation } from '@/lib/i18n';
+import type { DevToolbarUser, SharedProps } from '@/types';
+
+/** What a shortcut flashes for the toolbar to show: a value to copy, or a message. Both are translation keys but the value. */
+type Revealed = { title: string; value?: string; message?: string };
+
+type Theme = 'system' | 'light' | 'dark';
+
+const themes: Theme[] = ['system', 'light', 'dark'];
+
+/** Where the chosen theme is kept; the script in `resources/views/app.html` reads it before the first paint. */
+const THEME_KEY = 'omnia.theme';
+
+function storedTheme(): Theme {
+    const theme = typeof window === 'undefined' ? null : window.localStorage.getItem(THEME_KEY);
+
+    return theme === 'light' || theme === 'dark' ? theme : 'system';
+}
+
+function applyTheme(theme: Theme) {
+    if (theme === 'system') {
+        window.localStorage.removeItem(THEME_KEY);
+    } else {
+        window.localStorage.setItem(THEME_KEY, theme);
+    }
+
+    const dark = theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
+}
+
+/** Every page's default layout: the page, with the dev toolbar over it where the server enables it. */
+export function DevToolbarLayout({ children }: { children: ReactNode }) {
+    return (
+        <>
+            {children}
+            <DevToolbar />
+        </>
+    );
+}
+
+function DevToolbar() {
+    const { devToolbar, locale } = usePage<SharedProps>().props;
+    const { url } = usePage();
+    const t = useTranslation();
+    const [resetting, setResetting] = useState(false);
+    const [revealed, setRevealed] = useState<Revealed | null>(null);
+    const [theme, setTheme] = useState<Theme>(storedTheme);
+
+    useEffect(
+        () =>
+            router.on('flash', (event) => {
+                const data = (event as CustomEvent).detail?.flash?.devToolbar as Revealed | undefined;
+
+                if (data) {
+                    setRevealed(data);
+                }
+            }),
+        [],
+    );
+
+    if (!devToolbar) {
+        return null;
+    }
+
+    const onCodePage = url.startsWith('/login/code') && devToolbar.loginEmail !== null;
+
+    return (
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={
+                        <Button
+                            size="icon"
+                            className="fixed bottom-4 left-4 z-40 rounded-full bg-amber-500 text-white shadow-lg hover:bg-amber-600"
+                            aria-label={t('dev_toolbar.open')}
+                        />
+                    }
+                >
+                    <WrenchIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" className="w-64">
+                    <DropdownMenuLabel>{t('dev_toolbar.title')}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        {!devToolbar.installed && (
+                            <DropdownMenuItem onSelect={() => router.post('/_dev/setup-token')}>
+                                <KeyRoundIcon />
+                                {t('dev_toolbar.new_setup_token')}
+                            </DropdownMenuItem>
+                        )}
+                        {onCodePage && (
+                            <DropdownMenuItem onSelect={() => router.post('/_dev/login-code')}>
+                                <MailIcon />
+                                {t('dev_toolbar.login_code')}
+                            </DropdownMenuItem>
+                        )}
+                        <SignInAs users={devToolbar.users} />
+                        {devToolbar.google ? (
+                            <DropdownMenuItem onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}>
+                                <ShieldOffIcon />
+                                {t('dev_toolbar.remove_google')}
+                            </DropdownMenuItem>
+                        ) : (
+                            <DropdownMenuItem onSelect={() => router.put('/_dev/google', {}, { preserveScroll: true })}>
+                                <ShieldCheckIcon />
+                                {t('dev_toolbar.fake_google')}
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>{t('dev_toolbar.language')}</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                        value={locale}
+                        onValueChange={(value) =>
+                            router.put('/_dev/locale', { locale: value }, { preserveScroll: true })
+                        }
+                    >
+                        {(Object.keys(locales) as Locale[]).map((option) => (
+                            <DropdownMenuRadioItem key={option} value={option} lang={option}>
+                                {locales[option]}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                        value={theme}
+                        onValueChange={(value) => {
+                            setTheme(value as Theme);
+                            applyTheme(value as Theme);
+                        }}
+                    >
+                        {themes.map((option) => (
+                            <DropdownMenuRadioItem key={option} value={option}>
+                                {t(`dev_toolbar.theme_${option}`)}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setResetting(true)} destructive>
+                        <RotateCcwIcon />
+                        {t('dev_toolbar.reset')}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <AlertDialog
+                open={resetting}
+                onOpenChange={(open, details) => {
+                    setResetting(open);
+
+                    if (!open && details.returnValue === 'confirm') {
+                        router.post('/_dev/reset');
+                    }
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('dev_toolbar.reset_title')}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('dev_toolbar.reset_description')}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogClose render={<Button type="button" variant="outline" />}>
+                            {t('common.cancel')}
+                        </AlertDialogClose>
+                        <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
+                            {t('dev_toolbar.reset')}
+                        </AlertDialogClose>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
+                <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0">
+                    <DialogHeader className="border-b p-6">
+                        <DialogTitle>{t.message(revealed?.title)}</DialogTitle>
+                        {revealed?.message && <DialogDescription>{t.message(revealed.message)}</DialogDescription>}
+                    </DialogHeader>
+                    {revealed?.value && (
+                        <div className="min-h-0 overflow-y-auto p-6">
+                            <CopyableValue value={revealed.value} />
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+/** One user: sign in at once. Several: pick one in a submenu. None, or someone signed in already: nothing. */
+function SignInAs({ users }: { users: DevToolbarUser[] }) {
+    const t = useTranslation();
+    const signIn = (user: DevToolbarUser) => router.post('/_dev/sessions', { user: user.id });
+
+    if (users.length === 1) {
+        return (
+            <DropdownMenuItem onSelect={() => signIn(users[0])}>
+                <LogInIcon />
+                {t('dev_toolbar.sign_in_as', { name: users[0].name })}
+            </DropdownMenuItem>
+        );
+    }
+
+    if (users.length > 1) {
+        return (
+            <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                    <LogInIcon className="mr-2 size-4" />
+                    {t('dev_toolbar.sign_in')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-64">
+                    {users.map((user) => (
+                        <DropdownMenuItem
+                            key={user.id}
+                            onSelect={() => signIn(user)}
+                            className="flex-col items-start gap-0"
+                        >
+                            <span className="truncate">{user.name}</span>
+                            <span className="text-muted-foreground truncate text-xs">{user.email}</span>
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuSubContent>
+            </DropdownMenuSub>
+        );
+    }
+
+    return null;
+}
+
+function CopyableValue({ value }: { value: string }) {
+    const t = useTranslation();
+    const [copied, setCopied] = useState(false);
+
+    const copy = () => {
+        void navigator.clipboard.writeText(value).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        });
+    };
+
+    return (
+        <div className="flex items-center gap-2">
+            <code className="bg-muted flex-1 rounded-md px-3 py-2 text-center font-mono text-lg tracking-widest select-all">
+                {value}
+            </code>
+            <Button type="button" variant="outline" onClick={copy}>
+                {copied ? <CheckIcon /> : <CopyIcon />}
+                {copied ? t('dev_toolbar.copied') : t('dev_toolbar.copy')}
+            </Button>
+        </div>
+    );
+}

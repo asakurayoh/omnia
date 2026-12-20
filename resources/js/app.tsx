@@ -1,8 +1,11 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { DevToolbarLayout } from '@/components/dev-toolbar';
+
 void createInertiaApp({
     serverHead: true,
+    layout: () => DevToolbarLayout,
     progress: {
         color: '#F53003',
     },

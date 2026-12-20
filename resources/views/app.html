@@ -4,10 +4,14 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script>
-            {# Follow the system theme, before the first paint so dark mode never flashes white. #}
+            {# Follow the system theme, before the first paint so dark mode never flashes white. The dev toolbar may
+               force a theme in omnia.theme. #}
             (() => {
                 const dark = window.matchMedia('(prefers-color-scheme: dark)');
-                const apply = () => document.documentElement.classList.toggle('dark', dark.matches);
+                const apply = () => {
+                    const theme = localStorage.getItem('omnia.theme');
+                    document.documentElement.classList.toggle('dark', theme ? theme === 'dark' : dark.matches);
+                };
                 apply();
                 dark.addEventListener('change', apply);
             })();

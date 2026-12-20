@@ -1,4 +1,5 @@
 pub mod dashboard;
+pub mod dev;
 pub mod general_settings;
 pub mod google_sessions;
 pub mod google_settings;

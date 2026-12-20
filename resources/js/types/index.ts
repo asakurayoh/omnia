@@ -7,11 +7,22 @@ export type User = {
     is_admin: boolean;
 };
 
+export type DevToolbarUser = Pick<User, 'id' | 'name' | 'email'>;
+
+/** Only in the local environment; `null` elsewhere. `users` lists whom to sign in as, for guests only. */
+export type DevToolbar = {
+    installed: boolean;
+    google: boolean;
+    loginEmail: string | null;
+    users: DevToolbarUser[];
+};
+
 export type SharedProps = {
     name: string;
     locale: Locale;
     auth: { user: User | null };
     status: string | null;
+    devToolbar: DevToolbar | null;
 };
 
 export type Gender = 'masculine' | 'feminine';

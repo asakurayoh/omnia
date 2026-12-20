@@ -1,6 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
+use crate::config::dev_toolbar::DevToolbar;
 use crate::config::proxies::Proxies;
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
@@ -18,8 +19,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
             routing.web(routes::web::routes).health("/up");
+
+            if DevToolbar::enabled(config) {
+                routing.web(routes::dev::routes);
+            }
         })
         .with_middleware(|middleware, config| {
             let proxies: Vec<&str> = config

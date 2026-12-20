@@ -51,18 +51,27 @@ pub async fn send(email: &str) -> laravel::Result<()> {
         return Ok(());
     }
 
-    cache::put(
-        &code_key(email),
-        hashed.as_str(),
-        i64::from(LOGIN_CODE_MINUTES).minutes(),
-    )
-    .await?;
-    rate_limit::clear(&wrong_codes_key(email)).await?;
+    remember(email, hashed.as_str()).await?;
 
     let locale = Setting::current().await?.locale;
     mail::to(email).queue(LoginCode::new(&code, locale)).await?;
 
     Ok(())
+}
+
+/// A new code for `email`, replacing the one sent, without email or throttling: for the local dev toolbar.
+pub async fn issue(email: &str) -> laravel::Result<String> {
+    let code = codes::generate(CODE_LENGTH);
+    let hashed = hash::make(&code).await?;
+    remember(email, hashed.as_str()).await?;
+
+    Ok(code)
+}
+
+/// Keep `hashed` as the code of `email`, with a clean slate of wrong attempts.
+async fn remember(email: &str, hashed: &str) -> laravel::Result<()> {
+    cache::put(&code_key(email), hashed, i64::from(LOGIN_CODE_MINUTES).minutes()).await?;
+    rate_limit::clear(&wrong_codes_key(email)).await
 }
 
 /// How long until `email` may ask for another code.

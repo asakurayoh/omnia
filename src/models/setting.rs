@@ -38,6 +38,8 @@ pub struct Setting {
 impl Setting {
     const ROW: i64 = 1;
 
+    const SETUP_TOKEN_LENGTH: usize = 12;
+
     /// The settings row, created with its defaults the first time it's needed.
     pub async fn current() -> laravel::Result<Self> {
         Self::first_or_create(Self::id.eq(Self::ROW), create!(Self { .. })).await
@@ -133,6 +135,14 @@ impl Setting {
             "{}/auth/google/callback",
             laravel::config().app.url.trim_end_matches('/')
         )
+    }
+
+    /// Replace the setup token with a new one, and return it.
+    pub async fn regenerate_setup_token(&mut self) -> laravel::Result<String> {
+        let token = codes::generate(Self::SETUP_TOKEN_LENGTH);
+        update!(self { setup_token: &token }).await?;
+
+        Ok(token)
     }
 
     /// Whether `token` is the setup token. Never true before a token was generated.

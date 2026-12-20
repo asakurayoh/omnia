@@ -1,0 +1,212 @@
+use app::models::{Locale, Setting, User};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+
+const EMAIL: &str = "ada@example.com";
+
+/// `APP_ENV` must stay `testing` in tests, so this stands in for the local environment.
+fn local_app() -> Application {
+    app::testing::configure()
+        .with_env("DEV_TOOLBAR_IN_TESTS", "true")
+        .create()
+}
+
+/// The value the toolbar shows in its dialog after following the redirect.
+fn revealed(response: &laravel::testing::TestResponse) -> String {
+    response.assert_inertia().page().flash["devToolbar"]["value"]
+        .as_str()
+        .expect("a revealed value")
+        .to_owned()
+}
+
+#[laravel::test]
+async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel::Result<()> {
+    app.get("/setup")
+        .await
+        .assert_inertia()
+        .equals("devToolbar", json!(null));
+
+    app.post("/_dev/reset").await.assert_not_found();
+    app.post("/_dev/setup-token").await.assert_not_found();
+    app.post("/_dev/login-code").await.assert_not_found();
+    app.put("/_dev/google").await.assert_not_found();
+    app.delete("/_dev/google").await.assert_not_found();
+    app.put("/_dev/locale")
+        .form([("locale", "fr")])
+        .await
+        .assert_not_found();
+
+    let user = User::factory().create().await?;
+    app.post("/_dev/sessions")
+        .form([("user", user.id.to_string())])
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel::Result<()> {
+    app.get("/setup")
+        .await
+        .assert_inertia()
+        .equals("devToolbar.installed", false)
+        .has_count("devToolbar.users", 0);
+
+    let ada = create!(User::factory() { name: "Ada", email: EMAIL }).await?;
+    create!(User::factory() { name: "Grace" }).await?;
+
+    app.get("/login")
+        .await
+        .assert_inertia()
+        .equals("devToolbar.installed", true)
+        .equals("devToolbar.google", false)
+        .has_count("devToolbar.users", 2)
+        .equals("devToolbar.users.0.id", ada.id.to_string())
+        .equals("devToolbar.users.0.email", EMAIL);
+
+    app.get("/")
+        .acting_as(&ada)
+        .await
+        .assert_inertia()
+        .has_count("devToolbar.users", 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    let response = app.post("/_dev/reset").acting_as(&admin).follow_redirects().await;
+    response
+        .assert_inertia()
+        .component("Setup/Create")
+        .flash("devToolbar.title", "setup.token");
+    response.assert_guest();
+
+    assert!(!User::query().exists().await?);
+    let settings = Setting::current().await?;
+    assert_eq!(settings.locale, Locale::En);
+    assert!(settings.accepts_setup_token(&revealed(&response)));
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn a_new_setup_token_replaces_the_old_one(app: Application) -> laravel::Result<()> {
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        setup_token: "4Q7PK2ZD9XWM"
+    })
+    .await?;
+
+    let response = app.post("/_dev/setup-token").follow_redirects().await;
+    response.assert_inertia().component("Setup/Create");
+
+    let settings = Setting::current().await?;
+    assert!(!settings.accepts_setup_token("4Q7PK2ZD9XWM"));
+    assert!(settings.accepts_setup_token(&revealed(&response)));
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn no_setup_token_once_installed(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.post("/_dev/setup-token").await.assert_redirect_to("/login");
+
+    assert!(Setting::current().await?.setup_token.is_none());
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn the_shown_login_code_signs_the_user_in(app: Application) -> laravel::Result<()> {
+    let ada = create!(User::factory() { email: EMAIL }).await?;
+
+    let response = app
+        .post("/_dev/login-code")
+        .with_session(json!({ "login.email": EMAIL }))
+        .follow_redirects()
+        .await;
+    response
+        .assert_inertia()
+        .component("Auth/VerifyCode")
+        .flash("devToolbar.title", "code.label");
+
+    app.post("/login")
+        .with_cookies_from(&response)
+        .form([("code", revealed(&response))])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&ada);
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn no_login_code_for_an_unknown_address(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.post("/_dev/login-code")
+        .with_session(json!({ "login.email": "nobody@example.com" }))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .flash("devToolbar.message", "dev_toolbar.unknown_email")
+        .missing_flash("devToolbar.value");
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn fake_google_settings_skip_the_check(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.put("/_dev/google")
+        .from("/login")
+        .await
+        .assert_redirect_to("/login");
+    assert!(Setting::current().await?.has_google());
+
+    app.get("/login").await.assert_inertia().equals("googleEnabled", true);
+
+    app.delete("/_dev/google")
+        .from("/login")
+        .await
+        .assert_redirect_to("/login");
+    assert!(!Setting::current().await?.has_google());
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn anyone_switches_the_language(app: Application) -> laravel::Result<()> {
+    app.put("/_dev/locale")
+        .from("/setup")
+        .form([("locale", "fr")])
+        .await
+        .assert_redirect_to("/setup");
+
+    assert_eq!(Setting::current().await?.locale, Locale::Fr);
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn guests_sign_in_as_any_user(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    let grace = User::factory().create().await?;
+
+    app.post("/_dev/sessions")
+        .form([("user", grace.id.to_string())])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&grace);
+
+    Ok(())
+}
