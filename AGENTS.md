@@ -24,14 +24,16 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `seed-build-cache`, the pull request evidence helpers (`evidence-test`, `evidence-sign-in.mjs`) and `mockup-frame`, which frames issue mockups.
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `worktree-project`, `seed-build-cache`, the pull request evidence helpers (`evidence-test`, `evidence-sign-in.mjs`) and `mockup-frame`, which frames issue mockups.
 
 ## Commands
 
 Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container. The only exceptions are pull request evidence and issue mockups: evidence-kit, `.ddev/evidence-sign-in.mjs` and the Playwright screenshots of mockups run on the host with Node.js, and `.ddev/mockup-frame/frame.py` with Python (see `docs/pull-request-evidence.md` and `docs/issues.md`).
 
 - Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
-- Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), both from the main checkout; never use `git worktree add` or `remove` directly (evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
+- Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), from any checkout; never use `git worktree add` or `remove` alone, because DDEV takes an unprepared worktree for the main project (a tool that makes its own worktrees runs `.ddev/worktree-project prepare` and `delete` around them; evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
+- In a worktree that another tool created and prepared (see `docs/installation.md#worktrees-created-by-another-tool`), DDEV isn't started: run `ddev start` there when the task needs the app, the database or the tests
+- Clean up the leftovers of worktrees that are gone: `ddev worktree prune` (it asks before deleting)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
 - Run frontend unit tests (Vitest): `ddev npm test`
 - Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel migrate`)

@@ -72,7 +72,7 @@ Pace the flow so a reviewer can read every caption and follow every step without
 - On the result the claim is about, hold 3 to 4 seconds.
 
 These examples, and the `app` address in `.evidence.json`, are the main checkout's. A checkout in another folder, or a
-worktree from `ddev worktree add`, has its own: take it from `ddev describe` and always pass it with `--url`.
+prepared worktree, has its own: take it from `ddev describe` and always pass it with `--url`.
 
 Record fake data only. [Fill with demo data](dev-toolbar.md#demo-data) replaces the database with fake accounts and
 items; otherwise, hide real names and email addresses with `h.redact()` in the flow.
