@@ -31,8 +31,9 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   **Not configured**. On the right are **Configure** and, once something is saved, **Disable**.
   - **Configure** (`PUT /settings/google`, `google_settings::update`) opens a dialog that shows the redirect URI to
     register in the Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID,
-    client secret and optional Workspace domain. **Save** and **Cancel** sit at its bottom left. On a short screen,
-    only the form scrolls: the dialog's title stays in view.
+    client secret and optional Workspace domain. **Save** and **Cancel** sit at its bottom left, stacked at full width
+    on a phone ([dialog buttons](design.md#buttons-of-an-edit-dialog)). On a short screen, only the form scrolls: the
+    dialog's title stays in view.
   - The dialog always opens on the saved values: **Cancel** closes it and drops what was typed. The secret is never
     sent back to the page, so its field opens empty; leaving it empty keeps the saved one.
   - Emptying the client ID turns Google sign-in off.

@@ -1,0 +1,84 @@
+# Interface design rules
+
+The rules every page and dialog follows, so that the whole interface looks and behaves the same. Build with the
+components in `resources/js/components/ui/` (shadcn on UI SDK) and the theme in `resources/css/app.css`. When a new
+rule is decided, add it here.
+
+## Fields
+
+- **Help text goes in a popover.** Put a `FieldHelp` (`resources/js/components/field-help.tsx`) beside the label: a (?)
+  icon that opens on hover, tap or keyboard. Do not put help under the field.
+
+  ```tsx
+  <div className="flex items-center gap-1.5">
+      <FieldLabel htmlFor="slug">{t('item_types.slug')}</FieldLabel>
+      <FieldHelp label={t('common.help')}>{t('item_types.slug_description')}</FieldHelp>
+  </div>
+  ```
+
+  Three exceptions stay visible, as a `FieldDescription`: the description of a settings row, which says what the whole
+  setting does; the description of a form section (`FieldSet`/`FieldLegend`); and setup instructions the user must
+  follow to fill the field, like where to find the Google client secret.
+- **Errors** show under their field (`FieldError`, with `data-invalid` on the `Field` and `aria-invalid` on the
+  control).
+- **Slugs and identifiers** use the monospace font (`font-mono`).
+- **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
+  should not stretch, like a segmented control, in a `<div>`.
+
+## Dialogs
+
+- **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it.
+- **Frame:** the header (title, then description) is set apart by a bottom border. On a short screen only the body
+  scrolls, so the title and the buttons stay in view: `DialogContent` gets
+  `flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0`, the header `border-b p-6`, the body
+  `min-h-0 overflow-y-auto p-6`.
+- **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
+  both hold a form, give the inner one `container={document.body}` to keep its form out of the outer one, and stop its
+  submit event, which still bubbles up the React tree.
+
+### Buttons of an edit dialog
+
+An edit dialog changes something in one go, like the Google settings dialog.
+
+- The primary action comes first, then **Cancel**, aligned left.
+- On a phone they stack at full width, primary on top: `flex flex-col gap-2 *:w-full sm:flex-row sm:*:w-auto`.
+- The primary action stays disabled until something differs from what the dialog opened on: `form.isDirty` with
+  `useForm`, the `isDirty` slot prop with `<Form>`. Changing a value back disables it again.
+
+### Dialogs in steps
+
+A dialog in steps (a wizard) guides the creation of something that takes several steps, like a new item type.
+
+- The title names the whole task, like **New item type**. The description gives the step and its title:
+  `common.step` (“Step 1 of 2 – Item type definition”).
+- Buttons are named after the step they lead to. At the left: **Cancel** on the first step, then the previous step
+  with an arrow (**← Definition**). At the right: the next step with an arrow (**Properties →**), or the final action
+  like **Create** on the last step.
+- On a phone they stay side by side, each half of the width: `flex gap-2 *:flex-1 sm:*:flex-none`, with `sm:mr-auto`
+  on the left button.
+- Each step validates before moving on. A rule only the server knows, like a taken slug, is checked by the button to
+  the next step with Precognition (`form.validate({ only: [...] })`), so the error shows on its own step.
+- Editing later opens one step alone, as an edit dialog. Its title names the step and what it edits, like “Definition
+  of Invoices”; its description is the step's title, without the step number.
+- Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
+  close button and **Cancel** still do.
+
+## Lists
+
+- **Empty state:** an icon in a muted circle, a title, a short description and a button to create the first one. On a
+  page it sits in a dashed-border block; in a dialog, without a border.
+- **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
+  button in the page header. It doesn't move when the list is reordered.
+- **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
+  Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, the handle is
+  greyed out and doesn't drag. A new item goes at the end.
+
+## Feedback
+
+- **A destructive action asks first,** in an alert dialog naming what goes, with **Cancel** and a destructive button.
+- **A successful save shows a toast.** The handler flashes it with a translation key, and placeholders in `params`
+  when the message has some: `inertia::flash("toast", json!({ "type": "success", "message": "item_types.created",
+  "params": { "name": … } }))`. The toast shows them in bold.
+- **A name in a message** goes without quotes, like “Item type Invoices created.”. It is in bold in a toast or a
+  description; a title is bold already.
+- **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.

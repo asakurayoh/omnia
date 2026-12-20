@@ -37,6 +37,7 @@ How the application works:
 - [Settings](docs/settings.md): application settings and the admin page
 - [Item types](docs/item-types.md): the kinds of items, their properties and the admin page
 - [Localization](docs/localization.md): English and French
+- [Interface design rules](docs/design.md): fields, dialogs, lists and feedback
 
 ## Contributing
 
