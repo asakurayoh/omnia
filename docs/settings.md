@@ -13,6 +13,9 @@ columns): keep `APP_KEY` stable across deployments, or the saved secrets become 
 | `google_client_secret` | Encrypted. The Google OAuth client secret |
 | `google_domain` | Optional. Only accounts of this Google Workspace domain may sign in with Google |
 
+Changes to the language and to the Google client are recorded in the [activity log](activity-log.md), without the
+secret.
+
 Email delivery is not a setting: it comes from the server's environment (`MAIL_*` and `RESEND_API_KEY`, see
 [deployment](deployment.md#environment)).
 

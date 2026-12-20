@@ -10,7 +10,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands (`setup:token`, `google:configure`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
+- `src/console/` — Console commands (`setup:token`, `google:configure`, `google:disable`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
 - `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
 - `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`).
 - `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
@@ -53,6 +53,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Before every commit, run the `pre-commit-reviewer` agent (with the planned commit message) and the `docs-reviewer` agent in parallel on the pending changes, fix what they report, and run them again until both pass; they only report.
 - Every email the application sends has a preview in `PREVIEWS` (`src/mail.rs`), so the dev toolbar's inbox shows it (see `docs/dev-toolbar.md#email-inbox`).
 - Follow the interface rules in `docs/design.md` for every page and dialog; when a new rule is decided, add it there.
+- Record every change to users, settings and item types, and every security event, in the activity log: models through `ActivityModel`, anything else through `actions::activity_log::Entry`, and console commands and scheduled tasks run their writes in `activity_log::as_author(Author::Console, …)` (see `docs/activity-log.md#recording-something-new`).
 - Review every documentation change (`docs/`, README, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page to one Diátaxis type.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 

@@ -1,7 +1,8 @@
 use laravel::prelude::*;
 use laravel::str::Ulid;
 
-use crate::models::{ItemType, ItemTypePolicy};
+use crate::actions::item_types;
+use crate::models::ItemTypePolicy;
 
 /// The ids of the item types, in the order the administrator dragged them into.
 #[laravel::input]
@@ -12,7 +13,7 @@ pub struct UpdateItemTypeOrder {
 }
 
 pub async fn update(Valid(form): Valid<UpdateItemTypeOrder>) -> laravel::Result<Redirect> {
-    ItemType::reorder(&form.ids).await?;
+    item_types::reorder(&form.ids).await?;
 
     Ok(Redirect::to("/item-types"))
 }

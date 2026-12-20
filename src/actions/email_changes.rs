@@ -21,10 +21,13 @@ use laravel::str::Ulid;
 use laravel::time::{Dates, Span, Timestamp};
 use laravel::{hash, mail, str, url};
 use serde::Serialize;
+use serde_json::json;
+use spatie_activitylog::without_logging;
 
+use crate::actions::activity_log::Entry;
 use crate::http::handlers::{email_confirmations, email_reversions};
 use crate::mail::{CONFIRM_EMAIL_CHANGE_MINUTES, ConfirmEmailChange, EmailChangeRequested, REVERT_EMAIL_CHANGE_DAYS};
-use crate::models::{EmailChange, Setting, User};
+use crate::models::{EmailChange, LogName, Setting, User};
 
 const TOKEN_LENGTH: usize = 40;
 
@@ -87,6 +90,8 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
         })
         .await?;
 
+        log_step("email_change_requested", &current, &current.email, email, None).await?;
+
         Ok(Some(change))
     })
     .await?;
@@ -133,7 +138,12 @@ pub async fn pending(user: &User) -> laravel::Result<Option<String>> {
 pub async fn cancel(user: &User) -> laravel::Result<()> {
     db::transaction(async |_| {
         lock(user.id).await?;
-        void_confirmations(user.id).await
+        let Some(new_email) = pending(user).await? else {
+            return Ok(());
+        };
+        void_confirmations(user.id).await?;
+
+        log_step("email_change_cancelled", user, &user.email, &new_email, None).await
     })
     .await
 }
@@ -187,10 +197,17 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
             Link::Confirm => &change.new_email,
             Link::Revert => &change.old_email,
         };
+        let (old_email, google_unlinked) = (user.email.clone(), user.provider_id.is_some());
         let applied = apply(user, email).await?;
-        if applied.is_err() {
+        let Ok(user) = &applied else {
             return Ok(applied);
-        }
+        };
+
+        let event = match link {
+            Link::Confirm => "email_change_confirmed",
+            Link::Revert => "email_change_reverted",
+        };
+        log_step(event, user, &old_email, email, Some(google_unlinked)).await?;
 
         void_confirmations(change.user_id).await?;
 
@@ -247,12 +264,16 @@ async fn find(change: &Ulid, token: &str, link: Link) -> laravel::Result<Result<
 async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Rejected>> {
     // A savepoint, so that an address another user took at the last moment only undoes this...
     let applied = db::transaction(async move |_| {
-        update!(user {
-            email: email,
-            email_verified_at: laravel::now(),
-            provider: None,
-            provider_id: None,
-            remember_token: None,
+        // The link's own entry records this change, Google unlinking included...
+        without_logging(async {
+            update!(user {
+                email: email,
+                email_verified_at: laravel::now(),
+                provider: None,
+                provider_id: None,
+                remember_token: None,
+            })
+            .await
         })
         .await?;
 
@@ -271,6 +292,29 @@ async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Reje
         Err(error) if db::is_unique_violation(&error) => Ok(Err(Rejected::Taken)),
         Err(error) => Err(error),
     }
+}
+
+/// Record a step of the change of `user` from `old_email` to `new_email` in the security log, and for a link that
+/// changed the email, whether it unlinked their Google account. Each step is the user's, the links' too: using one
+/// proves control of the address it was sent to.
+async fn log_step(
+    event: &str,
+    user: &User,
+    old_email: &str,
+    new_email: &str,
+    google_unlinked: Option<bool>,
+) -> laravel::Result<()> {
+    let mut properties = json!({ "name": user.name, "old_email": old_email, "new_email": new_email });
+    if let Some(unlinked) = google_unlinked {
+        properties["google_unlinked"] = unlinked.into();
+    }
+
+    Entry::new(LogName::Security, event)
+        .by(user)
+        .about(user)
+        .with(properties)
+        .record()
+        .await
 }
 
 /// Void the confirmation link of `user` that still works, the latest request's, if any: their pending change.

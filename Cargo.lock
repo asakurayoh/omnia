@@ -2985,6 +2985,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "spatie-laravel-activitylog",
  "spatie-laravel-honeypot",
  "spatie-laravel-permission",
  "spatie-laravel-sluggable",
@@ -3694,6 +3695,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spatie-laravel-activitylog"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32c6d9ccbb5780bcb606a908170335a6405b1f6306cebd6cc27e69f8b83005ee"
+dependencies = [
+ "laravel-rust",
+ "regex",
+ "serde",
+ "serde_json",
+ "spatie-laravel-package-tools",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "spatie-laravel-honeypot"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3718,6 +3734,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877f33653bdccd70b2d278df93b9994a0e262b669a441114c1841c4e7774edcd"
 dependencies = [
  "laravel-rust",
+ "laravel-rust-database-macros",
 ]
 
 [[package]]

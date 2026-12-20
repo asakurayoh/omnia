@@ -51,6 +51,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                 {t('nav.settings')}
                             </Button>
                         )}
+                        {user?.permissions.includes('view activity log') && (
+                            <Button variant="ghost" size="sm" render={<Link href="/activity-log" />}>
+                                {t('nav.activity')}
+                            </Button>
+                        )}
                     </nav>
                     {user && (
                         <DropdownMenu>

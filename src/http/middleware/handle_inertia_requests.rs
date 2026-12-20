@@ -59,7 +59,7 @@ async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> 
 
     let installed = setup::completed().await?;
     let users = if installed && !signed_in {
-        User::query().order_by(User::name).get().await?
+        User::by_name().await?
     } else {
         Vec::new()
     };

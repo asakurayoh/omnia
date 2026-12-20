@@ -1,7 +1,15 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::client::{self, HttpFake};
+use laravel::mail::MailFake;
+use laravel::model::update;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use serde_json::json;
+use spatie_activitylog::Activity;
+
+use crate::mail::{ConfirmEmailChange, EmailChangeRequested};
+use crate::models::{Setting, User};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -53,4 +61,77 @@ pub fn code_form(response: &TestResponse, email: &str) -> Vec<(String, String)> 
 /// The fields the login page submits to ask for a code for `email`.
 pub async fn login_form(app: &Application, email: &str) -> Vec<(String, String)> {
     code_form(&app.get("/login").await, email)
+}
+
+/// A test application as in the local environment, with the dev toolbar: `APP_ENV` must stay `testing` in tests.
+pub fn local() -> Application {
+    configure().with_env("DEV_TOOLBAR_IN_TESTS", "true").create()
+}
+
+/// The path of `url`, such as a link from a queued email, to request it in a test.
+pub fn path_of(url: &str) -> String {
+    let origin = url.find("://").map_or(0, |scheme| scheme + 3);
+
+    url[url[origin..].find('/').expect("a path") + origin..].to_owned()
+}
+
+/// Save a Google client, limited to the Workspace `domain` if any, without asking Google.
+pub async fn with_google(domain: Option<&str>) -> laravel::Result<()> {
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        google_client_id: "123-abc.apps.googleusercontent.com",
+        google_client_secret: "secret",
+        google_domain: domain,
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Where Google checks an OAuth client, as `client::fake` matches it.
+pub const GOOGLE_TOKEN_URL: &str = "oauth2.googleapis.com/token";
+
+/// Fake Google's answer to the made-up code that checks a client, as it gives it to a client it knows.
+pub fn google_accepts() -> HttpFake {
+    google_answers(400, "invalid_grant", "Malformed auth code.")
+}
+
+/// Fake Google's answer to the client check: `status`, with its OAuth `error` and `description`.
+pub fn google_answers(status: u16, error: &str, description: &str) -> HttpFake {
+    client::fake().with(
+        GOOGLE_TOKEN_URL,
+        client::response()
+            .status(status)
+            .json(json!({ "error": error, "error_description": description })),
+    )
+}
+
+/// Ask, as `user`, to change their email to `email`, and return the path of the link emailed to the new address.
+pub async fn request_change(app: &Application, mail: &MailFake, user: &User, email: &str) -> String {
+    app.put("/profile")
+        .acting_as(user)
+        .form([("name", user.name.as_str()), ("email", email)])
+        .await
+        .assert_redirect_to("/profile");
+
+    let queued = mail.queued::<ConfirmEmailChange>();
+
+    path_of(&queued.last().expect("a queued confirmation link").mailable().url)
+}
+
+/// The path of the "It wasn't me" link of the last warning sent to an old address.
+pub fn revert_link(mail: &MailFake) -> String {
+    let queued = mail.queued::<EmailChangeRequested>();
+
+    path_of(&queued.last().expect("a queued warning").mailable().url)
+}
+
+/// Every entry of the activity log, oldest first.
+pub async fn activities() -> laravel::Result<Vec<Activity>> {
+    Activity::query().order_by(Activity::id).get().await
+}
+
+/// The newest entry of the activity log.
+pub async fn last_activity() -> laravel::Result<Activity> {
+    Ok(activities().await?.pop().expect("an activity"))
 }

@@ -171,7 +171,12 @@ async fn a_code_works_only_once(app: Application) -> laravel::Result<()> {
         .await
         .assert_redirect_to("/");
 
-    assert_eq!(login_codes::redeem(EMAIL, &code).await?.unwrap_err(), Rejected::Invalid);
+    assert_eq!(
+        login_codes::redeem("127.0.0.1".parse().unwrap(), EMAIL, &code)
+            .await?
+            .unwrap_err(),
+        Rejected::Invalid
+    );
 
     Ok(())
 }

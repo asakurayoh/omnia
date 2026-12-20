@@ -1,3 +1,4 @@
+pub mod activity_log;
 pub mod collection;
 pub mod dev;
 pub mod email_confirmations;

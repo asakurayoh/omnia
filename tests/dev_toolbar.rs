@@ -5,13 +5,6 @@ use laravel::testing::prelude::*;
 
 const EMAIL: &str = "ada@example.com";
 
-/// `APP_ENV` must stay `testing` in tests, so this stands in for the local environment.
-fn local_app() -> Application {
-    app::testing::configure()
-        .with_env("DEV_TOOLBAR_IN_TESTS", "true")
-        .create()
-}
-
 /// The value the toolbar shows in its dialog after following the redirect.
 fn revealed(response: &laravel::testing::TestResponse) -> String {
     response.assert_inertia().page().flash["devToolbar"]["value"]
@@ -48,7 +41,7 @@ async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel:
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel::Result<()> {
     app.get("/setup")
         .await
@@ -77,7 +70,7 @@ async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel:
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let mut settings = Setting::current().await?;
@@ -92,7 +85,7 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
 
     assert!(!User::query().exists().await?);
     app.assert_database_empty("model_has_roles").await;
-    app.assert_database_count("role_has_permissions", 2).await;
+    app.assert_database_count("role_has_permissions", 3).await;
     let settings = Setting::current().await?;
     assert_eq!(settings.locale, Locale::En);
     assert!(settings.accepts_setup_token(&revealed(&response)));
@@ -100,7 +93,7 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn a_new_setup_token_replaces_the_old_one(app: Application) -> laravel::Result<()> {
     let mut settings = Setting::current().await?;
     update!(settings {
@@ -118,7 +111,7 @@ async fn a_new_setup_token_replaces_the_old_one(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn no_setup_token_once_installed(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
 
@@ -129,7 +122,7 @@ async fn no_setup_token_once_installed(app: Application) -> laravel::Result<()> 
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn the_shown_login_code_signs_the_user_in(app: Application) -> laravel::Result<()> {
     let ada = create!(User::factory() { email: EMAIL }).await?;
 
@@ -153,7 +146,7 @@ async fn the_shown_login_code_signs_the_user_in(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn no_login_code_for_an_unknown_address(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
 
@@ -168,7 +161,7 @@ async fn no_login_code_for_an_unknown_address(app: Application) -> laravel::Resu
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn fake_google_settings_skip_the_check(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
 
@@ -189,7 +182,7 @@ async fn fake_google_settings_skip_the_check(app: Application) -> laravel::Resul
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn anyone_switches_the_language(app: Application) -> laravel::Result<()> {
     app.put("/_dev/locale")
         .from("/setup")
@@ -202,7 +195,7 @@ async fn anyone_switches_the_language(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn guests_sign_in_as_any_user(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
     let grace = User::factory().create().await?;
@@ -216,7 +209,7 @@ async fn guests_sign_in_as_any_user(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn the_inbox_lists_every_email_in_the_application_language(app: Application) -> laravel::Result<()> {
     let mut settings = Setting::current().await?;
     update!(settings { locale: Locale::Fr }).await?;
@@ -240,7 +233,7 @@ async fn the_inbox_lists_every_email_in_the_application_language(app: Applicatio
     Ok(())
 }
 
-#[laravel::test(app = local_app)]
+#[laravel::test(app = app::testing::local)]
 async fn every_email_shows_in_each_language_and_format(app: Application) -> laravel::Result<()> {
     for preview in PREVIEWS {
         for locale in ["en", "fr"] {

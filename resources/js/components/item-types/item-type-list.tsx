@@ -4,6 +4,7 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { ListChecksIcon, PencilIcon, PlusIcon, ShapesIcon, Trash2Icon } from 'lucide-react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslation } from '@/lib/i18n';
@@ -139,18 +140,15 @@ export function ItemTypesEmpty({ onCreate }: { onCreate: () => void }) {
     const t = useTranslation();
 
     return (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-16 text-center">
-            <span className="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-2xl">
-                <ShapesIcon className="size-7" />
-            </span>
-            <div className="flex max-w-md flex-col gap-1.5">
-                <h2 className="text-lg font-semibold">{t('item_types.empty_title')}</h2>
-                <p className="text-muted-foreground text-sm">{t('item_types.empty_description')}</p>
-            </div>
+        <EmptyState
+            icon={ShapesIcon}
+            title={t('item_types.empty_title')}
+            description={t('item_types.empty_description')}
+        >
             <Button onClick={onCreate}>
                 <PlusIcon />
                 {t('item_types.create_first')}
             </Button>
-        </div>
+        </EmptyState>
     );
 }

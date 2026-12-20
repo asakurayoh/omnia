@@ -40,8 +40,9 @@ How the application works:
 - [Profile](docs/profile.md): editing one's name, and changing one's email through a confirmation link, with a link to undo it
 - [Settings](docs/settings.md): application settings and the admin page
 - [Item types](docs/item-types.md): the kinds of items, their properties and the admin page
+- [Activity log](docs/activity-log.md): who signed in and changed what, and the admin page to read it
 - [Localization](docs/localization.md): English and French
-- [Interface design rules](docs/design.md): fields, dialogs, lists and feedback
+- [Interface design rules](docs/design.md): fields, dialogs, lists, tables and feedback
 
 ## Contributing
 

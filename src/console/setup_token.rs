@@ -1,6 +1,7 @@
 use laravel::console::{Console, command};
 
-use crate::actions::setup;
+use crate::actions::{activity_log, setup};
+use crate::models::Author;
 use crate::support::codes;
 
 /// Show the token that unlocks the setup page, until the first administrator exists.
@@ -17,11 +18,14 @@ pub async fn setup_token(
         return Ok(1);
     }
 
-    let token = if regenerate {
-        setup::new_token().await?
-    } else {
-        setup::token().await?
-    };
+    let token = activity_log::as_author(Author::Console, async {
+        if regenerate {
+            setup::new_token().await
+        } else {
+            setup::token().await
+        }
+    })
+    .await?;
 
     console.line(codes::grouped(&token));
     console.note(

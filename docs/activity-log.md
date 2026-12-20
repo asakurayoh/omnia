@@ -1,0 +1,106 @@
+# Activity log
+
+The activity log records who did what: sign-ins, sign-outs and refused sign-ins, setup, users and their email changes,
+settings changes, and changes to item types and their properties. Users with the `view activity log` permission read
+it on [`/activity-log`](#the-page). Entries are kept for a year.
+
+It is built on [`spatie-laravel-activitylog`](https://spatie.be/docs/laravel-activitylog-rust/v1/introduction), whose
+provider is registered in `src/app.rs`. The package owns the `activity_log` table, its migration and its `Activity`
+model.
+
+## What is recorded
+
+Each entry belongs to a log, which the page filters by (`LogName` in `src/models/activity.rs`):
+
+| Log | Event | When | Recorded by |
+| --- | --- | --- | --- |
+| `security` | `signed_in` | A code, a Google account or the dev toolbar signs a user in; `method` is `code`, `google` or `dev_toolbar` | `actions::security_log` |
+| `security` | `sign_in_refused` | A wrong or expired code, or a Google account that is outside the Workspace domain or unknown | `actions::security_log` |
+| `security` | `signed_out` | **Log out** | `actions::security_log` |
+| `security` | `setup_completed` | [Setup](setup.md) creates the first administrator, the entry's author | `actions::setup` |
+| `security` | `setup_token_generated` | A setup token is generated, by `setup:token` or the dev toolbar | `actions::setup` |
+| `security` | `activity_log_cleared` | The dev toolbar empties the log; this entry is then the only one | `actions::activity_log::clear` |
+| `security` | `email_change_requested`, `email_change_cancelled` | A user asks to [change their email](profile.md), or cancels the change | `actions::email_changes` |
+| `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere | `actions::email_changes` |
+| `users` | `created`, `updated` | A user is created or renamed, or their Google account is linked | `User` model events |
+| `settings` | `updated` | The language or the Google client changes | `Setting` model events |
+| `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included | `ItemType` and `ItemTypeProperty` model events |
+| `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
+
+Each entry has:
+
+- **Its author (the causer):** a user, or another `Author` (`src/models/activity.rs`), which the page shows in
+  brackets. Every entry the application writes has one; one written outside an attributed request or command would show
+  **No user**:
+  - On authenticated routes, the `attribute_activity` middleware attributes everything the request records to the
+    signed-in user, model events included.
+  - A sign-in and a Google account's linking are their user's, since nobody is signed in yet. So are the steps of an
+    email change, the links' included: using one proves control of the address it was sent to.
+  - **[Setup]** creates the first administrator, who is then the author of the rest of setup.
+  - What the console commands (`setup:token`, `google:configure`, `google:disable`) record is by **[Console]**, and
+    what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar` middleware on their
+    routes). Both use `activity_log::as_author`.
+  - A refused sign-in is by **[Visitor]**.
+- **The changes,** for model events: the values before (`old`) and after (`attributes`), limited to the columns that
+  changed. A creation records the new values, a deletion the last ones.
+- **Properties.** Item type, property and user entries keep the subject's `name` (a type's plural, a property's label, a
+  user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their `email`. A property
+  also keeps its `item_type_id`, and the page names its type while the type exists. Sign-in, refused sign-in and
+  sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
+  `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
+  `new_email`; a confirmed or reverted change also says whether its Google account was unlinked (`google_unlinked`).
+
+Some things are never recorded:
+
+- **Secrets.** A settings entry never holds the Google client secret: it gets `google_secret_changed: true` instead.
+  The setup token's generation is logged, never the token.
+- **Refusals beyond a limit,** so that visitors can't fill the log. Once an email address has had 5 wrong codes in an
+  hour, its next attempts are refused without an entry. And each network address gets at most 20 recorded refusals an
+  hour, whatever the email tried.
+- **Writes without model events:** bulk queries, raw SQL and `laravel::model::without_events`. This is why removed
+  properties, and the properties of a deleted type, are deleted one by one rather than by the database, and why
+  reordering logs its own entry.
+- **A user's email in the `users` log:** the email change entries say more. The email links change the address with
+  `spatie_activitylog::without_logging`, so that it isn't logged twice.
+- **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
+  keeps only updates).
+- **Positions** in the changes: a new order gets its own entry instead.
+- **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
+- **Roles,** which change outside the `users` table, and only at setup and from the command line for now.
+- **The dev toolbar's reset,** which empties the log with every other table: only the `setup_token_generated` entry of
+  its new token remains.
+
+## The page
+
+`/activity-log` (`activity_log::index`) needs the `view activity log` [permission](permissions.md), which `admin` has
+(`ActivityLogPolicy::view`); others get a `403`.
+The **Activity** link sits after **Settings** in the header, for those with the permission.
+
+The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
+date, the author and a sentence about what happened, with the changed values and the other properties under it. Two
+selects above the table filter by log (`?log=security`) and by author: the other authors first (`?author=console`),
+then the users (`?author=<id>`). They apply at once and stay in the address and in the page links. An unknown log or
+author in the address is ignored.
+
+The server sends events and properties, never sentences: the page words them in the application's language
+(`activity.*` keys in `resources/js/lib/i18n.ts`, built in
+`resources/js/components/activity-log/activity-entry.tsx`). An entry without a sentence shows its log and event.
+
+## Recording something new
+
+- **A model's changes:** implement `ActivityModel` next to the model. Start its options from its log's
+  (`LogName::….options()`, which keeps only the columns that changed), and select only safe columns with `log_only`.
+  Fill `properties.name` in `before_activity_logged`. Then register the model with `spatie_activitylog::observe` in
+  `src/app.rs`.
+- **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
+  (`by`), its subject (`about`) and its properties (`with`). Without an author, it's the request's or the command's.
+  `activity_log::as_user` and `as_author` attribute everything a piece of code records, model events included: a new
+  console command or scheduled task that writes runs its writes in `as_author(Author::Console, …)`.
+
+In both cases, add the log to `LogName` if it's new, and add the sentence and its translations to the page. An entry
+written in a transaction is rolled back with it.
+
+## Retention
+
+A [scheduled task](deployment.md#processes) runs `actions::activity_log::prune` daily at midnight UTC: it deletes the
+entries older than 365 days, the package's `clean_after_days` default.

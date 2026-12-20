@@ -3,6 +3,9 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
+
+use crate::models::LogName;
 
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -28,4 +31,22 @@ pub struct ItemTypeProperty {
     pub position: i32,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl ActivityModel for ItemTypeProperty {
+    fn get_activitylog_options(&self) -> LogOptions {
+        LogName::ItemTypes
+            .options()
+            .log_only(["label", "slug", "kind", "required"])
+    }
+
+    // The log names the property even once it's gone, and its type while the type exists.
+    fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
+        activity.properties.insert("name".into(), self.label.clone().into());
+        activity
+            .properties
+            .insert("item_type_id".into(), self.item_type_id.to_string().into());
+
+        Ok(())
+    }
 }

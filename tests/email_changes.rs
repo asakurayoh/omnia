@@ -1,7 +1,7 @@
 use app::actions::email_changes::{self, Rejected};
 use app::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use app::models::User;
-use app::testing::login_form;
+use app::testing::{login_form, request_change, revert_link};
 use laravel::auth::social::Provider;
 use laravel::cache;
 use laravel::db::{self, values};
@@ -24,37 +24,11 @@ async fn ada() -> laravel::Result<User> {
     .await
 }
 
-/// Ask to change the email of `user` to `email`, and return the path of the link emailed to the new address.
-async fn request_change(app: &Application, mail: &MailFake, user: &User, email: &str) -> String {
-    app.put("/profile")
-        .acting_as(user)
-        .form([("name", user.name.as_str()), ("email", email)])
-        .await
-        .assert_redirect_to("/profile");
-
-    let queued = mail.queued::<ConfirmEmailChange>();
-
-    path_of(&queued.last().expect("a queued confirmation link").mailable().url)
-}
-
-/// The path of the "It wasn't me" link of the last warning sent to an old address.
-fn revert_link(mail: &MailFake) -> String {
-    let queued = mail.queued::<EmailChangeRequested>();
-
-    path_of(&queued.last().expect("a queued warning").mailable().url)
-}
-
 /// The change and the token in the path of a link.
 fn link_parts(path: &str) -> (Ulid, String) {
     let segments: Vec<&str> = path.split('?').next().expect("a path").split('/').collect();
 
     (segments[2].parse().expect("a change ID"), segments[3].to_owned())
-}
-
-fn path_of(url: &str) -> String {
-    let origin = url.find("://").map_or(0, |scheme| scheme + 3);
-
-    url[url[origin..].find('/').expect("a path") + origin..].to_owned()
 }
 
 /// Sign in as `email` with a one-time code, and return the response that carries the signed-in session.

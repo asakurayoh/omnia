@@ -1,7 +1,7 @@
 import type { Locale } from '@/lib/i18n';
 
 /** The permission names in `src/models/permissions.rs`. */
-export type Permission = 'manage settings' | 'manage item types';
+export type Permission = 'manage settings' | 'manage item types' | 'view activity log';
 
 export type User = {
     id: number;
@@ -54,4 +54,35 @@ export type ItemTypeName = {
 export type ItemType = ItemTypeName & {
     id: string;
     properties: Property[];
+};
+
+/** One page of a Laravel paginator, as the server sends it. */
+export type Paginator<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
+export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types';
+
+/** Values before (`old`) and after (`attributes`) a change; the server sends `[]` when there are none. */
+export type ActivityChanges = {
+    old?: Record<string, unknown>;
+    attributes?: Record<string, unknown>;
+};
+
+export type ActivityEntry = {
+    id: number;
+    log: string | null;
+    event: string | null;
+    subject_type: string | null;
+    /** `user`, or another author: `console`, `dev_toolbar`, `setup` or `visitor`. */
+    causer_type: string | null;
+    causer_id: string | null;
+    changes: ActivityChanges | [];
+    properties: Record<string, unknown> | [];
+    created_at: string;
 };

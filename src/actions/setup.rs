@@ -7,7 +7,8 @@ use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
 use spatie_permission::HasRoles;
 
-use crate::models::{Locale, Setting, User, permissions};
+use crate::actions::activity_log::{self, Entry};
+use crate::models::{Author, Locale, LogName, Setting, User, permissions};
 
 /// Wrong tokens allowed per minute and address, so the token can't be guessed.
 const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
@@ -41,13 +42,21 @@ pub async fn token() -> laravel::Result<String> {
 
     match settings.setup_token.as_deref() {
         Some(token) => Ok(token.to_owned()),
-        None => settings.regenerate_setup_token().await,
+        None => generate_token(&mut settings).await,
     }
 }
 
 /// A new setup token, replacing the one before, for instance if it leaked.
 pub async fn new_token() -> laravel::Result<String> {
-    Setting::current().await?.regenerate_setup_token().await
+    generate_token(&mut Setting::current().await?).await
+}
+
+/// A new token in `settings`. The activity log records that it changed, never the token.
+async fn generate_token(settings: &mut Setting) -> laravel::Result<String> {
+    let token = settings.regenerate_setup_token().await?;
+    Entry::new(LogName::Security, "setup_token_generated").record().await?;
+
+    Ok(token)
 }
 
 /// Check `token` without completing setup, so the page catches a wrong one before the administrator step. Counts as
@@ -82,7 +91,8 @@ pub async fn complete(
     // Make sure the row exists before locking it...
     let settings = Setting::current().await?;
 
-    db::transaction(async |_| {
+    // The administrator doesn't exist yet when they're created: setup is the author of that...
+    let completing = db::transaction(async |_| {
         let mut settings = Setting::query()
             .filter(Setting::id.eq(settings.id))
             .lock_for_update()
@@ -97,24 +107,30 @@ pub async fn complete(
             return Ok(Err(Rejected::WrongToken));
         }
 
-        create!(User {
+        let admin = create!(User {
             name: administrator.name,
             email: administrator.email,
             email_verified_at: laravel::now(),
         })
-        .await?
-        .assign_role(permissions::ADMIN)
         .await?;
+        admin.assign_role(permissions::ADMIN).await?;
 
-        update!(settings {
-            locale: administrator.locale,
-            setup_token: None
+        // ...and then the administrator, of the rest.
+        activity_log::as_user(&admin, async {
+            update!(settings {
+                locale: administrator.locale,
+                setup_token: None
+            })
+            .await?;
+
+            Entry::new(LogName::Security, "setup_completed").record().await
         })
         .await?;
 
         Ok(Ok(()))
-    })
-    .await
+    });
+
+    activity_log::as_author(Author::Setup, completing).await
 }
 
 /// Count a token attempt from `ip`, and whether it's still allowed.

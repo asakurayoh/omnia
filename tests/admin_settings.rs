@@ -1,40 +1,13 @@
 use app::models::{Locale, Setting, User};
-use laravel::http::client::{self, HttpFake};
+use app::testing::{GOOGLE_TOKEN_URL, google_accepts, google_answers, with_google};
+use laravel::http::client;
 use laravel::model::update;
 use laravel::testing::prelude::*;
-use serde_json::json;
-
-const GOOGLE_TOKEN_URL: &str = "oauth2.googleapis.com/token";
-
-async fn with_google(client_id: &str, secret: &str) -> laravel::Result<()> {
-    let mut settings = Setting::current().await?;
-    update!(settings {
-        google_client_id: client_id,
-        google_client_secret: secret
-    })
-    .await?;
-
-    Ok(())
-}
-
-/// Google's answer to the made-up code, as it gives it to a client it knows.
-fn google_accepts() -> HttpFake {
-    google_answers(400, "invalid_grant", "Malformed auth code.")
-}
-
-fn google_answers(status: u16, error: &str, description: &str) -> HttpFake {
-    client::fake().with(
-        GOOGLE_TOKEN_URL,
-        client::response()
-            .status(status)
-            .json(json!({ "error": error, "error_description": description })),
-    )
-}
 
 #[laravel::test]
 async fn administrators_see_the_settings(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
 
     app.get("/settings")
         .acting_as(&admin)
@@ -235,7 +208,7 @@ async fn a_client_id_must_look_like_a_google_one(app: Application) -> laravel::R
 #[laravel::test]
 async fn an_empty_secret_keeps_the_saved_one(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "kept-secret").await?;
+    with_google(None).await?;
     let google = google_accepts();
 
     app.put("/settings/google")
@@ -254,12 +227,12 @@ async fn an_empty_secret_keeps_the_saved_one(app: Application) -> laravel::Resul
     );
     assert_eq!(
         settings.google_client_secret.as_deref().map(String::as_str),
-        Some("kept-secret")
+        Some("secret")
     );
 
     google.assert_sent(|request| {
         request.data()["client_id"] == "456-def.apps.googleusercontent.com"
-            && request.data()["client_secret"] == "kept-secret"
+            && request.data()["client_secret"] == "secret"
     });
 
     Ok(())
@@ -306,7 +279,7 @@ async fn the_workspace_domain_must_be_a_domain(app: Application) -> laravel::Res
 #[laravel::test]
 async fn a_secret_needs_a_client_id(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
     let google = client::fake();
 
     app.put("/settings/google")
@@ -332,7 +305,7 @@ async fn a_secret_needs_a_client_id(app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn a_domain_needs_a_client_id(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
     let google = client::fake();
 
     app.put("/settings/google")
@@ -350,7 +323,7 @@ async fn a_domain_needs_a_client_id(app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn an_empty_client_id_turns_google_off(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
     let google = client::fake();
 
     app.put("/settings/google")
@@ -370,7 +343,7 @@ async fn an_empty_client_id_turns_google_off(app: Application) -> laravel::Resul
 #[laravel::test]
 async fn administrators_turn_google_off(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
     let mut settings = Setting::current().await?;
     update!(settings {
         google_domain: "example.com"
@@ -430,7 +403,7 @@ async fn the_google_configure_command_refuses_credentials_google_refuses(app: Ap
 
 #[laravel::test]
 async fn the_google_configure_command_needs_a_client_id(app: Application) -> laravel::Result<()> {
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
     let google = client::fake();
 
     app.command("google:configure --client-id= --client-secret=x --domain=")
@@ -446,7 +419,7 @@ async fn the_google_configure_command_needs_a_client_id(app: Application) -> lar
 
 #[laravel::test]
 async fn the_google_disable_command_turns_google_off_once_confirmed(app: Application) -> laravel::Result<()> {
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
 
     app.command("google:disable")
         .expects_confirmation("Turn Google sign-in off?", true)
@@ -463,7 +436,7 @@ async fn the_google_disable_command_turns_google_off_once_confirmed(app: Applica
 
 #[laravel::test]
 async fn the_google_disable_command_changes_nothing_when_declined(app: Application) -> laravel::Result<()> {
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
 
     app.command("google:disable")
         .expects_confirmation("Turn Google sign-in off?", false)
@@ -478,7 +451,7 @@ async fn the_google_disable_command_changes_nothing_when_declined(app: Applicati
 
 #[laravel::test]
 async fn the_google_disable_command_skips_the_confirmation_with_force(app: Application) -> laravel::Result<()> {
-    with_google("123-abc.apps.googleusercontent.com", "secret").await?;
+    with_google(None).await?;
 
     app.command("google:disable --force").await.assert_successful();
 
@@ -514,7 +487,7 @@ async fn the_google_configure_command_needs_a_secret(app: Application) -> larave
 
 #[laravel::test]
 async fn the_google_configure_command_needs_a_secret_even_when_one_is_saved(app: Application) -> laravel::Result<()> {
-    with_google("123-abc.apps.googleusercontent.com", "saved-secret").await?;
+    with_google(None).await?;
     let google = client::fake();
 
     app.command("google:configure --client-id=456-def.apps.googleusercontent.com --client-secret= --domain=")

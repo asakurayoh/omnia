@@ -1,6 +1,7 @@
 use laravel::console::{Console, command};
 
-use crate::models::Setting;
+use crate::actions::activity_log;
+use crate::models::{Author, Setting};
 
 /// Turn Google sign-in off, erasing the saved OAuth client and domain.
 #[command("google:disable")]
@@ -34,7 +35,7 @@ pub async fn google_disable(
         }
     }
 
-    settings.forget_google().await?;
+    activity_log::as_author(Author::Console, settings.forget_google()).await?;
     console.success("Google sign-in is turned off.");
 
     Ok(0)

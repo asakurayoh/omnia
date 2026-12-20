@@ -5,9 +5,10 @@ use laravel::model::{create, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{User, permissions};
+use crate::models::{LogName, User, permissions};
 use crate::support::codes;
 
 /// The application's language, chosen at setup. Pages and emails all use it.
@@ -98,6 +99,39 @@ impl Setting {
         self.setup_token
             .as_deref()
             .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
+    }
+}
+
+impl ActivityModel for Setting {
+    fn get_activitylog_options(&self) -> LogOptions {
+        LogName::Settings
+            .options()
+            .log_only(["locale", "google_client_id", "google_client_secret", "google_domain"])
+    }
+
+    // The row is created with its defaults the first time it's read: only changes are worth a line.
+    fn events_to_be_recorded(&self) -> Vec<String> {
+        vec!["updated".into()]
+    }
+
+    // The log says that the Google secret changed, never what it was or became.
+    fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
+        let mut secret_changed = false;
+        for side in ["attributes", "old"] {
+            if let Some(values) = activity
+                .attribute_changes
+                .get_mut(side)
+                .and_then(|values| values.as_object_mut())
+            {
+                secret_changed |= values.remove("google_client_secret").is_some();
+            }
+        }
+
+        if secret_changed {
+            activity.properties.insert("google_secret_changed".into(), true.into());
+        }
+
+        Ok(())
     }
 }
 

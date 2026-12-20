@@ -2,11 +2,11 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    collection, email_confirmations, email_reversions, general_settings, google_sessions, google_settings,
-    item_type_order, item_type_properties, item_types, login_codes, pending_emails, profile, sessions, settings, setup,
-    setup_tokens,
+    activity_log, collection, email_confirmations, email_reversions, general_settings, google_sessions,
+    google_settings, item_type_order, item_type_properties, item_types, login_codes, pending_emails, profile, sessions,
+    settings, setup, setup_tokens,
 };
-use crate::http::middleware::{protect_against_spam, redirect_to_setup, require_mail_delivery};
+use crate::http::middleware::{attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery};
 
 pub fn routes(route: &mut Router) {
     route.get("/setup", setup::create);
@@ -42,7 +42,7 @@ pub fn routes(route: &mut Router) {
             route.post("/email-reversions/{email_change}/{token}", email_reversions::store);
         });
 
-        route.middleware(Authenticate).group(|route| {
+        route.middleware((Authenticate, attribute_activity)).group(|route| {
             route.get("/", collection::show);
             route.post("/logout", sessions::destroy);
             route.get("/profile", profile::edit);
@@ -58,6 +58,7 @@ pub fn routes(route: &mut Router) {
             route.put("/item-types/{item_type}", item_types::update);
             route.delete("/item-types/{item_type}", item_types::destroy);
             route.put("/item-types/{item_type}/properties", item_type_properties::update);
+            route.get("/activity-log", activity_log::index);
         });
     });
 

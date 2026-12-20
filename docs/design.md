@@ -71,13 +71,26 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 
 ## Lists
 
-- **Empty state:** an icon in a muted circle, a title, a short description and a button to create the first one. On a
-  page it sits in a dashed-border block; in a dialog, without a border.
+- **Empty state** (`EmptyState`, in `resources/js/components/empty-state.tsx`): an icon in a muted circle, a title, a
+  short description and a button to create the first one. On a page it sits in a dashed-border block; in a dialog,
+  without a border. A list nobody creates from, like the activity log, has no button, unless filters hide everything:
+  it then says so and offers to clear them.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
   button in the page header. It doesn't move when the list is reordered.
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, the handle is
   greyed out and doesn't drag. A new item goes at the end.
+
+## Tables
+
+- **A long list of records goes in a table** (`Table`, in `resources/js/components/ui/table.tsx`), newest first when
+  the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`).
+- **Filters** are selects above the table, with a label and an “All …” choice first. They apply at once, without a
+  button, and stay in the address (`router.get` with `preserveState` and `replace`), so a filtered page can be
+  bookmarked.
+- **Pagination** goes under the table: **Previous** and **Next**, with “Page 2 of 5” between them (`Pagination`, in
+  `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page.
+- **Nothing to show:** the [empty state](#lists) of a list.
 
 ## Feedback
 

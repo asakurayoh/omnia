@@ -2,8 +2,11 @@
 
 use laravel::db;
 use laravel::model::create;
+use laravel::str::Ulid;
+use serde_json::json;
 
-use crate::models::{Gender, ItemType, PropertyFields};
+use crate::actions::activity_log::Entry;
+use crate::models::{Gender, ItemType, ItemTypeProperty, LogName, PropertyFields};
 
 /// A new type with its properties, after the other types.
 pub async fn create(
@@ -31,7 +34,61 @@ pub async fn create(
     .await
 }
 
-/// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved.
+/// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
+/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
 pub async fn replace_properties(item_type: &ItemType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
-    db::transaction(async move |_| item_type.save_properties(properties).await).await
+    db::transaction(async move |_| {
+        let before = property_order(item_type).await?;
+        item_type.save_properties(properties).await?;
+        let after = property_order(item_type).await?;
+
+        let kept: Vec<_> = before.iter().filter(|id| after.contains(id)).collect();
+        let still_there: Vec<_> = after.iter().filter(|id| before.contains(id)).collect();
+        if kept != still_there {
+            Entry::new(LogName::ItemTypes, "properties_reordered")
+                .about(item_type)
+                .with(json!({ "name": item_type.plural }))
+                .record()
+                .await?;
+        }
+
+        Ok(())
+    })
+    .await
+}
+
+/// Delete the type and its properties. The properties go one by one, before the type, so that the activity log
+/// records each rather than the database deleting them along with the type.
+pub async fn delete(item_type: ItemType) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        for property in item_type.properties().get().await? {
+            property.delete().await?;
+        }
+        item_type.delete().await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// The ids of the type's properties, in their order.
+async fn property_order(item_type: &ItemType) -> laravel::Result<Vec<Ulid>> {
+    Ok(item_type
+        .properties()
+        .order_by(ItemTypeProperty::position)
+        .get()
+        .await?
+        .into_iter()
+        .map(|property| property.id)
+        .collect())
+}
+
+/// Put the types in the order of `ids`; types left out keep their position. The activity log gets one line, since
+/// the positions are written without model events.
+pub async fn reorder(ids: &[Ulid]) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        ItemType::reorder(ids).await?;
+        Entry::new(LogName::ItemTypes, "reordered").record().await
+    })
+    .await
 }

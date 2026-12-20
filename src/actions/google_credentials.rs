@@ -4,7 +4,6 @@
 //! client first and answers `invalid_client` for a wrong one, then refuses the code itself with `invalid_grant`.
 
 use laravel::http::client::{self, Error};
-use laravel::model::update;
 use laravel::prelude::*;
 use serde::Deserialize;
 
@@ -99,18 +98,12 @@ pub async fn configure(
         return Ok(Err(rejected));
     }
 
-    update!(settings {
-        google_client_id: client_id,
-        google_domain: domain
-    })
-    .await?;
-
+    // One write, so that the activity log shows one change...
+    let mut update = settings.update().google_client_id(client_id).google_domain(domain);
     if let Some(secret) = client_secret {
-        update!(settings {
-            google_client_secret: secret
-        })
-        .await?;
+        update = update.google_client_secret(secret);
     }
+    update.await?;
 
     Ok(Ok(()))
 }

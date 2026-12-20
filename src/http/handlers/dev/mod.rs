@@ -3,6 +3,7 @@
 use laravel::inertia;
 use serde_json::json;
 
+pub mod activity_logs;
 pub mod google_settings;
 pub mod locale;
 pub mod login_codes;

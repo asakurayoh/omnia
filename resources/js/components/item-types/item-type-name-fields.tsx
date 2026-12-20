@@ -5,11 +5,16 @@ import { FieldHelp } from '@/components/field-help';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { type Locale, useTranslation } from '@/lib/i18n';
+import { type Locale, type TranslationKey, useTranslation } from '@/lib/i18n';
 import { pluralSuggestions } from '@/lib/plural';
 import { slug } from '@/lib/slug';
 import { cn } from '@/lib/utils';
 import type { Gender, ItemTypeName } from '@/types';
+
+export const genders: { gender: Gender; label: TranslationKey }[] = [
+    { gender: 'masculine', label: 'item_types.masculine' },
+    { gender: 'feminine', label: 'item_types.feminine' },
+];
 
 /** Messages from the server, by field. */
 export type NameErrors = Partial<Record<keyof ItemTypeName, string>>;
@@ -138,8 +143,11 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                         onValueChange={(gender) => gender && onChange({ ...value, gender })}
                         aria-labelledby="gender-label"
                     >
-                        <SegmentedControlItem value="masculine">{t('item_types.masculine')}</SegmentedControlItem>
-                        <SegmentedControlItem value="feminine">{t('item_types.feminine')}</SegmentedControlItem>
+                        {genders.map(({ gender, label }) => (
+                            <SegmentedControlItem key={gender} value={gender}>
+                                {t(label)}
+                            </SegmentedControlItem>
+                        ))}
                     </SegmentedControl>
                 </div>
             </Field>

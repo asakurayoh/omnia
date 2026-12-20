@@ -15,7 +15,8 @@ properties every item of that type will have. Items themselves are not built yet
 | `slug` | Required and unique |
 | `position` | The order of the list. A new type goes at the end |
 
-`item_type_properties` (`app::models::ItemTypeProperty`), deleted with their type:
+`item_type_properties` (`app::models::ItemTypeProperty`), deleted with their type, one by one so that the
+[activity log](activity-log.md) records each (`actions::item_types::delete`):
 
 | Column | What |
 | --- | --- |
@@ -51,7 +52,8 @@ least two. Its buttons edit the definition, edit the properties, or delete the t
 | Delete it | `DELETE /item-types/{item_type}` | `item_types::destroy` |
 | Reorder the types | `PUT /item-types/order` | `item_type_order::update` |
 
-Each change shows a toast, except reordering: the cards move at once, before the server answers.
+Each change shows a toast, except reordering: the cards move at once, before the server answers. Every change is in the
+[activity log](activity-log.md).
 
 ## Creating a type
 
@@ -76,6 +78,6 @@ When the two disagree, both are offered, the application's language first.
 
 Each step opens alone. Saving the properties sends the whole list in its order, saved in one transaction
 (`item_types::replace_properties`): a property with an `id` is updated, one without is added, and the ones left out are
-deleted. An `id` from another type is refused, and so are two properties with the same slug. Properties can swap their
-slugs in one save: the unique constraint on `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL
-checks it at commit.
+deleted, one by one so that the [activity log](activity-log.md) records each. An `id` from another type is refused, and
+so are two properties with the same slug. Properties can swap their slugs in one save: the unique constraint on
+`(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit.

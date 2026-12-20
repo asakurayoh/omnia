@@ -1,10 +1,14 @@
 //! Sign in with Google, for users who already exist. The OAuth client comes from the settings, not `.env`.
 
+use std::net::IpAddr;
+
 use laravel::auth::social::{self, Provider};
 use laravel::config::social::Credentials;
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::actions::activity_log;
+use crate::actions::security_log::{self, Method, Reason};
 use crate::models::{Setting, User};
 
 /// Why a Google account didn't sign anyone in.
@@ -33,8 +37,8 @@ pub async fn redirect() -> laravel::Result<Redirect> {
         .redirect()
 }
 
-/// The user that the account Google sent back signs in as.
-pub async fn user() -> laravel::Result<Result<User, Rejected>> {
+/// The user that the account Google sent back to `ip` signs in as.
+pub async fn user(ip: IpAddr) -> laravel::Result<Result<User, Rejected>> {
     let (settings, credentials) = configured().await?;
 
     let profile = match social::provider(Provider::GOOGLE).client(credentials).user().await {
@@ -43,14 +47,25 @@ pub async fn user() -> laravel::Result<Result<User, Rejected>> {
         Err(error) => return Err(error.into()),
     };
 
+    let email = profile.email.as_ref().map(|email| email.address.as_str());
+
     // Google adds `hd` only to accounts that a Workspace domain manages...
     if let Some(domain) = &settings.google_domain
         && profile.raw["hd"].as_str() != Some(domain.as_str())
     {
+        security_log::sign_in_refused(email, Method::Google, Reason::GoogleDomain, ip).await?;
+
         return Ok(Err(Rejected::WrongDomain));
     }
 
-    Ok(find_user(&profile).await?.ok_or(Rejected::UnknownAccount))
+    let Some(user) = find_user(&profile).await? else {
+        security_log::sign_in_refused(email, Method::Google, Reason::GoogleUnknown, ip).await?;
+
+        return Ok(Err(Rejected::UnknownAccount));
+    };
+    security_log::signed_in(&user, Method::Google, ip).await?;
+
+    Ok(Ok(user))
 }
 
 /// The settings and their Google OAuth client; a 404 while Google sign-in is off.
@@ -85,9 +100,14 @@ async fn find_user(profile: &social::User) -> laravel::Result<Option<User>> {
         return Ok(None);
     }
 
-    update!(user {
-        provider: &profile.provider,
-        provider_id: &profile.id
+    // Nobody is signed in yet: the link is the user's own doing. A copy names them, since the update borrows the
+    // user...
+    activity_log::as_user(&user.clone(), async {
+        update!(user {
+            provider: &profile.provider,
+            provider_id: &profile.id
+        })
+        .await
     })
     .await?;
 

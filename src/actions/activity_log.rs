@@ -1,0 +1,93 @@
+//! Writing the entries that model events don't, and keeping the log within its retention period.
+
+use std::future::Future;
+
+use laravel::db;
+use serde_json::Value;
+use spatie_activitylog::{Activity, ActivityLog, Attributes, Model, ModelRef, with_causer};
+
+use crate::models::{Author, LogName, User};
+
+/// One entry to record: `event` in `log`, about `subject` if any.
+pub struct Entry<'a> {
+    log: LogName,
+    event: &'a str,
+    /// The user who did it; otherwise whoever the request or command is attributed to, if anyone.
+    causer: Option<&'a User>,
+    subject: Option<ModelRef>,
+    /// A JSON object.
+    properties: Value,
+}
+
+impl<'a> Entry<'a> {
+    pub fn new(log: LogName, event: &'a str) -> Self {
+        Self {
+            log,
+            event,
+            causer: None,
+            subject: None,
+            properties: Value::Object(Attributes::new()),
+        }
+    }
+
+    pub fn by(mut self, user: &'a User) -> Self {
+        self.causer = Some(user);
+        self
+    }
+
+    pub fn about<M: Model>(mut self, model: &M) -> Self {
+        self.subject = Some(ModelRef::of(model));
+        self
+    }
+
+    pub fn with(mut self, properties: Value) -> Self {
+        self.properties = properties;
+        self
+    }
+
+    pub async fn record(self) -> laravel::Result<()> {
+        let logger = ActivityLog::default();
+        let mut activity = logger
+            .activity()
+            .in_log(self.log.as_str())
+            .event(self.event)
+            .with_properties(serde_json::from_value(self.properties)?);
+        if let Some(user) = self.causer {
+            activity = activity.caused_by(ModelRef::of(user));
+        }
+        if let Some(subject) = self.subject {
+            activity = activity.performed_on(subject);
+        }
+
+        activity.log(self.event).await?;
+
+        Ok(())
+    }
+}
+
+/// Run `future` with what it records attributed to `author`, unless an entry names its user.
+pub async fn as_author<F: Future>(author: Author, future: F) -> F::Output {
+    with_causer(Some(ModelRef::new(author.as_str(), author.as_str())), future).await
+}
+
+/// Run `future` with what it records attributed to `user`, unless an entry names its user.
+pub async fn as_user<F: Future>(user: &User, future: F) -> F::Output {
+    with_causer(Some(ModelRef::of(user)), future).await
+}
+
+/// Empty the log, but for one entry saying so, by whoever is acting: only the dev toolbar does it.
+pub async fn clear() -> laravel::Result<()> {
+    db::transaction(async |_| {
+        Activity::query().delete().await?;
+        Entry::new(LogName::Security, "activity_log_cleared").record().await
+    })
+    .await
+}
+
+/// Delete the activities older than the retention period, a year by default. The scheduler runs it daily.
+pub async fn prune() -> laravel::Result<()> {
+    let logger = ActivityLog::default();
+    logger.clean(logger.config().clean_after_days, None).await?;
+
+    Ok(())
+}

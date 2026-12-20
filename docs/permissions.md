@@ -9,7 +9,7 @@ permissions: a new role needs no code change, only its share of the permissions.
 
 | Role | Permissions |
 | --- | --- |
-| `admin` | `manage settings` ([settings](settings.md)), `manage item types` ([item types](item-types.md)) |
+| `admin` | `manage settings` ([settings](settings.md)), `manage item types` ([item types](item-types.md)), `view activity log` ([activity log](activity-log.md)) |
 
 The first user gets `admin` at [setup](setup.md). There is no page to manage roles.
 
@@ -45,5 +45,6 @@ In tests, `User::factory().admin()` creates a user with the `admin` role.
 ## Tables
 
 The `2026_12_20_000000_create_permission_tables` migration creates the crate's tables (`roles`, `permissions`,
-`role_has_permissions`, `model_has_roles`, `model_has_permissions`) and the catalogue above. `model_has_roles` and
+`role_has_permissions`, `model_has_roles`, `model_has_permissions`) and the catalogue above, but for
+`view activity log`, which `2026_12_20_000001_create_view_activity_log_permission` adds. `model_has_roles` and
 `model_has_permissions` point to users by their integer `id` and the `model_type` `user`.

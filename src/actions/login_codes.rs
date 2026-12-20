@@ -12,6 +12,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::{cache, hash, mail};
 
+use crate::actions::security_log::{self, Method, Reason};
 use crate::mail::{LOGIN_CODE_MINUTES, LoginCode};
 use crate::models::{Setting, User};
 use crate::support::codes;
@@ -109,8 +110,8 @@ pub async fn available_in(email: &str) -> laravel::Result<Duration> {
     Ok(wait)
 }
 
-/// Use `code` to sign in as `email`. The code works once.
-pub async fn redeem(email: &str, code: &str) -> laravel::Result<Result<User, Rejected>> {
+/// Use `code` to sign in as `email`, from `ip`. The code works once.
+pub async fn redeem(ip: IpAddr, email: &str, code: &str) -> laravel::Result<Result<User, Rejected>> {
     let wrong_codes = wrong_codes_key(email);
 
     if rate_limit::check(&wrong_codes, WRONG_CODES).await?.is_err() {
@@ -128,13 +129,19 @@ pub async fn redeem(email: &str, code: &str) -> laravel::Result<Result<User, Rej
     // Taking the code out of the cache settles a race between two requests with the same code...
     if !matches || cache::pull::<String>(&code_key(email)).await?.is_none() {
         rate_limit::hit(&wrong_codes, WRONG_CODES).await?;
+        security_log::sign_in_refused(Some(email), Method::Code, Reason::CodeInvalid, ip).await?;
 
         return Ok(Err(Rejected::Invalid));
     }
 
     rate_limit::clear(&wrong_codes).await?;
 
-    Ok(User::find_by_email(email).await?.ok_or(Rejected::Invalid))
+    let Some(user) = User::find_by_email(email).await? else {
+        return Ok(Err(Rejected::Invalid));
+    };
+    security_log::signed_in(&user, Method::Code, ip).await?;
+
+    Ok(Ok(user))
 }
 
 fn code_key(email: &str) -> String {

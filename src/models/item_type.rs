@@ -7,9 +7,10 @@ use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
+use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{ItemTypeProperty, PropertyKind, User, permissions};
+use crate::models::{ItemTypeProperty, LogName, PropertyKind, User, permissions};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -73,13 +74,18 @@ impl ItemType {
             }
         }
 
-        let mut existing = self.properties().get().await?;
         let kept: Vec<Ulid> = fields.iter().filter_map(|field| field.id).collect();
+        let (mut existing, removed): (Vec<_>, Vec<_>) = self
+            .properties()
+            .get()
+            .await?
+            .into_iter()
+            .partition(|property| kept.contains(&property.id));
 
-        self.properties()
-            .filter(ItemTypeProperty::id.is_not_in(kept))
-            .delete()
-            .await?;
+        // One by one rather than in one query, so that the activity log records each deletion...
+        for property in removed {
+            property.delete().await?;
+        }
 
         for (position, (index, field)) in (0..).zip(fields.into_iter().enumerate()) {
             let Some(id) = field.id else {
@@ -107,6 +113,21 @@ impl ItemType {
             })
             .await?;
         }
+
+        Ok(())
+    }
+}
+
+impl ActivityModel for ItemType {
+    fn get_activitylog_options(&self) -> LogOptions {
+        LogName::ItemTypes
+            .options()
+            .log_only(["singular", "plural", "gender", "slug"])
+    }
+
+    // The log shows the name the type had then, even once it's renamed or deleted.
+    fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
+        activity.properties.insert("name".into(), self.plural.clone().into());
 
         Ok(())
     }

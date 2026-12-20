@@ -1,0 +1,157 @@
+import type { ReactNode } from 'react';
+
+import { genders } from '@/components/item-types/item-type-name-fields';
+import { propertyKinds } from '@/components/item-types/property-dialog';
+import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
+import type { ActivityChanges, ActivityEntry } from '@/types';
+
+const fieldLabels: Record<string, TranslationKey> = {
+    name: 'profile.name',
+    provider: 'activity.field_provider',
+    provider_id: 'activity.field_provider_id',
+    singular: 'item_types.singular',
+    plural: 'item_types.plural',
+    gender: 'activity.field_gender',
+    slug: 'item_types.slug',
+    label: 'properties.label',
+    kind: 'properties.kind',
+    required: 'properties.required',
+    locale: 'setup.language',
+    google_client_id: 'activity.field_google_client_id',
+    google_domain: 'settings.domain',
+};
+
+const valueLabels: Record<string, Record<string, TranslationKey>> = {
+    gender: Object.fromEntries(genders.map(({ gender, label }) => [gender, label])),
+    kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
+};
+
+const sentences: Record<string, TranslationKey> = {
+    'item_type.created': 'activity.item_type_created',
+    'item_type.updated': 'activity.item_type_updated',
+    'item_type.deleted': 'activity.item_type_deleted',
+    'item_type_property.created': 'activity.property_created',
+    'item_type_property.updated': 'activity.property_updated',
+    'item_type_property.deleted': 'activity.property_deleted',
+    'item_types.reordered': 'activity.item_types_reordered',
+    'setting.updated': 'activity.settings_updated',
+    'item_type.properties_reordered': 'activity.properties_reordered',
+    'user.created': 'activity.user_created',
+    'user.updated': 'activity.user_updated',
+    'user.email_change_requested': 'activity.email_change_requested',
+    'user.email_change_cancelled': 'activity.email_change_cancelled',
+    'user.email_change_confirmed': 'activity.email_change_confirmed',
+    'user.email_change_reverted': 'activity.email_change_reverted',
+    'security.setup_completed': 'activity.setup_completed',
+    'security.setup_token_generated': 'activity.setup_token_generated',
+    'security.activity_log_cleared': 'activity.activity_log_cleared',
+    'security.sign_in_refused': 'activity.sign_in_refused',
+    'security.signed_out': 'activity.signed_out',
+};
+
+const signInMethods: Record<string, TranslationKey> = {
+    code: 'activity.signed_in_code',
+    google: 'activity.signed_in_google',
+    dev_toolbar: 'activity.signed_in_dev_toolbar',
+};
+
+const reasons: Record<string, TranslationKey> = {
+    code_invalid: 'activity.reason_code_invalid',
+    google_domain: 'activity.reason_google_domain',
+    google_unknown: 'activity.reason_google_unknown',
+};
+
+function properties(entry: ActivityEntry): Record<string, unknown> {
+    return Array.isArray(entry.properties) ? {} : entry.properties;
+}
+
+function changes(entry: ActivityEntry): ActivityChanges {
+    return Array.isArray(entry.changes) ? {} : entry.changes;
+}
+
+/** What happened, as a sentence naming its subject, like “Created the item type **Books**”. */
+export function describe(entry: ActivityEntry, t: Translate): ReactNode {
+    const props = properties(entry);
+
+    if (entry.log === 'security' && entry.event === 'signed_in') {
+        return t(signInMethods[String(props.method)] ?? 'activity.signed_in_code');
+    }
+
+    const key = sentences[`${entry.subject_type ?? entry.log}.${entry.event}`];
+    if (!key) {
+        return [entry.log, entry.event].filter(Boolean).join(' – ');
+    }
+
+    return t.rich(key, {
+        name: <strong className="font-semibold">{typeof props.name === 'string' ? props.name : ''}</strong>,
+    });
+}
+
+/** The lines under the sentence: the values that changed, and what else the entry recorded. */
+export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<string, string>): string[] {
+    const props = properties(entry);
+    const { old = {}, attributes = {} } = changes(entry);
+    const lines: string[] = [];
+    const isCreation = entry.event === 'created';
+    const isDeletion = entry.event === 'deleted';
+
+    const value = (field: string, raw: unknown): string => {
+        if (raw === null || raw === undefined || raw === '') {
+            return t('activity.empty_value');
+        }
+        if (typeof raw === 'boolean') {
+            return t(raw ? 'activity.yes' : 'activity.no');
+        }
+        if (field === 'locale' && typeof raw === 'string' && raw in locales) {
+            return locales[raw as Locale];
+        }
+        const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+        const label = valueLabels[field]?.[text];
+
+        return label ? t(label) : text;
+    };
+
+    if (!isCreation && !isDeletion) {
+        for (const field of Object.keys(attributes)) {
+            const name = fieldLabels[field] ? t(fieldLabels[field]) : field;
+            lines.push(
+                t('activity.change', {
+                    field: name,
+                    old: value(field, old[field]),
+                    new: value(field, attributes[field]),
+                }),
+            );
+        }
+    }
+
+    if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {
+        lines.push(t('activity.change', { field: t('common.email'), old: props.old_email, new: props.new_email }));
+    }
+    if (entry.event === 'email_change_confirmed' || entry.event === 'email_change_reverted') {
+        lines.push(t('activity.signed_out_everywhere'));
+    }
+    if (props.google_unlinked) {
+        lines.push(t('activity.google_unlinked'));
+    }
+
+    if (props.google_secret_changed) {
+        lines.push(t('activity.google_secret_changed'));
+    }
+
+    const itemType = typeof props.item_type_id === 'string' ? itemTypes.get(props.item_type_id) : undefined;
+    if (itemType) {
+        lines.push(t('activity.of_item_type', { name: itemType }));
+    }
+
+    if (typeof props.email === 'string') {
+        lines.push(props.email);
+    }
+    if (typeof props.reason === 'string' && reasons[props.reason]) {
+        lines.push(t(reasons[props.reason]));
+    }
+    if (typeof props.ip === 'string') {
+        lines.push(t('activity.ip', { ip: props.ip }));
+    }
+
+    return lines;
+}

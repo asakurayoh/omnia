@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::login_codes::{self, Rejected};
+use crate::actions::security_log;
 use crate::http::handlers::{collection, login_codes as login_code_pages};
 use crate::models::{Setting, User};
 use crate::support;
@@ -47,7 +48,7 @@ pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Res
         return Ok(Redirect::to("/login"));
     };
 
-    let user = match login_codes::redeem(&email, &form.code).await? {
+    let user = match login_codes::redeem(form.request().ip(), &email, &form.code).await? {
         Ok(user) => user,
         Err(Rejected::Invalid) => invalid!(code => "errors.code_invalid"),
         Err(Rejected::TooManyAttempts) => invalid!(code => "errors.code_attempts"),
@@ -58,7 +59,13 @@ pub async fn store(auth: Auth<User>, form: ValidRequest<SignIn>) -> laravel::Res
     Ok(Redirect::intended(collection::show, ()))
 }
 
-pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    auth: Auth<User>,
+    inertia: Inertia,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    security_log::signed_out(&user, request.ip()).await?;
     auth.logout().await?;
 
     inertia.clear_history();

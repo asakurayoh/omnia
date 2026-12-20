@@ -5,3 +5,4 @@ pub const ADMIN: &str = "admin";
 
 pub const MANAGE_SETTINGS: &str = "manage settings";
 pub const MANAGE_ITEM_TYPES: &str = "manage item types";
+pub const VIEW_ACTIVITY_LOG: &str = "view activity log";

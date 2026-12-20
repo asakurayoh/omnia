@@ -11,8 +11,8 @@ pub async fn create() -> laravel::Result<Redirect> {
 }
 
 /// Google sends the user back here once they picked an account.
-pub async fn store(auth: Auth<User>) -> laravel::Result<Redirect> {
-    let user = match google_sign_in::user().await? {
+pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redirect> {
+    let user = match google_sign_in::user(request.ip()).await? {
         Ok(user) => user,
         Err(Rejected::Denied) => return Ok(Redirect::to("/login")),
         Err(Rejected::WrongDomain) => return Ok(refused("errors.google_domain")),

@@ -1,21 +1,10 @@
-use app::models::{Setting, User};
+use app::models::User;
+use app::testing::with_google;
 use laravel::auth::social::{self, Provider};
-use laravel::model::{create, update};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const EMAIL: &str = "ada@example.com";
-
-async fn with_google(domain: Option<&str>) -> laravel::Result<()> {
-    let mut settings = Setting::current().await?;
-    update!(settings {
-        google_client_id: "123-abc.apps.googleusercontent.com",
-        google_client_secret: "secret",
-        google_domain: domain,
-    })
-    .await?;
-
-    Ok(())
-}
 
 async fn ada() -> laravel::Result<User> {
     create!(User::factory() { email: EMAIL }).await

@@ -84,7 +84,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, item_type: ItemTy
     user.authorize(ItemTypePolicy::manage, ()).await?;
 
     let name = item_type.plural.clone();
-    item_type.delete().await?;
+    item_types::delete(item_type).await?;
 
     toast::success_naming("item_types.deleted", &name)?;
 

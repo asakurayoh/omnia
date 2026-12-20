@@ -3,7 +3,8 @@
 Every signed-in user edits their own name and email at `/profile`, from the avatar menu. The name changes at once. A
 new email only replaces the old one once a link sent to the new address is used; the user then signs in again with it,
 with Google or a [one-time code](authentication.md#one-time-codes). The old address gets a warning with an
-**It wasn't me** link that puts it back, for 3 days.
+**It wasn't me** link that puts it back, for 3 days. Name changes, and each step of an email change, are in the
+[activity log](activity-log.md).
 
 ## Routes
 

@@ -3,9 +3,10 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::permissions;
+use crate::models::{LogName, permissions};
 
 #[model]
 #[derive(Authenticatable)]
@@ -26,9 +27,29 @@ pub struct User {
 }
 
 impl User {
+    /// Every user, by name.
+    pub async fn by_name() -> laravel::Result<Vec<Self>> {
+        Self::query().order_by(Self::name).get().await
+    }
+
     /// The user with this email address, which must already be lowercase.
     pub async fn find_by_email(email: &str) -> laravel::Result<Option<Self>> {
         Self::first_where(Self::email.eq(email)).await
+    }
+}
+
+impl ActivityModel for User {
+    // The email changes through a link, whose own entries (`actions::email_changes`) say more than a column would.
+    fn get_activitylog_options(&self) -> LogOptions {
+        LogName::Users.options().log_only(["name", "provider", "provider_id"])
+    }
+
+    // Who the user was then, even once renamed or under another address.
+    fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
+        activity.properties.insert("name".into(), self.name.clone().into());
+        activity.properties.insert("email".into(), self.email.clone().into());
+
+        Ok(())
     }
 }
 

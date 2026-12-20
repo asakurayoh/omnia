@@ -4,9 +4,10 @@ mod setup_token;
 
 use laravel::schedule::{self, Schedule};
 
-use crate::actions::email_changes;
+use crate::actions::{activity_log, email_changes};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
     schedule.call(email_changes::prune).daily();
+    schedule.call(activity_log::prune).daily();
 }

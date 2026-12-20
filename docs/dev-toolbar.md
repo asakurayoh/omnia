@@ -2,7 +2,8 @@
 
 A round amber button in the bottom-left corner of every page opens shortcuts for testing Omnia quickly. It exists only
 when `APP_ENV=local`: everywhere else its routes are not registered (they answer 404) and the `devToolbar` shared prop
-is `null`, so nothing is shown.
+is `null`, so nothing is shown. What its shortcuts change is in the [activity log](activity-log.md), by
+**[Dev toolbar]**; signing in as a user is that user's sign-in.
 
 ## Shortcuts
 
@@ -16,7 +17,8 @@ is `null`, so nothing is shown.
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Language | Always | Switches the application language. |
 | Theme | Always | Forces light or dark, or follows the system again. |
-| Reset the application | Always | Empties the database, signs everyone out, then shows a new setup token on `/setup`. |
+| Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
+| Reset the application | Always | Empties the database, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
 
 Some behaviours to know:
 
@@ -50,7 +52,8 @@ builds it from made-up data through its real constructor. When you add an email,
 ## Where it lives
 
 - Routes: `src/routes/dev.rs`, all under `/_dev`, registered in `src/app.rs` when `DevToolbar::enabled`
-  (`src/config/dev_toolbar.rs`).
+  (`src/config/dev_toolbar.rs`). Their `attribute_to_dev_toolbar` middleware makes the
+  [activity log](activity-log.md) show what they change as **[Dev toolbar]**: keep new shortcuts in that group.
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
   toolbar shows in a dialog with a Copy button. Emptying the tables is `src/actions/dev.rs`.
 - Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and

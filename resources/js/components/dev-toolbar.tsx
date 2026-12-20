@@ -2,9 +2,11 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     CheckIcon,
     CopyIcon,
+    HistoryIcon,
     InboxIcon,
     KeyRoundIcon,
     LogInIcon,
+    type LucideIcon,
     MailIcon,
     RotateCcwIcon,
     ShieldCheckIcon,
@@ -38,7 +40,7 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type Locale, locales, useTranslation } from '@/lib/i18n';
+import { type Locale, locales, type TranslationKey, useTranslation } from '@/lib/i18n';
 import type { DevToolbarUser, SharedProps } from '@/types';
 
 /** What a shortcut flashes for the toolbar to show: a value to copy, or a message. Both are translation keys but the value. */
@@ -78,11 +80,32 @@ export function DevToolbarLayout({ children }: { children: ReactNode }) {
     );
 }
 
+/** The shortcuts that erase something, each confirmed in an alert dialog first. */
+const destructiveShortcuts = {
+    clearActivityLog: {
+        icon: HistoryIcon,
+        label: 'dev_toolbar.clear_activity_log',
+        title: 'dev_toolbar.clear_activity_log_title',
+        description: 'dev_toolbar.clear_activity_log_description',
+        run: () => router.delete('/_dev/activity-log', { preserveScroll: true }),
+    },
+    reset: {
+        icon: RotateCcwIcon,
+        label: 'dev_toolbar.reset',
+        title: 'dev_toolbar.reset_title',
+        description: 'dev_toolbar.reset_description',
+        run: () => router.post('/_dev/reset'),
+    },
+} satisfies Record<
+    string,
+    { icon: LucideIcon; label: TranslationKey; title: TranslationKey; description: TranslationKey; run: () => void }
+>;
+
 function DevToolbar() {
     const { devToolbar, locale } = usePage<SharedProps>().props;
     const { url } = usePage();
     const t = useTranslation();
-    const [resetting, setResetting] = useState(false);
+    const [confirming, setConfirming] = useState<keyof typeof destructiveShortcuts | null>(null);
     const [revealed, setRevealed] = useState<Revealed | null>(null);
     const [theme, setTheme] = useState<Theme>(storedTheme);
 
@@ -181,37 +204,48 @@ function DevToolbar() {
                         ))}
                     </DropdownMenuRadioGroup>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setResetting(true)} destructive>
-                        <RotateCcwIcon />
-                        {t('dev_toolbar.reset')}
-                    </DropdownMenuItem>
+                    {(Object.keys(destructiveShortcuts) as (keyof typeof destructiveShortcuts)[]).map((name) => {
+                        const { icon: Icon, label } = destructiveShortcuts[name];
+
+                        return (
+                            <DropdownMenuItem key={name} onSelect={() => setConfirming(name)} destructive>
+                                <Icon />
+                                {t(label)}
+                            </DropdownMenuItem>
+                        );
+                    })}
                 </DropdownMenuContent>
             </DropdownMenu>
 
             <AlertDialog
-                open={resetting}
+                open={confirming !== null}
                 onOpenChange={(open, details) => {
-                    setResetting(open);
-
-                    if (!open && details.returnValue === 'confirm') {
-                        router.post('/_dev/reset');
+                    if (!open && details.returnValue === 'confirm' && confirming) {
+                        destructiveShortcuts[confirming].run();
+                    }
+                    if (!open) {
+                        setConfirming(null);
                     }
                 }}
             >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('dev_toolbar.reset_title')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('dev_toolbar.reset_description')}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogClose render={<Button type="button" variant="outline" />}>
-                            {t('common.cancel')}
-                        </AlertDialogClose>
-                        <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
-                            {t('dev_toolbar.reset')}
-                        </AlertDialogClose>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
+                {confirming && (
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>{t(destructiveShortcuts[confirming].title)}</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {t(destructiveShortcuts[confirming].description)}
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+                                {t('common.cancel')}
+                            </AlertDialogClose>
+                            <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
+                                {t(destructiveShortcuts[confirming].label)}
+                            </AlertDialogClose>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                )}
             </AlertDialog>
 
             <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>

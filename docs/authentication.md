@@ -114,3 +114,8 @@ It never creates users. Everything else goes back to `/login` with a message:
 | The user cancelled at Google | none |
 
 Tests use `social::fake()`; it also covers the client passed with `.client(...)`.
+
+## Activity
+
+Sign-ins, wrong codes, refused Google accounts and sign-outs (`sessions::destroy`) are recorded in the `security`
+[activity log](activity-log.md#what-is-recorded), with their network address.
