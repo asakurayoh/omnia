@@ -2973,6 +2973,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "spatie-laravel-sluggable",
  "thiserror",
  "tokio",
  "tracing",
@@ -3676,6 +3677,27 @@ checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "spatie-laravel-package-tools"
+version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "877f33653bdccd70b2d278df93b9994a0e262b669a441114c1841c4e7774edcd"
+dependencies = [
+ "laravel-rust",
+]
+
+[[package]]
+name = "spatie-laravel-sluggable"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01288d7208835effd21c4bc74869b530d04273b6f9d85fc2727a8f934c9f4fc2"
+dependencies = [
+ "laravel-rust",
+ "percent-encoding",
+ "spatie-laravel-package-tools",
+ "thiserror",
 ]
 
 [[package]]

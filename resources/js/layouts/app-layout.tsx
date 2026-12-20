@@ -42,9 +42,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                             {t('nav.dashboard')}
                         </Button>
                         {user?.is_admin && (
-                            <Button variant="ghost" size="sm" render={<Link href="/settings" />}>
-                                {t('nav.settings')}
-                            </Button>
+                            <>
+                                <Button variant="ghost" size="sm" render={<Link href="/item-types" />}>
+                                    {t('nav.item_types')}
+                                </Button>
+                                <Button variant="ghost" size="sm" render={<Link href="/settings" />}>
+                                    {t('nav.settings')}
+                                </Button>
+                            </>
                         )}
                     </nav>
                     {user && (

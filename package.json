@@ -14,8 +14,11 @@
         "check:fix": "vp check --fix"
     },
     "dependencies": {
+        "@dnd-kit/helpers": "^0.5.4",
+        "@dnd-kit/react": "^0.5.4",
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vite": "^3.11.0",
+        "@sindresorhus/slugify": "^4.0.1",
         "@tailwindcss/vite": "^4.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -25,6 +28,7 @@
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "lucide-react": "^0.475.0",
+        "pluralize": "^8.0.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
         "tailwindcss": "^4.3.3",
@@ -34,6 +38,7 @@
     },
     "devDependencies": {
         "@types/node": "^22.13.5",
+        "@types/pluralize": "^0.0.33",
         "concurrently": "^10.0.6",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",

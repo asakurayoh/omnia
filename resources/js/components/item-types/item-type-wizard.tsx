@@ -1,0 +1,146 @@
+import { useForm } from '@inertiajs/react';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+
+import {
+    ItemTypeDialogBody,
+    ItemTypeDialogContent,
+    ItemTypeDialogFooter,
+} from '@/components/item-types/item-type-dialog';
+import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
+import { propertiesError, PropertyList, propertyFields } from '@/components/item-types/property-list';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose } from '@/components/ui/dialog';
+import { useShake } from '@/hooks/use-shake';
+import { useTranslation } from '@/lib/i18n';
+import type { ItemTypeName, PropertyDraft } from '@/types';
+
+type Props = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCreated: () => void;
+};
+
+const nameFields: (keyof ItemTypeName)[] = ['singular', 'plural', 'gender', 'slug'];
+
+/**
+ * Creates an item type step by step. Each step is a set of fields that also opens alone to edit the type, so a new
+ * step is one more entry in `steps` and one more panel.
+ */
+export function ItemTypeWizard({ open, onOpenChange, onCreated }: Props) {
+    // A new key once the dialog has closed starts the next type from an empty first step.
+    const [round, setRound] = useState(0);
+
+    return (
+        // Escape or a click outside would lose every step typed so far.
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+            onOpenChangeComplete={(opened) => !opened && setRound(round + 1)}
+            dismissible={false}
+        >
+            <WizardForm key={round} onCreated={onCreated} />
+        </Dialog>
+    );
+}
+
+function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
+    const t = useTranslation();
+    const { shake, ...shaking } = useShake();
+    const [step, setStep] = useState(0);
+    const form = useForm('post', '/item-types', { ...emptyName, properties: [] as PropertyDraft[] });
+    form.transform((data) => ({ ...data, properties: propertyFields(data.properties) }));
+
+    // Each step has a title for the header and a short name for the buttons that lead to it.
+    const steps = [
+        { title: t('item_types.definition_title'), name: t('item_types.definition') },
+        { title: t('item_types.properties_title'), name: t('item_types.properties') },
+    ];
+    const last = step === steps.length - 1;
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        if (step === 0) {
+            // The server checks the name now, without the properties that come next. Without a timeout, a second
+            // click right after fixing an error isn't held back by the debounce meant for typing.
+            form.setValidationTimeout(0).validate({
+                only: nameFields,
+                onPrecognitionSuccess: () => setStep(1),
+                onValidationError: () => shake(),
+            });
+            return;
+        }
+
+        if (form.data.properties.length === 0) {
+            form.setError('properties', 'errors.properties_required');
+            shake();
+            return;
+        }
+
+        form.submit({
+            onSuccess: onCreated,
+            onError: (errors) => {
+                if (nameFields.some((field) => field in errors)) setStep(0);
+                shake();
+            },
+        });
+    };
+
+    return (
+        <ItemTypeDialogContent
+            wide
+            title={t('item_types.new')}
+            description={t('common.step', { step: step + 1, total: steps.length, name: steps[step].title })}
+        >
+            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+                <ItemTypeDialogBody>
+                    {step === 0 && (
+                        <ItemTypeNameFields
+                            value={form.data}
+                            onChange={(name) => form.setData((data) => ({ ...data, ...name }))}
+                            errors={form.errors}
+                            autoFill
+                        />
+                    )}
+                    {step === 1 && (
+                        <PropertyList
+                            properties={form.data.properties}
+                            onChange={(properties) => {
+                                form.setData('properties', properties);
+                                form.clearErrors();
+                            }}
+                            error={propertiesError(form.errors)}
+                        />
+                    )}
+                </ItemTypeDialogBody>
+                <ItemTypeDialogFooter steps>
+                    {step > 0 ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="sm:mr-auto"
+                            onClick={() => setStep(step - 1)}
+                        >
+                            <ArrowLeftIcon />
+                            {steps[step - 1].name}
+                        </Button>
+                    ) : (
+                        <DialogClose render={<Button type="button" variant="outline" className="sm:mr-auto" />}>
+                            {t('common.cancel')}
+                        </DialogClose>
+                    )}
+                    <Button
+                        type="submit"
+                        disabled={form.processing || form.validating}
+                        className={shaking.className}
+                        onAnimationEnd={shaking.onAnimationEnd}
+                    >
+                        {last ? t('item_types.create') : steps[step + 1].name}
+                        {!last && <ArrowRightIcon data-icon="inline-end" />}
+                    </Button>
+                </ItemTypeDialogFooter>
+            </form>
+        </ItemTypeDialogContent>
+    );
+}

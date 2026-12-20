@@ -2,7 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, general_settings, google_sessions, google_settings, login_codes, sessions, settings, setup, setup_tokens,
+    dashboard, general_settings, google_sessions, google_settings, item_type_order, item_type_properties, item_types,
+    login_codes, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::redirect_to_setup;
 
@@ -28,6 +29,12 @@ pub fn routes(route: &mut Router) {
             route.put("/settings/general", general_settings::update);
             route.put("/settings/google", google_settings::update);
             route.delete("/settings/google", google_settings::destroy);
+            route.get("/item-types", item_types::index);
+            route.post("/item-types", item_types::store).precognitive();
+            route.put("/item-types/order", item_type_order::update);
+            route.put("/item-types/{item_type}", item_types::update);
+            route.delete("/item-types/{item_type}", item_types::destroy);
+            route.put("/item-types/{item_type}/properties", item_type_properties::update);
         });
     });
 

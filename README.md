@@ -35,6 +35,7 @@ How the application works:
 
 - [Authentication](docs/authentication.md): Google and one-time codes, who may see what
 - [Settings](docs/settings.md): application settings and the admin page
+- [Item types](docs/item-types.md): the kinds of items, their properties and the admin page
 - [Localization](docs/localization.md): English and French
 
 ## Contributing
