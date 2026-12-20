@@ -84,7 +84,9 @@ export default function Login({ googleEnabled, codeEnabled, email, honeypot }: P
                             <InfoIcon />
                             <AlertTitle>{t('login.unavailable_title')}</AlertTitle>
                             <AlertDescription>
-                                {t.rich('login.unavailable', { command: <code>laravel google:configure</code> })}
+                                {t.rich('login.unavailable', {
+                                    command: <code>sudo -u omnia ./omnia google:configure</code>,
+                                })}
                             </AlertDescription>
                         </Alert>
                     )}

@@ -36,8 +36,9 @@ back button can't show pages from the session.
   code routes answer `404` too (the `require_mail_delivery` middleware). When the code form is hidden, the
   page's `honeypot` prop is `null` (see [one-time codes](#one-time-codes)).
 
-When neither works, the page says so and points to the `google:configure` command (see
-[settings](settings.md#from-the-command-line)).
+When neither works, the page says so and shows the command to run, `sudo -u omnia ./omnia google:configure` (see
+[settings](settings.md#from-the-command-line)). It is the production form, shown in DDEV too, where a developer runs
+`ddev laravel google:configure` instead.
 
 **Need help?**, under the sign-in and code forms, opens the public [help page](help-pages.md#routes) on signing in.
 

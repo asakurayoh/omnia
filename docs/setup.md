@@ -16,7 +16,7 @@ ddev laravel setup:token               # shows the token, creating it the first 
 ddev laravel setup:token --regenerate  # replaces it, for instance if it leaked
 ```
 
-In production, run the binary instead: `./omnia setup:token`.
+In production, run the binary as the user Omnia runs as: `sudo -u omnia ./omnia setup:token`.
 
 - The token is 12 characters from an alphabet without look-alikes (no 0/O, 1/I/L), shown in groups of four
   (`4Q7P-K2ZD-9XWM`). Case, spaces and dashes don't matter when typing it.
@@ -33,8 +33,9 @@ In production, run the binary instead: `./omnia setup:token`.
 
 `/setup` is a single page with three cards, switched on the client:
 
-1. **Language and token.** The English | Français toggle translates the page immediately. "Continue" sends the token to
-   `POST /setup/token` (`setup_tokens::store`), which only checks it: a wrong token stays on this step with its error.
+1. **Language and token.** The English | Français toggle translates the page immediately. The token's help shows the
+   production command, `sudo -u omnia ./omnia setup:token`. "Continue" sends the token to `POST /setup/token`
+   (`setup_tokens::store`), which only checks it: a wrong token stays on this step with its error.
 2. **Administrator account.** Name and email. The email is the one used to sign in, with Google or a one-time code.
 3. **Confirmation.** Shown after a successful submit, with a button to `/login` (email pre-filled).
 

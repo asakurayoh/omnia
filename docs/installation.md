@@ -37,7 +37,9 @@ queue worker, the scheduler and Vite. The app is at <https://omnia.ddev.site>, n
 
 The first start builds the web image and compiles every dependency, which takes a few minutes: follow it with
 `ddev logs -f`. On a fresh database, every page leads to the setup page. Get its token with
-`ddev laravel setup:token`, then create the administrator; see [First-run setup](setup.md).
+`ddev laravel setup:token`, then create the administrator; see [First-run setup](setup.md). The setup and sign-in
+pages show the production commands (`sudo -u omnia ./omnia …`); in DDEV, run `ddev laravel setup:token` or
+`ddev laravel google:configure` instead, or use the [dev toolbar](dev-toolbar.md).
 
 ## Everyday commands
 

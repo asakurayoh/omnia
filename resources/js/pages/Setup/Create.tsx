@@ -132,9 +132,7 @@ function LanguageStep({
                                 <FieldHelp label={t('common.help')}>
                                     {t.rich('setup.token_help', {
                                         command: (
-                                            <code className="text-foreground whitespace-nowrap">
-                                                laravel setup:token
-                                            </code>
+                                            <code className="text-foreground">sudo -u omnia ./omnia setup:token</code>
                                         ),
                                     })}
                                 </FieldHelp>
