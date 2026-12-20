@@ -16,6 +16,8 @@ const CLIENT_ID_SUFFIX: &str = ".apps.googleusercontent.com";
 /// Why Google sign-in can't use a client.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Rejected {
+    /// A secret without a client ID.
+    MissingClientId,
     /// A client ID without a secret, given or saved.
     MissingSecret,
     /// The Workspace domain is not a bare domain like `example.com`.
@@ -36,14 +38,14 @@ impl Rejected {
         match self {
             Self::MissingSecret | Self::WrongSecret => "client_secret",
             Self::InvalidDomain => "domain",
-            Self::MalformedClientId | Self::UnknownClient | Self::Unreachable => "client_id",
+            Self::MissingClientId | Self::MalformedClientId | Self::UnknownClient | Self::Unreachable => "client_id",
         }
     }
 
     /// The translation key of the message to show.
     pub fn message(&self) -> &'static str {
         match self {
-            Self::MissingSecret => "errors.required",
+            Self::MissingClientId | Self::MissingSecret => "errors.required",
             Self::InvalidDomain => "errors.domain_invalid",
             Self::MalformedClientId => "errors.google_client_id_format",
             Self::UnknownClient => "errors.google_client_unknown",

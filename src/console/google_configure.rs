@@ -72,6 +72,7 @@ pub async fn google_configure(
 
     if let Err(rejected) = configured {
         console.error(match rejected {
+            Rejected::MissingClientId => "A client secret needs a client ID.",
             Rejected::MissingSecret => "A client ID needs a client secret.",
             Rejected::InvalidDomain => "Enter a domain only, like example.com.",
             Rejected::MalformedClientId => "A Google client ID ends with .apps.googleusercontent.com.",

@@ -66,20 +66,26 @@ impl Setting {
     }
 
     /// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or
-    /// empty secret keeps the saved one; an empty client ID turns Google off without asking Google.
+    /// empty secret keeps the saved one; an empty client ID turns Google off without asking Google, unless a secret
+    /// came with it.
     pub async fn configure_google(
         &mut self,
         client_id: &str,
         client_secret: Option<&str>,
         domain: Option<&str>,
     ) -> laravel::Result<Result<(), Rejected>> {
+        let client_secret = client_secret.filter(|secret| !secret.is_empty());
+
         if client_id.is_empty() {
+            if client_secret.is_some() {
+                return Ok(Err(Rejected::MissingClientId));
+            }
+
             self.forget_google().await?;
 
             return Ok(Ok(()));
         }
 
-        let client_secret = client_secret.filter(|secret| !secret.is_empty());
         let Some(checked_secret) = client_secret
             .or(self.google_client_secret.as_deref().map(String::as_str))
             .filter(|secret| !secret.is_empty())
