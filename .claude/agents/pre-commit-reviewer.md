@@ -26,7 +26,9 @@ Check, in this order:
 4. **Tests.** New or changed behavior has a feature test, or a direct test for jobs, listeners and scheduled logic.
 5. **Frontend.** Interface changes follow `docs/design.md`, and new server messages have keys in both dictionaries of
    `resources/js/lib/i18n.ts`.
-6. **Commit message**, if given: Conventional Commits (`<type>(<scope>): <imperative summary>`), and no
+6. **Emails.** A new or changed mailable in `src/mail.rs` has its entry in `PREVIEWS`, with made-up data that looks
+   like real data, so the dev toolbar's inbox shows it.
+7. **Commit message**, if given: Conventional Commits (`<type>(<scope>): <imperative summary>`), and no
    `Co-Authored-By` or any other AI attribution.
 
 ## Checks to run

@@ -7,6 +7,8 @@ type LanguageToggleProps = {
     disabled?: boolean;
     /** The id of the label naming the control. */
     'aria-labelledby'?: string;
+    /** Names the control when no label does. */
+    'aria-label'?: string;
 };
 
 /** English | Français, side by side. One language is always selected. */

@@ -1,6 +1,8 @@
-use laravel::mail::Mailable;
+use laravel::mail::{self, Email, Mailable};
+use laravel::str;
 use serde::Serialize;
 
+use crate::actions::email_changes;
 use crate::models::Locale;
 
 pub const LOGIN_CODE_MINUTES: u32 = 10;
@@ -191,4 +193,40 @@ impl EmailChangeRequested {
             text,
         }
     }
+}
+
+/// An email filled with made-up data, for the dev toolbar's inbox. Its id is the name of its view.
+pub struct Preview {
+    pub id: &'static str,
+    pub render: fn(Locale) -> laravel::Result<Email>,
+}
+
+/// Every email the application sends, so the inbox shows them all: add each new one here (see `docs/dev-toolbar.md`).
+pub const PREVIEWS: &[Preview] = &[
+    Preview {
+        id: "login-code",
+        render: |locale| mail::render(LoginCode::new("7KQ4ZM", locale)),
+    },
+    Preview {
+        id: "confirm-email-change",
+        render: |locale| {
+            let url = email_changes::confirm_link(&str::ulid(), DEMO_TOKEN)?;
+
+            mail::render(ConfirmEmailChange::new(&url, locale))
+        },
+    },
+    Preview {
+        id: "email-change-requested",
+        render: |locale| {
+            let url = email_changes::revert_link(&str::ulid(), DEMO_TOKEN)?;
+
+            mail::render(EmailChangeRequested::new("ada.new@example.com", &url, locale))
+        },
+    },
+];
+
+const DEMO_TOKEN: &str = "k3Jd8sPq2LwX9vYb4NcR7tHm6GfZ1aEoU5iW0xTn";
+
+pub fn preview(id: &str) -> Option<&'static Preview> {
+    PREVIEWS.iter().find(|preview| preview.id == id)
 }

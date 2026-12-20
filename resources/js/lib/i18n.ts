@@ -214,6 +214,16 @@ const en = {
         'Every user, item type and setting will be erased, and everyone signed out. A new setup token will then be shown.',
     'dev_toolbar.copy': 'Copy',
     'dev_toolbar.copied': 'Copied',
+    'dev_toolbar.emails': 'Emails',
+    'mail_previews.title': 'Emails',
+    'mail_previews.subject': 'Subject:',
+    'mail_previews.language': 'Email language',
+    'mail_previews.format': 'Format',
+    'mail_previews.html': 'HTML',
+    'mail_previews.text': 'Plain text',
+    'mail_previews.device': 'Screen width',
+    'mail_previews.desktop': 'Desktop',
+    'mail_previews.mobile': 'Mobile',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -432,6 +442,16 @@ const fr: Record<TranslationKey, string> = {
         'Tous les utilisateurs, types d’items et paramètres seront effacés, et tout le monde sera déconnecté. Un nouveau jeton d’installation sera ensuite affiché.',
     'dev_toolbar.copy': 'Copier',
     'dev_toolbar.copied': 'Copié',
+    'dev_toolbar.emails': 'Courriels',
+    'mail_previews.title': 'Courriels',
+    'mail_previews.subject': 'Objet :',
+    'mail_previews.language': 'Langue du courriel',
+    'mail_previews.format': 'Format',
+    'mail_previews.html': 'HTML',
+    'mail_previews.text': 'Texte brut',
+    'mail_previews.device': 'Largeur d’écran',
+    'mail_previews.desktop': 'Bureau',
+    'mail_previews.mobile': 'Mobile',
 };
 
 const translations: Record<Locale, Record<TranslationKey, string>> = { en, fr };

@@ -1,7 +1,8 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     CheckIcon,
     CopyIcon,
+    InboxIcon,
     KeyRoundIcon,
     LogInIcon,
     MailIcon,
@@ -134,6 +135,10 @@ function DevToolbar() {
                             </DropdownMenuItem>
                         )}
                         <SignInAs users={devToolbar.users} />
+                        <DropdownMenuItem render={<Link href="/_dev/mail" />}>
+                            <InboxIcon />
+                            {t('dev_toolbar.emails')}
+                        </DropdownMenuItem>
                         {devToolbar.google ? (
                             <DropdownMenuItem onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}>
                                 <ShieldOffIcon />

@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::dev::{google_settings, locale, login_codes, resets, sessions, setup_tokens};
+use crate::http::handlers::dev::{google_settings, locale, login_codes, mail_previews, resets, sessions, setup_tokens};
 
 /// The dev toolbar's shortcuts, registered only where `DevToolbar::enabled` (see `docs/dev-toolbar.md`).
 pub fn routes(route: &mut Router) {
@@ -12,5 +12,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/google", google_settings::destroy);
         route.put("/locale", locale::update);
         route.post("/sessions", sessions::store);
+        route.get("/mail", mail_previews::index);
+        route.get("/mail/{mail}", mail_previews::show);
     });
 }

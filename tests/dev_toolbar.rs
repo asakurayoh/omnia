@@ -1,3 +1,4 @@
+use app::mail::{self, PREVIEWS};
 use app::models::{Locale, Setting, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -35,6 +36,8 @@ async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel:
         .form([("locale", "fr")])
         .await
         .assert_not_found();
+    app.get("/_dev/mail").await.assert_not_found();
+    app.get("/_dev/mail/login-code").await.assert_not_found();
 
     let user = User::factory().create().await?;
     app.post("/_dev/sessions")
@@ -209,4 +212,63 @@ async fn guests_sign_in_as_any_user(app: Application) -> laravel::Result<()> {
         .assert_authenticated_as(&grace);
 
     Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn the_inbox_lists_every_email_in_the_application_language(app: Application) -> laravel::Result<()> {
+    let mut settings = Setting::current().await?;
+    update!(settings { locale: Locale::Fr }).await?;
+
+    app.get("/_dev/mail")
+        .await
+        .assert_inertia()
+        .component("Dev/MailPreviews")
+        .has_count("emails", PREVIEWS.len())
+        .equals("emails.0.id", "login-code")
+        .equals("emails.0.subject", "Votre code de connexion à Omnia")
+        .equals("locale", "fr")
+        .equals("format", "html");
+
+    app.get("/_dev/mail?locale=en&format=text")
+        .await
+        .assert_inertia()
+        .equals("locale", "en")
+        .equals("format", "text");
+
+    Ok(())
+}
+
+#[laravel::test(app = local_app)]
+async fn every_email_shows_in_each_language_and_format(app: Application) -> laravel::Result<()> {
+    for preview in PREVIEWS {
+        for locale in ["en", "fr"] {
+            let url = format!("/_dev/mail/{}?locale={locale}", preview.id);
+
+            app.get(&url)
+                .await
+                .assert_successful()
+                .assert_header_contains("content-type", "text/html");
+            app.get(format!("{url}&format=text"))
+                .await
+                .assert_successful()
+                .assert_header_contains("content-type", "text/plain");
+        }
+    }
+
+    app.get("/_dev/mail/unknown").await.assert_not_found();
+
+    Ok(())
+}
+
+#[test]
+fn every_email_view_has_a_preview() {
+    for entry in std::fs::read_dir("resources/views/mail").expect("the mail views") {
+        let path = entry.expect("a mail view").path();
+        let view = path.file_stem().and_then(|stem| stem.to_str()).expect("a view name");
+
+        assert!(
+            mail::preview(view).is_some(),
+            "{view} has no preview: add it to PREVIEWS in src/mail.rs"
+        );
+    }
 }

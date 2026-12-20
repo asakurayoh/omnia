@@ -6,6 +6,7 @@ use serde_json::json;
 pub mod google_settings;
 pub mod locale;
 pub mod login_codes;
+pub mod mail_previews;
 pub mod resets;
 pub mod sessions;
 pub mod setup_tokens;

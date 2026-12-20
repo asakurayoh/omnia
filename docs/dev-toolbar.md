@@ -11,6 +11,7 @@ is `null`, so nothing is shown.
 | New setup token | Before setup | Replaces the [setup token](setup.md#the-setup-token) and shows it, ready to copy. |
 | Get a sign-in code | On `/login/code` | Shows a new [one-time code](authentication.md) for the address waiting there. |
 | Sign in as | Once set up, signed out | Signs in at once as the only user, or as the one picked in a submenu. |
+| Emails | Always | Opens the [email inbox](#email-inbox): every email the application sends, filled with made-up data. |
 | Add a fake Google client | Without a Google client | Saves a made-up client without asking Google, so the login page offers Google. |
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Language | Always | Switches the application language. |
@@ -27,12 +28,32 @@ Some behaviours to know:
 - **The theme is kept in the browser** (`omnia.theme` in local storage), not on the server. The script in
   `resources/views/app.html` applies it before the first paint.
 
+## Email inbox
+
+`/_dev/mail` opens full screen, outside the application's menu. It lists every email on the left, by subject and view
+name, and shows the selected one on the right, without sending anything. A link at the top goes back to the
+application. Above the email, three switches choose:
+
+- **the language**, English or French, the application's by default;
+- **the format**, the HTML body or the plain text sent beside it;
+- **the width**, desktop or a 375 px phone.
+
+The selected email, language and format stay in the URL, so a reload or a shared link shows the same thing. The
+preview stays white in dark mode, like in a mail client. Its links point to made-up email changes, so they don't
+work.
+
+Every email must be in the inbox. `PREVIEWS` in `src/mail.rs` lists them, each with its view name and a function that
+builds it from made-up data through its real constructor. When you add an email, add it there too: the
+`every_email_view_has_a_preview` test fails for a view in `resources/views/mail/` that `PREVIEWS` lacks.
+
 ## Where it lives
 
 - Routes: `src/routes/dev.rs`, all under `/_dev`, registered in `src/app.rs` when `DevToolbar::enabled`
   (`src/config/dev_toolbar.rs`).
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
   toolbar shows in a dialog with a Copy button. Emptying the tables is `src/actions/dev.rs`.
+- Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
+  `resources/js/pages/Dev/MailPreviews.tsx`.
 - Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`).
 
 ## Tests

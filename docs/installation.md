@@ -76,6 +76,9 @@ DDEV's database tools work as usual: `ddev export-db`, `ddev import-db --file=du
 [Mailpit](https://mailpit.axllent.org), which DDEV runs in the web container. Open its inbox with `ddev mailpit`
 (`https://omnia.ddev.site:8026`). To read emails in the logs instead, set `MAIL_MAILER=log`.
 
+To see every email without triggering it, in each language, open the dev toolbar's
+[email inbox](dev-toolbar.md#email-inbox).
+
 The `mailpit` mailer is the application's own (`src/support/mailpit.rs`): it posts to Mailpit's API at
 `127.0.0.1:8025`, so it only works inside the DDEV web container. On a server, use `resend` (see
 [deployment](deployment.md#environment)).

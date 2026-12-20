@@ -95,13 +95,8 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
         return Ok(Err(Refused::Stale));
     };
 
-    let confirm_link = url::temporary_signed_route(
-        email_confirmations::create,
-        confirm_lifetime(),
-        (&change.id, &confirm_token),
-    )?;
-    let revert_link =
-        url::temporary_signed_route(email_reversions::create, revert_lifetime(), (&change.id, &revert_token))?;
+    let confirm_link = confirm_link(&change.id, &confirm_token)?;
+    let revert_link = revert_link(&change.id, &revert_token)?;
 
     let locale = Setting::current().await?.locale;
     mail::to(email)
@@ -293,6 +288,16 @@ async fn void_confirmations(user: &Ulid) -> laravel::Result<()> {
 /// The row of `user`, locked until the transaction ends.
 async fn lock(user: &Ulid) -> laravel::Result<Option<User>> {
     User::query().filter(User::id.eq(*user)).lock_for_update().first().await
+}
+
+/// The link emailed to the new address, which confirms the change.
+pub fn confirm_link(change: &Ulid, token: &str) -> laravel::Result<String> {
+    url::temporary_signed_route(email_confirmations::create, confirm_lifetime(), (change, token))
+}
+
+/// The link emailed to the old address, which undoes the change.
+pub fn revert_link(change: &Ulid, token: &str) -> laravel::Result<String> {
+    url::temporary_signed_route(email_reversions::create, revert_lifetime(), (change, token))
 }
 
 fn confirm_lifetime() -> Span {
