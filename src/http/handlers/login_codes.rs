@@ -4,6 +4,7 @@ use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::login_codes;
 use crate::mail::LOGIN_CODE_MINUTES;
+use crate::support;
 
 /// The address the code was sent to, between asking for a code and entering it.
 pub const EMAIL: &str = "login.email";
@@ -33,6 +34,7 @@ pub async fn create(session: Session) -> laravel::Result<Response> {
             email,
             expiresInMinutes => LOGIN_CODE_MINUTES,
             resendIn => resend_in.as_secs(),
+            honeypot => support::honeypot::fields().await?,
         },
     )
     .into_response())

@@ -35,6 +35,8 @@ Without a real mailer, nobody receives a code: the login page hides the code for
 [the login page](authentication.md#the-login-page)). `log` and `mailpit` (the default in `.env.example`, which only
 works in the [development environment](installation.md#email)) are not real mailers.
 
+Optional: `HONEYPOT_ENABLED=false` turns off the [honeypot on the code forms](authentication.md#one-time-codes).
+
 Google sign-in is not configured here: an administrator enters the OAuth client in the [settings](settings.md) page.
 
 ## Processes

@@ -6,7 +6,7 @@ use crate::http::handlers::{
     item_type_order, item_type_properties, item_types, login_codes, pending_emails, profile, sessions, settings, setup,
     setup_tokens,
 };
-use crate::http::middleware::{redirect_to_setup, require_mail_delivery};
+use crate::http::middleware::{protect_against_spam, redirect_to_setup, require_mail_delivery};
 
 pub fn routes(route: &mut Router) {
     route.get("/setup", setup::create);
@@ -22,7 +22,9 @@ pub fn routes(route: &mut Router) {
             route.middleware(require_mail_delivery).group(|route| {
                 route.post("/login", sessions::store);
                 route.get("/login/code", login_codes::create);
-                route.post("/login/code", login_codes::store);
+                route
+                    .post("/login/code", login_codes::store)
+                    .middleware(protect_against_spam);
             });
         });
 

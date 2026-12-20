@@ -23,13 +23,20 @@ pub struct LoginQuery {
 #[laravel::auth::page(login)]
 pub async fn create(Query(query): Query<LoginQuery>) -> laravel::Result<Page> {
     let settings = Setting::current().await?;
+    let code_enabled = support::mail::delivers();
+    let honeypot = if code_enabled {
+        Some(support::honeypot::fields().await?)
+    } else {
+        None
+    };
 
     Ok(inertia::render(
         "Auth/Login",
         props! {
             googleEnabled => settings.has_google(),
-            codeEnabled => support::mail::delivers(),
+            codeEnabled => code_enabled,
             email => query.email,
+            honeypot,
         },
     ))
 }

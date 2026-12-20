@@ -1561,6 +1561,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "html-escape"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d45ed4d99334da2a2f221504e8ffc8ad09baf2a452b154465a976bfde697b004"
+
+[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2132,7 +2138,7 @@ dependencies = [
  "laravel-rust-workflow",
  "laravel-vite-rust",
  "log",
- "minijinja",
+ "minijinja 2.24.0",
  "percent-encoding",
  "regex",
  "rustls",
@@ -2411,7 +2417,7 @@ dependencies = [
  "laravel-vite-rust",
  "matchit",
  "mime_guess",
- "minijinja",
+ "minijinja 2.24.0",
  "multer",
  "num-bigint 0.5.1",
  "percent-encoding",
@@ -2843,6 +2849,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "minijinja"
+version = "3.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "509eeb2603a84eccabb4d75f6ec8ba23b46bbf441aaeb863d6b83a5887fd51e4"
+
+[[package]]
 name = "miniz_oxide"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2973,6 +2985,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "spatie-laravel-honeypot",
  "spatie-laravel-permission",
  "spatie-laravel-sluggable",
  "thiserror",
@@ -3678,6 +3691,24 @@ checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "spatie-laravel-honeypot"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1cd720bb233f1e8ba048988bb78a9c2a4225418e231faa50872e4de2b92ea2d3"
+dependencies = [
+ "html-escape",
+ "laravel-rust",
+ "minijinja 2.24.0",
+ "minijinja 3.1.0",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "spatie-laravel-package-tools",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]

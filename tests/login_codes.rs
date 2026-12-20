@@ -1,6 +1,7 @@
 use app::actions::login_codes::{self, Rejected};
 use app::mail::LoginCode;
 use app::models::{Locale, Setting, User};
+use app::testing::{code_form, honeypot_fields, login_form};
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::TestResponse;
@@ -14,7 +15,10 @@ async fn ada() -> laravel::Result<User> {
 
 /// Ask for a code, and return the response (carrying the session) with the code that was emailed.
 async fn request_code(app: &Application, mail: &mail::MailFake) -> (TestResponse, String) {
-    let response = app.post("/login/code").form([("email", "Ada@Example.com")]).await;
+    let response = app
+        .post("/login/code")
+        .form(&login_form(app, "Ada@Example.com").await)
+        .await;
     let code = mail
         .queued::<LoginCode>()
         .last()
@@ -32,7 +36,7 @@ async fn users_receive_a_code_by_email(app: Application) -> laravel::Result<()> 
     let mail = mail::fake();
 
     app.post("/login/code")
-        .form([("email", "Ada@Example.com")])
+        .form(&login_form(&app, "Ada@Example.com").await)
         .await
         .assert_redirect_to("/login/code")
         .assert_session_has("login.email", EMAIL);
@@ -44,12 +48,65 @@ async fn users_receive_a_code_by_email(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
+async fn a_filled_honeypot_sends_the_form_back_without_email(app: Application) -> laravel::Result<()> {
+    ada().await?;
+    let mail = mail::fake();
+    let [(trap, _), token] = honeypot_fields(&app.get("/login").await);
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email".to_owned(), EMAIL.to_owned()), (trap, "Bot".to_owned()), token])
+        .await
+        .assert_redirect_to("/login")
+        .assert_session_missing("login.email");
+
+    mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_login_page_left_open_for_a_day_still_sends_a_code(app: Application) -> laravel::Result<()> {
+    ada().await?;
+    let mail = mail::fake();
+    let fields = login_form(&app, EMAIL).await;
+
+    app.travel(23.hours());
+
+    app.post("/login/code")
+        .form(&fields)
+        .await
+        .assert_redirect_to("/login/code");
+
+    mail.assert_queued_to::<LoginCode>(EMAIL);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_form_without_the_honeypot_token_is_sent_back_without_email(app: Application) -> laravel::Result<()> {
+    ada().await?;
+    let mail = mail::fake();
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", EMAIL)])
+        .await
+        .assert_redirect_to("/login")
+        .assert_session_missing("login.email");
+
+    mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn unknown_addresses_get_the_same_answer_but_no_email(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
     let mail = mail::fake();
 
     app.post("/login/code")
-        .form([("email", "nobody@example.com")])
+        .form(&login_form(&app, "nobody@example.com").await)
         .await
         .assert_redirect_to("/login/code")
         .assert_session_has("login.email", "nobody@example.com");
@@ -167,18 +224,38 @@ async fn codes_are_sent_at_most_once_a_minute(app: Application) -> laravel::Resu
     let mail = mail::fake();
 
     app.post("/login/code")
-        .form([("email", EMAIL)])
+        .form(&login_form(&app, EMAIL).await)
         .await
         .assert_redirect_to("/login/code");
     app.post("/login/code")
-        .form([("email", EMAIL)])
+        .form(&login_form(&app, EMAIL).await)
         .await
         .assert_redirect_to("/login/code");
 
     mail.assert_queued_times::<LoginCode>(1);
 
     app.travel(61.seconds());
-    app.post("/login/code").form([("email", EMAIL)]).await;
+    app.post("/login/code").form(&login_form(&app, EMAIL).await).await;
+
+    mail.assert_queued_times::<LoginCode>(2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_code_page_sends_another_code(app: Application) -> laravel::Result<()> {
+    ada().await?;
+    let mail = mail::fake();
+    let (response, _) = request_code(&app, &mail).await;
+
+    app.travel(61.seconds());
+    let page = app.get("/login/code").with_cookies_from(&response).await;
+
+    app.post("/login/code")
+        .with_cookies_from(&response)
+        .form(code_form(&page, EMAIL))
+        .await
+        .assert_redirect_to("/login/code");
 
     mail.assert_queued_times::<LoginCode>(2);
 
@@ -192,7 +269,7 @@ async fn the_code_email_is_in_the_application_language(app: Application) -> lara
     update!(settings { locale: Locale::Fr }).await?;
     let mail = mail::fake();
 
-    app.post("/login/code").form([("email", EMAIL)]).await;
+    app.post("/login/code").form(&login_form(&app, EMAIL).await).await;
 
     mail.assert_queued_where::<LoginCode>(|queued| queued.subject().contains("Votre code de connexion"));
 

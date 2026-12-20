@@ -2,6 +2,7 @@ import { Form, Head, usePage } from '@inertiajs/react';
 import { InfoIcon, MailIcon } from 'lucide-react';
 
 import { GoogleIcon } from '@/components/google-icon';
+import { type Honeypot, HoneypotFields } from '@/components/honeypot-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
@@ -16,9 +17,10 @@ type Props = {
     googleEnabled: boolean;
     codeEnabled: boolean;
     email: string | null;
+    honeypot: Honeypot | null;
 };
 
-export default function Login({ googleEnabled, codeEnabled, email }: Props) {
+export default function Login({ googleEnabled, codeEnabled, email, honeypot }: Props) {
     const { name, status } = usePage<SharedProps>().props;
     const t = useTranslation();
 
@@ -50,6 +52,7 @@ export default function Login({ googleEnabled, codeEnabled, email }: Props) {
                         <Form action="/login/code" method="post">
                             {({ errors, processing }) => (
                                 <FieldGroup>
+                                    {honeypot && <HoneypotFields honeypot={honeypot} />}
                                     <Field data-invalid={!!errors.email}>
                                         <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
                                         <Input

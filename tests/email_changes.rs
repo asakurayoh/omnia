@@ -1,6 +1,7 @@
 use app::actions::email_changes::{self, Rejected};
 use app::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use app::models::User;
+use app::testing::login_form;
 use laravel::auth::social::Provider;
 use laravel::cache;
 use laravel::db::{self, values};
@@ -58,7 +59,7 @@ fn path_of(url: &str) -> String {
 
 /// Sign in as `email` with a one-time code, and return the response that carries the signed-in session.
 async fn sign_in(app: &Application, mail: &MailFake, email: &str) -> TestResponse {
-    let requested = app.post("/login/code").form([("email", email)]).await;
+    let requested = app.post("/login/code").form(&login_form(app, email).await).await;
     let code = mail
         .queued::<LoginCode>()
         .last()

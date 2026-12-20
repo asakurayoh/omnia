@@ -22,7 +22,8 @@ async fn the_login_page_offers_what_is_configured(app: Application) -> laravel::
         .component("Auth/Login")
         .equals("googleEnabled", false)
         .equals("codeEnabled", true)
-        .equals("email", "ada@example.com");
+        .equals("email", "ada@example.com")
+        .has("honeypot.token");
 
     let mut settings = Setting::current().await?;
     update!(settings {

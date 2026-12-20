@@ -14,7 +14,8 @@ Routes live in `src/routes/web.rs`, in these layers:
 | Routes | Middleware | Who |
 | --- | --- | --- |
 | `/setup` | none | anyone, until the first administrator exists ([setup](setup.md)) |
-| `/login`, `/login/code`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
+| `GET /login`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
+| `POST /login`, `/login/code` | the same, `require_mail_delivery`, and `protect_against_spam` on `POST /login/code` | guests, when codes can be delivered |
 | `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
@@ -31,7 +32,8 @@ back button can't show pages from the session.
 - **Google**: when an administrator has entered a Google OAuth client in the settings (`Setting::has_google`).
 - **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log` and
   `mailpit`, or any environment but production; locally, codes arrive in Mailpit. When codes can't be delivered, the
-  code routes answer `404` too (the `require_mail_delivery` middleware).
+  code routes answer `404` too (the `require_mail_delivery` middleware). When the code form is hidden, the
+  page's `honeypot` prop is `null` (see [one-time codes](#one-time-codes)).
 
 When neither works, the page says so and points to the `google:configure` command (see
 [settings](settings.md#from-the-command-line)).
@@ -47,6 +49,15 @@ Every page receives `auth.user`, with only `id`, `name`, `email` and `permission
 ## One-time codes
 
 The logic lives in `src/actions/login_codes.rs`; the handlers only call it.
+
+`POST /login/code` is behind a honeypot ([`spatie-laravel-honeypot`](https://github.com/spatie/laravel-honeypot-rust),
+in `src/http/middleware/spam.rs`) that turns simple bots away. Both forms that post there, on the login page and on the
+code page, render two hidden fields from their `honeypot` prop: a trap that must stay empty, and an encrypted token
+from when the page was rendered. A request that fills the trap, or lacks a valid token under 24 hours old, goes back to
+the page it came from without reaching the handler: no email, no error, nothing counted. `src/app.rs` sets the
+shortest and longest time accepted between rendering and submitting (`minimum_age` and `maximum_age`, overriding
+`HONEYPOT_SECONDS` and `HONEYPOT_MAX_SECONDS`) to zero and 24 hours, so a person who autofills the address and submits
+at once, or comes back to a tab left open, still gets a code.
 
 1. `POST /login/code` (`login_codes::store`) takes an email, lowercased. If a user has that email, it emails a code
    (`LoginCode`, queued, in the application's language). Either way, it keeps the email in the session

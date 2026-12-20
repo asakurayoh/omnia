@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
@@ -16,6 +18,10 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_config(|config, _| {
             config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
+            // Never turn away a person who autofills the form and submits at once, or comes back to a tab left open.
+            let honeypot = config.section_mut::<spatie_honeypot::Config>();
+            honeypot.minimum_age = Duration::ZERO;
+            honeypot.maximum_age = Duration::from_secs(24 * 60 * 60);
         })
         .with_services(|app| {
             app.mail().extend("mailpit", async |_, _| Ok(MailpitTransport));
@@ -25,6 +31,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(spatie_sluggable::service_provider());
             providers.add(spatie_permission::service_provider::<User, Role>());
+            providers.add(spatie_honeypot::service_provider());
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

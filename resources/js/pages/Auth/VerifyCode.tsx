@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { CheckIcon, RotateCwIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { type Honeypot, HoneypotFields } from '@/components/honeypot-fields';
 import { Button } from '@/components/ui/button';
 import { CardContent, CardFooter } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -22,6 +23,7 @@ type Props = {
     expiresInMinutes: number;
     /** Seconds before another code may be sent. */
     resendIn: number;
+    honeypot: Honeypot;
 };
 
 /** How long "New code sent" replaces the countdown. */
@@ -41,7 +43,7 @@ function useCountdown(seconds: number, restart: number): number {
     return remaining;
 }
 
-export default function VerifyCode({ email, expiresInMinutes, resendIn }: Props) {
+export default function VerifyCode({ email, expiresInMinutes, resendIn, honeypot }: Props) {
     const t = useTranslation();
     const [sentCount, setSentCount] = useState(0);
     const [justSent, setJustSent] = useState(false);
@@ -124,6 +126,7 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn }: Props)
                     {({ errors, processing }) => (
                         <>
                             <input type="hidden" name="email" value={email} />
+                            <HoneypotFields honeypot={honeypot} />
                             {errors.email && (
                                 <p className="text-destructive mb-2 text-center text-sm">{t.message(errors.email)}</p>
                             )}
