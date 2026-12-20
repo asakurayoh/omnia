@@ -1,0 +1,22 @@
+{
+    "base": "main",
+    "setup": null,
+    "test": ".ddev/evidence-test {files}",
+    "app": {
+        "start": "ddev start",
+        "url": "https://omnia.ddev.site",
+        "ready": "https://omnia.ddev.site/up",
+        "credentials_file": null
+    },
+    "ui_globs": [],
+    "benchmarks": [],
+    "media": { "max_mb": 10, "width": 1280, "fps": 30 },
+    "post": { "target": "artifact", "artifact_name": "Evidence" },
+    "gate": {
+        "require_current": true,
+        "allow_failed": false,
+        "skip_label": "no-evidence",
+        "status_context": "evidence"
+    },
+    "transcript": { "max_lines": 200 }
+}

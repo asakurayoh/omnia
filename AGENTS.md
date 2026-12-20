@@ -23,15 +23,15 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
-- `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands.
+- `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `seed-build-cache` and the pull request evidence helpers (`evidence-test`, `evidence-sign-in.mjs`).
 
 ## Commands
 
-Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container.
+Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container. The only exception is pull request evidence: evidence-kit and `.ddev/evidence-sign-in.mjs` run on the host with Node.js (see `docs/pull-request-evidence.md`).
 
 - Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
-- Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build cache), both from the main checkout; never use `git worktree add` or `remove` directly
+- Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), both from the main checkout; never use `git worktree add` or `remove` directly (evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
 - Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel migrate`)
 - Lint Rust: `ddev cargo clippy --all-targets`
@@ -77,3 +77,23 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `documentation-writer` — Structuring docs by the Diátaxis framework (tutorial, how-to, reference, explanation); installed from `github/awesome-copilot`.
 
 `.claude/skills` is a single symlink to `.agents/skills`, so Claude Code sees every skill. Install new skills with the `universal` agent only, e.g. `npx skills add <source> -p -a universal`, so the installer writes to `.agents/skills` and does not create per-skill links through that symlink. Never edit vendored skills by hand: update them with `npx skills update`.
+
+<!-- evidence-kit:rule:start -->
+## Pull request evidence
+
+Every pull request in this repository carries evidence that the change works.
+Before you open or update a PR, follow the evidence-kit `prove-pr` skill (`evidence-kit:prove-pr` in
+Claude Code; other agents read https://github.com/redhaven-oss/evidence-kit/blob/main/skills/prove-pr/SKILL.md):
+
+1. Commit your work, then run `evidence-kit classify` to see what kind of evidence the diff calls for.
+2. Record it: a headless demo video or screenshots for UI changes, an A/B benchmark for performance work,
+   a fail-on-base / pass-here test for bug fixes, transcripts for CLI, API and migration changes.
+3. Check every artifact yourself before marking it PROVEN. Never mark a claim PROVEN that the artifact
+   does not visibly show. Write claims and reasons for a reviewer who has not read the code: one fact
+   per sentence, short sentences, plain words, no commands or exit codes (see the skill's
+   `references/writing.md`).
+4. Open the PR, then run `evidence-kit post`. After every later push, refresh the evidence and post again.
+
+If a change needs no evidence (docs, comments, formatting), run `evidence-kit none --reason "<why>"`.
+Use only fixture accounts and fake data in recordings; never real customer data or real secrets.
+<!-- evidence-kit:rule:end -->

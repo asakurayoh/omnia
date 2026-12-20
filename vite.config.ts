@@ -22,6 +22,7 @@ export default defineConfig(({ isSsrBuild }) => ({
             '.agents/**',
             '.claude/**',
             '.worktrees/**',
+            '.evidence/**',
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
@@ -36,6 +37,7 @@ export default defineConfig(({ isSsrBuild }) => ({
             '.agents/**',
             '.claude/**',
             '.worktrees/**',
+            '.evidence/**',
             'skills-lock.json',
         ],
     },
@@ -58,6 +60,6 @@ export default defineConfig(({ isSsrBuild }) => ({
         // Setting origin makes laravel-vite-plugin allow only Vite's own origin; pages load from the app's.
         cors: publicUrl && { origin: appUrl },
         hmr: publicUrl && { host: publicUrl.hostname, protocol: 'wss', clientPort: vitePort },
-        watch: { ignored: ['**/storage/**', '**/target/**', '**/.worktrees/**'] },
+        watch: { ignored: ['**/storage/**', '**/target/**', '**/.worktrees/**', '**/.evidence/**'] },
     },
 }));

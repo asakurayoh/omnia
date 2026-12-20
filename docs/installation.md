@@ -7,7 +7,8 @@ Inertia + React + TypeScript + Tailwind frontend, using the
 [shadcn Laravel starter kit](https://github.com/shadcn/laravel-starter-kits) (`rust-react`) for its UI components.
 
 Everything runs in [DDEV](https://ddev.com): the Rust toolchain, Node.js, the Laravel CLI, PostgreSQL and Mailpit. The
-host only needs Git, Docker and DDEV, and several checkouts (the main one and Git worktrees) can run at the same time.
+host only needs Git, Docker and DDEV (plus a few tools to record [pull request evidence](pull-request-evidence.md)), and
+several checkouts (the main one and Git worktrees) can run at the same time.
 
 > [!NOTE]
 > Laravel for Rust is in beta. Releases before 1.0 may contain breaking changes.
@@ -19,6 +20,9 @@ host only needs Git, Docker and DDEV, and several checkouts (the main one and Gi
 | Git | 2.31 or later |
 | Docker | Docker Desktop, or Docker Engine on Linux |
 | [DDEV](https://ddev.readthedocs.io/en/stable/users/install/) | 1.25 or later, with `mkcert -install` done once for HTTPS |
+
+Recording [pull request evidence](pull-request-evidence.md#set-up-a-machine) also needs Node.js, the GitHub CLI and
+ffmpeg on the host.
 
 On Windows, keep the project inside the WSL file system (e.g. `~/omnia`, not `/mnt/c/...`) and enable Docker Desktop's
 WSL integration.
@@ -93,7 +97,7 @@ checkout:
 
 ```sh
 ddev worktree add feature      # .worktrees/feature on branch feature (created if missing), at https://omnia-feature.ddev.site
-ddev worktree remove feature   # deletes its DDEV project, database and build cache, then the worktree
+ddev worktree remove feature   # deletes its DDEV project, database and build caches, then the worktree
 ```
 
 `ddev worktree add` copies the main checkout's `.env` (so they share the same `APP_KEY`) and its Cargo build cache, so
@@ -118,6 +122,8 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
 | `.ddev/commands/` | The `ddev cargo`, `ddev laravel` and `ddev worktree` commands |
+| `.ddev/seed-build-cache` | Starts a checkout's build cache from the main checkout's, for `ddev worktree add` and pull request evidence |
+| `.ddev/evidence-test`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
 
 The app listens on port 8000 in the web container and DDEV's router serves it on the project's address (ports 80 and
 443); Vite is on port 5173 of the same address. The checkout is mounted at `/var/www/html`, and the container runs as
@@ -130,7 +136,10 @@ in the container, which take precedence over `.env`.
 
 ## Disk space
 
-- `ddev worktree remove` deletes a worktree's database and build cache (`~/.cache/omnia/build/omnia-<worktree>`).
+- `ddev worktree remove` deletes a worktree's database and build caches (`~/.cache/omnia/build/omnia-<worktree>` and
+  its `.evidence` copy).
+- [Pull request evidence](pull-request-evidence.md) keeps a copy of a checkout's build cache to test base commits:
+  delete `~/.cache/omnia/build/<project>.evidence` to free it.
 - `ddev cargo clean --workspace` cleans this checkout's own artifacts and keeps the compiled dependencies.
 - Deleting `~/.cache/omnia` frees everything; the next start compiles again.
 - `ddev stop` keeps the database; `ddev delete` deletes it.

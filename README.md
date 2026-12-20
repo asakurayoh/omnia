@@ -11,7 +11,8 @@ but everything you collect — hence the name.
 
 ## Quick start
 
-You need Git, Docker and [DDEV](https://ddev.com); everything else runs in containers.
+You need Git, Docker and [DDEV](https://ddev.com); everything else runs in containers, except the tools that record
+[pull request evidence](docs/pull-request-evidence.md).
 
 ```sh
 git clone <repository-url> omnia
@@ -50,6 +51,7 @@ For developers:
 - [Deployment](docs/deployment.md): what a production build holds and changes
 - [First-run setup](docs/setup.md): the setup token and the first administrator
 - [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it
+- [Pull request evidence](docs/pull-request-evidence.md): demo videos and fail-then-pass tests posted on pull requests, with evidence-kit
 
 How the application works:
 

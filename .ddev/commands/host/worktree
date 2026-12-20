@@ -52,13 +52,7 @@ add() {
 
     [[ -f "$main_root/.env" ]] && cp "$main_root/.env" "$path/.env"
 
-    # Every checkout sits at the same path in its container, so the main checkout's compiled dependencies stay valid.
-    # Its own crate's artifacts go, like `cargo clean --workspace` would: they could look up to date for the worktree.
-    if [[ -d "$builds/$DDEV_SITENAME" && ! -d "$builds/$project" ]]; then
-        echo "Copying the main checkout's build cache, so that dependencies don't compile again"
-        cp -a "$builds/$DDEV_SITENAME" "$builds/$project"
-        rm -rf "$builds/$project"/*/build/omnia "$builds/$project"/*/incremental/omnia-*
-    fi
+    "$main_root/.ddev/seed-build-cache" "$builds/$DDEV_SITENAME" "$builds/$project"
 
     (cd "$path" && ddev start)
 }
@@ -73,7 +67,7 @@ remove() {
     if ddev describe "$project" >/dev/null 2>&1; then
         ddev delete --omit-snapshot --yes "$project"
     fi
-    rm -rf "${builds:?}/$project"
+    rm -rf "${builds:?}/$project" "${builds:?}/$project.evidence"
     git -C "$main_root" worktree remove "$path"
 }
 

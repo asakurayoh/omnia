@@ -11,5 +11,16 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "evidence-kit@evidence-kit": true
+  },
+  "extraKnownMarketplaces": {
+    "evidence-kit": {
+      "source": {
+        "source": "github",
+        "repo": "redhaven-oss/evidence-kit"
+      }
+    }
   }
 }
