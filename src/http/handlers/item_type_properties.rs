@@ -1,9 +1,8 @@
-use laravel::db;
-use laravel::inertia;
 use laravel::prelude::*;
-use serde_json::json;
 
+use crate::actions::item_types;
 use crate::models::{ItemType, ItemTypePolicy, PropertyFields};
+use crate::support::toast;
 
 /// The whole list of a type's properties, in their new order.
 #[laravel::input]
@@ -17,13 +16,9 @@ pub struct UpdateItemTypeProperties {
 }
 
 pub async fn update(item_type: ItemType, Valid(form): Valid<UpdateItemTypeProperties>) -> laravel::Result<Redirect> {
-    let name = item_type.plural.clone();
-    db::transaction(async move |_| item_type.save_properties(form.properties).await).await?;
+    item_types::replace_properties(&item_type, form.properties).await?;
 
-    inertia::flash(
-        "toast",
-        json!({ "type": "success", "message": "item_types.properties_saved", "params": { "name": name } }),
-    )?;
+    toast::success_naming("item_types.properties_saved", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }

@@ -1,0 +1,95 @@
+//! Sign in with Google, for users who already exist. The OAuth client comes from the settings, not `.env`.
+
+use laravel::auth::social::{self, Provider};
+use laravel::config::social::Credentials;
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Setting, User};
+
+/// Why a Google account didn't sign anyone in.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Rejected {
+    /// The user cancelled on Google's side.
+    Denied,
+    /// Not an account of the Workspace domain the settings require.
+    WrongDomain,
+    /// Linked to no user, and its verified email belongs to none that could be linked.
+    UnknownAccount,
+}
+
+/// Google's account chooser, limited to the Workspace domain if the settings have one.
+pub async fn redirect() -> laravel::Result<Redirect> {
+    let (settings, credentials) = configured().await?;
+
+    let mut parameters = vec![("prompt".to_owned(), "select_account".to_owned())];
+    if let Some(domain) = settings.google_domain {
+        parameters.push(("hd".to_owned(), domain));
+    }
+
+    social::provider(Provider::GOOGLE)
+        .client(credentials)
+        .with(parameters)
+        .redirect()
+}
+
+/// The user that the account Google sent back signs in as.
+pub async fn user() -> laravel::Result<Result<User, Rejected>> {
+    let (settings, credentials) = configured().await?;
+
+    let profile = match social::provider(Provider::GOOGLE).client(credentials).user().await {
+        Ok(profile) => profile,
+        Err(social::Error::Denied) => return Ok(Err(Rejected::Denied)),
+        Err(error) => return Err(error.into()),
+    };
+
+    // Google adds `hd` only to accounts that a Workspace domain manages...
+    if let Some(domain) = &settings.google_domain
+        && profile.raw["hd"].as_str() != Some(domain.as_str())
+    {
+        return Ok(Err(Rejected::WrongDomain));
+    }
+
+    Ok(find_user(&profile).await?.ok_or(Rejected::UnknownAccount))
+}
+
+/// The settings and their Google OAuth client; a 404 while Google sign-in is off.
+async fn configured() -> laravel::Result<(Setting, Credentials)> {
+    let settings = Setting::current().await?;
+    let Some(credentials) = settings.google_credentials() else {
+        return Err(laravel::abort(404));
+    };
+
+    Ok((settings, credentials))
+}
+
+/// The user this Google account signs in as: the one it's linked to, or the one with its verified email, which
+/// gets linked. Never a new user.
+async fn find_user(profile: &social::User) -> laravel::Result<Option<User>> {
+    let linked = User::first_where(User::provider.eq(&profile.provider) & User::provider_id.eq(&profile.id)).await?;
+
+    if linked.is_some() {
+        return Ok(linked);
+    }
+
+    let Some(email) = profile.verified_email().map(str::to_lowercase) else {
+        return Ok(None);
+    };
+
+    let Some(mut user) = User::find_by_email(&email).await? else {
+        return Ok(None);
+    };
+
+    // Already linked to another Google account: someone else's, even with the same address...
+    if user.provider_id.is_some() {
+        return Ok(None);
+    }
+
+    update!(user {
+        provider: &profile.provider,
+        provider_id: &profile.id
+    })
+    .await?;
+
+    Ok(Some(user))
+}

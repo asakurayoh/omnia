@@ -25,6 +25,13 @@ pub struct User {
     pub updated_at: Timestamp,
 }
 
+impl User {
+    /// The user with this email address, which must already be lowercase.
+    pub async fn find_by_email(email: &str) -> laravel::Result<Option<Self>> {
+        Self::first_where(Self::email.eq(email)).await
+    }
+}
+
 #[factory(User)]
 pub struct UserFactory;
 

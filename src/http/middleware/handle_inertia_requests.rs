@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
 use crate::models::{Setting, User};
@@ -41,7 +42,7 @@ async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> 
         return Ok(None);
     }
 
-    let installed = User::query().exists().await?;
+    let installed = setup::completed().await?;
     let users = if installed && !signed_in {
         User::query().order_by(User::name).get().await?
     } else {

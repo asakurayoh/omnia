@@ -33,7 +33,7 @@ back button can't show pages from the session.
 - **Google**: when an administrator has entered a Google OAuth client in the settings (`Setting::has_google`).
 - **One-time code**: when emails reach people (`support::mail::delivers`). That is any mailer but `log`, or any
   environment but production; locally, codes appear in the logs. When codes can't be delivered, the code routes answer
-  `404` too.
+  `404` too (the `require_mail_delivery` middleware).
 
 When neither works, the page says so and points to the `google:configure` command (see
 [settings](settings.md#from-the-command-line)).
@@ -81,7 +81,7 @@ Emails are queued, so a queue worker must run (`bin/dev up` starts one; in produ
 
 Google sign-in uses the OAuth client an administrator saved in the [settings](settings.md) (or with the
 `google:configure` command), not `.env`. Until there is one, the Google routes answer `404` and the login page hides
-the button.
+the button. The logic lives in `src/actions/google_sign_in.rs`; the handlers only redirect.
 
 1. `GET /auth/google/redirect` (`google_sessions::create`) sends the user to Google's account chooser
    (`prompt=select_account`, plus `hd=<domain>` when a Workspace domain is set, which only narrows the chooser).

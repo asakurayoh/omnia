@@ -1,9 +1,10 @@
-//! Checks a Google OAuth client before it is saved.
+//! Saves the Google OAuth client, once Google has accepted it.
 //!
 //! Google has no endpoint to validate a client, so this exchanges a made-up authorization code: Google checks the
 //! client first and answers `invalid_client` for a wrong one, then refuses the code itself with `invalid_grant`.
 
 use laravel::http::client::{self, Error};
+use laravel::model::update;
 use laravel::prelude::*;
 use serde::Deserialize;
 
@@ -62,8 +63,60 @@ struct TokenError {
     error_description: String,
 }
 
+/// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or empty
+/// secret keeps the saved one; an empty client ID turns Google off without asking Google, unless a secret or a domain
+/// came with it.
+pub async fn configure(
+    client_id: &str,
+    client_secret: Option<&str>,
+    domain: Option<&str>,
+) -> laravel::Result<Result<(), Rejected>> {
+    let mut settings = Setting::current().await?;
+    let client_secret = client_secret.filter(|secret| !secret.is_empty());
+
+    if client_id.is_empty() {
+        if client_secret.is_some() || domain.is_some_and(|domain| !domain.is_empty()) {
+            return Ok(Err(Rejected::MissingClientId));
+        }
+
+        settings.forget_google().await?;
+
+        return Ok(Ok(()));
+    }
+
+    let Some(checked_secret) = client_secret
+        .or(settings.google_client_secret.as_deref().map(String::as_str))
+        .filter(|secret| !secret.is_empty())
+    else {
+        return Ok(Err(Rejected::MissingSecret));
+    };
+
+    if domain.is_some_and(|domain| !is_domain(domain)) {
+        return Ok(Err(Rejected::InvalidDomain));
+    }
+
+    if let Err(rejected) = verify(client_id, checked_secret).await? {
+        return Ok(Err(rejected));
+    }
+
+    update!(settings {
+        google_client_id: client_id,
+        google_domain: domain
+    })
+    .await?;
+
+    if let Some(secret) = client_secret {
+        update!(settings {
+            google_client_secret: secret
+        })
+        .await?;
+    }
+
+    Ok(Ok(()))
+}
+
 /// Whether Google accepts this OAuth client. A redirect URI missing from the client only logs a warning.
-pub async fn verify(client_id: &str, client_secret: &str) -> laravel::Result<Result<(), Rejected>> {
+async fn verify(client_id: &str, client_secret: &str) -> laravel::Result<Result<(), Rejected>> {
     if !client_id.ends_with(CLIENT_ID_SUFFIX) || client_id.len() == CLIENT_ID_SUFFIX.len() {
         return Ok(Err(Rejected::MalformedClientId));
     }
@@ -118,6 +171,14 @@ pub async fn verify(client_id: &str, client_secret: &str) -> laravel::Result<Res
             Err(Rejected::Unreachable)
         }
     })
+}
+
+/// A bare domain like `example.com`, not an address or a URL.
+fn is_domain(domain: &str) -> bool {
+    domain.contains('.')
+        && domain
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-'))
 }
 
 fn is_not_found(description: &str) -> bool {

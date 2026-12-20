@@ -32,7 +32,7 @@ Some behaviours to know:
 - Routes: `src/routes/dev.rs`, all under `/_dev`, registered in `src/app.rs` when `DevToolbar::enabled`
   (`src/config/dev_toolbar.rs`).
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
-  toolbar shows in a dialog with a Copy button.
+  toolbar shows in a dialog with a Copy button. Emptying the tables is `src/actions/dev.rs`.
 - Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`).
 
 ## Tests

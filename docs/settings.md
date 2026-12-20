@@ -49,9 +49,10 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
 
 ## Checking the Google credentials
 
-The settings page and `google:configure` both save through `Setting::configure_google`, which saves nothing unless
-every check passes. It returns a `Rejected` (`app::actions::google_credentials`) that names the field and the
-translation key of the error; the page shows it under that field and the command prints it in English.
+The settings page and `google:configure` both save through `google_credentials::configure`
+(`src/actions/google_credentials.rs`), which saves nothing unless every check passes. It returns a `Rejected` that
+names the field and the translation key of the error; the page shows it under that field and the command prints it in
+English.
 
 1. An empty client ID turns Google sign-in off and forgets the secret and domain, with no other check.
 2. A client ID needs a secret: the one given, or else the saved one (`errors.required` on `client_secret`).
@@ -59,7 +60,7 @@ translation key of the error; the page shows it under that field and the command
 4. The client ID must end with `.apps.googleusercontent.com` (`errors.google_client_id_format` on `client_id`).
 5. Google must accept the client, as described below.
 
-Google has no endpoint to validate a client, so `google_credentials::verify` exchanges a made-up authorization code: a
+Google has no endpoint to validate a client, so `configure` exchanges a made-up authorization code: a
 form `POST` to `https://oauth2.googleapis.com/token` with the client ID, the secret (the saved one when the field is
 left empty), `grant_type=authorization_code` and the redirect URI, with a 10-second timeout. Google checks the client
 before the code, so its error tells which part is wrong:

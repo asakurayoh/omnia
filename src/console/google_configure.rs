@@ -1,6 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::actions::google_credentials::Rejected;
+use crate::actions::google_credentials::{self, Rejected};
 use crate::models::Setting;
 
 /// Set up Google sign-in: shows how to create the OAuth client, then saves its credentials.
@@ -61,14 +61,12 @@ pub async fn google_configure(
         return Ok(1);
     }
 
-    let configured = Setting::current()
-        .await?
-        .configure_google(
-            client_id,
-            Some(client_secret),
-            Some(domain.as_str()).filter(|domain| !domain.is_empty()),
-        )
-        .await?;
+    let configured = google_credentials::configure(
+        client_id,
+        Some(client_secret),
+        Some(domain.as_str()).filter(|domain| !domain.is_empty()),
+    )
+    .await?;
 
     if let Err(rejected) = configured {
         console.error(match rejected {

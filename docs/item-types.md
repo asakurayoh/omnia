@@ -26,9 +26,10 @@ properties every item of that type will have. Items themselves are not built yet
 | `required` | Whether every item must fill it |
 | `position` | The order of the properties within their type |
 
-A slug is lowercase letters, digits and hyphens (`errors.slug_format`). The form suggests it from the plural or the
-label, and the server only checks it: an empty slug is refused (`errors.required`), never generated. Renaming a type or
-a property keeps its slug, and only the administrator changes it.
+A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, `errors.slug_format`).
+The form suggests it from the plural or the label, and the server only checks it: an empty slug is refused
+(`errors.required`), never generated. Renaming a type or a property keeps its slug, and only the administrator changes
+it.
 
 [`spatie-laravel-sluggable`](https://spatie.be/docs/laravel-sluggable-rust) is installed, its provider registered in
 `src/app.rs`, but no model uses it yet.
@@ -65,14 +66,16 @@ Each change shows a toast, except reordering: the cards move at once, before the
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
    and the list reorders by dragging.
 
-**Create** sends the whole type in one request, saved in one transaction.
+**Create** sends the whole type in one request, saved in one transaction (`item_types::create`, in
+`src/actions/item_types.rs`).
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
 When the two disagree, both are offered, the application's language first.
 
 ## Editing a type
 
-Each step opens alone. Saving the properties sends the whole list in its order (`ItemType::save_properties`): a
-property with an `id` is updated, one without is added, and the ones left out are deleted. An `id` from another type is
-refused, and so are two properties with the same slug. Properties can swap their slugs in one save: the unique
-constraint on `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit.
+Each step opens alone. Saving the properties sends the whole list in its order, saved in one transaction
+(`item_types::replace_properties`): a property with an `id` is updated, one without is added, and the ones left out are
+deleted. An `id` from another type is refused, and so are two properties with the same slug. Properties can swap their
+slugs in one save: the unique constraint on `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL
+checks it at commit.

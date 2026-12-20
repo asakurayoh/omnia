@@ -50,9 +50,9 @@ invalid!(token => "errors.token_invalid");
 `t.message` translates a known key and shows anything else as it came, so a framework message without a key still
 appears (in English). Add the key to both dictionaries whenever the server starts sending a new one.
 
-A flashed toast whose message has placeholders sends their values in `params`, which `useFlashToast` passes to
-`t.boldMessage(message, params)`: it translates like `t.message`, with each value in bold
-([toast rule](design.md#feedback)).
+Handlers flash toasts with `support::toast`. A toast whose message has placeholders sends their values in `params`,
+which `useFlashToast` passes to `t.boldMessage(message, params)`: it translates like `t.message`, with each value in
+bold ([toast rule](design.md#feedback)).
 
 ## Emails
 

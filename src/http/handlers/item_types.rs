@@ -1,10 +1,10 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
-use serde_json::json;
 
-use crate::models::{Gender, ItemType, ItemTypePolicy, PropertyFields, User};
+use crate::actions::item_types;
+use crate::models::{Gender, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
+use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(ItemTypePolicy::manage, ()).await?;
@@ -29,7 +29,7 @@ pub struct StoreItemType {
     #[validate(
         required.message("errors.required"),
         max_length(255).message("errors.too_long"),
-        regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("errors.slug_format"),
+        Slug,
         unique(ItemType::slug).message("errors.slug_taken")
     )]
     slug: String,
@@ -41,38 +41,9 @@ pub struct StoreItemType {
 }
 
 pub async fn store(Valid(form): Valid<StoreItemType>) -> laravel::Result<Redirect> {
-    let StoreItemType {
-        singular,
-        plural,
-        gender,
-        slug,
-        properties,
-    } = form;
-    let position = ItemType::next_position().await?;
+    let item_type = item_types::create(form.singular, form.plural, form.gender, form.slug, form.properties).await?;
 
-    let item_type = db::transaction(async move |_| {
-        let item_type = create!(ItemType {
-            singular,
-            plural,
-            gender,
-            slug,
-            position,
-        })
-        .await?;
-        item_type.save_properties(properties).await?;
-
-        Ok(item_type)
-    })
-    .await?;
-
-    inertia::flash(
-        "toast",
-        json!({
-            "type": "success",
-            "message": "item_types.created",
-            "params": { "name": item_type.plural },
-        }),
-    )?;
+    toast::success_naming("item_types.created", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }
@@ -89,7 +60,7 @@ pub struct UpdateItemType {
     #[validate(
         required.message("errors.required"),
         max_length(255).message("errors.too_long"),
-        regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("errors.slug_format"),
+        Slug,
         unique(ItemType::slug, ignore = route).message("errors.slug_taken")
     )]
     slug: String,
@@ -104,10 +75,7 @@ pub async fn update(mut item_type: ItemType, Valid(form): Valid<UpdateItemType>)
     })
     .await?;
 
-    inertia::flash(
-        "toast",
-        json!({ "type": "success", "message": "item_types.saved", "params": { "name": item_type.plural } }),
-    )?;
+    toast::success_naming("item_types.saved", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }
@@ -118,10 +86,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, item_type: ItemTy
     let name = item_type.plural.clone();
     item_type.delete().await?;
 
-    inertia::flash(
-        "toast",
-        json!({ "type": "success", "message": "item_types.deleted", "params": { "name": name } }),
-    )?;
+    toast::success_naming("item_types.deleted", &name)?;
 
     Ok(Redirect::to("/item-types"))
 }

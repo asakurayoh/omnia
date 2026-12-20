@@ -1,9 +1,11 @@
 //! One-time sign-in codes sent by email.
 //!
-//! A code is 6 characters, kept hashed in the cache for 10 minutes, and works once. Sending is throttled per address
-//! (1 a minute, 5 an hour), and 5 wrong codes for an address discard its code. Unknown addresses get no email, but
-//! are throttled the same way, so the responses never reveal which accounts exist.
+//! A code is 6 characters, kept hashed in the cache for 10 minutes, and works once. Sending is throttled per email
+//! address (1 a minute, 5 an hour) and per network address (30 an hour, against address scanning), and 5 wrong codes
+//! for an address discard its code. Unknown addresses get no email, but are throttled the same way, so the responses
+//! never reveal which accounts exist.
 
+use std::net::IpAddr;
 use std::time::Duration;
 
 use laravel::prelude::*;
@@ -19,20 +21,32 @@ const CODE_LENGTH: usize = 6;
 const SENDS_PER_MINUTE: Limit = Limit::per_minute(1);
 const SENDS_PER_HOUR: Limit = Limit::per_hour(5);
 
+/// Code requests allowed per network address, whatever the email, against address scanning.
+const REQUESTS_PER_ADDRESS: Limit = Limit::per_hour(30);
+
 /// Wrong codes allowed for an address before its code is discarded.
 const WRONG_CODES: Limit = Limit::per_hour(5);
 
-/// Why a code didn't sign the user in.
+/// Why a code wasn't sent, or didn't sign the user in.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Rejected {
     /// Wrong, expired or already used.
     Invalid,
-    /// Too many wrong codes: the code is gone, and a new one is needed.
+    /// Too many wrong codes: the code is gone, and a new one is needed. Or, when asking for a code, too many requests
+    /// from this network address.
     TooManyAttempts,
 }
 
-/// Email a new code to `email` if it belongs to a user and the address may receive one now.
-pub async fn send(email: &str) -> laravel::Result<()> {
+/// Email a new code to `email` if it belongs to a user and the address may receive one now. Only `ip` asking too often
+/// is rejected, so the answer never reveals which accounts exist.
+pub async fn send(ip: IpAddr, email: &str) -> laravel::Result<Result<(), Rejected>> {
+    if rate_limit::attempt(&format!("login-code-requests:{ip}"), REQUESTS_PER_ADDRESS)
+        .await?
+        .is_err()
+    {
+        return Ok(Err(Rejected::TooManyAttempts));
+    }
+
     if rate_limit::attempt(&sends_key(email, "minute"), SENDS_PER_MINUTE)
         .await?
         .is_err()
@@ -40,15 +54,15 @@ pub async fn send(email: &str) -> laravel::Result<()> {
             .await?
             .is_err()
     {
-        return Ok(());
+        return Ok(Ok(()));
     }
 
     // Hash before looking the address up, so known and unknown addresses take as long...
     let code = codes::generate(CODE_LENGTH);
     let hashed = hash::make(&code).await?;
 
-    if User::first_where(User::email.eq(email)).await?.is_none() {
-        return Ok(());
+    if User::find_by_email(email).await?.is_none() {
+        return Ok(Ok(()));
     }
 
     remember(email, hashed.as_str()).await?;
@@ -56,16 +70,21 @@ pub async fn send(email: &str) -> laravel::Result<()> {
     let locale = Setting::current().await?.locale;
     mail::to(email).queue(LoginCode::new(&code, locale)).await?;
 
-    Ok(())
+    Ok(Ok(()))
 }
 
-/// A new code for `email`, replacing the one sent, without email or throttling: for the local dev toolbar.
-pub async fn issue(email: &str) -> laravel::Result<String> {
+/// A new code for `email`, replacing the one sent, without email or throttling: for the local dev toolbar. None if
+/// the address belongs to no user.
+pub async fn issue(email: &str) -> laravel::Result<Option<String>> {
+    if User::find_by_email(email).await?.is_none() {
+        return Ok(None);
+    }
+
     let code = codes::generate(CODE_LENGTH);
     let hashed = hash::make(&code).await?;
     remember(email, hashed.as_str()).await?;
 
-    Ok(code)
+    Ok(Some(code))
 }
 
 /// Keep `hashed` as the code of `email`, with a clean slate of wrong attempts.
@@ -115,7 +134,7 @@ pub async fn redeem(email: &str, code: &str) -> laravel::Result<Result<User, Rej
 
     rate_limit::clear(&wrong_codes).await?;
 
-    Ok(User::first_where(User::email.eq(email)).await?.ok_or(Rejected::Invalid))
+    Ok(User::find_by_email(email).await?.ok_or(Rejected::Invalid))
 }
 
 fn code_key(email: &str) -> String {

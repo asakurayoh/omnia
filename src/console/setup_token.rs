@@ -1,6 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::models::{Setting, User};
+use crate::actions::setup;
 use crate::support::codes;
 
 /// Show the token that unlocks the setup page, until the first administrator exists.
@@ -11,17 +11,16 @@ pub async fn setup_token(
     regenerate: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    if User::query().exists().await? {
+    if setup::completed().await? {
         console.error("Setup is already complete.");
 
         return Ok(1);
     }
 
-    let mut settings = Setting::current().await?;
-
-    let token = match settings.setup_token.as_deref() {
-        Some(token) if !regenerate => token.to_owned(),
-        _ => settings.regenerate_setup_token().await?,
+    let token = if regenerate {
+        setup::new_token().await?
+    } else {
+        setup::token().await?
     };
 
     console.line(codes::grouped(&token));

@@ -1,8 +1,8 @@
 use laravel::prelude::*;
-use laravel::validation::{ValidRequest, invalid};
+use laravel::validation::ValidRequest;
 
-use crate::http::handlers::setup;
-use crate::models::{Setting, User};
+use crate::actions::setup;
+use crate::http::handlers::setup as setup_pages;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -14,14 +14,8 @@ pub struct CheckSetupToken {
 /// Check the setup token on "Continue", so a wrong one is caught before the administrator step. The final submit
 /// checks it again.
 pub async fn store(form: ValidRequest<CheckSetupToken>) -> laravel::Result<Redirect> {
-    if User::query().exists().await? {
-        return Ok(Redirect::to("/login"));
-    }
-
-    setup::count_token_attempt(form.request()).await?;
-
-    if !Setting::current().await?.accepts_setup_token(&form.token) {
-        invalid!(token => "errors.token_invalid");
+    if let Err(rejected) = setup::check_token(form.request().ip(), &form.token).await? {
+        return setup_pages::refused(rejected);
     }
 
     Ok(Redirect::to("/setup"))

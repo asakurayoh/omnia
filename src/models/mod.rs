@@ -3,7 +3,7 @@ mod item_type_property;
 mod setting;
 mod user;
 
-pub use item_type::{Gender, ItemType, ItemTypePolicy, PropertyFields};
+pub use item_type::{Gender, ItemType, ItemTypePolicy, PropertyFields, Slug};
 pub use item_type_property::{ItemTypeProperty, PropertyKind};
 pub use setting::{Locale, Setting, SettingPolicy};
 pub use user::{User, UserFactory};

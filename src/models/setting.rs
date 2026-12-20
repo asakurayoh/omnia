@@ -6,7 +6,6 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::actions::google_credentials::{self, Rejected};
 use crate::models::User;
 use crate::support::codes;
 
@@ -67,58 +66,6 @@ impl Setting {
         })
     }
 
-    /// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or
-    /// empty secret keeps the saved one; an empty client ID turns Google off without asking Google, unless a secret
-    /// or a domain came with it.
-    pub async fn configure_google(
-        &mut self,
-        client_id: &str,
-        client_secret: Option<&str>,
-        domain: Option<&str>,
-    ) -> laravel::Result<Result<(), Rejected>> {
-        let client_secret = client_secret.filter(|secret| !secret.is_empty());
-
-        if client_id.is_empty() {
-            if client_secret.is_some() || domain.is_some_and(|domain| !domain.is_empty()) {
-                return Ok(Err(Rejected::MissingClientId));
-            }
-
-            self.forget_google().await?;
-
-            return Ok(Ok(()));
-        }
-
-        let Some(checked_secret) = client_secret
-            .or(self.google_client_secret.as_deref().map(String::as_str))
-            .filter(|secret| !secret.is_empty())
-        else {
-            return Ok(Err(Rejected::MissingSecret));
-        };
-
-        if domain.is_some_and(|domain| !is_domain(domain)) {
-            return Ok(Err(Rejected::InvalidDomain));
-        }
-
-        if let Err(rejected) = google_credentials::verify(client_id, checked_secret).await? {
-            return Ok(Err(rejected));
-        }
-
-        update!(self {
-            google_client_id: client_id,
-            google_domain: domain
-        })
-        .await?;
-
-        if let Some(secret) = client_secret {
-            update!(self {
-                google_client_secret: secret
-            })
-            .await?;
-        }
-
-        Ok(Ok(()))
-    }
-
     /// Turn Google sign-in off, forgetting the client and the domain.
     pub async fn forget_google(&mut self) -> laravel::Result<()> {
         update!(self {
@@ -151,14 +98,6 @@ impl Setting {
             .as_deref()
             .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
     }
-}
-
-/// A bare domain like `example.com`, not an address or a URL.
-fn is_domain(domain: &str) -> bool {
-    domain.contains('.')
-        && domain
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-'))
 }
 
 /// Only administrators change the application's settings.

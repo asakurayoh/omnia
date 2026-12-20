@@ -1,9 +1,9 @@
-use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
-use serde_json::json;
 
+use crate::actions::google_credentials;
 use crate::models::{Setting, SettingPolicy, User};
+use crate::support::toast;
 
 #[laravel::input]
 #[validate(authorize(SettingPolicy::update))]
@@ -18,23 +18,18 @@ pub struct UpdateGoogleSettings {
 }
 
 pub async fn update(Valid(form): Valid<UpdateGoogleSettings>) -> laravel::Result<Redirect> {
-    let configured = Setting::current()
-        .await?
-        .configure_google(
-            form.client_id.as_deref().unwrap_or_default(),
-            form.client_secret.as_deref(),
-            form.domain.as_deref(),
-        )
-        .await?;
+    let configured = google_credentials::configure(
+        form.client_id.as_deref().unwrap_or_default(),
+        form.client_secret.as_deref(),
+        form.domain.as_deref(),
+    )
+    .await?;
 
     if let Err(rejected) = configured {
         invalid!(rejected.field() => rejected.message());
     }
 
-    inertia::flash(
-        "toast",
-        json!({ "type": "success", "message": "settings.google_saved" }),
-    )?;
+    toast::success("settings.google_saved")?;
 
     Ok(Redirect::to("/settings"))
 }
@@ -44,10 +39,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Resul
 
     Setting::current().await?.forget_google().await?;
 
-    inertia::flash(
-        "toast",
-        json!({ "type": "success", "message": "settings.google_turned_off" }),
-    )?;
+    toast::success("settings.google_turned_off")?;
 
     Ok(Redirect::to("/settings"))
 }

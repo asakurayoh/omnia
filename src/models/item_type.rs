@@ -5,7 +5,7 @@ use laravel::model::{HasMany, create, model, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
-use laravel::validation::invalid;
+use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{ItemTypeProperty, PropertyKind, User};
@@ -62,8 +62,8 @@ impl ItemType {
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
-    /// without adds a property, and properties left out are deleted. Run it in a transaction: a field that fails
-    /// returns the validation error after earlier fields were written.
+    /// without adds a property, and properties left out are deleted. Run it in a transaction, as
+    /// `actions::item_types` does: a field that fails returns the validation error after earlier fields were written.
     pub async fn save_properties(&self, fields: Vec<PropertyFields>) -> laravel::Result<()> {
         let mut slugs = HashSet::new();
         for (index, field) in fields.iter().enumerate() {
@@ -121,13 +121,35 @@ pub struct PropertyFields {
     #[validate(
         required.message("errors.required"),
         max_length(255).message("errors.too_long"),
-        regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("errors.slug_format")
+        Slug
     )]
     pub slug: String,
     #[validate(invalid = "errors.invalid")]
     pub kind: PropertyKind,
     #[serde(default)]
     pub required: bool,
+}
+
+/// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that
+/// names a type, or the key of a property.
+pub struct Slug;
+
+impl ValidationRule for Slug {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(|value| value.as_str()) {
+            Some(value) if is_slug(value) => Ok(()),
+            _ => Err(field.reject("errors.slug_format")),
+        }
+    }
+}
+
+fn is_slug(value: &str) -> bool {
+    value.split('-').all(|word| {
+        !word.is_empty()
+            && word
+                .chars()
+                .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit())
+    })
 }
 
 /// Only administrators define item types.
@@ -137,5 +159,30 @@ pub struct ItemTypePolicy;
 impl ItemTypePolicy {
     pub fn manage(user: &User) -> bool {
         user.is_admin
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_slug;
+
+    #[test]
+    fn slugs_are_lowercase_words_joined_by_dashes() {
+        assert!(is_slug("comic-books"));
+        assert!(is_slug("vinyl45"));
+    }
+
+    #[test]
+    fn slugs_reject_other_characters_and_stray_dashes() {
+        for value in [
+            "Comic",
+            "comic_books",
+            "-comic",
+            "comic-",
+            "comic--books",
+            "bandes-dessinées",
+        ] {
+            assert!(!is_slug(value), "{value}");
+        }
     }
 }

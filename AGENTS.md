@@ -11,8 +11,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands (`setup:token`, `google:configure`).
-- `src/actions/` — Reusable domain operations called by handlers (e.g. `login_codes`).
-- `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery).
+- `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
+- `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`).
 - `src/mail.rs` — Mailables; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
@@ -20,6 +20,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `.claude/agents/` — Project subagents (`pre-commit-reviewer`).
 - `bin/dev`, `compose.yaml`, `docker/` — The Docker development environment (one app container per checkout, shared PostgreSQL and Traefik).
 
 ## Commands
@@ -46,8 +47,9 @@ Everything runs in Docker through `bin/dev` (see `docs/installation.md`); the ho
 - Never add Co-Authored-By or any other AI attribution line to commits, merge requests or any other content.
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
-- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Keep handlers and console commands lean: they validate or ask, call, and respond or print. Put multi-step domain operations, transactions and external API calls in `src/actions/`, guards shared by several routes in middleware, and never write the same logic twice. Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
+- Before every commit, run the `pre-commit-reviewer` agent on the pending changes (with the planned commit message) and fix what it reports; it only reports.
 - Follow the interface rules in `docs/design.md` for every page and dialog; when a new rule is decided, add it there.
 - Review every documentation change (`docs/`, README, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page to one Diátaxis type.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.

@@ -1,14 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, props};
-use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::models::{Locale, Setting, User};
-
-/// Wrong tokens allowed per minute and address, so the token can't be guessed.
-const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
+use crate::actions::setup::{self, Administrator, Rejected};
+use crate::models::Locale;
 
 const COMPLETED_EMAIL: &str = "setup.completed_email";
 
@@ -31,7 +26,7 @@ pub struct CompleteSetup {
 }
 
 pub async fn create(session: Session) -> laravel::Result<Response> {
-    if User::query().exists().await? {
+    if setup::completed().await? {
         let Some(email) = session.get::<String>(COMPLETED_EMAIL) else {
             return Ok(Redirect::to("/login").into_response());
         };
@@ -43,46 +38,14 @@ pub async fn create(session: Session) -> laravel::Result<Response> {
 }
 
 pub async fn store(form: ValidRequest<CompleteSetup>) -> laravel::Result<Redirect> {
-    count_token_attempt(form.request()).await?;
+    let administrator = Administrator {
+        name: &form.name,
+        email: &form.email,
+        locale: form.locale,
+    };
 
-    // Make sure the row exists before locking it...
-    let settings = Setting::current().await?;
-
-    let completed = db::transaction(async |_| {
-        let mut settings = Setting::query()
-            .filter(Setting::id.eq(settings.id))
-            .lock_for_update()
-            .first_or_fail()
-            .await?;
-
-        if User::query().exists().await? {
-            return Ok(false);
-        }
-
-        if !settings.accepts_setup_token(&form.token) {
-            invalid!(token => "errors.token_invalid");
-        }
-
-        create!(User {
-            name: &form.name,
-            email: &form.email,
-            email_verified_at: laravel::now(),
-            is_admin: true,
-        })
-        .await?;
-
-        update!(settings {
-            locale: form.locale,
-            setup_token: None
-        })
-        .await?;
-
-        Ok(true)
-    })
-    .await?;
-
-    if !completed {
-        return Ok(Redirect::to("/login"));
+    if let Err(rejected) = setup::complete(form.request().ip(), &form.token, administrator).await? {
+        return refused(rejected);
     }
 
     form.request().session()?.flash(COMPLETED_EMAIL, &form.email);
@@ -90,14 +53,11 @@ pub async fn store(form: ValidRequest<CompleteSetup>) -> laravel::Result<Redirec
     Ok(Redirect::to("/setup"))
 }
 
-/// Count a token attempt from this address, checking on "Continue" and on the final submit alike.
-pub async fn count_token_attempt(request: &Request) -> laravel::Result<()> {
-    if rate_limit::attempt(&format!("setup:{}", request.ip()), TOKEN_ATTEMPTS)
-        .await?
-        .is_err()
-    {
-        invalid!(token => "errors.too_many_attempts");
+/// The login page once setup is complete, the token's error otherwise.
+pub fn refused(rejected: Rejected) -> laravel::Result<Redirect> {
+    match rejected {
+        Rejected::AlreadyComplete => Ok(Redirect::to("/login")),
+        Rejected::TooManyAttempts => invalid!(token => "errors.too_many_attempts"),
+        Rejected::WrongToken => invalid!(token => "errors.token_invalid"),
     }
-
-    Ok(())
 }

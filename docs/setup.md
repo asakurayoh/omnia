@@ -38,8 +38,9 @@ Buttons stay disabled until their required fields are filled, and shake when the
 Steps 1 and 2 are then submitted together to `POST /setup`, which checks the token again. If it fails there (it was
 regenerated meanwhile, say), the user goes back to step 1 with the error and keeps what they typed in step 2.
 
-`setup::store` runs in a transaction that locks the `settings` row, so two concurrent submits can't both create an
-administrator. Inside it, it checks that no user exists and that the token matches, then:
+Both steps go through `src/actions/setup.rs`. `setup::complete` runs in a transaction that locks the `settings` row, so
+two concurrent submits can't both create an administrator. Inside it, it checks that no user exists and that the token
+matches, then:
 
 - creates the administrator (`is_admin`, email lowercased and marked verified);
 - saves the language;

@@ -82,9 +82,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 ## Feedback
 
 - **A destructive action asks first,** in an alert dialog naming what goes, with **Cancel** and a destructive button.
-- **A successful save shows a toast.** The handler flashes it with a translation key, and placeholders in `params`
-  when the message has some: `inertia::flash("toast", json!({ "type": "success", "message": "item_types.created",
-  "params": { "name": … } }))`. The toast shows them in bold.
+- **A successful save shows a toast.** The handler flashes it with a translation key, and the name its message shows
+  if any: `toast::success("settings.google_saved")`, or `toast::success_naming("item_types.created", &name)`
+  (`src/support/toast.rs`). The toast shows the name in bold.
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.
