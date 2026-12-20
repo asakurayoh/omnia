@@ -3,7 +3,7 @@
 use std::future::Future;
 
 use laravel::db;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use spatie_activitylog::{Activity, ActivityLog, Attributes, Model, ModelRef, with_causer};
 
 use crate::models::{Author, LogName, User};
@@ -15,6 +15,8 @@ pub struct Entry<'a> {
     /// The user who did it; otherwise whoever the request or command is attributed to, if anyone.
     causer: Option<&'a User>,
     subject: Option<ModelRef>,
+    /// `old` and new `attributes`, as a model's entry has them.
+    changes: Option<Attributes>,
     /// A JSON object.
     properties: Value,
 }
@@ -26,6 +28,7 @@ impl<'a> Entry<'a> {
             event,
             causer: None,
             subject: None,
+            changes: None,
             properties: Value::Object(Attributes::new()),
         }
     }
@@ -37,6 +40,21 @@ impl<'a> Entry<'a> {
 
     pub fn about<M: Model>(mut self, model: &M) -> Self {
         self.subject = Some(ModelRef::of(model));
+        self
+    }
+
+    /// About the `M` whose key is `key`, without loading it.
+    pub fn about_key<M: Model>(mut self, key: impl ToString) -> Self {
+        self.subject = Some(ModelRef::new(M::META.morph, key));
+        self
+    }
+
+    /// The values of the changed columns, before (`old`) and after (`attributes`), as a model's entry has them.
+    pub fn changes(mut self, old: Map<String, Value>, attributes: Map<String, Value>) -> Self {
+        self.changes = Some(Attributes::from_iter([
+            ("old".to_owned(), Value::Object(old)),
+            ("attributes".to_owned(), Value::Object(attributes)),
+        ]));
         self
     }
 
@@ -57,6 +75,9 @@ impl<'a> Entry<'a> {
         }
         if let Some(subject) = self.subject {
             activity = activity.performed_on(subject);
+        }
+        if let Some(changes) = self.changes {
+            activity = activity.with_changes(changes);
         }
 
         activity.log(self.event).await?;

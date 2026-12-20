@@ -70,19 +70,29 @@ run.
 
 `APP_KEY` encrypts the sessions and the secrets saved in the settings: the Google client secret, and the setup token
 until the administrator exists. When it changes, everyone is signed out and the links already emailed stop working.
-If a Google client secret is saved, Omnia can no longer read it: every page shows a server error, and the commands
-fail with “error occurred while decoding column google_client_secret”.
+If a secret is saved, Omnia can no longer read it: every page shows a server error, and the error log names the column,
+like “error occurred while decoding column google_client_secret”.
 
 1. If you still have the old key, put it back in `APP_KEY` and restart Omnia. Nothing else is needed.
-2. Otherwise, erase the unreadable secrets in the database, for instance with `psql`:
+2. Otherwise, erase the Google client, whose secret Omnia can no longer read:
 
-   ```sql
-   UPDATE settings
-   SET google_client_id = NULL, google_client_secret = NULL, google_domain = NULL, setup_token = NULL;
+   ```sh
+   ./omnia google:disable --force
    ```
 
-   Omnia works again, without Google sign-in. Set it up again with [Turn on Google sign-in](google.md), and, if the
-   administrator doesn't exist yet, get a new setup token with `./omnia setup:token`.
+   If Google sign-in wasn't set up, it says so and changes nothing.
+
+3. If the administrator doesn't exist yet, replace the setup token too:
+
+   ```sh
+   ./omnia setup:token --regenerate
+   ```
+
+   It shows the new token, for the setup page. Until you run it, every page, the setup page included, keeps showing a
+   server error. Without `--regenerate`, `setup:token` refuses to show a token it can't read.
+
+Omnia works again, without Google sign-in: set it up again with [Turn on Google sign-in](google.md). Until then, people
+sign in with an email code, if email delivery is set up; otherwise, see [Nobody can sign in](#nobody-can-sign-in).
 
 To change the key on purpose, move the old one to `APP_PREVIOUS_KEYS` when you set the new one: what it encrypted
 stays readable. See the [Server reference](server-reference.md#environment-variables).

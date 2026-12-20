@@ -1,10 +1,12 @@
 use laravel::auth::policy;
 use laravel::config::social::Credentials;
-use laravel::crypt::Encrypted;
-use laravel::model::{create, model, update};
+use laravel::crypt::{self, DecryptError, Encrypted};
+use laravel::db::{self, Builder, col};
+use laravel::model::{Model, create, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
@@ -36,14 +38,83 @@ pub struct Setting {
     pub updated_at: Timestamp,
 }
 
+/// A secret that no key decrypts anymore, because `APP_KEY` changed without the old key in `APP_PREVIOUS_KEYS`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Unreadable;
+
+/// The settings row as the database holds it, its secrets still encrypted. Reading it decrypts nothing, so it works
+/// whatever the key, where [`Setting::current`] fails on a secret that no key decrypts.
+#[derive(db::FromRow)]
+pub struct SavedSettings {
+    google_client_id: Option<String>,
+    google_client_secret: Option<String>,
+    google_domain: Option<String>,
+    setup_token: Option<String>,
+}
+
+impl SavedSettings {
+    /// Whether a Google client ID, secret or domain is saved.
+    pub fn has_google_settings(&self) -> bool {
+        self.google_client_id.is_some() || self.has_google_secret() || self.google_domain.is_some()
+    }
+
+    pub fn has_google_secret(&self) -> bool {
+        self.google_client_secret.is_some()
+    }
+
+    /// The saved value of each of [`Setting::LOGGED_GOOGLE_COLUMNS`].
+    pub fn logged_google_values(&self) -> impl Iterator<Item = (&'static str, Option<&str>)> {
+        Setting::LOGGED_GOOGLE_COLUMNS
+            .into_iter()
+            .zip([self.google_client_id.as_deref(), self.google_domain.as_deref()])
+    }
+
+    /// The setup token, once one was generated, or `Unreadable` when no key decrypts it.
+    pub fn setup_token(&self) -> laravel::Result<Option<Result<String, Unreadable>>> {
+        let Some(payload) = &self.setup_token else {
+            return Ok(None);
+        };
+
+        match crypt::decrypt_string(payload) {
+            Ok(token) => Ok(Some(Ok(token))),
+            Err(error) if error.is::<DecryptError>() => Ok(Some(Err(Unreadable))),
+            Err(error) => Err(error),
+        }
+    }
+}
+
 impl Setting {
-    const ROW: i64 = 1;
+    pub const ROW: i64 = 1;
+
+    /// The Google columns that the settings log shows, before and after a change. The secret never appears in it.
+    pub const LOGGED_GOOGLE_COLUMNS: [&str; 2] = ["google_client_id", "google_domain"];
 
     const SETUP_TOKEN_LENGTH: usize = 12;
 
     /// The settings row, created with its defaults the first time it's needed.
     pub async fn current() -> laravel::Result<Self> {
         Self::first_or_create(Self::id.eq(Self::ROW), create!(Self { .. })).await
+    }
+
+    /// The settings row as saved, without decrypting its secrets; created the first time, like [`Self::current`].
+    pub async fn saved() -> laravel::Result<SavedSettings> {
+        Self::create_row().await?;
+
+        db::table(Self::META.table)
+            .select([
+                "google_client_id",
+                "google_client_secret",
+                "google_domain",
+                "setup_token",
+            ])
+            .filter(col("id").eq(Self::ROW))
+            .first_or_fail()
+            .await
+    }
+
+    /// The settings row, for a write that must not load it: loading fails on a secret that no key decrypts.
+    pub fn row() -> Builder<Self> {
+        Self::query().filter(Self::id.eq(Self::ROW))
     }
 
     /// Whether an administrator has entered a Google OAuth client.
@@ -68,16 +139,6 @@ impl Setting {
         })
     }
 
-    /// Turn Google sign-in off, forgetting the client and the domain.
-    pub async fn forget_google(&mut self) -> laravel::Result<()> {
-        update!(self {
-            google_client_id: None,
-            google_client_secret: None,
-            google_domain: None,
-        })
-        .await
-    }
-
     /// Where Google sends people back to; it must be listed in the OAuth client.
     pub fn google_callback_url() -> String {
         format!(
@@ -86,10 +147,12 @@ impl Setting {
         )
     }
 
-    /// Replace the setup token with a new one, and return it.
-    pub async fn regenerate_setup_token(&mut self) -> laravel::Result<String> {
+    /// Replace the setup token with a new one, and return it. The old one is never read, so this also replaces one
+    /// that no key decrypts anymore.
+    pub async fn regenerate_setup_token() -> laravel::Result<String> {
         let token = codes::generate(Self::SETUP_TOKEN_LENGTH);
-        update!(self { setup_token: &token }).await?;
+        Self::create_row().await?;
+        update!(Self::row() { setup_token: &token }).await?;
 
         Ok(token)
     }
@@ -100,13 +163,29 @@ impl Setting {
             .as_deref()
             .is_some_and(|expected| !expected.is_empty() && *expected == codes::normalize(token))
     }
+
+    /// Say in an entry's `properties` that the Google secret changed: the log never holds the secret itself.
+    pub fn log_secret_changed(properties: &mut Map<String, Value>) {
+        properties.insert("google_secret_changed".into(), true.into());
+    }
+
+    /// Create the row with its defaults if it doesn't exist yet, without loading it if it does.
+    async fn create_row() -> laravel::Result<()> {
+        if !Self::row().exists().await? {
+            Self::current().await?;
+        }
+
+        Ok(())
+    }
 }
 
 impl ActivityModel for Setting {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::Settings
-            .options()
-            .log_only(["locale", "google_client_id", "google_client_secret", "google_domain"])
+        LogName::Settings.options().log_only(
+            ["locale", "google_client_secret"]
+                .into_iter()
+                .chain(Self::LOGGED_GOOGLE_COLUMNS),
+        )
     }
 
     // The row is created with its defaults the first time it's read: only changes are worth a line.
@@ -128,7 +207,7 @@ impl ActivityModel for Setting {
         }
 
         if secret_changed {
-            activity.properties.insert("google_secret_changed".into(), true.into());
+            Self::log_secret_changed(&mut activity.properties);
         }
 
         Ok(())

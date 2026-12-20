@@ -4,8 +4,8 @@ Application-wide settings live in a single row of the `settings` table (`app::mo
 `Setting::current()`. They are kept in the database rather than in `.env`, so they survive deployments and an
 administrator can change them without access to the server. Secrets are encrypted with `APP_KEY` (`Encrypted<String>`
 columns): keep `APP_KEY` stable across deployments. A saved secret that no key in `APP_KEY` or `APP_PREVIOUS_KEYS`
-decrypts makes `Setting::current()` fail, so every page and every command that reads the settings fails too, until the
-old key is back or the column is emptied (see
+decrypts makes `Setting::current()` fail, so every page and every command that loads the settings fails too, until the
+old key is back or `google:disable` and `setup:token --regenerate` erase or replace the secret (see
 [Get back into Omnia](help/en/recover-access.md#the-encryption-key-was-lost-or-changed)).
 
 | Column | What |
@@ -18,6 +18,9 @@ old key is back or the column is emptied (see
 
 Changes to the language and to the Google client are recorded in the [activity log](activity-log.md), without the
 secret.
+
+Code that must work whatever the key never loads the row: `Setting::saved()` reads it without decrypting anything, and
+`Setting::row()` is the query to write it. `google:disable` and `setup:token --regenerate` use them.
 
 Email delivery is not a setting: it comes from the server's environment (`MAIL_*` and `RESEND_API_KEY`, see
 [Set up email delivery](help/en/email.md)).
@@ -108,9 +111,13 @@ then exits with status `1`.
 
 `google:disable` does the same as **Disable** on the settings page: it erases the client ID, secret and domain, without
 asking Google. It shows the same warning and asks for confirmation (default no; declining exits with status `1`), unless
-`--force` is given. When nothing is saved, it says Google sign-in is already off and exits with status `0`:
+`--force` is given. When nothing is saved, it says Google sign-in is already off and exits with status `0`.
 
 ```sh
 ddev laravel google:disable
 ddev laravel google:disable --force   # without confirmation, for scripts
 ```
+
+The command and the **Disable** button both call `google_credentials::forget`, which never decrypts the secret, and
+the activity log gets the entry the `Setting` model would write. Only the command can erase a secret that no key
+decrypts anymore: every page loads the settings, so the button is out of reach until then.

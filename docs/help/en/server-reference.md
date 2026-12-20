@@ -15,11 +15,11 @@ Run them in Omnia's folder, as `./omnia <command>`.
 
 | Command | What it does |
 | --- | --- |
-| `setup:token` | Shows the setup token, creating it the first time. Refuses to run once the administrator exists |
-| `setup:token --regenerate` | Replaces the setup token |
+| `setup:token` | Shows the setup token, creating it the first time. Refuses to run once the administrator exists, or when no key can read the token anymore |
+| `setup:token --regenerate` | Replaces the setup token, even one it can't read |
 | `google:configure` | Sets up Google sign-in: shows the steps, then asks for the client ID, the secret and the optional domain, and checks them with Google |
 | `google:configure --client-id=… --client-secret=… --domain=…` | The same, without questions, for scripts |
-| `google:disable` | Turns Google sign-in off, after a confirmation |
+| `google:disable` | Turns Google sign-in off, after a confirmation, even when no key can read the secret anymore |
 | `google:disable --force` | The same, without confirmation |
 | `user:email <current> <new>` | Gives the account using the current address the new one, after a confirmation, for someone who lost their email and can't sign in anymore. Unlinks its Google account and signs it out everywhere. See [Get back into Omnia](recover-access.md#someone-lost-their-email-or-google-account) |
 | `user:email <current> <new> --force` | The same, without confirmation |
@@ -31,7 +31,8 @@ Run them in Omnia's folder, as `./omnia <command>`.
 | `activitylog:clean --force` | Deletes the activity log entries older than a year now, instead of waiting for the scheduler. `--days=30` keeps only the last 30 days |
 
 `google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation
-was declined.
+was declined. `setup:token` ends with status `1` once the administrator exists, or when it can't read the token, which
+`--regenerate` fixes.
 
 Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
 development only.

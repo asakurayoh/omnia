@@ -1,4 +1,5 @@
-use app::models::{Locale, Setting, User, permissions};
+use app::models::{Locale, Setting, Unreadable, User, permissions};
+use app::testing::{lose_app_key, with_google};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 use spatie_permission::HasRoles;
@@ -154,6 +155,43 @@ async fn the_setup_token_command_shows_a_token(app: Application) -> laravel::Res
         Setting::current().await?.setup_token.expect("a token").to_string(),
         first
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_setup_token_command_asks_to_regenerate_a_token_no_key_decrypts(app: Application) -> laravel::Result<()> {
+    with_setup_token(TOKEN).await?;
+    with_google(None).await?;
+    lose_app_key().await?;
+
+    app.command("setup:token")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("setup:token --regenerate");
+
+    assert_eq!(Setting::saved().await?.setup_token()?, Some(Err(Unreadable)));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_setup_token_command_regenerates_a_token_no_key_decrypts(app: Application) -> laravel::Result<()> {
+    with_setup_token(TOKEN).await?;
+    with_google(None).await?;
+    lose_app_key().await?;
+
+    app.command("setup:token --regenerate").await.assert_successful();
+    app.command("google:disable --force").await.assert_successful();
+
+    let token = Setting::current().await?.setup_token.expect("a token").to_string();
+    assert_ne!(token, TOKEN);
+    app.post("/setup/token")
+        .from("/setup")
+        .form([("token", token)])
+        .await
+        .assert_redirect_to("/setup")
+        .assert_valid(&["token"]);
 
     Ok(())
 }

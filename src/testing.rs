@@ -1,4 +1,6 @@
 use laravel::Application;
+use laravel::crypt::{Cipher, Encrypter};
+use laravel::db::values;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail::MailFake;
@@ -84,6 +86,23 @@ pub async fn with_google(domain: Option<&str>) -> laravel::Result<()> {
         google_domain: domain,
     })
     .await?;
+
+    Ok(())
+}
+
+/// Encrypt the saved secrets again with another key, as if `APP_KEY` changed and the old one was lost: no key decrypts
+/// them anymore.
+pub async fn lose_app_key() -> laravel::Result<()> {
+    let settings = Setting::current().await?;
+    let other_key = Encrypter::new(Encrypter::generate_key(Cipher::Aes256Cbc), Cipher::Aes256Cbc)?;
+    let lost = |secret: Option<&str>| secret.map(|secret| other_key.encrypt_string(secret)).transpose();
+
+    Setting::row()
+        .update_values(values! {
+            setup_token: lost(settings.setup_token.as_deref().map(String::as_str))?,
+            google_client_secret: lost(settings.google_client_secret.as_deref().map(String::as_str))?,
+        })
+        .await?;
 
     Ok(())
 }

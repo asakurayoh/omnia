@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions::google_credentials;
-use crate::models::{Setting, SettingPolicy, User};
+use crate::models::{SettingPolicy, User};
 use crate::support::toast;
 
 #[laravel::input]
@@ -37,7 +37,7 @@ pub async fn update(Valid(form): Valid<UpdateGoogleSettings>) -> laravel::Result
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
     user.authorize(SettingPolicy::update, ()).await?;
 
-    Setting::current().await?.forget_google().await?;
+    google_credentials::forget().await?;
 
     toast::success("settings.google_turned_off")?;
 

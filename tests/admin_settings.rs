@@ -1,5 +1,5 @@
-use app::models::{Locale, Setting, User};
-use app::testing::{GOOGLE_TOKEN_URL, google_accepts, google_answers, with_google};
+use app::models::{Locale, Setting, Unreadable, User};
+use app::testing::{GOOGLE_TOKEN_URL, google_accepts, google_answers, lose_app_key, with_google};
 use laravel::http::client;
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -466,6 +466,29 @@ async fn the_google_disable_command_says_when_google_is_already_off(app: Applica
         .await
         .assert_successful()
         .assert_error_output_contains("already turned off");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_google_disable_command_erases_a_secret_no_key_decrypts(app: Application) -> laravel::Result<()> {
+    with_google(Some("example.com")).await?;
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        setup_token: "4Q7PK2ZD9XWM"
+    })
+    .await?;
+    lose_app_key().await?;
+
+    app.command("google:disable --force").await.assert_successful();
+
+    let saved = Setting::saved().await?;
+    assert!(!saved.has_google_settings());
+    assert_eq!(
+        saved.setup_token()?,
+        Some(Err(Unreadable)),
+        "the setup token is left to setup:token"
+    );
 
     Ok(())
 }

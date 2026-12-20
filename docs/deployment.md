@@ -27,7 +27,9 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
 - **Proxies.** `TRUSTED_PROXIES` lists the proxies in front of Omnia. Without it, every client seems to come from the
   proxy, and the per-address limits on setup tokens and code requests apply to everyone at once.
 - **`APP_KEY`** encrypts sessions **and** the secrets saved in the `settings` table (see [settings](settings.md)). Keep
-  it stable; when rotating, list the old key in `APP_PREVIOUS_KEYS`.
+  it stable; when rotating, list the old key in `APP_PREVIOUS_KEYS`. If the old key is lost, `google:disable --force`
+  and `setup:token --regenerate` erase or replace what it encrypted (see
+  [Get back into Omnia](help/en/recover-access.md#the-encryption-key-was-lost-or-changed)).
 - **The scheduler** runs the daily cleanups of expired [email changes](profile.md) and of
   [activity log](activity-log.md#retention) entries older than a year; `./omnia schedule:list` shows the tasks.
 - **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data) instead

@@ -75,21 +75,32 @@ commande refuse de s’exécuter.
 
 `APP_KEY` chiffre les sessions et les secrets enregistrés dans les paramètres : le code secret du client Google, et le
 jeton d’installation tant que l’administrateur n’existe pas. Quand elle change, tout le monde est déconnecté et les
-liens déjà envoyés par courriel cessent de fonctionner. Si un code secret du client Google est enregistré, Omnia ne
-peut plus le lire : toutes les pages affichent une erreur du serveur, et les commandes échouent avec « error occurred
+liens déjà envoyés par courriel cessent de fonctionner. Si un secret est enregistré, Omnia ne peut plus le lire :
+toutes les pages affichent une erreur du serveur, et le journal d’erreurs nomme la colonne, comme « error occurred
 while decoding column google_client_secret ».
 
 1. Si vous avez encore l’ancienne clé, remettez-la dans `APP_KEY` et redémarrez Omnia. Il n’y a rien d’autre à faire.
-2. Sinon, effacez les secrets illisibles dans la base de données, par exemple avec `psql` :
+2. Sinon, effacez le client Google, dont Omnia ne peut plus lire le code secret :
 
-   ```sql
-   UPDATE settings
-   SET google_client_id = NULL, google_client_secret = NULL, google_domain = NULL, setup_token = NULL;
+   ```sh
+   ./omnia google:disable --force
    ```
 
-   Omnia fonctionne de nouveau, sans la connexion Google. Configurez-la de nouveau avec
-   [Activer la connexion Google](google.md) et, si l’administrateur n’existe pas encore, obtenez un nouveau jeton
-   d’installation avec `./omnia setup:token`.
+   Si la connexion Google n’était pas configurée, la commande l’indique et ne change rien.
+
+3. Si l’administrateur n’existe pas encore, remplacez aussi le jeton d’installation :
+
+   ```sh
+   ./omnia setup:token --regenerate
+   ```
+
+   La commande affiche le nouveau jeton, à saisir sur la page de configuration. Tant que vous ne l’avez pas lancée,
+   toutes les pages, y compris la page de configuration, affichent encore une erreur du serveur. Sans `--regenerate`,
+   `setup:token` refuse d’afficher un jeton qu’elle ne peut pas lire.
+
+Omnia fonctionne de nouveau, sans la connexion Google : configurez-la de nouveau avec
+[Activer la connexion Google](google.md). D’ici là, les gens se connectent avec un code reçu par courriel, si l’envoi
+des courriels est configuré; sinon, voir [Personne ne peut se connecter](#personne-ne-peut-se-connecter).
 
 Pour changer la clé volontairement, déplacez l’ancienne dans `APP_PREVIOUS_KEYS` en définissant la nouvelle : ce
 qu’elle a chiffré reste lisible. Voir la [Référence du serveur](server-reference.md#variables-denvironnement).

@@ -15,11 +15,11 @@ Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles 
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
-| `setup:token` | Affiche le jeton d’installation, en le créant la première fois. Refuse de s’exécuter une fois l’administrateur créé |
-| `setup:token --regenerate` | Remplace le jeton d’installation |
+| `setup:token` | Affiche le jeton d’installation, en le créant la première fois. Refuse de s’exécuter une fois l’administrateur créé, ou quand aucune clé ne peut plus lire le jeton |
+| `setup:token --regenerate` | Remplace le jeton d’installation, même un jeton illisible |
 | `google:configure` | Configure la connexion Google : affiche les étapes, puis demande l’ID client, le code secret et le domaine facultatif, et les vérifie auprès de Google |
 | `google:configure --client-id=… --client-secret=… --domain=…` | La même chose, sans questions, pour les scripts |
-| `google:disable` | Désactive la connexion Google, après une confirmation |
+| `google:disable` | Désactive la connexion Google, après une confirmation, même quand aucune clé ne peut plus lire le code secret |
 | `google:disable --force` | La même chose, sans confirmation |
 | `user:email <actuelle> <nouvelle>` | Donne la nouvelle adresse au compte qui utilise l’adresse actuelle, après une confirmation, pour une personne qui a perdu son courriel et ne peut plus se connecter. Délie son compte Google et le déconnecte partout. Voir [Reprendre l’accès à Omnia](recover-access.md#une-personne-a-perdu-son-courriel-ou-son-compte-google) |
 | `user:email <actuelle> <nouvelle> --force` | La même chose, sans confirmation |
@@ -31,7 +31,8 @@ Lancez-les dans le dossier d’Omnia, sous la forme `./omnia <commande>`. Elles 
 | `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le planificateur. `--days=30` ne garde que les 30 derniers jours |
 
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
-que la confirmation a été refusée.
+que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou
+quand elle ne peut pas lire le jeton, ce que `--regenerate` corrige.
 
 Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
 administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.

@@ -21,6 +21,9 @@ In production, run the binary instead: `./omnia setup:token`.
 - The token is 12 characters from an alphabet without look-alikes (no 0/O, 1/I/L), shown in groups of four
   (`4Q7P-K2ZD-9XWM`). Case, spaces and dashes don't matter when typing it.
 - It is stored encrypted (with `APP_KEY`) in the `settings` row and deleted once setup is complete.
+- When no key decrypts it anymore, after `APP_KEY` changed, `setup:token` refuses to show it and points to
+  `--regenerate`, which replaces it without reading it. Until then, `/setup` and every other page that loads the
+  settings fail.
 - It is never written to the logs.
 - No token is accepted before one has been generated.
 - Each address may try 5 tokens a minute, on "Continue" and on the final submit together.

@@ -1,9 +1,11 @@
 //! What the activity log records about accounts: users, email changes, setup, and who the console and the dev toolbar
 //! act as.
 
-use app::models::{Locale, Setting, User};
-use app::testing::{activities, google_accepts, last_activity, request_change, revert_link, with_google};
+use app::actions::activity_log;
+use app::models::{Author, Locale, Setting, User};
+use app::testing::{activities, google_accepts, last_activity, lose_app_key, request_change, revert_link, with_google};
 use laravel::auth::social::{self, Provider};
+use laravel::db::{self, col};
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -262,6 +264,72 @@ async fn console_commands_are_logged_as_the_console(app: Application) -> laravel
     let configured = last_activity().await?;
     assert_eq!(configured.properties["google_secret_changed"], json!(true));
     assert_eq!(configured.causer_type.as_deref(), Some("console"));
+
+    Ok(())
+}
+
+/// Erase the Google client saved with `domain` twice: through the `Setting` model, then with `google:disable` once no
+/// key decrypts its secret. The two entries are the same, and neither holds the secret.
+async fn assert_erased_as_the_model_logs_it(app: &Application, domain: Option<&str>) -> laravel::Result<()> {
+    with_google(domain).await?;
+    let mut settings = Setting::current().await?;
+    activity_log::as_author(Author::Console, async {
+        update!(settings {
+            google_client_id: None,
+            google_client_secret: None,
+            google_domain: None,
+        })
+        .await
+    })
+    .await?;
+    let by_the_model = last_activity().await?;
+
+    with_google(domain).await?;
+    lose_app_key().await?;
+    let ciphertext: String = db::table("settings")
+        .filter(col("id").eq(Setting::ROW))
+        .value("google_client_secret")
+        .await?
+        .expect("the lost secret");
+    let before = activities().await?.len();
+
+    app.command("google:disable --force").await.assert_successful();
+
+    assert_eq!(activities().await?.len(), before + 1);
+    let disabled = last_activity().await?;
+    assert_eq!(disabled.log_name, by_the_model.log_name);
+    assert_eq!(disabled.event, by_the_model.event);
+    assert_eq!(disabled.description, by_the_model.description);
+    assert_eq!(disabled.subject_type, by_the_model.subject_type);
+    assert_eq!(disabled.subject_id, by_the_model.subject_id);
+    assert_eq!(disabled.causer_type.as_deref(), Some("console"));
+    assert_eq!(disabled.attribute_changes, by_the_model.attribute_changes);
+    assert_eq!(disabled.properties, by_the_model.properties);
+    let logged = serde_json::to_string(&disabled)?;
+    assert!(!logged.contains(&ciphertext) && !logged.contains("\"secret\""));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recovering_from_a_lost_app_key_is_logged_as_the_settings_model_logs_it(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_erased_as_the_model_logs_it(&app, None).await?;
+
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        setup_token: "4Q7PK2ZD9XWM"
+    })
+    .await?;
+    assert_erased_as_the_model_logs_it(&app, Some("example.com")).await?;
+
+    app.command("setup:token --regenerate").await.assert_successful();
+
+    let generated = last_activity().await?;
+    assert_eq!(generated.event.as_deref(), Some("setup_token_generated"));
+    assert_eq!(generated.causer_type.as_deref(), Some("console"));
+    assert_eq!(generated.properties, json!([]), "the token is never logged");
 
     Ok(())
 }

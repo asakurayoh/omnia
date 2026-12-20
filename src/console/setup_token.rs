@@ -20,12 +20,19 @@ pub async fn setup_token(
 
     let token = activity_log::as_author(Author::Console, async {
         if regenerate {
-            setup::new_token().await
+            setup::new_token().await.map(Ok)
         } else {
             setup::token().await
         }
     })
     .await?;
+
+    let Ok(token) = token else {
+        console.error("The setup token can't be decrypted: APP_KEY changed since it was generated.");
+        console.error("Run setup:token --regenerate to replace it.");
+
+        return Ok(1);
+    };
 
     console.line(codes::grouped(&token));
     console.note(

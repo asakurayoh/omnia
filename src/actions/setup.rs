@@ -8,7 +8,7 @@ use laravel::rate_limit::{self, Limit};
 use spatie_permission::HasRoles;
 
 use crate::actions::activity_log::{self, Entry};
-use crate::models::{Author, Locale, LogName, Setting, User, permissions};
+use crate::models::{Author, Locale, LogName, Setting, Unreadable, User, permissions};
 
 /// Wrong tokens allowed per minute and address, so the token can't be guessed.
 const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
@@ -36,24 +36,19 @@ pub async fn completed() -> laravel::Result<bool> {
     User::query().exists().await
 }
 
-/// The setup token, generated the first time it's asked for.
-pub async fn token() -> laravel::Result<String> {
-    let mut settings = Setting::current().await?;
-
-    match settings.setup_token.as_deref() {
-        Some(token) => Ok(token.to_owned()),
-        None => generate_token(&mut settings).await,
+/// The setup token, generated the first time it's asked for. Unreadable once no key decrypts it: [`new_token`]
+/// replaces it.
+pub async fn token() -> laravel::Result<Result<String, Unreadable>> {
+    match Setting::saved().await?.setup_token()? {
+        Some(token) => Ok(token),
+        None => new_token().await.map(Ok),
     }
 }
 
-/// A new setup token, replacing the one before, for instance if it leaked.
+/// A new setup token, replacing the one before, for instance if it leaked or no key decrypts it. The activity log
+/// records that it changed, never the token.
 pub async fn new_token() -> laravel::Result<String> {
-    generate_token(&mut Setting::current().await?).await
-}
-
-/// A new token in `settings`. The activity log records that it changed, never the token.
-async fn generate_token(settings: &mut Setting) -> laravel::Result<String> {
-    let token = settings.regenerate_setup_token().await?;
+    let token = Setting::regenerate_setup_token().await?;
     Entry::new(LogName::Security, "setup_token_generated").record().await?;
 
     Ok(token)

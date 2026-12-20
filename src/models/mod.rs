@@ -10,5 +10,5 @@ pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogNa
 pub use email_change::EmailChange;
 pub use item_type::{Gender, ItemType, ItemTypePolicy, PropertyFields, Slug};
 pub use item_type_property::{ItemTypeProperty, PropertyKind};
-pub use setting::{Locale, Setting, SettingPolicy};
+pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{User, UserFactory};

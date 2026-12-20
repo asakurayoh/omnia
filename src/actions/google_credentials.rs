@@ -1,13 +1,17 @@
-//! Saves the Google OAuth client, once Google has accepted it.
+//! Saves the Google OAuth client, once Google has accepted it, and forgets it.
 //!
 //! Google has no endpoint to validate a client, so this exchanges a made-up authorization code: Google checks the
 //! client first and answers `invalid_client` for a wrong one, then refuses the code itself with `invalid_grant`.
 
+use laravel::db;
 use laravel::http::client::{self, Error};
+use laravel::model::update;
 use laravel::prelude::*;
 use serde::Deserialize;
+use serde_json::{Map, Value};
 
-use crate::models::Setting;
+use crate::actions::activity_log::Entry;
+use crate::models::{LogName, Setting};
 
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 
@@ -78,7 +82,7 @@ pub async fn configure(
             return Ok(Err(Rejected::MissingClientId));
         }
 
-        settings.forget_google().await?;
+        forget().await?;
 
         return Ok(Ok(()));
     }
@@ -106,6 +110,47 @@ pub async fn configure(
     update.await?;
 
     Ok(Ok(()))
+}
+
+/// Turn Google sign-in off, erasing the client ID, its secret and the domain. The secret is never decrypted, so this
+/// also works once no key decrypts it, after `APP_KEY` changed. The settings log records it as the `Setting` model
+/// records its changes.
+pub async fn forget() -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let saved = Setting::saved().await?;
+
+        if !saved.has_google_settings() {
+            return Ok(());
+        }
+
+        update!(Setting::row() {
+            google_client_id: None,
+            google_client_secret: None,
+            google_domain: None,
+        })
+        .await?;
+
+        let (mut old, mut attributes) = (Map::new(), Map::new());
+        for (column, value) in saved.logged_google_values() {
+            if let Some(value) = value {
+                old.insert(column.into(), value.into());
+                attributes.insert(column.into(), Value::Null);
+            }
+        }
+
+        let mut properties = Map::new();
+        if saved.has_google_secret() {
+            Setting::log_secret_changed(&mut properties);
+        }
+
+        Entry::new(LogName::Settings, "updated")
+            .about_key::<Setting>(Setting::ROW)
+            .changes(old, attributes)
+            .with(properties.into())
+            .record()
+            .await
+    })
+    .await
 }
 
 /// Whether Google accepts this OAuth client. A redirect URI missing from the client only logs a warning.

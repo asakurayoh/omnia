@@ -1,6 +1,7 @@
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::actions::google_credentials;
 use crate::models::Setting;
 
 /// Save a made-up Google client without asking Google, so the login page offers Google sign-in.
@@ -17,7 +18,7 @@ pub async fn update() -> laravel::Result<Redirect> {
 }
 
 pub async fn destroy() -> laravel::Result<Redirect> {
-    Setting::current().await?.forget_google().await?;
+    google_credentials::forget().await?;
 
     Ok(Redirect::back())
 }

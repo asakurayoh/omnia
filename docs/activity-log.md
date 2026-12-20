@@ -24,7 +24,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere | `actions::email_changes` |
 | `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the user is signed out everywhere | `actions::email_changes` |
 | `users` | `created`, `updated` | A user is created or renamed, or their Google account is linked | `User` model events |
-| `settings` | `updated` | The language or the Google client changes | `Setting` model events |
+| `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 
@@ -96,7 +96,9 @@ The server sends events and properties, never sentences: the page words them in 
   Fill `properties.name` in `before_activity_logged`. Then register the model with `spatie_activitylog::observe` in
   `src/app.rs`.
 - **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
-  (`by`), its subject (`about`) and its properties (`with`). Without an author, it's the request's or the command's.
+  (`by`), its subject (`about`, or `about_key` without loading it), its changes (`changes`) and its properties
+  (`with`). A write that can't load its model, like turning Google off when no key decrypts the secret, records, with
+  `changes`, the entry the model would have written. Without an author, it's the request's or the command's.
   `activity_log::as_user` and `as_author` attribute everything a piece of code records, model events included: a new
   console command or scheduled task that writes runs its writes in `as_author(Author::Console, …)`.
 
