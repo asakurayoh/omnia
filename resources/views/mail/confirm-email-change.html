@@ -1,0 +1,17 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ text.heading }}</h1>
+    <p>{{ text.intro }}</p>
+    {{ mail.button(text.button, url, align="center") }}
+    <p>{{ text.expires }}</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}{{ text.ignore }}{% endcall %}
+{% endblock %}
+
+{% block footer %}
+    {% call mail.footer() %}{{ text.footer }}{% endcall %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ text.heading }}</h1>
+    <p>{{ text.intro }}</p>
+    {% call mail.panel() %}
+        <p style="margin: 0; text-align: center; font-size: 18px; font-weight: 600;">{{ email }}</p>
+    {% endcall %}
+    <p>{{ text.if_you }}</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}{{ text.if_not_you }}{% endcall %}
+{% endblock %}
+
+{% block footer %}
+    {% call mail.footer() %}{{ text.footer }}{% endcall %}
+{% endblock %}

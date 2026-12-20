@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    collection, general_settings, google_sessions, google_settings, item_type_order, item_type_properties, item_types,
-    login_codes, sessions, settings, setup, setup_tokens,
+    collection, email_confirmations, general_settings, google_sessions, google_settings, item_type_order,
+    item_type_properties, item_types, login_codes, pending_emails, profile, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::{redirect_to_setup, require_mail_delivery};
 
@@ -25,9 +25,18 @@ pub fn routes(route: &mut Router) {
             });
         });
 
+        // The link emailed to a new address works signed in or not, on any device...
+        route.middleware(require_mail_delivery).group(|route| {
+            route.get("/email-confirmations/{user}/{token}", email_confirmations::create);
+            route.post("/email-confirmations/{user}/{token}", email_confirmations::store);
+        });
+
         route.middleware(Authenticate).group(|route| {
             route.get("/", collection::show);
             route.post("/logout", sessions::destroy);
+            route.get("/profile", profile::edit);
+            route.put("/profile", profile::update);
+            route.delete("/profile/pending-email", pending_emails::destroy);
             route.get("/settings", settings::edit);
             route.put("/settings/general", general_settings::update);
             route.put("/settings/google", google_settings::update);

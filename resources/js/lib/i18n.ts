@@ -36,6 +36,7 @@ const en = {
     'errors.slug_format': 'Use only lowercase letters, digits and hyphens.',
     'errors.slug_taken': 'This slug is already used.',
     'errors.properties_required': 'Add at least one property.',
+    'errors.email_taken': 'Another account already uses this address.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -72,7 +73,34 @@ const en = {
     'nav.collection': 'My collection',
     'nav.settings': 'Settings',
     'nav.item_types': 'Item types',
+    'nav.profile': 'Profile',
     'nav.logout': 'Log out',
+
+    'profile.title': 'Profile',
+    'profile.description': 'Your name and the email address you sign in with.',
+    'profile.name': 'Name',
+    'profile.email_help':
+        'A link is sent to the new address to confirm it. Your email only changes once you use it, and you then sign in again.',
+    'profile.email_unchangeable': 'This server doesn’t send emails, so the address can’t be confirmed or changed.',
+    'profile.saved': 'Profile saved.',
+    'profile.confirmation_sent': 'A confirmation link was sent to {name}.',
+    'profile.pending_title': 'Email change waiting for confirmation',
+    'profile.pending_description':
+        'Your email will become {email} once you use the link sent to it. The link expires after an hour.',
+    'profile.cancel_change': 'Cancel the change',
+    'profile.change_cancelled': 'Email change cancelled.',
+    'profile.email_changed': 'Your email was changed. Sign in with your new address.',
+
+    'confirm_email.title': 'Confirm your new email',
+    'confirm_email.description': 'The account of {account} will use {email} from now on.',
+    'confirm_email.sign_in_again': 'It will then be signed out on every device, to sign in again with this address.',
+    'confirm_email.submit': 'Confirm',
+    'confirm_email.invalid_title': 'This link doesn’t work',
+    'confirm_email.invalid_description':
+        'It has expired, was already used, or a newer change replaced it. Ask for the change again in your profile.',
+    'confirm_email.taken_title': 'Address already used',
+    'confirm_email.taken_description': 'Another account now uses this address. Choose another one in your profile.',
+    'confirm_email.to_profile': 'Go to my profile',
 
     'collection.title': 'My collection',
     'collection.welcome': 'Welcome, {name}.',
@@ -216,6 +244,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.slug_format': 'Utilisez seulement des lettres minuscules, des chiffres et des traits d’union.',
     'errors.slug_taken': 'Ce slug est déjà utilisé.',
     'errors.properties_required': 'Ajoutez au moins une propriété.',
+    'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -252,7 +281,37 @@ const fr: Record<TranslationKey, string> = {
     'nav.collection': 'Ma collection',
     'nav.settings': 'Paramètres',
     'nav.item_types': 'Types d’items',
+    'nav.profile': 'Profil',
     'nav.logout': 'Se déconnecter',
+
+    'profile.title': 'Profil',
+    'profile.description': 'Votre nom et l’adresse courriel avec laquelle vous vous connectez.',
+    'profile.name': 'Nom',
+    'profile.email_help':
+        'Un lien est envoyé à la nouvelle adresse pour la confirmer. Votre courriel ne change qu’une fois le lien utilisé, puis vous vous reconnectez.',
+    'profile.email_unchangeable':
+        'Ce serveur n’envoie pas de courriels : l’adresse ne peut donc pas être confirmée ni changée.',
+    'profile.saved': 'Profil enregistré.',
+    'profile.confirmation_sent': 'Un lien de confirmation a été envoyé à {name}.',
+    'profile.pending_title': 'Changement de courriel en attente de confirmation',
+    'profile.pending_description':
+        'Votre courriel deviendra {email} une fois le lien qui lui a été envoyé utilisé. Le lien expire après une heure.',
+    'profile.cancel_change': 'Annuler le changement',
+    'profile.change_cancelled': 'Changement de courriel annulé.',
+    'profile.email_changed': 'Votre courriel a été changé. Connectez-vous avec votre nouvelle adresse.',
+
+    'confirm_email.title': 'Confirmez votre nouveau courriel',
+    'confirm_email.description': 'Le compte de {account} utilisera désormais {email}.',
+    'confirm_email.sign_in_again':
+        'Il sera ensuite déconnecté sur tous les appareils, pour se reconnecter avec cette adresse.',
+    'confirm_email.submit': 'Confirmer',
+    'confirm_email.invalid_title': 'Ce lien ne fonctionne pas',
+    'confirm_email.invalid_description':
+        'Il a expiré, a déjà servi ou un changement plus récent l’a remplacé. Refaites la demande dans votre profil.',
+    'confirm_email.taken_title': 'Adresse déjà utilisée',
+    'confirm_email.taken_description':
+        'Un autre compte utilise maintenant cette adresse. Choisissez-en une autre dans votre profil.',
+    'confirm_email.to_profile': 'Aller à mon profil',
 
     'collection.title': 'Ma collection',
     'collection.welcome': 'Bienvenue, {name}.',

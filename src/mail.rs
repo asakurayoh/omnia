@@ -59,3 +59,121 @@ impl LoginCode {
         }
     }
 }
+
+pub const CONFIRM_EMAIL_CHANGE_MINUTES: u32 = 60;
+
+/// Sent to the new address: its link confirms the change.
+#[derive(Mailable)]
+#[mail(subject = "{subject}")]
+pub struct ConfirmEmailChange {
+    pub subject: String,
+    pub url: String,
+    pub text: ConfirmEmailChangeText,
+}
+
+#[derive(Serialize)]
+pub struct ConfirmEmailChangeText {
+    pub heading: &'static str,
+    pub intro: String,
+    pub button: &'static str,
+    pub expires: String,
+    pub ignore: &'static str,
+    pub footer: String,
+}
+
+impl ConfirmEmailChange {
+    pub fn new(url: &str, locale: Locale) -> Self {
+        let app = &laravel::config().app.name;
+        let minutes = CONFIRM_EMAIL_CHANGE_MINUTES;
+
+        let (subject, text) = match locale {
+            Locale::Fr => (
+                format!("Confirmez votre nouveau courriel pour {app}"),
+                ConfirmEmailChangeText {
+                    heading: "Confirmez votre nouveau courriel",
+                    intro: format!("Pour que votre compte {app} utilise désormais cette adresse, confirmez-la :"),
+                    button: "Confirmer mon courriel",
+                    expires: format!(
+                        "Ce lien expire dans {minutes} minutes et ne peut servir qu’une fois. Vous devrez ensuite vous reconnecter."
+                    ),
+                    ignore: "Si vous n’avez pas demandé ce changement, ignorez ce courriel : votre compte ne changera pas.",
+                    footer: format!("© {app}. Tous droits réservés."),
+                },
+            ),
+            Locale::En => (
+                format!("Confirm your new {app} email"),
+                ConfirmEmailChangeText {
+                    heading: "Confirm your new email",
+                    intro: format!("To make your {app} account use this address from now on, confirm it:"),
+                    button: "Confirm my email",
+                    expires: format!(
+                        "This link expires in {minutes} minutes and works only once. You will then sign in again."
+                    ),
+                    ignore: "If you didn’t ask for this change, ignore this email: your account won’t change.",
+                    footer: format!("© {app}. All rights reserved."),
+                },
+            ),
+        };
+
+        Self {
+            subject,
+            url: url.to_owned(),
+            text,
+        }
+    }
+}
+
+/// Sent to the old address, for the user's security, when someone asks to change it.
+#[derive(Mailable)]
+#[mail(subject = "{subject}")]
+pub struct EmailChangeRequested {
+    pub subject: String,
+    pub email: String,
+    pub text: EmailChangeRequestedText,
+}
+
+#[derive(Serialize)]
+pub struct EmailChangeRequestedText {
+    pub heading: &'static str,
+    pub intro: String,
+    pub if_you: &'static str,
+    pub if_not_you: &'static str,
+    pub footer: String,
+}
+
+impl EmailChangeRequested {
+    pub fn new(email: &str, locale: Locale) -> Self {
+        let app = &laravel::config().app.name;
+
+        let (subject, text) = match locale {
+            Locale::Fr => (
+                format!("Demande de changement du courriel de votre compte {app}"),
+                EmailChangeRequestedText {
+                    heading: "Changement de courriel demandé",
+                    intro: format!(
+                        "Quelqu’un tente de changer le courriel de votre compte {app} pour l’adresse suivante :"
+                    ),
+                    if_you: "Si c’est vous, ignorez ce courriel.",
+                    if_not_you: "Ce courriel vous est envoyé pour votre sécurité. Si ce n’est pas vous, le changement n’aura lieu que si quelqu’un confirme le lien envoyé à la nouvelle adresse; connectez-vous et annulez la demande dans votre profil.",
+                    footer: format!("© {app}. Tous droits réservés."),
+                },
+            ),
+            Locale::En => (
+                format!("Request to change your {app} account email"),
+                EmailChangeRequestedText {
+                    heading: "Email change requested",
+                    intro: format!("Someone is trying to change the email of your {app} account to this address:"),
+                    if_you: "If it’s you, ignore this email.",
+                    if_not_you: "This email is sent for your security. If it isn’t you, the change only happens if someone confirms the link sent to the new address; sign in and cancel the request in your profile.",
+                    footer: format!("© {app}. All rights reserved."),
+                },
+            ),
+        };
+
+        Self {
+            subject,
+            email: email.to_owned(),
+            text,
+        }
+    }
+}

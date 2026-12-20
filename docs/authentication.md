@@ -12,12 +12,13 @@ Users are keyed by a ULID (`laravel::str::Ulid`), generated on creation. The `se
 
 ## Who may see what
 
-Routes live in `src/routes/web.rs`, in three layers:
+Routes live in `src/routes/web.rs`, in these layers:
 
 | Routes | Middleware | Who |
 | --- | --- | --- |
 | `/setup` | none | anyone, until the first administrator exists ([setup](setup.md)) |
 | `/login`, `/login/code`, `/auth/google/*` | `redirect_to_setup`, `RedirectIfAuthenticated` | guests; signed-in users go to `/` |
+| `/email-confirmations/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#changing-the-email)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
 Admin-only pages also check `is_admin` with a policy (see [settings](settings.md)).
@@ -38,7 +39,8 @@ back button can't show pages from the session.
 When neither works, the page says so and points to the `google:configure` command (see
 [settings](settings.md#from-the-command-line)).
 
-`/login?email=…` pre-fills the email field; the setup confirmation links there.
+`/login?email=…` pre-fills the email field; the setup confirmation and a confirmed [email change](profile.md)
+link there.
 
 ## Shared props
 

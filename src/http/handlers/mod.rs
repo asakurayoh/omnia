@@ -1,5 +1,6 @@
 pub mod collection;
 pub mod dev;
+pub mod email_confirmations;
 pub mod general_settings;
 pub mod google_sessions;
 pub mod google_settings;
@@ -7,6 +8,8 @@ pub mod item_type_order;
 pub mod item_type_properties;
 pub mod item_types;
 pub mod login_codes;
+pub mod pending_emails;
+pub mod profile;
 pub mod sessions;
 pub mod settings;
 pub mod setup;
