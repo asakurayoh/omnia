@@ -78,10 +78,15 @@ function properties(entry: ActivityEntry): Record<string, unknown> {
     return Array.isArray(entry.properties) ? {} : entry.properties;
 }
 
-const itemEvents = ['created', 'updated', 'deleted'] as const;
+const recordEvents = ['created', 'updated', 'deleted'] as const;
 
-function isItemEvent(event: string | null): event is (typeof itemEvents)[number] {
-    return itemEvents.some((itemEvent) => itemEvent === event);
+function isRecordEvent(event: string | null): event is (typeof recordEvents)[number] {
+    return recordEvents.some((recordEvent) => recordEvent === event);
+}
+
+/** Whether the entry is about an item or an entity, whose sentence names its type. */
+function isRecord({ subject_type }: ActivityEntry): boolean {
+    return subject_type === 'item' || subject_type === 'entity';
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -100,8 +105,8 @@ export function describe(entry: ActivityEntry, t: Translate): ReactNode {
         return t(signInMethods[String(props.method)] ?? 'activity.signed_in_code');
     }
 
-    // “Added a book”: an item is named by its type, which the entry keeps in case the type is gone.
-    if (entry.subject_type === 'item' && isItemEvent(entry.event)) {
+    // “Added a book”: an item or an entity is named by its type, which the entry keeps in case the type is gone.
+    if (isRecord(entry) && isRecordEvent(entry.event)) {
         const gender = props.gender === 'feminine' ? 'feminine' : 'masculine';
         const singular = typeof props.singular === 'string' ? lowercaseName(props.singular.trim()) : '';
 
@@ -156,7 +161,8 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                 lines.push(t('activity.layout_changed'));
                 continue;
             }
-            // An item's values are keyed by property id: one line per property that changed, with its label.
+            // The values of an item or an entity are keyed by property id: one line per property that changed, with its
+            // label.
             if (field === 'values') {
                 const labels = record(props.labels);
                 const before = record(old.values);
@@ -201,17 +207,24 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
     }
 
     const itemType = typeof props.item_type_id === 'string' ? itemTypes.get(props.item_type_id) : undefined;
-    // An item's sentence already names its type.
-    if (itemType && entry.subject_type !== 'item') {
+    if (itemType && !isRecord(entry)) {
         lines.push(t('activity.of_item_type', { name: itemType }));
     }
     const entityType = typeof props.entity_type_id === 'string' ? entityTypes.get(props.entity_type_id) : undefined;
-    if (entityType) {
+    if (entityType && !isRecord(entry)) {
         lines.push(t('activity.of_entity_type', { name: entityType }));
     }
 
     if (entry.subject_type === 'item_type' && isDeletion && typeof props.items === 'number' && props.items > 0) {
         lines.push(t('activity.items_deleted', { count: props.items }));
+    }
+    if (
+        entry.subject_type === 'entity_type' &&
+        isDeletion &&
+        typeof props.entities === 'number' &&
+        props.entities > 0
+    ) {
+        lines.push(t('activity.entities_deleted', { count: props.entities }));
     }
 
     if (typeof props.email === 'string') {

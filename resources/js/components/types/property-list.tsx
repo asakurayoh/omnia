@@ -56,7 +56,7 @@ type Props = {
      * without a title, and the list tells which templates its changes will touch.
      */
     saved?: ManagedType;
-    /** How many items have a value for each saved property, by id: those can't be deleted nor change kind. */
+    /** How many items or entities have a value for each saved property, by id: those can't be deleted nor change kind. */
     valueCounts?: Record<string, number>;
 };
 
@@ -76,7 +76,7 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
 
-    /** How many items have a value for the property, if any does: they keep it as it is. */
+    /** How many items or entities have a value for the property, if any does: they keep it as it is. */
     const usedBy = (property: PropertyDraft): string | undefined => {
         const count = (property.id && valueCounts[property.id]) || 0;
         if (!saved || count === 0) return;

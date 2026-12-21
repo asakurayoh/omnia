@@ -6,9 +6,9 @@ permission: manage item types
 
 # Gérer les types d’items
 
-Les types d’items se gèrent depuis **Types d’items**, dans l’en-tête de l’application (sur un téléphone, sous son bouton
-de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre de propriétés. Pour savoir à
-quoi servent les types et les propriétés, voir [Types d’items, propriétés et items](concepts.md).
+Les types d’items se gèrent depuis **Types d’items**, dans l’en-tête de l’application (sur un téléphone ou une tablette,
+sous son bouton de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre de propriétés.
+Pour savoir à quoi servent les types et les propriétés, voir [Types d’items, propriétés et items](concepts.md).
 
 ## Créer un type d’item
 

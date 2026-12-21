@@ -6,9 +6,9 @@ permission: view activity log
 
 # Activity log
 
-The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings, item types, items
-and entity types. Open it from **Activity**, in the application’s header (on a phone, under its menu button, at the left). Entries are
-kept for a year.
+The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings, item types, items,
+entity types and entities. Open it from **Activity**, in the application’s header (on a phone or a tablet, under its
+menu button, at the left). Entries are kept for a year.
 
 ## Reading it
 
@@ -22,7 +22,7 @@ The table lists the entries newest first, 50 a page; **Previous** and **Next** m
 
 Two filters above the table narrow it down, at once:
 
-- **Log**: **Security**, **Users**, **Settings**, **Item types**, **Items** or **Entity types**.
+- **Log**: **Security**, **Users**, **Settings**, **Item types**, **Items**, **Entity types** or **Entities**.
 - **Author**: one user, or one of the authors in brackets.
 
 The filtered address can be bookmarked or shared with another administrator.
@@ -46,7 +46,8 @@ The filtered address can be bookmarked or shared with another administrator.
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header or card layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12” |
 | **Items** | An item added, edited or deleted, by its owner, like “Added a book”, with the values that changed. The items deleted with their type have no entry each |
-| **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header or layout changed (“Header changed”, “Layout changed”) |
+| **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header or layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of entities deleted with it |
+| **Entities** | An entity added or edited, by any user, or deleted, by an administrator, like “Added an author”, with the values that changed. The entities deleted with their type have no entry each |
 
 Some things are never recorded:
 

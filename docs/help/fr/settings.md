@@ -6,9 +6,9 @@ permission: manage settings
 
 # Paramètres
 
-**Paramètres**, dans l’en-tête de l’application (sur un téléphone, sous son bouton de menu, à gauche), regroupe les
-paramètres qui valent pour tout Omnia. Seuls les administrateurs y ont accès. Ils sont enregistrés dans la base de
-données d’Omnia : ils survivent donc aux mises à jour.
+**Paramètres**, dans l’en-tête de l’application (sur un téléphone ou une tablette, sous son bouton de menu, à gauche),
+regroupe les paramètres qui valent pour tout Omnia. Seuls les administrateurs y ont accès. Ils sont enregistrés dans la
+base de données d’Omnia : ils survivent donc aux mises à jour.
 
 | Paramètre | Ce qu’il fait |
 | --- | --- |

@@ -29,6 +29,7 @@ const logNames: Record<ActivityLogName, TranslationKey> = {
     item_types: 'nav.item_types',
     items: 'activity.log_items',
     entity_types: 'nav.entity_types',
+    entities: 'nav.entities',
 };
 
 /** The authors that are not users. */

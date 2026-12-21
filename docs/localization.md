@@ -67,6 +67,9 @@ invalid!(token => "errors.token_invalid");
 `t.message` translates a known key and shows anything else as it came, so a framework message without a key still
 appears (in English). Add the key to both dictionaries whenever the server starts sending a new one.
 
+One error carries data instead: `duplicate`, whose message is the title of an existing
+[entity](entities.md#duplicates), which the page puts in a sentence of its own.
+
 Handlers flash toasts with `support::toast`. A toast whose message has placeholders sends their values in `params`,
 which `useFlashToast` passes to `t.boldMessage(message, params)`: it translates like `t.message`, with each value in
 bold ([toast rule](design.md#feedback)).

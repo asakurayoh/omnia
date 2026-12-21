@@ -4,7 +4,7 @@ An entity type is a kind of entity an administrator defines, the people, compani
 authors or publishers. It has the names, properties and header of an [item type](item-types.md), and its card layout is
 a [single list](#card-layout). This page gives what is its own; the shared rules are in [Item types](item-types.md).
 
-Only the types exist for now: nothing stores entities yet, and items don't link to them.
+What users add to a type, on its own page, is in [Entities](entities.md).
 
 ## Data
 
@@ -21,6 +21,7 @@ shared:
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs and foreign ids |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header) and its validation |
+| `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
 | `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout` |
 
 ## Routes
@@ -30,7 +31,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`) and the number of entities that use each property (`propertyEntityCounts`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -41,9 +42,9 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 They behave like the item types' ([creating](item-types.md#creating-a-type), [editing](item-types.md#editing-a-type),
 [header](item-types.md#header)), and all but the renaming go through `src/actions/entity_types.rs`, each in one
-transaction. Two rules don't apply, since nothing uses the properties yet: a property can always change its kind or be
-deleted, unless it is [a template's whole title](item-types.md#when-properties-change), and the confirmation of a
-deletion counts nothing.
+transaction. Entities count where items do: a property they have a value for
+[can't be deleted nor change kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how
+many go with the type. A change of the header also gives the entities their new [titles](entities.md#the-title).
 
 ## Card layout
 
@@ -68,7 +69,7 @@ turns into ids:
 `EntityCardContent` (`resources/js/components/entities/entity-card.tsx`) renders a card: the title and subtitle, then
 the listed properties that have a value, in order. A long text goes under its label, the others beside theirs. The card
 has no type badge, since a page shows a single type. For now, only the previews of the **Header** and **Layout** steps
-show an entity.
+show a card: the [page of a type](entities.md#the-page) is a table.
 
 ## The interface
 
@@ -92,4 +93,4 @@ one, `list`: `resources/js/pages/EntityTypes/Index.tsx` wraps the server's list 
 ## Activity log
 
 Every change is in the `entity_types` log of the [activity log](activity-log.md), under its own filter, with the events
-of the item types' log.
+of the item types' log. A deleted type's entry keeps the number of its entities deleted with it (`entities`).

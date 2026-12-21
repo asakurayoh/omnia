@@ -7,12 +7,13 @@ permission: manage entity types
 # Gérer les types d’entités
 
 Les types d’entités décrivent les personnes, les entreprises ou les lieux auxquels vos items se rapportent, comme des
-auteurs ou des éditeurs. Ils se gèrent depuis **Types d’entités**, dans l’en-tête de l’application (sur un téléphone,
-sous son bouton de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre de propriétés.
-Pour savoir à quoi servent les types et les propriétés, voir
-[Types d’items, propriétés et items](concepts.md#types-dentités).
+auteurs ou des éditeurs. Ils se gèrent depuis **Types d’entités**, dans l’en-tête de l’application (sur un téléphone ou
+une tablette, sous son bouton de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre
+de propriétés. Pour savoir à quoi servent les types et les propriétés, voir [Types d’items, propriétés et
+items](concepts.md#types-dentités-et-entités).
 
-Pour l’instant, vous ne définissez que les types : Omnia n’a pas encore de page pour ajouter les entités elles-mêmes.
+Chaque type a sa propre page, dans le menu **Entités** de l’en-tête, où tous les utilisateurs ajoutent et modifient ses
+entités : voir [Ajouter et modifier des entités](entities.md).
 
 ## Créer un type d’entité
 
@@ -23,7 +24,7 @@ Pour l’instant, vous ne définissez que les types : Omnia n’a pas encore de 
    - **Genre en français**, pour accorder les textes avec le nom, comme « Nouvel auteur ».
    - **Slug**, qui suit le pluriel tant que vous ne le changez pas. Il se compose de lettres minuscules et de chiffres,
      en mots reliés par un seul trait d’union, comme `maisons-edition`. Il est unique parmi les types d’entités, et
-     deviendra l’adresse de la page du type, comme `/entities/auteurs`, quand Omnia aura ces pages.
+     forme l’adresse de la page du type, comme `/entities/auteurs`.
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
@@ -97,11 +98,15 @@ avec des valeurs d’exemple.
 ## Modifier un type d’entité
 
 Sur la carte du type, **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez
-le slug vous-même au besoin.
+le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers l’ancienne ne
+fonctionnent plus.
 
 Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête** et **Disposition**, chacun dans sa boîte de
 dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant
 que vous n’avez rien changé.
+
+Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée ni changer de type : une petite boîte
+de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer.
 
 Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long** ou
 **Oui/Non**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
@@ -113,11 +118,15 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
 
 Une propriété supprimée quitte aussi la carte. Une propriété renommée, ou dont le type change, reste sur la carte.
 
+Changer l’en-tête renomme aussitôt les entités du type, et leur liste suit le nouvel ordre alphabétique.
+
 ## Réordonner les types d’entités
 
-Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt.
+Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt. Le menu
+**Entités** le suit.
 
 ## Supprimer un type d’entité
 
-Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Supprimer**. Ses propriétés sont aussi
-supprimées. C’est irréversible.
+Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Supprimer**. Ses propriétés et ses
+entités sont aussi supprimées, pour tous les utilisateurs : la confirmation indique combien d’entités partent avec lui.
+C’est irréversible.

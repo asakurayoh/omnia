@@ -55,19 +55,20 @@ Some behaviours to know:
 
 The demo data installs the application with one administrator, **Demo User** (`demo@example.com`), two item types,
 **Books** and **Records**, and two [entity types](entity-types.md), **Authors** and **Publishers**, each with a header
-and a card layout, and three items in the administrator's collection: two books and a record, one of which
-(**Foundation**) has no author, so its card falls back to a shorter template. Books place Publisher in the left column,
-Read in the right one and Summary across the card; Records place Label at the left and Speed at the right; the other
-properties stay available. Foundation, with only a title and a year, shows nothing under its header. Authors show
-Nationality as the subtitle, with Birth year and Biography in the layout; Publishers show City as the subtitle, with
-Country in the layout. The previews' example values follow **Dune**'s (see [the Layout
-step](item-types.md#the-layout-step)) and its author's. It lives in `demo_data` (`database/seeders/mod.rs`), which both
-the toolbar's shortcut and the default seeder call: without the toolbar, `ddev laravel migrate:fresh --seed` gives the
-same application, in English. Add new demo data to `demo_data`.
+and a card layout, two [entities](entities.md) of each entity type, Frank Herbert and Isaac Asimov, Chilton Books and
+Gnome Press, and three items in the administrator's collection: two books and a record, one of which (**Foundation**)
+has no author, so its card falls back to a shorter template. Books place Publisher in the left column, Read in the right
+one and Summary across the card; Records place Label at the left and Speed at the right; the other properties stay
+available. Foundation, with only a title and a year, shows nothing under its header. Authors show Nationality as the
+subtitle, with Birth year and Biography in the layout; Publishers show City as the subtitle, with Country in the layout.
+The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its author's.
+It lives in `demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call:
+without the toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to
+`demo_data`.
 
 The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
-After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item
-types and entity types with their properties, and the items, and the administrator's sign-in, which is theirs.
+After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item types
+and entity types with their properties, the items and the entities, and the administrator's sign-in, which is theirs.
 
 ## Email inbox
 

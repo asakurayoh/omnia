@@ -2,10 +2,10 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, email_confirmations, email_reversions, entity_type_headers, entity_type_layouts,
-    entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions, google_settings,
-    help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_types, items,
-    login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
+    activity_log, collection, email_confirmations, email_reversions, entities, entity_type_headers,
+    entity_type_layouts, entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions,
+    google_settings, help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
+    item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -82,6 +82,10 @@ pub fn routes(route: &mut Router) {
             route.post("/items", items::store);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);
+            route.get("/entities/{entity_type:slug}", entities::index);
+            route.post("/entities", entities::store);
+            route.put("/entities/{entity}", entities::update);
+            route.delete("/entities/{entity}", entities::destroy);
             route.get("/activity-log", activity_log::index);
         });
     });

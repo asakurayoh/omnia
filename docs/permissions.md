@@ -9,7 +9,7 @@ permissions: a new role needs no code change, only its share of the permissions.
 
 | Role | Permissions |
 | --- | --- |
-| `admin` | `manage settings` ([settings](settings.md)), `manage item types` ([item types](item-types.md)), `manage entity types` ([entity types](entity-types.md)), `view activity log` ([activity log](activity-log.md)) |
+| `admin` | `manage settings` ([settings](settings.md)), `manage item types` ([item types](item-types.md)), `manage entity types` ([entity types](entity-types.md), and deleting [entities](entities.md)), `view activity log` ([activity log](activity-log.md)) |
 
 The first user gets `admin` at [setup](setup.md). There is no page to manage roles.
 

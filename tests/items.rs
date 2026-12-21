@@ -53,7 +53,7 @@ async fn item(user: &User, item_type: &ItemType, values: Value) -> laravel::Resu
     create!(Item::factory() {
         user_id: user.id,
         item_type_id: item_type.id,
-        values: serde_json::from_value::<app::models::ItemValues>(values)?,
+        values: serde_json::from_value::<app::models::PropertyValues>(values)?,
     })
     .await
 }

@@ -1,6 +1,7 @@
 import { toast } from '@ui-sdk/react/toast';
 import type { FormEvent } from 'react';
 
+import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { Button } from '@/components/ui/button';
@@ -14,34 +15,44 @@ import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { draftErrors, draftOf, valuesOf } from '@/lib/item-values';
-import type { Item, ItemType, Property } from '@/types';
+import type { Entity, EntityType, Item, ItemType, Property } from '@/types';
 
-/** The type of the item to add, or the item to edit with its type. */
-export type ItemDialogTarget = { itemType: ItemType; item?: Item };
+/** The type of the item or the entity to add, or the one to edit with its type. */
+export type ValuesDialogTarget = { type: ItemType | EntityType; record?: Item | Entity };
+
+/** Where a form is sent, and the field that names its type. */
+const families = {
+    items: { path: '/items', typeField: 'item_type_id' },
+    entities: { path: '/entities', typeField: 'entity_type_id' },
+} as const;
+
+type Family = keyof typeof families;
 
 type Choice = 'unset' | 'yes' | 'no';
 
-/** The form of an item, one field per property of its type: adds an item, or edits one. */
-export function ItemDialog({
+/** The form of an item or an entity, one field per property of its type: adds one, or edits one. */
+export function ValuesDialog({
+    family,
     target,
     onOpenChange,
     onSaved,
 }: {
-    target: ItemDialogTarget | null;
+    family: Family;
+    target: ValuesDialogTarget | null;
     onOpenChange: (open: boolean) => void;
     onSaved: () => void;
 }) {
     const t = useTranslation();
     const shown = useRetained(target);
 
-    const title = ({ itemType, item }: ItemDialogTarget) =>
-        item ? t('items.edit_title', { name: itemTitle(itemType, item.values, t) }) : newItemTitle(itemType, t);
+    const title = ({ type, record }: ValuesDialogTarget) =>
+        record ? t('items.edit_title', { name: itemTitle(type, record.values, t) }) : newItemTitle(type, t);
 
     return (
         <Dialog open={!!target} onOpenChange={onOpenChange}>
             {shown && (
                 <FormDialogContent wide title={title(shown)}>
-                    <ItemForm key={shown.item?.id ?? shown.itemType.id} {...shown} onSaved={onSaved} />
+                    <ValuesForm key={shown.record?.id ?? shown.type.id} family={family} {...shown} onSaved={onSaved} />
                 </FormDialogContent>
             )}
         </Dialog>
@@ -52,17 +63,16 @@ export function ItemDialog({
 const besideField =
     '@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2';
 
-function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () => void }) {
+function ValuesForm({ family, type, record, onSaved }: ValuesDialogTarget & { family: Family; onSaved: () => void }) {
     const t = useTranslation();
     const { shake, ...shaking } = useShake();
-    const { properties } = itemType;
-    const form = useForm({ values: draftOf(properties, item?.values ?? {}) });
-    form.transform((data) => ({
-        ...(item ? {} : { item_type_id: itemType.id }),
-        values: valuesOf(properties, data.values),
-    }));
+    const { properties } = type;
+    const { path, typeField } = families[family];
+    const form = useForm({ values: draftOf(properties, record?.values ?? {}) });
 
     const setValue = (id: string, value: string | null) => form.setData('values', { ...form.data.values, [id]: value });
+    /** The title of the other entity that has the same one, when the server refused a duplicate. */
+    const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
     const errorOf = (id: string) => t.message(form.errors[`values.${id}`]);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -82,23 +92,35 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
             return;
         }
 
+        send();
+    };
+
+    /** `acceptDuplicate` saves an entity whose title another one already has, which the server refuses otherwise. */
+    const send = (acceptDuplicate = false) => {
         const values = valuesOf(properties, form.data.values);
+        form.transform(() => ({
+            ...(record ? {} : { [typeField]: type.id }),
+            values,
+            ...(acceptDuplicate ? { accept_duplicate: true } : {}),
+        }));
         const options = {
-            // A new item goes at the top of the first page, so adding one shows it.
-            preserveScroll: item ? true : ('errors' as const),
+            // A new one can be on another page than this one, shown from its top.
+            preserveScroll: record ? true : ('errors' as const),
             onSuccess: () => {
-                toastItem(item ? 'saved' : 'added', itemType, values, t);
+                toastItem(record ? 'saved' : 'added', type, values, t);
                 onSaved();
             },
             onError: (errors: Record<string, string>) => {
+                // It opens its own dialog: nothing in the form is wrong.
+                if (errors.duplicate) return;
                 // The type itself has no field: gone since the page loaded, say.
-                if (errors.item_type_id) toast.error(t.message(errors.item_type_id));
+                if (errors[typeField]) toast.error(t.message(errors[typeField]));
                 shake();
             },
         };
 
-        if (item) form.put(`/items/${item.id}`, options);
-        else form.post('/items', options);
+        if (record) form.put(`${path}/${record.id}`, options);
+        else form.post(path, options);
     };
 
     return (
@@ -107,7 +129,7 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
                 <FieldGroup>
                     {properties.map((property) => {
                         const error = errorOf(property.id);
-                        const fieldId = `item-${property.id}`;
+                        const fieldId = `value-${property.id}`;
                         const label = (
                             <span>
                                 {property.label}
@@ -150,14 +172,21 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
             <FormDialogFooter>
                 <Button
                     type="submit"
-                    disabled={form.processing || (!!item && !form.isDirty)}
+                    disabled={form.processing || (!!record && !form.isDirty)}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >
-                    {t(item ? 'common.save' : 'common.add')}
+                    {t(record ? 'common.save' : 'common.add')}
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
             </FormDialogFooter>
+            <DuplicateDialog
+                existing={duplicate}
+                type={type}
+                editing={!!record}
+                onClose={() => form.clearErrors('duplicate' as keyof typeof form.errors)}
+                onAccept={() => send(true)}
+            />
         </form>
     );
 }

@@ -369,15 +369,19 @@ async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Applic
         .await
         .assert_redirect_to("/");
 
-    // The demo item types, items and entity types come between the administrator's creation and their sign-in.
+    // The demo item types, items, entity types and entities come between the administrator's creation and their sign-in.
     let events = events().await?;
     assert_eq!(events[..2], ["settings.updated", "users.created"]);
     assert_eq!(events.last().map(String::as_str), Some("security.signed_in"));
-    assert!(
-        events[2..events.len() - 1]
-            .iter()
-            .all(|event| ["item_types.created", "items.created", "entity_types.created"].contains(&event.as_str()))
-    );
+    assert!(events[2..events.len() - 1].iter().all(|event| {
+        [
+            "item_types.created",
+            "items.created",
+            "entity_types.created",
+            "entities.created",
+        ]
+        .contains(&event.as_str())
+    }));
     let logged = activities().await?;
     assert!(
         logged[1..logged.len() - 1]

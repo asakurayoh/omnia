@@ -1,0 +1,159 @@
+use std::collections::HashMap;
+
+use laravel::auth::policy;
+use laravel::db;
+use laravel::db::Json;
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
+use laravel::pagination::Paginator;
+use laravel::str::Ulid;
+use laravel::time::Timestamp;
+use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
+use spatie_permission::HasRoles;
+
+use crate::models::{EntityType, LogName, PropertyValues, User, permissions, values};
+
+const PER_PAGE: u64 = 30;
+
+/// One person, company or place that items refer to, like the author Frank Herbert, with a value for some of its type's
+/// properties. Entities belong to nobody: every user sees the same ones.
+#[model]
+pub struct Entity {
+    pub id: Ulid,
+    pub entity_type_id: Ulid,
+    pub values: Json<PropertyValues>,
+    /// The title its type's header gives it (`Header::title`), which sorts the list and finds duplicates; `None` when
+    /// it's untitled. The page renders its own.
+    #[serde(skip)]
+    pub title: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub entity_type: BelongsTo<EntityType>,
+}
+
+impl Entity {
+    /// A page of the type's entities, in alphabetical order of their titles, untitled ones last.
+    pub async fn of(entity_type: &EntityType) -> laravel::Result<Paginator<Self>> {
+        Self::query()
+            .filter(Self::entity_type_id.eq(entity_type.id))
+            .order_by(Self::title)
+            .order_by(Self::id)
+            .paginate(PER_PAGE)
+            .await
+    }
+
+    /// The page of `Entity::of` that holds the entity.
+    pub async fn page(&self) -> laravel::Result<u64> {
+        let (id, entity_type) = (self.id.to_string(), self.entity_type_id.to_string());
+        let position: Option<i64> = db::query!(
+            "SELECT position
+             FROM (
+                 SELECT id, row_number() OVER (ORDER BY title, id) AS position
+                 FROM entities
+                 WHERE entity_type_id = {entity_type}
+             ) AS ranked
+             WHERE id = {id}"
+        )
+        .scalar()
+        .await?;
+
+        Ok(position.map_or(1, |position| position.unsigned_abs().div_ceil(PER_PAGE)))
+    }
+
+    /// The title of another entity of the type that is the same as `title`, ignoring case, accents and extra spaces.
+    /// `except` is the entity being edited.
+    pub async fn same_title(entity_type: Ulid, title: &str, except: Option<Ulid>) -> laravel::Result<Option<String>> {
+        let (entity_type, except) = (entity_type.to_string(), except.map(|id| id.to_string()));
+
+        db::query!(
+            r"SELECT title
+              FROM entities
+              WHERE entity_type_id = {entity_type}
+                  AND id IS DISTINCT FROM {except}
+                  AND btrim(regexp_replace(title, '[\s\u00a0\u202f\ufeff]+', ' ', 'g')) COLLATE ignore_case_accents
+                      = btrim(regexp_replace({title}, '[\s\u00a0\u202f\ufeff]+', ' ', 'g'))
+              ORDER BY id
+              LIMIT 1"
+        )
+        .scalar()
+        .await
+    }
+
+    /// Give the type's entities the titles of its header, once it has changed. The activity log has the change of the
+    /// header, not an entry for each.
+    pub async fn refresh_titles(entity_type: &EntityType) -> laravel::Result<()> {
+        let entities = Self::query()
+            .filter(Self::entity_type_id.eq(entity_type.id))
+            .get()
+            .await?;
+
+        for entity in entities {
+            let title = entity_type.header.title(&entity.values);
+            if title != entity.title {
+                update!(Self::query().filter(Self::id.eq(entity.id)) { title }).await?;
+            }
+        }
+
+        Ok(())
+    }
+
+    /// How many entities have a value for each property, by property id; only properties with values are there. Of one
+    /// type's properties when `entity_type` is given.
+    pub async fn counts_by_property(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+        let entity_type = entity_type.map(|id| id.to_string());
+        let rows = db::query!(
+            r#"SELECT key, COUNT(*) AS count
+               FROM entities CROSS JOIN LATERAL jsonb_object_keys(entities."values") AS key
+               WHERE {entity_type}::text IS NULL OR entities.entity_type_id = {entity_type}
+               GROUP BY key"#
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
+    }
+}
+
+/// Every signed-in user adds and edits entities; only those who manage entity types delete them.
+pub struct EntityPolicy;
+
+#[policy]
+impl EntityPolicy {
+    pub async fn delete(user: &User, _entity: &Entity) -> laravel::Result<bool> {
+        user.has_permission_to(permissions::MANAGE_ENTITY_TYPES).await
+    }
+}
+
+#[factory(Entity)]
+pub struct EntityFactory;
+
+impl EntityFactory {
+    fn definition(_fake: &mut Faker) -> impl IntoCreate<Entity> {
+        create!(Entity {
+            entity_type: EntityType::factory(),
+            values: PropertyValues::new(),
+        })
+    }
+}
+
+impl ActivityModel for Entity {
+    fn get_activitylog_options(&self) -> LogOptions {
+        LogName::Entities.options().log_only(["values"])
+    }
+
+    // `actions::entities` loads the type with its properties before every write.
+    fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
+        let Some(entity_type) = self.entity_type.try_loaded() else {
+            return Ok(());
+        };
+
+        values::log_type(
+            activity,
+            ("entity_type_id", entity_type.id),
+            &entity_type.singular,
+            entity_type.gender,
+            entity_type.properties.try_loaded(),
+        )
+    }
+}

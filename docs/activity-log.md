@@ -1,8 +1,9 @@
 # Activity log
 
 The activity log records who did what: sign-ins, sign-outs and refused sign-ins, setup, users and their email changes,
-settings changes, changes to item types, entity types and their properties, and the items users add, edit and delete.
-Users with the `view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for a year.
+settings changes, changes to item types, entity types and their properties, and the items and entities users add, edit
+and delete. Users with the `view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for
+a year.
 
 It is built on [`spatie-laravel-activitylog`](https://spatie.be/docs/laravel-activitylog-rust/v1/introduction), whose
 provider is registered in `src/app.rs`. The package owns the `activity_log` table, its migration and its `Activity`
@@ -29,6 +30,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 | `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged | `Item` model events; `actions::items::create` for `created` |
+| `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged | `Entity` model events; `actions::entities::create` for `created` |
 
 Each entry has:
 
@@ -50,13 +52,13 @@ Each entry has:
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
   property's label, a user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their
   `email`. A property also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type
-  exists. A deleted item type's entry keeps the number of its items deleted with it (`items`). An item entry keeps its
-  type's `item_type_id`, `singular` and `gender`, and the `labels` of its properties by id, so it reads “Added a book”
-  and names the changed values once the type or its properties are renamed or gone (see [items](items.md#activity-log)).
-  Sign-in, refused sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the
-  `reason`: `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the
-  `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was
-  unlinked (`google_unlinked`).
+  exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`). An
+  item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of
+  its properties by id, so it reads “Added a book” and names the changed values once the type or its properties are
+  renamed or gone (see [items](items.md#activity-log)). Sign-in, refused sign-in and sign-out entries keep the `ip`, and
+  a refused sign-in the `email` that was tried and the `reason`: `code_invalid`, `google_domain` or `google_unknown`.
+  Email change entries are about their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced
+  email also says whether its Google account was unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -65,14 +67,15 @@ Some things are never recorded:
 - **Refusals beyond a limit,** so that visitors can't fill the log. Once an email address has had 5 wrong codes in an
   hour, its next attempts are refused without an entry. And each network address gets at most 20 recorded refusals an
   hour, whatever the email tried.
-- **Writes without model events:** bulk queries, raw SQL, the database's cascades and
-  `laravel::model::without_events`. This is why removed properties, and the properties of a deleted type, are deleted
-  one by one rather than by the database, and why reordering logs its own entry. The items of a deleted item type go by
-  the foreign key's cascade: the type's entry gives their number instead of an entry each.
+- **Writes without model events:** bulk queries, raw SQL, the database's cascades and `laravel::model::without_events`.
+  This is why removed properties, and the properties of a deleted type, are deleted one by one rather than by the
+  database, and why reordering logs its own entry. The items or entities of a deleted type go by the foreign key's
+  cascade: the type's entry gives their number instead of an entry each.
 - **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
   keeps only updates).
+- **An entity's title,** which follows from its values and its type's header: the entries of these say it all.
 - **Positions** in the changes: a new order gets its own entry instead.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
 - **Roles,** which change outside the `users` table, and only at setup and from the command line for now.

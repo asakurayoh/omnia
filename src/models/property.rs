@@ -49,8 +49,10 @@ const TEXT_LENGTH: usize = 255;
 /// A property of a type, whatever the type defines.
 pub trait TypeProperty {
     fn id(&self) -> Ulid;
+    fn label(&self) -> &str;
     fn slug(&self) -> &str;
     fn kind(&self) -> PropertyKind;
+    fn required(&self) -> bool;
 }
 
 /// A property as headers and layouts look it up: its slug, its kind and its id.

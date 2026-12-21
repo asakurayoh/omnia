@@ -11,7 +11,7 @@ use laravel::validation::invalid;
 use serde_json::Value;
 use spatie_activitylog::{ActivityLog, without_logging};
 
-use crate::models::{Item, ItemType, User};
+use crate::models::{Item, ItemType, User, resolve_values};
 
 /// A new item of the type `item_type_id` in the user's collection.
 pub async fn create(user: &User, item_type_id: Ulid, fields: HashMap<String, Value>) -> laravel::Result<Item> {
@@ -22,7 +22,7 @@ pub async fn create(user: &User, item_type_id: Ulid, fields: HashMap<String, Val
     else {
         invalid!("item_type_id" => "errors.invalid");
     };
-    let values = Item::resolve_values(&item_type.properties, fields)?;
+    let values = resolve_values(&item_type.properties, fields)?;
 
     db::transaction(async move |_| {
         // The created item comes back without its type, which the entry names: it's logged once loaded.
@@ -46,7 +46,7 @@ pub async fn create(user: &User, item_type_id: Ulid, fields: HashMap<String, Val
 /// Replace the item's values; its type never changes.
 pub async fn update(item: &mut Item, fields: HashMap<String, Value>) -> laravel::Result<()> {
     load_type(item).await?;
-    let values = Item::resolve_values(&item.item_type.properties, fields)?;
+    let values = resolve_values(&item.item_type.properties, fields)?;
     update!(item { values }).await?;
 
     Ok(())

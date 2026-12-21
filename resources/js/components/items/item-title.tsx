@@ -3,29 +3,32 @@ import { toast } from '@ui-sdk/react/toast';
 import type { Translate } from '@/lib/i18n';
 import { renderHeader, untitled, type Values } from '@/lib/item-header';
 import { capitalize, lowercaseName, nameForm } from '@/lib/text';
-import type { Gender, ItemType } from '@/types';
+import type { TypeHeader, TypeName } from '@/types';
 
-/** The title of the form for a new item of a type, like « Nouvel album » in French. */
-export function newItemTitle({ singular, gender }: { singular: string; gender: Gender }, t: Translate): string {
+/** What the texts about an item or an entity need of its type. */
+type NamingType = Pick<TypeName, 'singular' | 'gender'> & { header: TypeHeader };
+
+/** The title of the form for a new item or entity of a type, like « Nouvel album » in French. */
+export function newItemTitle({ singular, gender }: Pick<TypeName, 'singular' | 'gender'>, t: Translate): string {
     const name = lowercaseName(singular.trim());
 
     return t(`items.new_${nameForm(name, gender, t.locale)}`, { name });
 }
 
-/** The item's title from its type's header, or “Untitled book” when no template is usable. */
-export function itemTitle(itemType: ItemType, values: Values, t: Translate): string {
-    return renderHeader(itemType.header.templates, values)?.title ?? untitled(itemType.singular, t);
+/** The title of an item or an entity from its type's header, or “Untitled book” when no template is usable. */
+export function itemTitle(type: NamingType, values: Values, t: Translate): string {
+    return renderHeader(type.header.templates, values)?.title ?? untitled(type.singular, t);
 }
 
 /**
- * “Book **Dune** added.”, in the gender of its type. The page shows it rather than the server, since only
- * `renderHeader` gives an item its title.
+ * “Book **Dune** added.”, in the gender of its type. The page shows it rather than the server, since
+ * `renderHeader` gives the title.
  */
-export function toastItem(outcome: 'added' | 'saved' | 'deleted', itemType: ItemType, values: Values, t: Translate) {
+export function toastItem(outcome: 'added' | 'saved' | 'deleted', type: NamingType, values: Values, t: Translate) {
     toast.success(
-        t.rich(`items.${outcome}_${itemType.gender}`, {
-            type: capitalize(itemType.singular.trim()),
-            name: <strong className="font-semibold">{itemTitle(itemType, values, t)}</strong>,
+        t.rich(`items.${outcome}_${type.gender}`, {
+            type: capitalize(type.singular.trim()),
+            name: <strong className="font-semibold">{itemTitle(type, values, t)}</strong>,
         }),
     );
 }

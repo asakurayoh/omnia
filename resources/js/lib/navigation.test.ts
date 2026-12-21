@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { isCurrentPage, mainLinks } from '@/lib/navigation';
+import { entityLinks, isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { User } from '@/types';
 
 const user = (permissions: User['permissions']): User => ({
@@ -29,7 +29,26 @@ describe('mainLinks', () => {
     });
 });
 
+describe('entityLinks', () => {
+    it('leads to the page of each type, in their order', () => {
+        const menu = [
+            { plural: 'Publishers', slug: 'publishers' },
+            { plural: 'Authors', slug: 'authors' },
+        ];
+
+        expect(entityLinks(menu)).toEqual([
+            { href: '/entities/publishers', label: 'Publishers' },
+            { href: '/entities/authors', label: 'Authors' },
+        ]);
+    });
+});
+
 describe('isCurrentPage', () => {
+    it('marks the type of a page of entities, not one whose slug only starts the same', () => {
+        expect(isCurrentPage('/entities/authors?page=2', '/entities/authors')).toBe(true);
+        expect(isCurrentPage('/entities/authors-old', '/entities/authors')).toBe(false);
+    });
+
     it('marks the collection on the home page only', () => {
         expect(isCurrentPage('/', '/')).toBe(true);
         expect(isCurrentPage('/settings', '/')).toBe(false);

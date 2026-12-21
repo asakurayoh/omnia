@@ -51,16 +51,16 @@ Avec la connexion Google seulement, sélectionnez **Continuer avec Google**, pui
 l’adresse saisie à l’étape 2. Si vous avez indiqué un domaine Google Workspace, ce doit être un compte de ce
 domaine.
 
-Vous arrivez sur **Ma collection**. L’en-tête de l’application compte quatre liens de plus, **Types d’items**,
-**Types d’entités**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur. Sur un téléphone, ces liens sont sous le bouton de
-menu, à gauche de l’en-tête.
+Vous arrivez sur **Ma collection**. L’en-tête de l’application compte quatre liens de plus, **Types d’items**, **Types
+d’entités**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur. Sur un téléphone ou une tablette, ces
+liens sont sous le bouton de menu, à gauche de l’en-tête.
 
 ## 4. Créer le type d’item Livres
 
 Un type d’item est une sorte de chose que vous collectionnez. Créez-en un pour les livres :
 
-1. Dans l’en-tête de l’application (sur un téléphone, sous son bouton de menu, à gauche), sélectionnez **Types
-   d’items**, puis **Créer un type d’item**.
+1. Dans l’en-tête de l’application (sur un téléphone ou une tablette, sous son bouton de menu, à gauche), sélectionnez
+   **Types d’items**, puis **Créer un type d’item**.
 2. Dans **Nom au singulier**, tapez `Livre`. Omnia propose `Livres` comme pluriel et `livres` comme slug.
 3. Dans **Genre en français**, gardez **Masculin** : les textes diront « Nouveau livre ».
 4. Sélectionnez **Propriétés →**.
@@ -88,5 +88,5 @@ Vous avez un Omnia avec son administrateur et un premier type d’item. À parti
   [Activer la connexion Google](google.md).
 - Ajoutez votre premier livre sous **Ma collection** : [Gérer sa collection](my-collection.md).
 - Ajoutez d’autres types d’items, ou modifiez Livres, depuis **Types d’items** dans l’en-tête de l’application (sur un
-  téléphone, sous son bouton de menu, à gauche).
+  téléphone ou une tablette, sous son bouton de menu, à gauche).
 - Découvrez à quoi sert chaque partie d’Omnia : [Types d’items, propriétés et items](concepts.md).

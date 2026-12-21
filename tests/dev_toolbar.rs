@@ -1,5 +1,5 @@
 use app::mail::{self, PREVIEWS};
-use app::models::{EntityType, Item, ItemType, Locale, Setting, User, permissions};
+use app::models::{Entity, EntityType, Item, ItemType, Locale, Setting, User, permissions};
 use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -259,6 +259,12 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     assert!(
         entity_types.iter().all(|entity_type| entity_type.layout.is_some()),
         "every demo entity type has a card layout"
+    );
+    let entities = Entity::query().order_by(Entity::title).get().await?;
+    let titles: Vec<_> = entities.iter().filter_map(|entity| entity.title.as_deref()).collect();
+    assert_eq!(
+        titles,
+        ["Chilton Books", "Frank Herbert", "Gnome Press", "Isaac Asimov"]
     );
 
     Ok(())

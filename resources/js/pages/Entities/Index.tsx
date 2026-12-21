@@ -1,0 +1,138 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { LibraryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { useState } from 'react';
+
+import { CardHeading } from '@/components/card-heading';
+import { DeleteDialog } from '@/components/delete-dialog';
+import { EmptyState } from '@/components/empty-state';
+import { itemTitle, toastItem } from '@/components/items/item-title';
+import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import AppLayout from '@/layouts/app-layout';
+import { useTranslation } from '@/lib/i18n';
+import { lowercaseName, nameForm } from '@/lib/text';
+import type { Entity, EntityType, Paginator, SharedProps } from '@/types';
+
+type Props = {
+    /** With its properties and header. */
+    entityType: EntityType;
+    /** In alphabetical order of their titles. */
+    entities: Paginator<Entity>;
+};
+
+export default function Entities({ entityType, entities }: Props) {
+    const t = useTranslation();
+    const { auth } = usePage<SharedProps>().props;
+    const canDelete = auth.user?.permissions.includes('manage entity types') ?? false;
+    const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
+    const [deleting, setDeleting] = useState<Entity | null>(null);
+    const { gender } = entityType;
+    const singular = lowercaseName(entityType.singular.trim());
+
+    const addButton = (
+        <Button onClick={() => setEditing({ type: entityType })}>
+            <PlusIcon />
+            {t(`entities.add_${nameForm(singular, gender, t.locale)}`, { name: singular })}
+        </Button>
+    );
+
+    const remove = (entity: Entity) =>
+        router.delete(`/entities/${entity.id}`, {
+            preserveScroll: true,
+            onSuccess: () => toastItem('deleted', entityType, entity.values, t),
+        });
+
+    return (
+        <AppLayout>
+            <Head title={entityType.plural} />
+            {entities.data.length === 0 ? (
+                <>
+                    <h1 className="text-2xl font-semibold break-words">{entityType.plural}</h1>
+                    <EmptyState
+                        icon={LibraryIcon}
+                        title={t(`entities.empty_title_${gender}`, {
+                            singular,
+                            plural: lowercaseName(entityType.plural.trim()),
+                        })}
+                        description={t(`entities.empty_description_${gender}`, {
+                            Plural: entityType.plural.trim(),
+                            plural: lowercaseName(entityType.plural.trim()),
+                        })}
+                    >
+                        {addButton}
+                    </EmptyState>
+                </>
+            ) : (
+                <div className="flex w-full max-w-prose flex-col gap-6">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                        <h1 className="min-w-0 text-2xl font-semibold break-words">{entityType.plural}</h1>
+                        {addButton}
+                    </div>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-full whitespace-normal">{entityType.singular}</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">{t('common.actions')}</span>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {entities.data.map((entity) => (
+                                <TableRow key={entity.id}>
+                                    <TableCell className="align-top whitespace-normal">
+                                        <CardHeading
+                                            inRow
+                                            singular={entityType.singular}
+                                            header={entityType.header}
+                                            values={entity.values}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="align-top">
+                                        <div className="flex items-center justify-end gap-1">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setEditing({ type: entityType, record: entity })}
+                                            >
+                                                <PencilIcon />
+                                                {t('common.edit')}
+                                            </Button>
+                                            {canDelete && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={t('common.delete')}
+                                                    onClick={() => setDeleting(entity)}
+                                                    className="text-muted-foreground hover:text-destructive size-8"
+                                                >
+                                                    <Trash2Icon />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                    <Pagination paginator={entities} preserveScroll={false} />
+                </div>
+            )}
+            <ValuesDialog
+                family="entities"
+                target={editing}
+                onOpenChange={(open) => !open && setEditing(null)}
+                onSaved={() => setEditing(null)}
+            />
+            <DeleteDialog
+                target={deleting}
+                title={({ values }) => t('items.delete_title', { name: itemTitle(entityType, values, t) })}
+                description={() => t('entities.delete_description')}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                onConfirm={remove}
+            />
+        </AppLayout>
+    );
+}

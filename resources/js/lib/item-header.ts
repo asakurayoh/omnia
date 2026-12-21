@@ -3,8 +3,10 @@ import { capitalize, lowercaseName } from '@/lib/text';
 import type { HeaderEntry, HeaderTemplate, PropertyKind } from '@/types';
 
 /**
- * How an item presents itself, from the header of its type: the rules shared by the header editor's preview and the
- * item pages. Properties are referenced by a key that the caller chooses (an id, a slug, or a row's key in a form).
+ * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's preview
+ * and the pages. `Header::title` in `src/models/header.rs` renders the same title; both run the cases of
+ * `tests/fixtures/header-titles.json`. Properties are referenced by a key that the caller chooses (an id, a slug, or a
+ * row's key in a form).
  */
 
 /** The server's caps: templates in a header, characters in a prefix or a suffix. */
@@ -17,7 +19,7 @@ export type Zone = 'title' | 'subtitle';
 
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
- * values, as on the server (`is_empty` in `src/models/item.rs`).
+ * values, as on the server (`is_empty` in `src/models/values.rs`).
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 
@@ -85,12 +87,12 @@ export function isUsable(template: HeaderTemplate, values: Values): boolean {
     return template.title.length > 0 && entriesOf(template).every((entry) => valueOf(values, entry.property) !== null);
 }
 
-/** “Untitled book”: what an item shows when no template is usable. */
+/** “Untitled book”: what an item or an entity shows when no template is usable. */
 export function untitled(singular: string, t: Translate): string {
     return capitalize(t('header.untitled', { singular: lowercaseName(singular.trim()) }));
 }
 
-/** The first usable template, rendered, or null when the item is untitled. */
+/** The first usable template, rendered, or null when none is usable. */
 export function renderHeader(templates: HeaderTemplate[], values: Values): Rendered | null {
     const index = templates.findIndex((template) => isUsable(template, values));
     if (index === -1) return null;

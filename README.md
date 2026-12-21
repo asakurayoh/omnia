@@ -7,7 +7,8 @@ but everything you collect — hence the name.
 
 > [!NOTE]
 > Omnia is at an early stage. What works today: first-run setup, sign-in with Google or a one-time code, an admin
-> settings page, item types and entity types with their properties, and a collection to add, edit and delete items in.
+> settings page, item types and entity types with their properties, a collection to add, edit and delete items in, and
+> shared entities, like authors.
 > Sorting, filtering and searching the collection come next.
 
 ## Quick start
@@ -38,6 +39,7 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
 - [Get back into Omnia](docs/help/en/recover-access.md), [Troubleshooting](docs/help/en/troubleshooting.md) and the
   [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
+  [Add and edit entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
   [Change your name, email or theme](docs/help/en/profile.md)
 - [Manage item types](docs/help/en/item-types.md), [Manage entity types](docs/help/en/entity-types.md), [Property
@@ -64,6 +66,7 @@ How the application works:
 - [Settings](docs/settings.md): application settings and the admin page
 - [Item types](docs/item-types.md): the kinds of items, their properties and the admin page
 - [Entity types](docs/entity-types.md): the people, companies or places items refer to, and what they share with item types
+- [Entities](docs/entities.md): the authors, publishers and others that every user shares, their titles and duplicates
 - [Items](docs/items.md): the items of each user's collection, their values and the **My collection** page
 - [Activity log](docs/activity-log.md): who signed in and changed what, and the admin page to read it
 - [Localization](docs/localization.md): English and French
