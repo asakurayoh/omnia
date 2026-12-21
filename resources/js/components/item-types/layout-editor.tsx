@@ -4,7 +4,7 @@ import { move } from '@dnd-kit/helpers';
 import { DragDropProvider, type DragDropEventHandlers, useDroppable } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { EyeIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
 import { LayoutPreviewDialog } from '@/components/item-types/layout-preview';
@@ -18,6 +18,9 @@ import { cn } from '@/lib/utils';
 import type { Gender, ItemHeader, ItemLayout } from '@/types';
 
 type Place = keyof Board;
+
+/** Where the pointer took hold of the dragged row: its width then, and the pointer's place across it, from 0 to 1. */
+type Hold = { width: number; at: number };
 
 /**
  * Where each arrow key may take a property during a keyboard drag, by the list it is in: up and down within a list,
@@ -61,6 +64,7 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
     const t = useTranslation();
     const [previewing, setPreviewing] = useState(false);
     const [dragged, setDragged] = useState<Board | null>(null);
+    const [hold, setHold] = useState<Hold | null>(null);
     // The board as the last drag event left it, read by the next event and by the announcements before React renders.
     const latest = useRef<Board | null>(null);
     const keys = properties.map(({ key }) => key);
@@ -107,6 +111,12 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
     const onDragStart: DragDropEventHandlers['onDragStart'] = (event) => {
         arrow.current = null;
         byKeyboard.current = event.operation.activatorEvent instanceof KeyboardEvent;
+        const row = event.operation.source?.element?.getBoundingClientRect();
+        setHold(
+            row && row.width > 0 && !byKeyboard.current
+                ? { width: row.width, at: (event.operation.position.current.x - row.left) / row.width }
+                : null,
+        );
         latest.current = board;
         setDragged(board);
     };
@@ -151,7 +161,13 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
                     {board.available.length === 0 && (
                         <li className="text-muted-foreground self-center px-1.5 text-sm">{t('layout.all_placed')}</li>
                     )}
-                    <Chips keys={board.available} place="available" properties={properties} accept={accepts} />
+                    <Chips
+                        keys={board.available}
+                        place="available"
+                        properties={properties}
+                        accept={accepts}
+                        hold={hold}
+                    />
                 </Zone>
                 <p className="text-muted-foreground text-xs">{t('layout.available_description')}</p>
             </section>
@@ -171,12 +187,24 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
                         <div className="grid grid-cols-2 gap-2 sm:gap-3">
                             {(['left', 'right'] as const).map((area) => (
                                 <Zone key={area} id={area} label={t(placeNames[area])} accept={accepts(area)}>
-                                    <Chips keys={board[area]} place={area} properties={properties} accept={accepts} />
+                                    <Chips
+                                        keys={board[area]}
+                                        place={area}
+                                        properties={properties}
+                                        accept={accepts}
+                                        hold={hold}
+                                    />
                                 </Zone>
                             ))}
                         </div>
                         <Zone id="wide" label={t('layout.wide')} accept={accepts('wide')}>
-                            <Chips keys={board.wide} place="wide" properties={properties} accept={accepts} />
+                            <Chips
+                                keys={board.wide}
+                                place="wide"
+                                properties={properties}
+                                accept={accepts}
+                                hold={hold}
+                            />
                         </Zone>
                     </div>
                 </div>
@@ -286,16 +314,22 @@ function Chips({
     place,
     properties,
     accept,
+    hold,
 }: {
     keys: string[];
     place: Place;
     properties: LayoutProperty[];
     accept: (place: Place) => Accept;
+    hold: Hold | null;
 }) {
     return keys.map((key, index) => {
         const property = properties.find((candidate) => candidate.key === key);
 
-        return property && <Chip key={key} property={property} index={index} place={place} accept={accept(place)} />;
+        return (
+            property && (
+                <Chip key={key} property={property} index={index} place={place} accept={accept(place)} hold={hold} />
+            )
+        );
     });
 }
 
@@ -304,11 +338,13 @@ function Chip({
     index,
     place,
     accept,
+    hold,
 }: {
     property: LayoutProperty;
     index: number;
     place: Place;
     accept: Accept;
+    hold: Hold | null;
 }) {
     const t = useTranslation();
     const { ref, handleRef, isDragging } = useSortable({
@@ -321,17 +357,30 @@ function Chip({
     const kind = kindOf(property.kind);
 
     // In an area, the row spans the area, so that the arrow keys find the area beside it or above it rather than the
-    // rest of its own row; the chip keeps its own width.
+    // rest of its own row. The chip spans the row once placed, and keeps its compact size while it is dragged: dnd-kit
+    // sizes the dragged row to the placeholder it leaves in the list, which shows the drop position as a dashed outline.
+    // As the row widens or narrows, dnd-kit keeps the pointer at the same fraction of it; the offset keeps the chip
+    // where the pointer took hold of it. Only the dragged row uses it: the placeholder is a copy of the row.
     return (
         <li
             ref={ref}
-            className={cn('flex max-w-full', place !== 'available' && 'self-stretch', isDragging && 'relative z-10')}
+            className={cn(
+                'group flex max-w-full rounded-md data-dnd-placeholder:visible! data-dnd-placeholder:outline data-dnd-placeholder:-outline-offset-1 data-dnd-placeholder:outline-dashed data-dnd-placeholder:outline-foreground/30',
+                place !== 'available' && 'self-stretch',
+                isDragging && 'relative z-10',
+            )}
         >
             <div
                 className={cn(
-                    'bg-card flex h-8 max-w-full items-center gap-1.5 rounded-md border pr-2.5 text-sm font-medium shadow-xs',
+                    'bg-card flex h-8 max-w-full items-center gap-1.5 rounded-md border pr-2.5 text-sm font-medium shadow-xs group-data-dnd-dragging:ml-(--hold-offset) group-data-dnd-placeholder:invisible',
+                    place !== 'available' && !isDragging && 'w-full',
                     isDragging && 'shadow-lg',
                 )}
+                style={
+                    isDragging && hold
+                        ? ({ '--hold-offset': `calc((100% - ${hold.width}px) * ${hold.at})` } as CSSProperties)
+                        : undefined
+                }
             >
                 <DragHandle
                     ref={handleRef}

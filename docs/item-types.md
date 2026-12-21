@@ -379,7 +379,14 @@ it is dropped, and Escape puts everything back without closing the dialog around
 With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those
 `keyboardMoves` allows from the list it is in: up and down within a list, then to the list above or below; left and
 right between the two columns. Without that rule, the wide area, closer than the right column, would take the right
-arrow. In an area, each property's row spans the area, for the same reason; its chip keeps its own width.
+arrow. In an area, each property's row spans the area, for the same reason.
+
+A property placed in an area is as wide as the area: its chip spans the row, so a long label is truncated only at the
+end of it. In **Available properties**, the chips stay compact and wrap. While a property is dragged, its chip keeps
+that compact size, and its drop position shows as a dashed outline: dnd-kit leaves a copy of the row in the list, hidden
+by default, which the step shows as that outline (`data-dnd-placeholder`). dnd-kit sizes the dragged row to that copy,
+keeping the pointer at the same fraction of its width; during a drag by pointer, the chip moves along the row by the
+same amount (`--hold-offset`), so it stays where the pointer took hold of it.
 
 dnd-kit's announcements are replaced by translated ones that name the property and the list (`layout.picked_up`,
 `layout.moved`, `layout.dropped`, `layout.canceled`, with `layout.instructions` for screen readers); that is why
