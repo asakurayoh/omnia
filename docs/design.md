@@ -156,7 +156,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
   and Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows
-  a solid outline, and a drop outside their container puts everything back.
+  a solid outline, and a drop outside their container puts everything back. In a dialog, Escape during a drag, by
+  pointer or keyboard, cancels only the drag, never the dialog: the component that owns the drag calls
+  `useEscapeCancelsDrag` (`resources/js/hooks/use-escape-cancels-drag.ts`) with whether a drag is in progress.
 - **Moving between lists,** like the properties of the Layout step: every list is a drop zone with a dashed border, even
   empty, and has an accessible name. The handle's label names what it moves (“Move Publisher”), and dnd-kit's
   announcements are translated and name the item and the list it is in. A list kept in a fixed order, like

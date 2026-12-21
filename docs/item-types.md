@@ -373,8 +373,8 @@ Right column, Wide area). Each property is a chip with its grip, its kind's icon
 The properties move with dnd-kit, by mouse, touch or keyboard: each list is a sortable group, and a droppable too, so a
 property can be dropped in an empty one. While a property is dragged, the step moves it in a copy of the lists
 (`onDragOver`), keeping **Available properties** in the type's order (`settleBoard`); the copy becomes the layout once
-it is dropped, and Escape puts everything back, without closing the dialog around the step: during a drag, the step
-marks Escape as handled before the dialog sees it.
+it is dropped, and Escape puts everything back without closing the dialog around the step
+([Reordering](design.md#lists)).
 
 With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those
 `keyboardMoves` allows from the list it is in: up and down within a list, then to the list above or below; left and

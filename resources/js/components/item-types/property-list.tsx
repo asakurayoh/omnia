@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import {
     fitsHeader,
@@ -64,6 +65,8 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
     const [refused, setRefused] = useState<Refusal | null>(null);
+    const [dragging, setDragging] = useState(false);
+    useEscapeCancelsDrag(dragging);
     const { error, refusal: serverRefusal } = propertiesErrors(errors);
     const templates = saved?.header.templates ?? [];
     const removed = saved ? propertiesLeavingHeader(templates, properties) : new Set<string>();
@@ -162,7 +165,9 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
             ) : (
                 <>
                     <DragDropProvider
+                        onDragStart={() => setDragging(true)}
                         onDragEnd={(event) => {
+                            setDragging(false);
                             if (!event.canceled) onChange(reorder(properties, ({ key }) => key, event));
                         }}
                     >
