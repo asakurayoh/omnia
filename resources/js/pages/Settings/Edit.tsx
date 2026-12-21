@@ -38,6 +38,7 @@ import { Input } from '@/components/ui/input';
 import { useShake } from '@/hooks/use-shake';
 import AppLayout from '@/layouts/app-layout';
 import { type Locale, useTranslation } from '@/lib/i18n';
+import { bodyContainer } from '@/lib/utils';
 
 type Google = {
     clientId: string | null;
@@ -168,54 +169,12 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                     <FormDialogBody>
                         <FieldGroup>
                             <FieldSet>
-                                <FieldLegend>{t('settings.google_create')}</FieldLegend>
-                                <FieldDescription>{t('settings.google_create_description')}</FieldDescription>
-                                <FieldGroup>
-                                    <Field>
-                                        <FieldLabel htmlFor="callback_url">{t('settings.callback_url')}</FieldLabel>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                id="callback_url"
-                                                value={google.callbackUrl}
-                                                readOnly
-                                                className="font-mono"
-                                            />
-                                            <Button
-                                                variant="outline"
-                                                size="icon"
-                                                aria-label={t('settings.copy')}
-                                                onClick={() => {
-                                                    void navigator.clipboard.writeText(google.callbackUrl);
-                                                    toast.success(t('settings.copied'));
-                                                }}
-                                            >
-                                                <CopyIcon />
-                                            </Button>
-                                        </div>
-                                    </Field>
-                                    <div>
-                                        <Button
-                                            variant="outline"
-                                            render={
-                                                <a
-                                                    href="https://console.cloud.google.com/apis/credentials"
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                />
-                                            }
-                                        >
-                                            {t('settings.google_console')}
-                                            <ExternalLinkIcon data-icon="inline-end" />
-                                        </Button>
-                                    </div>
-                                </FieldGroup>
-                            </FieldSet>
-
-                            <FieldSeparator />
-
-                            <FieldSet>
                                 <FieldLegend>{t('settings.google_credentials')}</FieldLegend>
-                                <FieldDescription>{t('settings.google_credentials_description')}</FieldDescription>
+                                <FieldDescription>
+                                    {t('settings.google_credentials_description')}
+                                    <br />
+                                    <GoogleSteps callbackUrl={google.callbackUrl} />
+                                </FieldDescription>
                                 <FieldGroup>
                                     <Field data-invalid={!!errors.client_id}>
                                         <FieldLabel htmlFor="client_id">{t('settings.client_id')}</FieldLabel>
@@ -281,6 +240,75 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                 </>
             )}
         </Form>
+    );
+}
+
+/** The steps to create the OAuth client in the Google Cloud console, in a dialog over the Google sign-in dialog. */
+function GoogleSteps({ callbackUrl }: { callbackUrl: string }) {
+    const t = useTranslation();
+
+    return (
+        // Rendered at the end of the body, out of the form and the muted description it opens from.
+        <Dialog container={bodyContainer()}>
+            <DialogTrigger render={<Button type="button" variant="link" className="h-auto p-0 underline" />}>
+                {t('settings.google_how')}
+            </DialogTrigger>
+            <FormDialogContent
+                title={t('settings.google_create')}
+                description={t('settings.google_create_description')}
+                className="sm:max-w-xl"
+            >
+                <FormDialogBody>
+                    <ol className="list-decimal space-y-4 pl-5 text-sm">
+                        <li className="space-y-2">
+                            <p>{t('settings.google_step_1')}</p>
+                            <Button
+                                variant="outline"
+                                render={
+                                    <a
+                                        href="https://console.cloud.google.com/apis/credentials"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    />
+                                }
+                            >
+                                {t('settings.google_console')}
+                                <ExternalLinkIcon data-icon="inline-end" />
+                            </Button>
+                        </li>
+                        <li>{t('settings.google_step_2')}</li>
+                        <li>{t('settings.google_step_3')}</li>
+                        <li>{t('settings.google_step_4')}</li>
+                        <li className="space-y-2">
+                            <p>{t('settings.google_step_5')}</p>
+                            <div className="flex gap-2">
+                                <Input
+                                    value={callbackUrl}
+                                    readOnly
+                                    aria-label={t('settings.callback_url')}
+                                    className="font-mono"
+                                />
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={t('settings.copy')}
+                                    onClick={() => {
+                                        void navigator.clipboard.writeText(callbackUrl);
+                                        toast.success(t('settings.copied'));
+                                    }}
+                                >
+                                    <CopyIcon />
+                                </Button>
+                            </div>
+                        </li>
+                        <li>{t('settings.google_step_6')}</li>
+                    </ol>
+                </FormDialogBody>
+                <FormDialogFooter>
+                    <DialogClose render={<Button type="button" />}>{t('common.done')}</DialogClose>
+                </FormDialogFooter>
+            </FormDialogContent>
+        </Dialog>
     );
 }
 

@@ -20,10 +20,13 @@ apply to all of Omnia. Only administrators see it. They are saved in Omnia’s d
 
 | Field | Description |
 | --- | --- |
-| **Authorized redirect URI** | The address to register in Google, with a **Copy** button. It comes from Omnia’s address on the server |
 | **Client ID** | The OAuth client ID from Google, ending with `.apps.googleusercontent.com` |
 | **Client secret** | Its secret, stored encrypted. Once saved, leave it empty to keep it |
 | **Google Workspace domain** | Optional. Only accounts of this domain, like `example.com`, may sign in with Google |
+
+Under **Client credentials**, **How do I get these credentials?** opens the steps to create the OAuth client in the
+Google Cloud console, over the form. Step 5 shows the redirect URI to register at Google, with a **Copy** button; it
+comes from Omnia’s address on the server.
 
 Omnia checks the credentials with Google before saving them. **Disable** erases the client ID, secret and domain; it
 asks first.

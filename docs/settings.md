@@ -39,11 +39,15 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   request, and a failure puts the saved language back with an error toast.
 - **Google sign-in**: a badge next to the label says whether it is **Enabled** (a client ID and a secret are saved) or
   **Not configured**. On the right are **Configure** and, once something is saved, **Disable**.
-  - **Configure** (`PUT /settings/google`, `google_settings::update`) opens a dialog that shows the redirect URI to
-    register in the Google Cloud console (`Setting::google_callback_url()`, from `APP_URL`), then takes the client ID,
-    client secret and optional Workspace domain. **Save** and **Cancel** sit at its bottom left, stacked at full width
-    on a phone ([dialog buttons](design.md#buttons-of-an-edit-dialog)). On a short screen, only the form scrolls: the
+  - **Configure** (`PUT /settings/google`, `google_settings::update`) opens a dialog that takes the client ID, client
+    secret and optional Workspace domain. **Save** and **Cancel** sit at its bottom left, stacked at full width on a
+    phone ([dialog buttons](design.md#buttons-of-an-edit-dialog)). On a short screen, only the form scrolls: the
     dialog's title stays in view.
+  - **How do I get these credentials?**, under the **Client credentials** description, opens **Create the OAuth
+    client** over the form, which keeps what was typed ([a dialog opened from another
+    one](design.md#dialogs)). It lists the six steps in the Google Cloud console, with **Open the Google Cloud
+    console** in the first and, in the fifth, the redirect URI to register (`Setting::google_callback_url()`, from
+    `APP_URL`) with a **Copy** button. **Done**, Escape and its close button go back to the form.
   - The dialog always opens on the saved values: **Cancel** closes it and drops what was typed. The secret is never
     sent back to the page, so its field opens empty; leaving it empty keeps the saved one. **Save** stays disabled
     until a field changes.

@@ -41,8 +41,9 @@ Omnia propose des codes seulement s’il peut envoyer des courriels : `MAIL_MAIL
 ## Google affiche « redirect_uri_mismatch »
 
 Le client OAuth chez Google n’a pas l’URI de redirection d’Omnia. Copiez-le depuis **Paramètres** >
-**Connexion Google** > **Configurer**, et ajoutez-le sous **URI de redirection autorisés** dans la console Google
-Cloud. Vérifiez qu’`APP_URL` est bien l’adresse publique d’Omnia : l’URI en découle.
+**Connexion Google** > **Configurer** > **Comment obtenir ces identifiants?**, et ajoutez-le sous **URI de redirection
+autorisés** dans la console Google Cloud. Vérifiez qu’`APP_URL` est bien l’adresse publique d’Omnia : l’URI en
+découle.
 
 ## « Aucun compte n’utilise cette adresse Google »
 

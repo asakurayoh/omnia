@@ -38,8 +38,8 @@ Omnia offers codes only when it can send emails: `MAIL_MAILER` must be `resend`.
 ## Google says “redirect_uri_mismatch”
 
 The OAuth client at Google doesn’t have Omnia’s redirect URI. Copy it from **Settings** > **Google sign-in** >
-**Configure**, and add it under **Authorized redirect URIs** in the Google Cloud console. Check that `APP_URL` is
-Omnia’s real public address: the URI is built from it.
+**Configure** > **How do I get these credentials?**, and add it under **Authorized redirect URIs** in the Google Cloud
+console. Check that `APP_URL` is Omnia’s real public address: the URI is built from it.
 
 ## “No account uses this Google address”
 

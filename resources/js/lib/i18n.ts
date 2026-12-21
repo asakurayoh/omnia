@@ -12,6 +12,7 @@ const en = {
     'common.back': 'Back',
     'common.cancel': 'Cancel',
     'common.ok': 'OK',
+    'common.done': 'Done',
     'common.optional': 'Optional',
     'common.help': 'More information',
     'common.step': 'Step {step} of {total} – {name}',
@@ -289,6 +290,15 @@ const en = {
     'settings.copied': 'Copied to the clipboard.',
     'settings.google_credentials': 'Client credentials',
     'settings.google_credentials_description': 'Copy the credentials from the OAuth client you created.',
+    'settings.google_how': 'How do I get these credentials?',
+    'settings.google_step_1': 'Open the Google Cloud console’s credentials page, in a project of your choice.',
+    'settings.google_step_2':
+        'If Google asks for it, configure the OAuth consent screen: “Internal” when your users have accounts of your Google Workspace organization, “External” otherwise.',
+    'settings.google_step_3': 'Select “Create credentials”, then “OAuth client ID”.',
+    'settings.google_step_4': 'As “Application type”, pick “Web application”.',
+    'settings.google_step_5': 'Under “Authorized redirect URIs”, add this URI.',
+    'settings.google_step_6':
+        'Select “Create”, then copy the “Client ID” and the “Client secret” Google shows into the form.',
     'settings.client_id': 'Client ID',
     'settings.client_secret': 'Client secret',
     'settings.client_secret_set': 'A secret is saved. Leave empty to keep it.',
@@ -434,6 +444,7 @@ const fr: Record<TranslationKey, string> = {
     'common.back': 'Retour',
     'common.cancel': 'Annuler',
     'common.ok': 'OK',
+    'common.done': 'Terminé',
     'common.optional': 'Facultatif',
     'common.help': 'Plus d’information',
     'common.step': 'Étape {step} de {total} – {name}',
@@ -716,6 +727,18 @@ const fr: Record<TranslationKey, string> = {
     'settings.copied': 'Copié dans le presse-papiers.',
     'settings.google_credentials': 'Identifiants du client',
     'settings.google_credentials_description': 'Copiez les identifiants depuis le client OAuth que vous avez créé.',
+    'settings.google_how': 'Comment obtenir ces identifiants?',
+    'settings.google_step_1':
+        'Ouvrez la page des identifiants de la console Google Cloud, dans le projet de votre choix.',
+    'settings.google_step_2':
+        'Si Google le demande, configurez l’écran de consentement OAuth : « Interne » (Internal) quand vos utilisateurs ont des comptes de votre organisation Google Workspace, « Externe » (External) sinon.',
+    'settings.google_step_3':
+        'Sélectionnez « Créer des identifiants » (Create credentials), puis « ID client OAuth » (OAuth client ID).',
+    'settings.google_step_4':
+        'Comme « Type d’application » (Application type), choisissez « Application Web » (Web application).',
+    'settings.google_step_5': 'Sous « URI de redirection autorisés » (Authorized redirect URIs), ajoutez cet URI.',
+    'settings.google_step_6':
+        'Sélectionnez « Créer » (Create), puis copiez dans le formulaire les valeurs « ID client » (Client ID) et « Code secret du client » (Client secret) qu’affiche Google.',
     'settings.client_id': 'ID client',
     'settings.client_secret': 'Code secret du client',
     'settings.client_secret_set': 'Un code secret est enregistré. Laissez vide pour le conserver.',
