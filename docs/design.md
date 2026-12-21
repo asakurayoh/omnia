@@ -79,9 +79,10 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   submit button. A dialog without buttons, like the dev toolbar's value dialog, has no footer; a choice, like the item
   type picker, has only **Cancel** in its footer. A badge about the whole dialog, like the template the header preview
   uses, sits beside the title (`badge`).
-- **The frame is compact:** the header `pl-5 py-3`, with `pr-10` so a long title stays clear of the close button, the
-  body `px-5 py-4` with `gap-4` between its parts, the footer `px-5 py-2.5`. On a phone, the side margins narrow to 12
-  px: `pl-3` for the header, `px-3` for the body and the footer.
+- **The frame is compact:** the header `pt-5 pb-3 pl-5`, as much space above the title as to its left, with `pr-10` so
+  a long title stays clear of the close button; the body `px-5 py-4` with `gap-4` between its parts; the footer
+  `px-5 py-2.5`. On a phone, the header's top margin and the side margins narrow to 12 px: `pt-3 pl-3` for the header,
+  `px-3` for the body and the footer.
 - **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form; `extraWide`
   (`sm:max-w-4xl`) for the header dialogs, whose templates need the room, and for the wizard's Header step only;
   `narrow` (`sm:max-w-sm`) for a small choice like the item type picker, whose list keeps its own `p-3`; `className`
