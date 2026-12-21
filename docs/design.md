@@ -162,7 +162,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **Moving between lists,** like the properties of the Layout step: every list is a drop zone with a dashed border, even
   empty, and has an accessible name. The handle's label names what it moves (“Move Publisher”), and dnd-kit's
   announcements are translated and name the item and the list it is in. A list kept in a fixed order, like
-  **Available properties**, puts what is dropped in it at its place in that order.
+  **Available properties**, puts what is dropped in it at its place in that order. An item placed in a list that spans
+  its container, like an area of the Layout step's card, is as wide as that list; a list of chips that wrap, like
+  **Available properties**, keeps them compact. The item being dragged keeps its compact size, and its drop position
+  shows as a dashed outline.
 
 ## Tables
 
