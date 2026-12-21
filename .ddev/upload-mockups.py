@@ -8,7 +8,7 @@ GitHub's attachment storage, like the ones dropped in GitHub's editor, so nothin
 does the same but leaves <img> tags alone, and the phone mockups need one for their width. Images at an address are
 kept as they are, so a body whose images are already uploaded can be run again to upload only a new one.
 Runs on the host, in a checkout, with gh signed in (`gh auth login`).
-Usage: .ddev/upload-mockups <body.md> > <uploaded.md>
+Usage: .ddev/upload-mockups.py <body.md> > <uploaded.md>
 """
 import re, subprocess, sys, urllib.parse
 from pathlib import Path
@@ -36,7 +36,7 @@ def upload(image, repository_id):
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit('Usage: .ddev/upload-mockups <body.md> > <uploaded.md>')
+        sys.exit('Usage: .ddev/upload-mockups.py <body.md> > <uploaded.md>')
     body_file = Path(sys.argv[1])
     body = body_file.read_text(encoding='utf-8')
 

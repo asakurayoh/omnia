@@ -118,8 +118,8 @@ A tool that creates its own worktrees (an editor or an agent manager) can give t
 on the host, from the worktree's folder:
 
 ```sh
-<main checkout>/.ddev/worktree-project prepare   # after creating the worktree
-<main checkout>/.ddev/worktree-project delete    # before removing it
+<main checkout>/.ddev/worktree-project.sh prepare   # after creating the worktree
+<main checkout>/.ddev/worktree-project.sh delete    # before removing it
 ```
 
 `prepare` names the DDEV project after the main checkout's and the worktree's folder (`omnia-<folder name>`) and copies
@@ -149,11 +149,14 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
 | `.ddev/commands/` | The `ddev cargo`, `ddev laravel` and `ddev worktree` commands |
-| `.ddev/worktree-project` | Prepares and deletes a worktree's DDEV project, seeds its build cache on its first start, and prunes leftovers |
-| `.ddev/seed-build-cache` | Starts a checkout's build cache from the main checkout's, for a worktree's first start and pull request evidence |
-| `.ddev/evidence-test`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
+| `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds its build cache on its first start, and prunes leftovers |
+| `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start and pull request evidence |
+| `.ddev/evidence-test.sh`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
 | `.ddev/mockup-frame/` | Frames issue mockups in a browser window or a phone (see [Open an issue](issues.md#add-mockups)) |
-| `.ddev/upload-mockups` | Uploads the images an issue's body points at to GitHub and prints the body with their addresses (see [Open an issue](issues.md#add-mockups)) |
+| `.ddev/upload-mockups.py` | Uploads the images an issue's body points at to GitHub and prints the body with their addresses (see [Open an issue](issues.md#add-mockups)) |
+
+Helper scripts carry their language's extension (`.sh`, `.py`, `.mjs`). Only the files in `.ddev/commands/` have none,
+because DDEV names each command after its file.
 
 The app listens on port 8000 in the web container and DDEV's router serves it on the project's address (ports 80 and
 443); Vite is on port 5173 of the same address. The checkout is mounted at `/var/www/html`, and the container runs as

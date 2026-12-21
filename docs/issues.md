@@ -99,11 +99,11 @@ committed, and in a private repository only people with access to it can see the
    ```
 
    The alternative text says what the screen shows, for whoever can't see the image.
-7. Upload the images and update the issue, from the worktree. `.ddev/upload-mockups` uploads every image the body
+7. Upload the images and update the issue, from the worktree. `.ddev/upload-mockups.py` uploads every image the body
    points at with `./` and prints the body with their GitHub addresses:
 
    ```sh
-   .ddev/upload-mockups .evidence/mockups/12/body.md > .evidence/mockups/12/uploaded.md
+   .ddev/upload-mockups.py .evidence/mockups/12/body.md > .evidence/mockups/12/uploaded.md
    gh issue edit 12 --body-file .evidence/mockups/12/uploaded.md
    ```
 

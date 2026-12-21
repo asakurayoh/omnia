@@ -1,7 +1,7 @@
 {
     "base": "main",
     "setup": null,
-    "test": ".ddev/evidence-test {files}",
+    "test": ".ddev/evidence-test.sh {files}",
     "app": {
         "start": "ddev start",
         "url": "https://omnia.ddev.site",

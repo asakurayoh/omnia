@@ -15,7 +15,7 @@ for file in "$@"; do
     tests+=(--test "${BASH_REMATCH[1]}")
 done
 [[ ${#tests[@]} -gt 0 ]] || {
-    echo 'Usage: .ddev/evidence-test tests/<name>.rs...' >&2
+    echo 'Usage: .ddev/evidence-test.sh tests/<name>.rs...' >&2
     exit 1
 }
 
@@ -33,6 +33,6 @@ cd "$checkout"
 exec ddev exec --raw -d "/var/www/html/${here#"$checkout"/}" -- bash -c '
     set -euo pipefail
     build=$OMNIA_CACHE/build/$DDEV_SITENAME.evidence
-    /var/www/html/.ddev/seed-build-cache "$OMNIA_CACHE/build/$DDEV_SITENAME" "$build"
+    /var/www/html/.ddev/seed-build-cache.sh "$OMNIA_CACHE/build/$DDEV_SITENAME" "$build"
     CARGO_BUILD_BUILD_DIR=$build exec cargo test "$@"
-' evidence-test "${tests[@]}"
+' evidence-test.sh "${tests[@]}"

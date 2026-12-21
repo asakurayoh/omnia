@@ -1,5 +1,5 @@
 # The development environment of each checkout (see docs/installation.md). There is no `name`: the main checkout is
-# named after its folder, and `.ddev/worktree-project prepare` names each worktree in its untracked
+# named after its folder, and `.ddev/worktree-project.sh prepare` names each worktree in its untracked
 # `.ddev/config.local.yaml`.
 type: generic
 webserver_type: generic
@@ -37,9 +37,9 @@ hooks:
     pre-start:
         # Docker would create the mounted cache folder as root if it were missing.
         - exec-host: mkdir -p "$HOME/.cache/omnia"
-        # The first start of a worktree named by `.ddev/worktree-project prepare` copies the main checkout's build
+        # The first start of a worktree named by `.ddev/worktree-project.sh prepare` copies the main checkout's build
         # cache, so that dependencies don't compile again.
-        - exec-host: .ddev/worktree-project seed
+        - exec-host: .ddev/worktree-project.sh seed
         - exec-host: >-
               [ -f .env ] || { sed "s|^APP_KEY=.*|APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env.example > .env
               && echo 'Created .env from .env.example with a new APP_KEY'; }
