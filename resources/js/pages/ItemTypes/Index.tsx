@@ -2,7 +2,12 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { DeleteItemTypeDialog } from '@/components/item-types/delete-item-type-dialog';
-import { EditHeaderDialog, EditNameDialog, EditPropertiesDialog } from '@/components/item-types/item-type-edit-dialogs';
+import {
+    EditHeaderDialog,
+    EditLayoutDialog,
+    EditNameDialog,
+    EditPropertiesDialog,
+} from '@/components/item-types/item-type-edit-dialogs';
 import { ItemTypeGrid, ItemTypesEmpty } from '@/components/item-types/item-type-list';
 import { ItemTypeWizard } from '@/components/item-types/item-type-wizard';
 import AppLayout from '@/layouts/app-layout';
@@ -24,6 +29,7 @@ export default function ItemTypes({ itemTypes, propertyItemCounts }: Props) {
     const [renaming, setRenaming] = useState<ItemType | null>(null);
     const [editingProperties, setEditingProperties] = useState<ItemType | null>(null);
     const [editingHeader, setEditingHeader] = useState<ItemType | null>(null);
+    const [editingLayout, setEditingLayout] = useState<ItemType | null>(null);
     const [deleting, setDeleting] = useState<ItemType | null>(null);
 
     if (itemTypes !== received) {
@@ -55,6 +61,7 @@ export default function ItemTypes({ itemTypes, propertyItemCounts }: Props) {
                     onEdit={setRenaming}
                     onEditProperties={setEditingProperties}
                     onEditHeader={setEditingHeader}
+                    onEditLayout={setEditingLayout}
                     onDelete={setDeleting}
                 />
             )}
@@ -74,6 +81,11 @@ export default function ItemTypes({ itemTypes, propertyItemCounts }: Props) {
                 itemType={editingHeader}
                 onOpenChange={(open) => !open && setEditingHeader(null)}
                 onSaved={() => setEditingHeader(null)}
+            />
+            <EditLayoutDialog
+                itemType={editingLayout}
+                onOpenChange={(open) => !open && setEditingLayout(null)}
+                onSaved={() => setEditingLayout(null)}
             />
             <DeleteItemTypeDialog
                 itemType={deleting}

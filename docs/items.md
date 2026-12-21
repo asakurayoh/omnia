@@ -25,8 +25,8 @@ changes nothing:
 ```
 
 An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are values, as in
-`resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a text and a long text a
-string.
+`hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a text and a
+long text a string.
 
 ## Routes
 
@@ -86,11 +86,17 @@ first, so adding is a button in the page header rather than a dashed box after t
 [lists](design.md#lists)).
 
 Each card renders its title and subtitle with `renderHeader` (see [rendering](item-types.md#rendering)), or “Untitled
-{singular}” when no template is usable, and a badge with the type's singular name. Under them, it lists the other
-properties with a value, in the type's order: `otherProperties`, next to `renderHeader` in
-`resources/js/lib/item-header.ts`, leaves out the properties of the template **actually rendered**, so a fallback
-template that drops the year still shows the year as a labelled line. A yes/no shows “Yes” or “No”; **Not set** is
-empty, so hidden. Its Vitest tests are in `item-header.test.ts`.
+{singular}” when no template is usable, and a badge with the type's singular name. Under them, it shows the properties
+its type's [card layout](item-types.md#card-layout) places, those with a value, each with its label: the left and right
+columns side by side, then the wide area across the card, its labels above their values. A property in **Available
+properties** never shows there, and a placed one always does when it has a value, even when the header shows it too. A
+type without a layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden.
+An empty area takes no space: with only one column to show, it takes the card's width.
+
+The card reads its width through a container query (`@container`, `@sm:`), not the screen's, so a narrow card, on a
+phone, stacks its areas: left, then right, then wide. `ItemCardContent`, in `item-card.tsx`, renders it, for **My
+collection** and for the Layout step's preview alike; `cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each
+area shows, with its Vitest tests in `item-layout.test.ts`.
 
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).

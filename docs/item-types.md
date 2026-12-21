@@ -1,8 +1,9 @@
 # Item types
 
 An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, the
-properties every item of that type will have, and its [header](#header), which properties make an item's title and
-subtitle. Users then add [items](items.md) of these types to their collection.
+properties every item of that type will have, its [header](#header), which properties make an item's title and
+subtitle, and its [card layout](#card-layout), which properties an item's card shows under the header, and where. Users
+then add [items](items.md) of these types to their collection.
 
 ## Data
 
@@ -16,9 +17,11 @@ subtitle. Users then add [items](items.md) of these types to their collection.
 | `slug` | Required and unique |
 | `position` | The order of the list. A new type goes at the end |
 | `header` | JSON, required, set when the type is created: its [header](#header) |
+| `layout` | JSON, nullable: its [card layout](#card-layout). `NULL` when nothing is placed |
 
 `header` has no default, and existing rows get no backfill, since there is no production data: a development database
-that already has item types needs `ddev laravel migrate:fresh --seed`.
+that already has item types needs `ddev laravel migrate:fresh --seed`. `layout` is nullable, without a default: a type
+with `NULL` shows nothing under its items' header until an administrator sets its layout.
 
 `item_type_properties` (`app::models::ItemTypeProperty`), deleted with their type, one by one so that the
 [activity log](activity-log.md) records each (`actions::item_types::delete`):
@@ -48,8 +51,10 @@ it.
 (`ItemTypePolicy::manage`); others get a `403`. The **Item types** link shows in the application's header only for them.
 
 Each type is a card with its plural name and its number of properties, dragged by its grip to reorder once there are at
-least two. Its buttons edit the definition, the properties or the header, or delete the type after a confirmation. A
-last box, **New item type**, adds one; with no type yet, an empty state invites to create the first one.
+least two. Its actions are **Edit**, for the definition, a **Configure** menu with **Properties**, **Header** and
+**Layout** (a card with more than three actions groups them in a [menu](design.md#menus)), and the delete button,
+which asks first. A last box, **New item type**, adds one; with no type yet, an empty state invites to create the first
+one.
 
 Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets
 `propertyItemCounts`: for each property that items use, the number of items, every user's, that have a value for it
@@ -63,6 +68,7 @@ confirmation of a deletion and the Properties dialog word their messages with th
 | Rename a type | `PUT /item-types/{item_type}` | `item_types::update` |
 | Replace its properties | `PUT /item-types/{item_type}/properties` | `item_type_properties::update` |
 | Replace its header | `PUT /item-types/{item_type}/header` | `item_type_headers::update` |
+| Replace its card layout | `PUT /item-types/{item_type}/layout` | `item_type_layouts::update` |
 | Delete it | `DELETE /item-types/{item_type}` | `item_types::destroy` |
 | Reorder the types | `PUT /item-types/order` | `item_type_order::update` |
 
@@ -71,7 +77,7 @@ Each change shows a toast, except reordering: the cards move at once, before the
 
 ## Creating a type
 
-**New item type** opens a dialog in three [steps](design.md#dialogs-in-steps):
+**New item type** opens a dialog in four [steps](design.md#dialogs-in-steps):
 
 1. **Definition**: singular, plural, gender and slug. The fields have no placeholders. The plural is suggested from
    the singular, and the slug follows the plural, until the administrator edits them. The gender's help adds a French
@@ -82,20 +88,29 @@ Each change shows a toast, except reordering: the cards move at once, before the
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
    and the list reorders by dragging.
 3. **Header**: the [templates](#header) and the subtitle position, prefilled with the
-   [default](#default-and-generate-fallbacks), so **Create** works without a change. The precognitive call of step 1
-   checks only the definition's fields, so the header missing from its data is fine.
+   [default](#default-and-generate-fallbacks), so the step works without a change. Its button to the next step checks
+   that each template has a title.
+4. **Layout**: the [card layout](#card-layout), with every property in **Available properties**, so **Create** works
+   without a change and the cards show nothing under their header.
+
+The precognitive call of step 1 checks only the definition's fields, so the header and the layout missing from its data
+are fine.
 
 **Create** sends the whole type in one request, saved in one transaction (`item_types::create`, in
-`src/actions/item_types.rs`). The header in the request names its properties by slug, since new properties have no id
-yet. The action gives each new property its ULID up front, resolves the header's slugs to those ids, inserts the type
-with its final header, then saves the properties with those ids, so the `created` entry of the activity log holds the
-real header.
+`src/actions/item_types.rs`). The header and the layout in the request name their properties by slug, since new
+properties have no id yet. The action gives each new property its ULID up front, resolves the header's and the layout's
+slugs to those ids, inserts the type with its final header and layout, then saves the properties with those ids, so the
+`created` entry of the activity log holds the real ones. `layout` is optional in `StoreItemType`: left out, the type
+has none. When the server refuses the request, the wizard goes back to the step of the first error: the definition,
+the properties, or the header.
 
 Going back to step 2 saves nothing, so step 3 keeps its templates when it comes back: it drops the properties that
 were removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls
 back to the default if none is left. When a property was dropped, templates that became identical are merged, keeping
 the first, as the server does (see [when properties change](#when-properties-change)); otherwise identical templates
-stay.
+stay. Step 4 keeps its layout too, keyed by the keys of the properties' rows rather than by slug, so a renamed slug
+stays where it was: a deleted property leaves it, and a new one is available (`keepProperties`, in
+`resources/js/lib/item-layout.ts`).
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
 When the two disagree, both are offered, the application's language first.
@@ -114,6 +129,10 @@ Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/head
 as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
 resolves the slugs to ids among the type's properties and updates the type through its model, so the activity log
 records it. The toast is `item_types.header_saved`.
+
+Saving the layout works the same way: `{ "layout": … }` to `PUT /item-types/{item_type}/layout`, by slug,
+`item_type_layouts::update` and `item_types::replace_layout`, with the toast `item_types.layout_saved`. Its **Save**
+stays disabled until something has moved (`form.isDirty`).
 
 ### When items use a property
 
@@ -243,9 +262,10 @@ with `ddev npm test`.
 
 The dialog's description says what the header is for (`header.description`), under the step in the wizard and alone
 in the edit dialog. **Preview**, at the right of **Templates**, opens the preview in a dialog over the editor
-(`header-preview.tsx`): it renders a sample item, with a fixed example value for each kind, and names the template it
-uses. Its **Simulate empty** checkboxes empty optional properties, to show the fallbacks at work; the editor keeps
-what they empty, so reopening the preview shows the same case.
+(`header-preview.tsx`): it renders a sample item, with the example values of the
+[layout's preview](#the-layout-step), and names the template it uses. Its **Simulate empty** checkboxes empty optional
+properties, to show the fallbacks at work; the editor keeps what they empty, so reopening the preview shows the same
+case.
 
 A zone's **Add a property** menu lists, by name, only what the zone can add: the eligible properties the template
 doesn't use yet, in either zone (`addableProperties`). With none left, the button is disabled. A zone has no other
@@ -299,3 +319,83 @@ templates stays as it is.
 `updated` entry of the type. At creation, the `created` entry holds the header, already resolved to property ids
 (see [creating a type](#creating-a-type)). The [activity log](activity-log.md) page shows the change as “Header
 changed” (`activity.header_changed`) rather than its JSON.
+
+## Card layout
+
+The card layout says which properties an item's card shows under its header, on **My collection**, and where: two
+columns side by side, **left** and **right**, then a **wide** area across the card. A property in no area is in
+**Available properties** and isn't on the card, though the header still shows it if a template uses it. A property in an
+area always shows there when it has a value, even when the header shows it too: to keep a property only in the header,
+leave it available. How a card renders it is in [items](items.md#the-page).
+
+### Shape
+
+`item_types.layout` is JSON (`jsonb`), an `Option<ItemTypeLayout>` (`src/models/item_type_layout.rs`), with properties
+referenced by id, like the header:
+
+```json
+{ "left": ["01J…"], "right": ["01J…"], "wide": ["01J…"] }
+```
+
+Only placed properties are stored: **Available properties** is every other property, in the type's order. So a new
+property is available without writing anything, and reordering the properties orders **Available properties** without
+moving the placed ones. A layout with nothing placed is stored as `NULL`, and a type with `NULL` shows nothing under its
+items' header. The page receives it as is, in `itemTypes[].layout` (the
+`ItemLayout` type in `resources/js/types/index.ts`).
+
+### Validation
+
+The requests, `POST /item-types` and `PUT /item-types/{item_type}/layout`, send the same shape with slugs
+(`LayoutFields`), which `LayoutFields::resolve` validates and turns into ids in the transaction. A missing area is an
+empty one. Every kind of property can be placed, long texts and yes/no included.
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| No `layout`, or an empty object, on `PUT …/layout` | `layout` | `errors.required` |
+| A slug that isn't a property of the type | `layout.{area}.{i}` | `errors.invalid` |
+| A property already placed, in the same area or another one (on the second one) | The same | `errors.layout_property_twice` |
+| More than 100 properties in an area | `layout.{area}` | `errors.invalid` |
+
+### When properties change
+
+`ItemType::save_properties` drops the deleted properties from the layout, in the same update as the header's changes,
+so that one save makes one entry in the activity log; a layout left with nothing placed becomes `NULL`. A property whose
+kind changes stays where it is, since every kind can be placed, and a renamed one too, since the layout holds its id. A
+new property is in no area, so it is available.
+
+### The Layout step
+
+The **Layout** step (`layout-editor.tsx`, in `resources/js/components/item-types/`) shows **Available properties**
+first, then a card: a strip standing for the header, then the two columns side by side, and the wide area below, even on
+a phone. The areas have no visible names, but each list has an accessible one (Available properties, Left column,
+Right column, Wide area). Each property is a chip with its grip, its kind's icon and its label.
+
+The properties move with dnd-kit, by mouse, touch or keyboard: each list is a sortable group, and a droppable too, so a
+property can be dropped in an empty one. While a property is dragged, the step moves it in a copy of the lists
+(`onDragOver`), keeping **Available properties** in the type's order (`settleBoard`); the copy becomes the layout once
+it is dropped, and Escape puts everything back, without closing the dialog around the step: during a drag, the step
+marks Escape as handled before the dialog sees it.
+
+With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those
+`keyboardMoves` allows from the list it is in: up and down within a list, then to the list above or below; left and
+right between the two columns. Without that rule, the wide area, closer than the right column, would take the right
+arrow. In an area, each property's row spans the area, for the same reason; its chip keeps its own width.
+
+dnd-kit's announcements are replaced by translated ones that name the property and the list (`layout.picked_up`,
+`layout.moved`, `layout.dropped`, `layout.canceled`, with `layout.instructions` for screen readers); that is why
+`@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
+
+**Preview**, at the right of **Card**, opens a card with example values in a dialog over the step
+(`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`). The examples, for both
+previews, the header's and the layout's, come from `sampleValues` (`resources/js/lib/sample-values.ts`): the nth
+property of a kind gets the nth example of that kind, after the demo data's Dune, with Chilton Books for a publisher,
+Dune's summary for a long text and Yes for a yes/no.
+
+The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
+`resources/js/lib/item-layout.ts`, with their Vitest tests.
+
+### Activity log
+
+`layout` is in `ItemType`'s `log_only`, like `header`: a change from the **Layout** dialog, or a properties save that
+drops a property from it, is an `updated` entry of the type, and the `created` entry holds the layout resolved to ids.
+The [activity log](activity-log.md) page shows the change as “Layout changed” (`activity.layout_changed`).

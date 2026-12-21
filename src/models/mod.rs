@@ -3,6 +3,7 @@ mod email_change;
 mod item;
 mod item_type;
 mod item_type_header;
+mod item_type_layout;
 mod item_type_property;
 pub mod permissions;
 mod setting;
@@ -15,6 +16,7 @@ pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy, PropertyF
 pub use item_type_header::{
     EntryFields, HeaderEntry, HeaderFields, HeaderTemplate, ItemTypeHeader, SubtitlePosition, TemplateFields,
 };
+pub use item_type_layout::{ItemTypeLayout, LayoutFields};
 pub use item_type_property::{ItemTypeProperty, PropertyKind};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{User, UserFactory};

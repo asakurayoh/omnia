@@ -62,7 +62,7 @@ An item type is a kind of thing you collect. Create one for books:
 3. In **Gender in French**, keep **Masculine**: French text will say « Nouveau livre ».
 4. Select **Properties →**.
 
-## 5. Add its properties and header
+## 5. Add its properties, header and card layout
 
 Properties are the fields that describe a book. Add three:
 
@@ -71,7 +71,9 @@ Properties are the fields that describe a book. Add three:
 2. Add `Pages`, of type **Number**.
 3. Add `Read`, of type **Yes/No**.
 4. Select **Header →**. Omnia suggests `Title` as the title of each book: keep it.
-5. Select **Create**.
+5. Select **Layout →**. Drag `Pages` by its grip from **Available properties** into the card’s left column, and `Read`
+   into its right column, so that each book’s card shows them under its title.
+6. Select **Create**.
 
 A message confirms **Item type Books created.**, and the page shows a Books card with 3 properties.
 

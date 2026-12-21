@@ -30,7 +30,9 @@ Définir les propriétés une seule fois, sur le type, garde les items de ce typ
 champs, dans le même ordre.
 
 Le type choisit aussi les propriétés qui forment l’**en-tête** de ses items, leur titre et leur sous-titre, comme le
-titre d’un livre, avec son auteur en dessous. L’en-tête nomme chaque item, en haut de sa fiche et dans les listes.
+titre d’un livre, avec son auteur en dessous. L’en-tête nomme chaque item, en haut de sa fiche et dans les listes. La
+**disposition de sa carte** choisit les autres propriétés qu’affiche la carte d’un item sous l’en-tête, et leur
+emplacement, comme l’éditeur et le résumé d’un livre.
 
 ## Items et collections
 

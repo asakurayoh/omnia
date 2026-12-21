@@ -26,18 +26,24 @@ quoi servent les types et les propriétés, voir [Types d’items, propriétés 
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
-7. Sélectionnez **Créer**.
+7. Sélectionnez **Disposition →**.
+8. Choisissez les propriétés qu’affiche la carte d’un item sous son en-tête, et leur emplacement, comme l’explique
+   [Configurer la disposition de la carte](#configurer-la-disposition-de-la-carte). Toutes les propriétés commencent
+   dans **Propriétés disponibles** : si vous les y laissez, les cartes n’affichent que leur en-tête.
+9. Sélectionnez **Créer**.
 
 Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long** ou **Oui/Non**,
-l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient.
+l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. La disposition de la carte garde les
+propriétés là où vous les avez placées, même renommées : une propriété retirée quitte la carte, et une propriété ajoutée
+va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
 L’en-tête nomme chaque item : il détermine quelles propriétés forment le titre et le sous-titre de l’item, affichés en
 haut de sa fiche, ainsi que dans les listes et les sélecteurs. L’étape et la fenêtre **En-tête** le rappellent sous leur
 titre. L’en-tête est une liste de **gabarits** : Omnia utilise le premier dont toutes les propriétés ont une valeur, et
-les suivants prennent le relais pour les items auxquels il manque des valeurs. Vous le configurez à la dernière étape de
-la [création d’un type](#créer-un-type-ditem), ou plus tard avec le bouton **En-tête** de sa carte.
+les suivants prennent le relais pour les items auxquels il manque des valeurs. Vous le configurez à la troisième étape
+de la [création d’un type](#créer-un-type-ditem), ou plus tard avec **Configurer**, puis **En-tête**, sur sa carte.
 
 Par exemple, des livres avec trois gabarits :
 
@@ -112,16 +118,69 @@ tant que vous restez sur l’en-tête.
 Si le type n’a que des propriétés **Texte long** et **Oui/Non**, l’étape n’a aucun gabarit, et les items affichent
 « Livre sans titre ». Ajoutez une propriété **Texte** ou **Nombre** au type pour donner un titre à ses items.
 
+## Configurer la disposition de la carte
+
+Dans **Ma collection**, la carte d’un item affiche son titre et son sous-titre, tirés de l’[en-tête](#configurer-len-tête),
+puis les propriétés que la disposition de la carte place sous eux. L’étape et la boîte de dialogue **Disposition** ont
+deux parties :
+
+- **Propriétés disponibles**, d’abord : les propriétés que la carte n’affiche pas. Une propriété laissée là s’affiche
+  quand même dans l’en-tête si un gabarit l’utilise.
+- **Carte** : une carte avec une bande qui représente son en-tête, puis trois zones, sans nom : deux colonnes côte à
+  côte en haut, et une zone pleine largeur en dessous, pour les textes longs comme un résumé.
+
+Chaque propriété se trouve à un seul endroit. Glissez-la par sa poignée des **Propriétés disponibles** vers une zone,
+d’une zone à l’autre, ou à l’inverse; glissez-la dans une zone pour la réordonner. Au clavier, allez à sa poignée avec
+Tab, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis appuyez sur Espace ou Entrée pour
+la déposer, ou sur Échap pour annuler. **Propriétés disponibles** garde l’ordre des propriétés du type.
+
+Par exemple, des livres avec Éditeur dans la colonne de gauche, Lu dans celle de droite et Résumé en pleine largeur :
+
+| Zone | Propriétés | Dune affiche |
+| --- | --- | --- |
+| Colonne de gauche | Éditeur | Éditeur : Chilton Books |
+| Colonne de droite | Lu | Lu : Oui |
+| Pleine largeur | Résumé | Résumé, son libellé au-dessus de ses paragraphes |
+| Propriétés disponibles | Titre, Auteur, Année | Seulement dans l’en-tête : Dune, Frank Herbert (1965) |
+
+Sur la carte :
+
+- Une propriété s’affiche dans sa zone seulement si elle a une valeur : une propriété vide est masquée, tout comme un
+  **Oui/Non** laissé à **Non défini**. Une zone qui n’a rien à afficher ne prend aucune place.
+- Une propriété placée dans une zone s’affiche même si l’en-tête l’affiche aussi. Pour qu’une propriété s’affiche
+  seulement dans l’en-tête, laissez-la dans **Propriétés disponibles**.
+- Sur un écran étroit, comme celui d’un téléphone, les colonnes s’empilent : celle de gauche, puis celle de droite,
+  puis la zone pleine largeur.
+
+Un type dont toutes les propriétés sont disponibles n’affiche rien sous l’en-tête de ses items tant que vous n’en placez
+pas.
+
+### Vérifier la carte dans l’aperçu
+
+Sélectionnez **Aperçu**, à droite de **Carte** : il montre la carte d’un item avec des valeurs d’exemple, les mêmes que
+pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui.
+Sélectionnez **Fermer** pour revenir à la disposition.
+
+### Quand les propriétés changent
+
+Une propriété ajoutée au type va dans **Propriétés disponibles**. Une propriété supprimée quitte la carte. Une propriété
+dont le type change reste où elle est, tout comme une propriété renommée ou déplacée dans la liste : l’ordre des
+propriétés n’ordonne que **Propriétés disponibles**.
+
 ## Modifier un type d’item
 
-Sur la carte du type :
+Sur la carte du type, **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez
+le slug vous-même au besoin.
 
-- **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez le slug vous-même au
-  besoin.
-- **Propriétés** ouvre ses propriétés : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, puis sélectionnez
-  **Enregistrer**. Rien ne change tant que vous n’enregistrez pas.
-- **En-tête** ouvre son en-tête : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête),
-  puis sélectionnez **Enregistrer**.
+Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dialogue :
+
+- **Propriétés** : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, puis sélectionnez **Enregistrer**. Rien
+  ne change tant que vous n’enregistrez pas.
+- **En-tête** : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête), puis sélectionnez
+  **Enregistrer**.
+- **Disposition** : modifiez-la comme l’explique
+  [Configurer la disposition de la carte](#configurer-la-disposition-de-la-carte), puis sélectionnez **Enregistrer**,
+  qui reste indisponible tant que vous n’avez déplacé aucune propriété.
 
 ### Supprimer une propriété utilisée dans l’en-tête
 

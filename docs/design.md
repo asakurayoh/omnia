@@ -83,10 +83,11 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   a long title stays clear of the close button; the body `px-5 py-4` with `gap-4` between its parts; the footer
   `px-5 py-2.5`. On a phone, the header's top margin and the side margins narrow to 12 px: `pt-3 pl-3` for the header,
   `px-3` for the body and the footer.
-- **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form; `extraWide`
-  (`sm:max-w-4xl`) for the header dialogs, whose templates need the room, and for the wizard's Header step only;
-  `narrow` (`sm:max-w-sm`) for a small choice like the item type picker, whose list keeps its own `p-3`; `className`
-  for another width, like `sm:max-w-xl` for the Google sign-in dialog. Each stays one column.
+- **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form, or the Layout
+  dialog and step, whose card fits it; `extraWide` (`sm:max-w-4xl`) for the header dialogs, whose templates need the
+  room, and for the wizard's Header step only; `narrow` (`sm:max-w-sm`) for a small choice like the item type picker,
+  whose list keeps its own `p-3`; `className` for another width, like `sm:max-w-xl` for the Google sign-in dialog. Each
+  stays one column.
 - **A confirmation** (`AlertDialogContent`) is small and doesn't scroll: no lines, `p-5` around its content and
   `gap-4` between its parts.
 - **A dialog opened from another one** stacks over it (UI SDK nested dialogs), and the outer one keeps what was typed
@@ -111,7 +112,7 @@ An edit dialog changes something in one go, like the Google settings dialog.
 A dialog in steps (a wizard) guides the creation of something that takes several steps, like a new item type.
 
 - The title names the whole task, like **New item type**. The description gives the step and its title:
-  `common.step` (“Step 1 of 3 – Item type definition”).
+  `common.step` (“Step 1 of 4 – Item type definition”).
 - Buttons are named after the step they lead to. At the left: **Cancel** on the first step, then the previous step
   with an arrow (**← Definition**). At the right: the next step with an arrow (**Properties →**), or the final action
   like **Create** on the last step.
@@ -123,12 +124,16 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   of Books”; its description is the step's title, without the step number.
 - A step whose purpose isn't obvious from its name says what it is for in one sentence, in the dialog's description,
   so it stays in view: on a second line under the step in the wizard, and instead of the step's title in its edit
-  dialog, like **Header**.
+  dialog, like **Header** and **Layout**.
 - Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
   close button and **Cancel** still do.
 
 ## Menus
 
+- **A card with more than three actions groups them in a menu,** on every screen size: the most used action and the
+  delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each
+  item with its icon. The item type card keeps **Edit** and the delete button, and puts **Properties**, **Header** and
+  **Layout** in **Configure ▾** (`item-type-list.tsx`).
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
@@ -152,6 +157,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
   and Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows
   a solid outline, and a drop outside their container puts everything back.
+- **Moving between lists,** like the properties of the Layout step: every list is a drop zone with a dashed border, even
+  empty, and has an accessible name. The handle's label names what it moves (“Move Publisher”), and dnd-kit's
+  announcements are translated and name the item and the list it is in. A list kept in a fixed order, like
+  **Available properties**, puts what is dropped in it at its place in that order.
 
 ## Tables
 
@@ -212,3 +221,9 @@ Pages that show text to read rather than a form, like the help.
   menu.
 - **A link to the help** on a sign-in page is discreet: a small link button in muted text, in the card's footer
   (`SignInHelpLink`, in `resources/js/layouts/auth-layout.tsx`).
+
+## Examples
+
+- **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like
+  Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see
+  [the Layout step](item-types.md#the-layout-step)); a new example goes in the demo data first.

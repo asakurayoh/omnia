@@ -51,10 +51,13 @@ Some behaviours to know:
 ## Demo data
 
 The demo data installs the application with one administrator, **Demo User** (`demo@example.com`), two item types,
-**Books** and **Records**, each with a header, and three items in the administrator's collection: two books and a
-record, one of which (**Foundation**) has no author, so its card falls back to a shorter template. It lives in
-`demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the
-toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to
+**Books** and **Records**, each with a header and a card layout, and three items in the administrator's collection: two
+books and a record, one of which (**Foundation**) has no author, so its card falls back to a shorter template. Books
+place Publisher in the left column, Read in the right one and Summary across the card; Records place Label at the left
+and Speed at the right; the other properties stay available. Foundation, with only a title and a year, shows nothing
+under its header. The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)).
+It lives in `demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call:
+without the toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to
 `demo_data`.
 
 The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.

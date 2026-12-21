@@ -65,7 +65,7 @@ Un type d’item est une sorte de chose que vous collectionnez. Créez-en un pou
 3. Dans **Genre en français**, gardez **Masculin** : les textes diront « Nouveau livre ».
 4. Sélectionnez **Propriétés →**.
 
-## 5. Ajouter ses propriétés et son en-tête
+## 5. Ajouter ses propriétés, son en-tête et la disposition de sa carte
 
 Les propriétés sont les champs qui décrivent un livre. Ajoutez-en trois :
 
@@ -74,7 +74,9 @@ Les propriétés sont les champs qui décrivent un livre. Ajoutez-en trois :
 2. Ajoutez `Pages`, de type **Nombre**.
 3. Ajoutez `Lu`, de type **Oui/Non**.
 4. Sélectionnez **En-tête →**. Omnia propose `Titre` comme titre de chaque livre : gardez-le.
-5. Sélectionnez **Créer**.
+5. Sélectionnez **Disposition →**. Glissez `Pages` par sa poignée des **Propriétés disponibles** vers la colonne de
+   gauche de la carte, et `Lu` vers sa colonne de droite, pour que la carte de chaque livre les affiche sous son titre.
+6. Sélectionnez **Créer**.
 
 Un message confirme **Type d’item Livres créé.**, et la page affiche une carte Livres avec 3 propriétés.
 

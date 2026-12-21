@@ -16,10 +16,10 @@ import {
     fitsHeader,
     maxTemplates,
     optionalEntries,
-    sampleValues,
     untitled,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
+import { sampleValues } from '@/lib/sample-values';
 import type { ItemHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
