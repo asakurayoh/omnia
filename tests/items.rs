@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use app::models::{Gender, Item, ItemType, ItemTypeProperty, LogName, PropertyKind, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -56,6 +58,17 @@ async fn item(user: &User, item_type: &ItemType, values: Value) -> laravel::Resu
     .await
 }
 
+/// `count` items of the user, in the order of the collection when time is frozen.
+async fn items(user: &User, item_type: &ItemType, count: usize) -> laravel::Result<Vec<Item>> {
+    let mut items = Vec::with_capacity(count);
+    for _ in 0..count {
+        items.push(item(user, item_type, json!({})).await?);
+    }
+    items.sort_by_key(|item| Reverse(item.id));
+
+    Ok(items)
+}
+
 async fn item_entries() -> laravel::Result<Vec<Activity>> {
     Activity::query()
         .filter(Activity::log_name.eq(LogName::Items.as_str()))
@@ -85,12 +98,100 @@ async fn the_collection_shows_the_users_items_newest_first_and_every_item_type(
         .has_count("itemTypes", 1)
         .equals("itemTypes.0.singular", "Book")
         .has_count("itemTypes.0.properties", 4)
-        .has_count("items", 2)
-        .equals("items.0.id", foundation.id.to_string())
-        .equals("items.1.id", dune.id.to_string())
-        .equals("items.1.item_type_id", books.id.to_string())
-        .equals(&format!("items.1.values.{title}"), "Dune")
-        .missing("items.0.user_id");
+        .has_count("items.data", 2)
+        .equals("items.data.0.id", foundation.id.to_string())
+        .equals("items.data.1.id", dune.id.to_string())
+        .equals("items.data.1.item_type_id", books.id.to_string())
+        .equals(&format!("items.data.1.values.{title}"), "Dune")
+        .missing("items.data.0.user_id");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_collection_shows_30_items_per_page(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let (books, _) = books().await?;
+    let mine = items(&user, &books, 61).await?;
+    items(&other, &books, 40).await?;
+
+    for (page, expected) in (1..).zip(mine.chunks(30)) {
+        let ids: Vec<_> = expected.iter().map(|item| item.id.to_string()).collect();
+
+        app.get(format!("/?page={page}"))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("items.current_page", page)
+            .equals("items.last_page", 3)
+            .satisfies("items.data", move |shown: Vec<Value>| {
+                shown.iter().map(|item| &item["id"]).eq(ids.iter())
+            });
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_past_the_last_one_leads_to_the_last_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, _) = books().await?;
+    items(&user, &books, 31).await?;
+
+    app.get("/?page=9")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/?page=2");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn adding_opens_the_first_page_and_editing_and_deleting_stay_on_theirs(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, properties) = books().await?;
+    let title = properties[0].id.to_string();
+    let mine = items(&user, &books, 31).await?;
+    let path = format!("/items/{}", mine[30].id);
+
+    app.post("/items")
+        .from("/?page=2")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": { &title: "Dune" } }))
+        .await
+        .assert_redirect_to("/");
+    app.put(&path)
+        .from("/?page=2")
+        .acting_as(&user)
+        .json(json!({ "values": { &title: "Dune Messiah" } }))
+        .await
+        .assert_redirect_to("/?page=2");
+    app.delete(&path)
+        .from("/?page=2")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/?page=2");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_only_item_of_the_last_page_leads_to_the_page_before(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, _) = books().await?;
+    let mine = items(&user, &books, 61).await?;
+
+    app.delete(format!("/items/{}", mine[60].id))
+        .from("/?page=3")
+        .acting_as(&user)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("items.current_page", 2)
+        .equals("items.last_page", 2)
+        .has_count("items.data", 30);
 
     Ok(())
 }

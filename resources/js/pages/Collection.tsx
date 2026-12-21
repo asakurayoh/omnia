@@ -8,16 +8,17 @@ import { ItemCard } from '@/components/items/item-card';
 import { ItemDialog, type ItemDialogTarget } from '@/components/items/item-dialog';
 import { toastItem } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
+import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
-import type { Item, ItemType, SharedProps } from '@/types';
+import type { Item, ItemType, Paginator, SharedProps } from '@/types';
 
 type Props = {
     /** Every item type, in the administrator's order, with its properties and header. */
     itemTypes: ItemType[];
-    /** The user's items, newest first. */
-    items: Item[];
+    /** A page of the user's items, newest first. */
+    items: Paginator<Item>;
 };
 
 export default function Collection({ itemTypes, items }: Props) {
@@ -48,7 +49,7 @@ export default function Collection({ itemTypes, items }: Props) {
     return (
         <AppLayout>
             <Head title={t('collection.title')} />
-            {items.length === 0 ? (
+            {items.total === 0 ? (
                 <>
                     <h1 className="text-2xl font-semibold">{t('collection.title')}</h1>
                     {itemTypes.length === 0 ? (
@@ -83,7 +84,7 @@ export default function Collection({ itemTypes, items }: Props) {
                         {addButton}
                     </div>
                     <ul className="flex flex-col gap-4">
-                        {items.map((item) => {
+                        {items.data.map((item) => {
                             const itemType = types.get(item.item_type_id);
                             if (!itemType) return null;
 
@@ -98,6 +99,7 @@ export default function Collection({ itemTypes, items }: Props) {
                             );
                         })}
                     </ul>
+                    <Pagination paginator={items} preserveScroll={false} />
                 </div>
             )}
             <ItemTypePicker

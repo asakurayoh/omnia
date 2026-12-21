@@ -4,6 +4,7 @@ use laravel::auth::policy;
 use laravel::db;
 use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::pagination::Paginator;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::InvalidInput;
@@ -11,6 +12,8 @@ use serde_json::{Map, Value};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::{ItemType, ItemTypeProperty, LogName, User};
+
+const PER_PAGE: u64 = 30;
 
 /// The values of an item, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type ItemValues = BTreeMap<Ulid, Value>;
@@ -33,13 +36,13 @@ pub struct Item {
 }
 
 impl Item {
-    /// The user's items, newest first.
-    pub async fn of(user: &User) -> laravel::Result<Vec<Self>> {
+    /// A page of the user's items, newest first.
+    pub async fn of(user: &User) -> laravel::Result<Paginator<Self>> {
         Self::query()
             .filter(Self::user_id.eq(user.id))
             .order_by(Self::created_at.desc())
             .order_by(Self::id.desc())
-            .get()
+            .paginate(PER_PAGE)
             .await
     }
 

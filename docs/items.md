@@ -32,18 +32,23 @@ long text a string.
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The user's items and every item type | `GET /` | `collection::show` |
+| A page of the user's items, and every item type | `GET /` | `collection::show` |
 | Add an item | `POST /items` | `items::store` |
 | Replace its values | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
 
-`collection::show` renders `Collection` with `items`, the user's items newest first, and `itemTypes`, every type in
-its order with its properties and header (`ItemType::ordered`). Every signed-in user gets the types, not only those
-with `manage item types`: they need them to add items.
+`collection::show` renders `Collection` with `items`, a page of 30 of the user's items, newest first (`Item::of`, a
+paginator), and `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every
+signed-in user gets the types, not only those with `manage item types`: they need them to add items. Without `page`, it
+is the first page; a page past the last one redirects to the last one.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
-`PUT /items/{item}` takes `values` only, and replaces them all: a value left out is removed. Both, and the delete,
-redirect to `/`. Another user's item answers `403` (`ItemPolicy::manage`).
+`PUT /items/{item}` takes `values` only, and replaces them all: a value left out is removed. Another user's item answers
+`403` (`ItemPolicy::manage`).
+
+Adding redirects to `/`, the first page, where the new item is. Editing and deleting redirect back to the page the user
+was on (`Redirect::back`); when deleting its only item makes that page disappear, `collection::show` then leads to the
+last one.
 
 The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values and writes.
 
@@ -82,8 +87,9 @@ checks everything again.
 `resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog
 to choose a type when there are several, the list and its dialogs; the item form and the card live in
 `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is newest
-first, so adding is a button in the page header rather than a dashed box after the last item (see
-[lists](design.md#lists)).
+first, so adding is a button in the page header rather than a dashed box after the last item, and the links between
+pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the items of
+every page.
 
 Each card renders its title and subtitle with `renderHeader` (see [rendering](item-types.md#rendering)), or “Untitled
 {singular}” when no template is usable, and a badge with the type's singular name. Under them, it shows the properties
