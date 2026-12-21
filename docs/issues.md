@@ -71,8 +71,11 @@ committed, and in a private repository only people with access to it can see the
    await browser.close();
    ```
 
-   Hide the dev toolbar's button with a style injected by Playwright (`page.addStyleTag`) when it covers the screen.
-   A defect the issue isn't about, like an element that overflows the screen, may be hidden the same way: say so in
+   Playwright hides the [dev toolbar](dev-toolbar.md)'s button by itself. A mockup of the toolbar itself starts at
+   `?dev_toolbar=show`, then ends at `?dev_toolbar=hide`, or runs `.ddev/evidence-sign-in.mjs` again, since the choice
+   stays in the session saved in `.evidence/auth.json` (see
+   [Record a UI change](pull-request-evidence.md#record-a-ui-change)). A defect the issue isn't about, like an
+   element that overflows the screen, may be hidden with a style injected by Playwright (`page.addStyleTag`): say so in
    the **Mockups** section.
 4. Frame them into `.evidence/mockups/<n>/` with `.ddev/mockup-frame/frame.py`. It uses Playwright's headless Chromium
    (or the one `CHROME` names) and loads the application's font from the network. The desktop frame has the window's

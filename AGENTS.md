@@ -104,3 +104,5 @@ Claude Code; other agents read https://github.com/redhaven-oss/evidence-kit/blob
 If a change needs no evidence (docs, comments, formatting), run `evidence-kit none --reason "<why>"`.
 Use only fixture accounts and fake data in recordings; never real customer data or real secrets.
 <!-- evidence-kit:rule:end -->
+
+Recordings and screenshots hide the dev toolbar's button unless they start at `?dev_toolbar=show` (see `docs/pull-request-evidence.md#record-a-ui-change`).

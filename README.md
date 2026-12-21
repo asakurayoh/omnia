@@ -49,7 +49,7 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
 For developers:
 
 - [Development environment](docs/installation.md): DDEV, commands, Git worktrees
-- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme
+- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme, hide the button
 - [Deployment](docs/deployment.md): what a production build holds and changes
 - [First-run setup](docs/setup.md): the setup token and the first administrator
 - [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it

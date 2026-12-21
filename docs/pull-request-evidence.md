@@ -71,6 +71,12 @@ Pace the flow so a reviewer can read every caption and follow every step without
 - Between two actions under the same caption, such as adding two properties, hold about a second.
 - On the result the claim is about, hold 3 to 4 seconds.
 
+The [dev toolbar](dev-toolbar.md)'s button doesn't show in recordings and shots, signed in or not: a browser driven by
+Playwright hides it. When the change is about the toolbar, start at `?dev_toolbar=show`, like
+`--url https://omnia.ddev.site/?dev_toolbar=show`. That choice stays in the session saved in `.evidence/auth.json`, so
+every later recording with that file would show the button too: end such a flow at `?dev_toolbar=hide`, or run
+`.ddev/evidence-sign-in.mjs` again.
+
 These examples, and the `app` address in `.evidence.json`, are the main checkout's. A checkout in another folder, or a
 prepared worktree, has its own: take it from `ddev describe` and always pass it with `--url`.
 

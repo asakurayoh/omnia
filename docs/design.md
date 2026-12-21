@@ -102,6 +102,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
+- **A menu item's keyboard shortcut** shows at its right with `DropdownMenuShortcut`, only on devices with a fine
+  pointer (`hidden pointer-fine:inline`): a phone has no keyboard. It is written as the device writes it, like
+  `Alt+Shift+D`, or `⌥⇧D` on Apple devices.
 
 ## Lists
 

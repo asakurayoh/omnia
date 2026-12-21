@@ -8,7 +8,7 @@ use spatie_permission::Role;
 
 use crate::config::dev_toolbar::DevToolbar;
 use crate::config::proxies::Proxies;
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, remember_dev_toolbar_choice};
 use crate::models::{Item, ItemType, ItemTypeProperty, Setting, User};
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
@@ -82,6 +82,7 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(remember_dev_toolbar_choice);
             });
         })
 }

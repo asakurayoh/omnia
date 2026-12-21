@@ -1,8 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { toast } from '@ui-sdk/react/toast';
 import {
     CheckIcon,
     CopyIcon,
     DatabaseIcon,
+    EyeOffIcon,
     HistoryIcon,
     InboxIcon,
     KeyRoundIcon,
@@ -37,12 +39,21 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
+    DropdownMenuShortcut,
     DropdownMenuSub,
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type Locale, locales, type TranslationKey, useTranslation } from '@/lib/i18n';
+import { Toaster } from '@/components/ui/sonner';
+import {
+    type DevToolbarAction,
+    devToolbarShortcut,
+    devToolbarVisible,
+    isDevToolbarShortcut,
+    withDevToolbarChoice,
+} from '@/lib/dev-toolbar';
+import { type Locale, locales, type Translate, type TranslationKey, translator, useTranslation } from '@/lib/i18n';
 import type { DevToolbarUser, SharedProps } from '@/types';
 
 /** What a shortcut flashes for the toolbar to show: a value to copy, or a message. Both are translation keys but the value. */
@@ -72,13 +83,40 @@ function applyTheme(theme: Theme) {
     document.documentElement.classList.toggle('dark', dark);
 }
 
-/** Every page's default layout: the page, with the dev toolbar over it where the server enables it. */
+/** Every page's default layout: the page, with its toasts, and the dev toolbar over it where the server enables it. */
 export function DevToolbarLayout({ children }: { children: ReactNode }) {
     return (
         <>
             {children}
+            <Toaster />
             <DevToolbar />
         </>
+    );
+}
+
+/** The keys that hide or show the button, as this device writes them. */
+const shortcut = devToolbarShortcut(typeof navigator === 'undefined' ? '' : navigator.userAgent);
+
+/** Hides or shows the button for the session, staying on the page as it is. */
+function choose(action: DevToolbarAction, onSuccess?: () => void) {
+    router.visit(withDevToolbarChoice(window.location.href, action), {
+        preserveScroll: true,
+        preserveState: true,
+        replace: true,
+        onSuccess,
+    });
+}
+
+/** Hides the button, then says how to bring it back, with a button that does. */
+function hide(t: Translate) {
+    choose('hide', () =>
+        toast(t('dev_toolbar.hidden'), {
+            description: t.rich('dev_toolbar.hidden_description', {
+                shortcut: <span className="whitespace-nowrap">{shortcut}</span>,
+                parameter: <span className="whitespace-nowrap">?dev_toolbar=show</span>,
+            }),
+            action: { label: t('dev_toolbar.undo'), onAction: () => choose('show') },
+        }),
     );
 }
 
@@ -117,6 +155,9 @@ function DevToolbar() {
     const [confirming, setConfirming] = useState<keyof typeof destructiveShortcuts | null>(null);
     const [revealed, setRevealed] = useState<Revealed | null>(null);
     const [theme, setTheme] = useState<Theme>(storedTheme);
+    const enabled = devToolbar !== null;
+    const visible =
+        enabled && devToolbarVisible(devToolbar.choice, typeof navigator !== 'undefined' && navigator.webdriver);
 
     useEffect(
         () =>
@@ -130,6 +171,29 @@ function DevToolbar() {
         [],
     );
 
+    useEffect(() => {
+        if (!enabled) {
+            return;
+        }
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.repeat || !isDevToolbarShortcut(event)) {
+                return;
+            }
+
+            event.preventDefault();
+            if (visible) {
+                hide(translator(locale));
+            } else {
+                choose('show');
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [enabled, visible, locale]);
+
     if (!devToolbar) {
         return null;
     }
@@ -138,99 +202,110 @@ function DevToolbar() {
 
     return (
         <>
-            <AboveModals>
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        render={
-                            <Button
-                                size="icon"
-                                className="fixed bottom-4 left-4 rounded-full bg-amber-500 text-white shadow-lg hover:bg-amber-600"
-                                aria-label={t('dev_toolbar.open')}
-                            />
-                        }
-                    >
-                        <WrenchIcon />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" className="w-64">
-                        <DropdownMenuLabel>{t('dev_toolbar.title')}</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
-                            {!devToolbar.installed && (
-                                <DropdownMenuItem onSelect={() => router.post('/_dev/setup-token')}>
-                                    <KeyRoundIcon />
-                                    {t('dev_toolbar.new_setup_token')}
-                                </DropdownMenuItem>
-                            )}
-                            {onCodePage && (
-                                <DropdownMenuItem onSelect={() => router.post('/_dev/login-code')}>
-                                    <MailIcon />
-                                    {t('dev_toolbar.login_code')}
-                                </DropdownMenuItem>
-                            )}
-                            <SignInAs users={devToolbar.users} />
-                            <DropdownMenuItem render={<Link href="/_dev/mail" />}>
-                                <InboxIcon />
-                                {t('dev_toolbar.emails')}
-                            </DropdownMenuItem>
-                            {devToolbar.google ? (
-                                <DropdownMenuItem
-                                    onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}
-                                >
-                                    <ShieldOffIcon />
-                                    {t('dev_toolbar.remove_google')}
-                                </DropdownMenuItem>
-                            ) : (
-                                <DropdownMenuItem
-                                    onSelect={() => router.put('/_dev/google', {}, { preserveScroll: true })}
-                                >
-                                    <ShieldCheckIcon />
-                                    {t('dev_toolbar.fake_google')}
-                                </DropdownMenuItem>
-                            )}
-                        </DropdownMenuGroup>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel>{t('dev_toolbar.language')}</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup
-                            value={locale}
-                            onValueChange={(value) =>
-                                router.put('/_dev/locale', { locale: value }, { preserveScroll: true })
+            {visible && (
+                <AboveModals>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    size="icon"
+                                    className="fixed bottom-4 left-4 rounded-full bg-amber-500 text-white shadow-lg hover:bg-amber-600"
+                                    aria-label={t('dev_toolbar.open')}
+                                />
                             }
                         >
-                            {(Object.keys(locales) as Locale[]).map((option) => (
-                                <DropdownMenuRadioItem key={option} value={option} lang={option}>
-                                    {locales[option]}
-                                </DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup
-                            value={theme}
-                            onValueChange={(value) => {
-                                setTheme(value as Theme);
-                                applyTheme(value as Theme);
-                            }}
-                        >
-                            {themes.map((option) => (
-                                <DropdownMenuRadioItem key={option} value={option}>
-                                    {t(`dev_toolbar.theme_${option}`)}
-                                </DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                        <DropdownMenuSeparator />
-                        {(Object.keys(destructiveShortcuts) as (keyof typeof destructiveShortcuts)[]).map((name) => {
-                            const { icon: Icon, label } = destructiveShortcuts[name];
-
-                            return (
-                                <DropdownMenuItem key={name} onSelect={() => setConfirming(name)} destructive>
-                                    <Icon />
-                                    {t(label)}
+                            <WrenchIcon />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent side="top" align="start" className="w-64">
+                            <DropdownMenuLabel>{t('dev_toolbar.title')}</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuGroup>
+                                {!devToolbar.installed && (
+                                    <DropdownMenuItem onSelect={() => router.post('/_dev/setup-token')}>
+                                        <KeyRoundIcon />
+                                        {t('dev_toolbar.new_setup_token')}
+                                    </DropdownMenuItem>
+                                )}
+                                {onCodePage && (
+                                    <DropdownMenuItem onSelect={() => router.post('/_dev/login-code')}>
+                                        <MailIcon />
+                                        {t('dev_toolbar.login_code')}
+                                    </DropdownMenuItem>
+                                )}
+                                <SignInAs users={devToolbar.users} />
+                                <DropdownMenuItem render={<Link href="/_dev/mail" />}>
+                                    <InboxIcon />
+                                    {t('dev_toolbar.emails')}
                                 </DropdownMenuItem>
-                            );
-                        })}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </AboveModals>
+                                {devToolbar.google ? (
+                                    <DropdownMenuItem
+                                        onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}
+                                    >
+                                        <ShieldOffIcon />
+                                        {t('dev_toolbar.remove_google')}
+                                    </DropdownMenuItem>
+                                ) : (
+                                    <DropdownMenuItem
+                                        onSelect={() => router.put('/_dev/google', {}, { preserveScroll: true })}
+                                    >
+                                        <ShieldCheckIcon />
+                                        {t('dev_toolbar.fake_google')}
+                                    </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem onSelect={() => hide(t)}>
+                                    <EyeOffIcon />
+                                    {t('dev_toolbar.hide')}
+                                    <DropdownMenuShortcut className="hidden pointer-fine:inline">
+                                        {shortcut}
+                                    </DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>{t('dev_toolbar.language')}</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup
+                                value={locale}
+                                onValueChange={(value) =>
+                                    router.put('/_dev/locale', { locale: value }, { preserveScroll: true })
+                                }
+                            >
+                                {(Object.keys(locales) as Locale[]).map((option) => (
+                                    <DropdownMenuRadioItem key={option} value={option} lang={option}>
+                                        {locales[option]}
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup
+                                value={theme}
+                                onValueChange={(value) => {
+                                    setTheme(value as Theme);
+                                    applyTheme(value as Theme);
+                                }}
+                            >
+                                {themes.map((option) => (
+                                    <DropdownMenuRadioItem key={option} value={option}>
+                                        {t(`dev_toolbar.theme_${option}`)}
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                            <DropdownMenuSeparator />
+                            {(Object.keys(destructiveShortcuts) as (keyof typeof destructiveShortcuts)[]).map(
+                                (name) => {
+                                    const { icon: Icon, label } = destructiveShortcuts[name];
+
+                                    return (
+                                        <DropdownMenuItem key={name} onSelect={() => setConfirming(name)} destructive>
+                                            <Icon />
+                                            {t(label)}
+                                        </DropdownMenuItem>
+                                    );
+                                },
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </AboveModals>
+            )}
 
             {/* Outside `AboveModals`: in it, a press on a dialog's backdrop would no longer close the dialog. */}
             <AlertDialog
