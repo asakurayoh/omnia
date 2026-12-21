@@ -1,13 +1,12 @@
 import { DragDropProvider } from '@dnd-kit/react';
-import { InfoIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { EyeIcon, InfoIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { HeaderPreviewDialog } from '@/components/item-types/header-preview';
 import { HeaderTemplateCard } from '@/components/item-types/header-template';
 import { kindOf } from '@/components/item-types/property-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { useTranslation } from '@/lib/i18n';
@@ -17,13 +16,10 @@ import {
     fitsHeader,
     maxTemplates,
     optionalEntries,
-    renderHeader,
     sampleValues,
     untitled,
-    usedProperties,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
-import { cn } from '@/lib/utils';
 import type { ItemHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
@@ -75,22 +71,16 @@ type Props = {
     errors: Partial<Record<string, string>>;
 };
 
-/** Step 3 of the item type wizard: the templates an item's title and subtitle come from, with a live preview. */
+/** Step 3 of the item type wizard: the templates an item's title and subtitle come from, and their preview. */
 export function HeaderEditor({ value, onChange, properties, singular, errors }: Props) {
     const t = useTranslation();
+    const [previewing, setPreviewing] = useState(false);
     const [emptied, setEmptied] = useState<string[]>([]);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
     const samples = sampleValues(properties);
     const untitledText = untitled(singular, t);
     const eligible = properties.filter(({ kind }) => fitsHeader(kind));
-
-    const used = new Set(usedProperties(templates));
-    const optional = eligible.filter((property) => !property.required && used.has(property.key));
-    const values = Object.fromEntries(
-        Object.entries(samples).map(([key, sample]) => [key, emptied.includes(key) ? '' : sample]),
-    );
-    const rendered = renderHeader(templates, values);
 
     const last = templates.at(-1);
     const lastNeeds = last ? optionalEntries(last, properties).map(({ property }) => property) : [];
@@ -103,146 +93,107 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
         setTemplates([...templates.slice(0, index + 1), template, ...templates.slice(index + 1)]);
 
     return (
-        <div className="flex flex-col gap-8">
-            <p className="text-muted-foreground text-sm">{t('header.description')}</p>
-            <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-medium">{t('header.preview')}</h3>
-                    {rendered ? (
-                        <Badge variant="secondary">{t('header.using_template', { n: rendered.template + 1 })}</Badge>
-                    ) : (
-                        <Badge variant="outline">{t('header.no_usable_template')}</Badge>
-                    )}
-                </div>
-                <div className="bg-muted/40 flex flex-col gap-4 rounded-xl border p-4">
-                    <div
-                        className={cn(
-                            'bg-card flex min-w-0 gap-0.5 rounded-lg border px-4 py-3 break-words whitespace-pre-wrap shadow-xs',
-                            above ? 'flex-col-reverse' : 'flex-col',
-                        )}
-                    >
-                        {rendered ? (
-                            <>
-                                <p className="font-semibold">{rendered.title}</p>
-                                {rendered.subtitle && (
-                                    <p className="text-muted-foreground text-sm">{rendered.subtitle}</p>
-                                )}
-                            </>
-                        ) : (
-                            <p className="text-muted-foreground font-semibold italic">{untitledText}</p>
-                        )}
-                    </div>
-                    {optional.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                            <span className="text-muted-foreground text-xs">{t('header.simulate_empty')}</span>
-                            {optional.map((property) => (
-                                <label key={property.key} className="flex items-center gap-2 text-sm">
-                                    <Checkbox
-                                        checked={emptied.includes(property.key)}
-                                        onCheckedChange={(checked) =>
-                                            setEmptied(
-                                                checked === true
-                                                    ? [...emptied, property.key]
-                                                    : emptied.filter((key) => key !== property.key),
-                                            )
-                                        }
-                                    />
-                                    {property.label}
-                                </label>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-            <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-2.5">
+            <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h3 className="font-medium">{t('header.templates')}</h3>
                     {eligible.length > 0 && (
                         <p className="text-muted-foreground text-sm">{t('header.templates_description')}</p>
                     )}
                 </div>
-                {eligible.length === 0 ? (
-                    <NoTitleProperty properties={properties} untitledText={untitledText} />
-                ) : (
-                    <>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span id="subtitle-position" className="text-sm font-medium">
-                                {t('header.subtitle_position')}
-                            </span>
-                            <SegmentedControl<ItemHeader['subtitle_position']>
-                                value={value.subtitle_position}
-                                onValueChange={(position) =>
-                                    position && onChange({ ...value, subtitle_position: position })
-                                }
-                                aria-labelledby="subtitle-position"
-                            >
-                                <SegmentedControlItem value="below">{t('header.below')}</SegmentedControlItem>
-                                <SegmentedControlItem value="above">{t('header.above')}</SegmentedControlItem>
-                            </SegmentedControl>
-                        </div>
-                        {templates.length === 0 && (
-                            <Alert>
-                                <InfoIcon />
-                                <AlertDescription>
-                                    {t('header.no_templates', { untitled: untitledText })}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                        <DragDropProvider
-                            onDragEnd={(event) => {
-                                if (!event.canceled) setTemplates(reorder(templates, ({ key }) => key, event));
-                            }}
-                        >
-                            <ol className="flex flex-col gap-4">
-                                {templates.map((template, index) => (
-                                    <HeaderTemplateCard
-                                        key={template.key}
-                                        template={template}
-                                        index={index}
-                                        sortable={templates.length > 1}
-                                        above={above}
-                                        properties={properties}
-                                        samples={samples}
-                                        errors={templateErrors(errors, index)}
-                                        canAdd={templates.length < maxTemplates}
-                                        onChange={(changed) => replace(index, changed)}
-                                        onGenerate={() =>
-                                            setTemplates(insertFallbacks(templates, index, properties, keyed))
-                                        }
-                                        onDuplicate={() => insertAfter(index, keyed(template))}
-                                        onDelete={() =>
-                                            setTemplates(templates.filter((_, position) => position !== index))
-                                        }
-                                    />
-                                ))}
-                            </ol>
-                        </DragDropProvider>
-                        {lastNeeds.length > 0 && (
-                            <Alert>
-                                <TriangleAlertIcon />
-                                <AlertDescription>
-                                    {t('header.untitled_hint', {
-                                        untitled: untitledText,
-                                        properties: t.list(lastNeeds.map(labelOf)),
-                                    })}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </>
-                )}
-                <FieldError>{t.message(errors['header.templates'] ?? errors['header.subtitle_position'])}</FieldError>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="self-start"
-                    disabled={eligible.length === 0 || templates.length >= maxTemplates}
-                    onClick={() => setTemplates([...templates, keyed({ title: [], subtitle: [] })])}
-                >
-                    <PlusIcon />
-                    {t('header.add_template')}
+                <Button type="button" variant="outline" size="sm" onClick={() => setPreviewing(true)}>
+                    <EyeIcon />
+                    {t('header.preview')}
                 </Button>
-            </section>
-        </div>
+            </div>
+            {eligible.length === 0 ? (
+                <NoTitleProperty properties={properties} untitledText={untitledText} />
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span id="subtitle-position" className="text-sm font-medium">
+                            {t('header.subtitle_position')}
+                        </span>
+                        <SegmentedControl<ItemHeader['subtitle_position']>
+                            value={value.subtitle_position}
+                            onValueChange={(position) =>
+                                position && onChange({ ...value, subtitle_position: position })
+                            }
+                            aria-labelledby="subtitle-position"
+                        >
+                            <SegmentedControlItem value="below">{t('header.below')}</SegmentedControlItem>
+                            <SegmentedControlItem value="above">{t('header.above')}</SegmentedControlItem>
+                        </SegmentedControl>
+                    </div>
+                    {templates.length === 0 && (
+                        <Alert>
+                            <InfoIcon />
+                            <AlertDescription>{t('header.no_templates', { untitled: untitledText })}</AlertDescription>
+                        </Alert>
+                    )}
+                    <DragDropProvider
+                        onDragEnd={(event) => {
+                            if (!event.canceled) setTemplates(reorder(templates, ({ key }) => key, event));
+                        }}
+                    >
+                        <ol className="flex flex-col gap-2.5">
+                            {templates.map((template, index) => (
+                                <HeaderTemplateCard
+                                    key={template.key}
+                                    template={template}
+                                    index={index}
+                                    sortable={templates.length > 1}
+                                    above={above}
+                                    properties={properties}
+                                    samples={samples}
+                                    errors={templateErrors(errors, index)}
+                                    canAdd={templates.length < maxTemplates}
+                                    onChange={(changed) => replace(index, changed)}
+                                    onGenerate={() =>
+                                        setTemplates(insertFallbacks(templates, index, properties, keyed))
+                                    }
+                                    onDuplicate={() => insertAfter(index, keyed(template))}
+                                    onDelete={() => setTemplates(templates.filter((_, position) => position !== index))}
+                                />
+                            ))}
+                        </ol>
+                    </DragDropProvider>
+                    {lastNeeds.length > 0 && (
+                        <Alert>
+                            <TriangleAlertIcon />
+                            <AlertDescription>
+                                {t('header.untitled_hint', {
+                                    untitled: untitledText,
+                                    properties: t.list(lastNeeds.map(labelOf)),
+                                })}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                </>
+            )}
+            <FieldError>{t.message(errors['header.templates'] ?? errors['header.subtitle_position'])}</FieldError>
+            <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                disabled={eligible.length === 0 || templates.length >= maxTemplates}
+                onClick={() => setTemplates([...templates, keyed({ title: [], subtitle: [] })])}
+            >
+                <PlusIcon />
+                {t('header.add_template')}
+            </Button>
+            <HeaderPreviewDialog
+                open={previewing}
+                onOpenChange={setPreviewing}
+                templates={templates}
+                above={above}
+                properties={properties}
+                samples={samples}
+                untitledText={untitledText}
+                emptied={emptied}
+                onEmptiedChange={setEmptied}
+            />
+        </section>
     );
 }
 

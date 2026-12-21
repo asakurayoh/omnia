@@ -34,8 +34,8 @@ l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé rev
 ## Configurer l’en-tête
 
 L’en-tête nomme chaque item : il détermine quelles propriétés forment le titre et le sous-titre de l’item, affichés en
-haut de sa fiche, ainsi que dans les listes et les sélecteurs. L’étape et la fenêtre **En-tête** s’ouvrent sur ce
-rappel. L’en-tête est une liste de **gabarits** : Omnia utilise le premier dont toutes les propriétés ont une valeur, et
+haut de sa fiche, ainsi que dans les listes et les sélecteurs. L’étape et la fenêtre **En-tête** le rappellent sous leur
+titre. L’en-tête est une liste de **gabarits** : Omnia utilise le premier dont toutes les propriétés ont une valeur, et
 les suivants prennent le relais pour les items auxquels il manque des valeurs. Vous le configurez à la dernière étape de
 la [création d’un type](#créer-un-type-ditem), ou plus tard avec le bouton **En-tête** de sa carte.
 
@@ -55,8 +55,10 @@ gabarit ne peut servir, l’item affiche « Livre sans titre ».
 Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 
 - Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en
-  une. Seules les propriétés **Texte** et **Nombre** peuvent être choisies (voir
-  [Types de propriétés](property-kinds.md)), chacune une seule fois par gabarit.
+  une. Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte** et **Nombre**
+  (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque chacune n’y figure
+  qu’une fois. Quand il n’en reste aucune, ou quand la zone contient 20 propriétés, le bouton est
+  désactivé.
 - Le titre exige au moins une propriété. Le sous-titre peut rester vide. Chaque zone contient au plus 20 propriétés.
 - Pour retirer une propriété, sélectionnez son ×. Pour les réordonner, glissez-les par leur poignée.
 
@@ -95,8 +97,10 @@ l’ordre du résultat.
 
 ### Vérifier l’en-tête dans l’aperçu
 
-**Aperçu** montre un item avec des valeurs d’exemple, et le gabarit qu’il utilise, comme « Gabarit 1 utilisé ». Pour
-voir quel gabarit prend le relais quand une valeur manque, cochez la propriété sous **Simuler vide**.
+Sélectionnez **Aperçu**, à droite de **Gabarits** : il montre un item avec des valeurs d’exemple, et le gabarit qu’il
+utilise, comme « Gabarit 1 utilisé ». Pour voir quel gabarit prend le relais quand une valeur manque, cochez la
+propriété sous **Simuler vide**. Sélectionnez **Fermer** pour revenir aux gabarits : les propriétés cochées le restent
+tant que vous restez sur l’en-tête.
 
 ### Quand aucune propriété ne peut servir de titre
 

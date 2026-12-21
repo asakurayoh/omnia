@@ -5,13 +5,11 @@ import { type KeyboardEvent, useState } from 'react';
 
 import type { TemplateDraft } from '@/components/item-types/header-editor';
 import { DragHandle } from '@/components/item-types/drag-handle';
-import { kindOf } from '@/components/item-types/property-dialog';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -26,14 +24,13 @@ import {
 } from '@/components/ui/popover';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import {
+    addableProperties,
     type HeaderProperty,
-    fitsHeader,
     maxAffix,
     maxEntries,
     needsSpace,
     optionalEntries,
     renderZone,
-    usedProperties,
     type Zone,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
@@ -86,7 +83,7 @@ export function HeaderTemplateCard({
             className={cn('bg-card rounded-xl border', isDragging && 'relative z-10 shadow-lg')}
             aria-label={t('header.template', { n: index + 1 })}
         >
-            <div className="flex items-center gap-1 border-b py-1.5 pr-2 pl-1">
+            <div className="flex items-center gap-1 border-b py-0.5 pr-2 pl-1">
                 <DragHandle ref={handleRef} disabled={!sortable} />
                 <h4 className="text-sm font-semibold">{t('header.template', { n: index + 1 })}</h4>
                 <Button
@@ -122,7 +119,7 @@ export function HeaderTemplateCard({
                     <Trash2Icon />
                 </Button>
             </div>
-            <div className="flex flex-col gap-3 p-3 sm:p-4">
+            <div className="flex flex-col gap-1.5 p-2 sm:p-2.5">
                 {zones.map((zone) => (
                     <div key={zone} className="grid gap-1.5 sm:grid-cols-[6rem_1fr] sm:items-center">
                         <span id={`${template.key}-${zone}`} className="text-sm font-medium">
@@ -167,7 +164,7 @@ function ZoneEditor({
             role="group"
             aria-labelledby={`${template.key}-${zone}`}
             className={cn(
-                'flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-1.5',
+                'flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-0.5',
                 zone === 'title' && errors.title && 'border-destructive',
             )}
         >
@@ -245,7 +242,6 @@ function EntryChip({
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const { ref, handleRef, isDragging } = useSortable({ id, index, disabled: !sortable });
-    const kind = kindOf(property?.kind);
     const label = property?.label ?? entry.property;
     const invalid = Object.values(errors).some(Boolean);
 
@@ -265,7 +261,7 @@ function EntryChip({
             )}
             <div
                 className={cn(
-                    'bg-card flex h-8 items-center rounded-md border shadow-xs',
+                    'bg-card flex h-6.5 items-center rounded-md border shadow-xs',
                     isDragging && 'shadow-lg',
                     invalid && 'border-destructive',
                 )}
@@ -276,7 +272,6 @@ function EntryChip({
                         className="focus-visible:ring-ring/50 hover:bg-accent flex h-full items-center gap-1.5 rounded-sm px-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
                         aria-invalid={invalid}
                     >
-                        <kind.icon className="text-muted-foreground size-3.5 shrink-0" />
                         {entry.prefix && <Affix text={entry.prefix} />}
                         <span className="max-w-40 truncate">{label}</span>
                         {entry.suffix && <Affix text={entry.suffix} />}
@@ -335,10 +330,7 @@ function Affix({ text }: { text: string }) {
     );
 }
 
-/**
- * The properties a zone can add. A property already in the zone isn't listed; one that can't be in a header, or that is
- * in the template's other zone, is greyed out with the reason.
- */
+/** The properties a zone can add, by name; with none left, its button is disabled. */
 function AddPropertyMenu({
     template,
     zone,
@@ -351,19 +343,7 @@ function AddPropertyMenu({
     onAdd: (property: string) => void;
 }) {
     const t = useTranslation();
-    const inZone = new Set(template[zone].map(({ property }) => property));
-    const inTemplate = new Set(usedProperties([template]));
-    const listed = properties.filter(({ key }) => !inZone.has(key));
-    const available = listed.filter(({ key, kind }) => fitsHeader(kind) && !inTemplate.has(key));
-    const ineligible = listed.filter(({ kind }) => !fitsHeader(kind));
-    const elsewhere = listed.filter(({ key, kind }) => fitsHeader(kind) && inTemplate.has(key));
-    const unavailable: [HeaderProperty, TranslationKey][] = [
-        ...ineligible.map((property): [HeaderProperty, TranslationKey] => [
-            property,
-            property.kind === 'long_text' ? 'header.too_long' : 'header.not_eligible',
-        ]),
-        ...elsewhere.map((property): [HeaderProperty, TranslationKey] => [property, 'header.in_template']),
-    ];
+    const available = addableProperties(template, properties);
 
     return (
         <DropdownMenu>
@@ -373,8 +353,8 @@ function AddPropertyMenu({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-muted-foreground"
-                        disabled={listed.length === 0 || template[zone].length >= maxEntries}
+                        className="text-muted-foreground h-6.5 px-2 has-[>svg]:px-2"
+                        disabled={available.length === 0 || template[zone].length >= maxEntries}
                     />
                 }
             >
@@ -382,31 +362,11 @@ function AddPropertyMenu({
                 {t('properties.add')}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
-                {available.map((property) => {
-                    const kind = kindOf(property.kind);
-
-                    return (
-                        <DropdownMenuItem key={property.key} onSelect={() => onAdd(property.key)}>
-                            <kind.icon />
-                            <span className="truncate">{property.label}</span>
-                            <span className="text-muted-foreground ml-auto pl-3 text-xs">{t(kind.label)}</span>
-                        </DropdownMenuItem>
-                    );
-                })}
-                {available.length > 0 && unavailable.length > 0 && <DropdownMenuSeparator />}
-                {unavailable.map(([property, reason]) => {
-                    const kind = kindOf(property.kind);
-
-                    return (
-                        <DropdownMenuItem key={property.key} disabled>
-                            <kind.icon />
-                            <span className="truncate">{property.label}</span>
-                            <span className="text-muted-foreground ml-auto pl-3 text-xs whitespace-nowrap">
-                                {t(kind.label)} · {t(reason)}
-                            </span>
-                        </DropdownMenuItem>
-                    );
-                })}
+                {available.map((property) => (
+                    <DropdownMenuItem key={property.key} onSelect={() => onAdd(property.key)}>
+                        <span className="truncate">{property.label}</span>
+                    </DropdownMenuItem>
+                ))}
             </DropdownMenuContent>
         </DropdownMenu>
     );
