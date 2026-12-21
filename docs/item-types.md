@@ -125,9 +125,12 @@ write:
 | Deleting the property | `properties` | `errors.property_in_use` |
 | Changing its kind | `properties.{i}.kind` | `errors.property_in_use` |
 
-The Properties dialog refuses them first, in a destructive `Alert` after the list, with the number of items from
-`propertyItemCounts`: “Author can’t be deleted: 12 books have a value for it.”, “The type of Year can’t change: 12
-books have a value for it.”. Renaming a property, label or slug, stays allowed, since items hold its id.
+The Properties dialog refuses them first, in a [refusal dialog](design.md#feedback), with the number of items from
+`propertyItemCounts`: “Author can’t be deleted” or “The type of Year can’t change”, then “12 books have a value for
+it.”. When the server refuses all the same, because items got a value since the dialog opened, the refusal dialog is
+titled “The properties can’t be saved”, with the server's message as its description (`propertiesErrors`, in
+`resources/js/lib/property-errors.ts`, tells these refusals from the errors that show under the list). Renaming a
+property, label or slug, stays allowed, since items hold its id.
 
 ## Deleting a type
 
@@ -269,9 +272,10 @@ reconciles the header in the same transaction. For each property deleted, or who
 
 `ItemTypeHeader::keep_only` does both.
 
-The Properties dialog warns before the server does. It refuses the deletion or the new kind, naming the templates
-whose whole title it is, and it gives notice, before saving, of the templates a property will leave and of the ones
-that will merge. A renamed property, label or slug, changes nothing, since the header holds its id. A header without
+The Properties dialog warns before the server does. It refuses the deletion or the new kind in a
+[refusal dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving,
+of the templates a property will leave and of the ones that will merge. A refusal from the server shows in the same
+dialog. A renamed property, label or slug, changes nothing, since the header holds its id. A header without
 templates stays as it is.
 
 ### Activity log

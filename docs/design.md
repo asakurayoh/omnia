@@ -53,7 +53,9 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
 
 ## Dialogs
 
-- **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it.
+- **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it. The
+  one exception is the [refusal dialog](#feedback): its backdrop is lighter and not blurred, so the dialog it opens over
+  stays readable.
 - **Frame:** the header (title, then description) is set apart by a bottom border. On a short screen only the body
   scrolls, so the title and the buttons stay in view. A dialog that holds a form uses `FormDialogContent`,
   `FormDialogBody` and `FormDialogFooter` (`resources/js/components/form-dialog.tsx`; `wide` for a wide form like the
@@ -61,8 +63,8 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   `DialogContent` gets `flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0`, the header `border-b p-6`, the body
   `min-h-0 overflow-y-auto p-6`.
 - **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
-  both hold a form, give the inner one `container={document.body}` to keep its form out of the outer one, and stop its
-  submit event, which still bubbles up the React tree.
+  both hold a form, give the inner one `container={bodyContainer()}` (`resources/js/lib/utils.ts`, the page's body) to
+  keep its form out of the outer one, and stop its submit event, which still bubbles up the React tree.
 
 ### Buttons of an edit dialog
 
@@ -140,11 +142,16 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.
-- **A refusal or a notice about a list in a dialog** shows in an `Alert` right after the list, not in a toast: the
-  destructive variant with a warning icon when an action on the list is refused, like deleting a property that is the
-  whole title of an item header template; the default variant with an info icon for a notice about what saving will do,
-  like removing that property from the item header too; the default variant with a warning icon for a possible problem
-  that doesn't block saving, like a last item header template that isn't always usable.
+- **A refused action opens a refusal dialog** at once, over the dialog it was refused in (`RefusalDialog`, in
+  `resources/js/components/refusal-dialog.tsx`), not a message in the page. Its title says what was refused, like
+  “Author can’t be deleted”; its description says why, like “1 book has a value for it.”; its only button, **OK**,
+  closes it and changes nothing. It is for an action refused because of what is saved, like deleting a property that
+  items use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows under its
+  field.
+- **A notice about a list in a dialog** shows in an `Alert` right after the list, not in a toast: the default variant
+  with an info icon for a notice about what saving will do, like removing a property from the item header too; the
+  default variant with a warning icon for a possible problem that doesn't block saving, like a last item header
+  template that isn't always usable.
 
 ## Reading pages
 

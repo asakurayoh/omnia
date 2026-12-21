@@ -10,7 +10,7 @@ import {
 } from '@/components/item-types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
-import { propertiesError, PropertyList, propertyDrafts, propertyFields } from '@/components/item-types/property-list';
+import { PropertyList, propertyDrafts, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useRetained } from '@/hooks/use-retained';
@@ -145,7 +145,8 @@ function PropertiesForm({
                         form.setData('properties', properties);
                         form.clearErrors();
                     }}
-                    error={propertiesError(form.errors)}
+                    errors={form.errors}
+                    onRefusalSeen={() => form.clearErrors()}
                 />
             </FormDialogBody>
             <FormDialogFooter>

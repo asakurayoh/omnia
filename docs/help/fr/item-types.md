@@ -119,8 +119,8 @@ Sur la carte du type :
 Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long** ou
 **Oui/Non**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
 
-- Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse et nomme les gabarits. Ajoutez d’abord une
-  autre propriété à leur titre dans **En-tête**, puis supprimez-la.
+- Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme
+  les gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
 - Sinon, la boîte de dialogue prévient que l’enregistrement retire aussi la propriété des gabarits où elle figure. Les
   gabarits qui deviennent identiques sont fusionnés.
 
@@ -129,10 +129,15 @@ Renommer une propriété, ou changer son slug, ne change pas l’en-tête.
 ### Supprimer une propriété utilisée par des items
 
 Tant qu’au moins un item, dans la collection de n’importe qui, a une valeur pour une propriété, Omnia refuse de
-supprimer la propriété ou de changer son type, puisque ces valeurs seraient perdues. La boîte de dialogue
-**Propriétés** indique pourquoi, avec le nombre d’items, comme « La propriété Auteur ne peut pas être supprimée :
-12 livres ont une valeur pour elle. » ou « Le type de la propriété Année ne peut pas changer : 12 livres ont une valeur
-pour elle. » Vous pouvez toujours renommer la propriété, ou changer son slug : les items gardent leurs valeurs.
+supprimer la propriété ou de changer son type, puisque ces valeurs seraient perdues. Une petite boîte de dialogue
+indique pourquoi, avec le nombre d’items, comme « La propriété Auteur ne peut pas être supprimée » et « 12 livres ont
+une valeur pour elle. » Elle s’ouvre par-dessus la boîte de dialogue **Propriétés** quand vous supprimez la propriété,
+et par-dessus celle de la propriété quand vous enregistrez un nouveau type. Sélectionnez **OK** pour la fermer : rien
+ne change. Vous pouvez toujours renommer la propriété, ou changer son slug : les items gardent leurs valeurs.
+
+Si quelqu’un donne une valeur à la propriété dans un item pendant que votre boîte de dialogue **Propriétés** est
+ouverte, l’enregistrement est refusé dans le même genre de boîte de dialogue, intitulée « Les propriétés ne peuvent pas
+être enregistrées ». Sélectionnez **OK**, puis **Annuler**, et rouvrez **Propriétés** : elle recompte les items.
 
 ## Réordonner les types d’items
 
