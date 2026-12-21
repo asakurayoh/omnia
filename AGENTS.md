@@ -24,11 +24,11 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `seed-build-cache` and the pull request evidence helpers (`evidence-test`, `evidence-sign-in.mjs`).
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `seed-build-cache`, the pull request evidence helpers (`evidence-test`, `evidence-sign-in.mjs`) and `mockup-frame`, which frames issue mockups.
 
 ## Commands
 
-Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container. The only exception is pull request evidence: evidence-kit and `.ddev/evidence-sign-in.mjs` run on the host with Node.js (see `docs/pull-request-evidence.md`).
+Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker, DDEV and Git. Never run `cargo`, `npm`, `node` or `laravel` on the host: run them with `ddev cargo`, `ddev npm`, `ddev exec node` and `ddev laravel`, in the current checkout's web container. The only exceptions are pull request evidence and issue mockups: evidence-kit, `.ddev/evidence-sign-in.mjs` and the Playwright screenshots of mockups run on the host with Node.js, and `.ddev/mockup-frame/frame.py` with Python (see `docs/pull-request-evidence.md` and `docs/issues.md`).
 
 - Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
 - Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), both from the main checkout; never use `git worktree add` or `remove` directly (evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
@@ -78,6 +78,10 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `documentation-writer` — Structuring docs by the Diátaxis framework (tutorial, how-to, reference, explanation); installed from `github/awesome-copilot`.
 
 `.claude/skills` is a single symlink to `.agents/skills`, so Claude Code sees every skill. Install new skills with the `universal` agent only, e.g. `npx skills add <source> -p -a universal`, so the installer writes to `.agents/skills` and does not create per-skill links through that symlink. Never edit vendored skills by hand: update them with `npx skills update`.
+
+## Issues
+
+Ideas and bugs become GitHub issues written from the code, in English, and opened directly with `gh`. An issue that touches the interface always includes PNG mockups of every screen it changes, in the proposed state and Omnia's real style, on a desktop and on a phone. Follow `docs/issues.md`.
 
 <!-- evidence-kit:rule:start -->
 ## Pull request evidence

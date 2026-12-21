@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" />
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            html,
+            body {
+                background: #f4f4f5;
+                font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+            }
+            body {
+                padding: var(--pad);
+                display: inline-block;
+            }
+            img.shot {
+                display: block;
+                width: var(--w);
+            }
+
+            /* Desktop: a neutral browser window. */
+            .window {
+                border-radius: 12px;
+                overflow: hidden;
+                background: #fff;
+                border: 1px solid #d4d4d8;
+                box-shadow:
+                    0 1px 2px rgb(0 0 0 / 0.04),
+                    0 12px 32px -8px rgb(0 0 0 / 0.12);
+            }
+            .tabs {
+                height: 38px;
+                background: #e4e4e7;
+                display: flex;
+                align-items: flex-end;
+                gap: 16px;
+                padding: 0 12px;
+            }
+            .dots {
+                display: flex;
+                gap: 8px;
+                align-self: center;
+            }
+            .dots span {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #d4d4d8;
+                border: 1px solid rgb(0 0 0 / 0.06);
+            }
+            .dots span:nth-child(1) {
+                background: #f2a8a3;
+            }
+            .dots span:nth-child(2) {
+                background: #f3d39b;
+            }
+            .dots span:nth-child(3) {
+                background: #b5dcb0;
+            }
+            .tab {
+                height: 30px;
+                min-width: 200px;
+                max-width: 260px;
+                background: #fafafa;
+                border-radius: 8px 8px 0 0;
+                padding: 0 14px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12.5px;
+                color: #3f3f46;
+            }
+            .tab .icon {
+                width: 14px;
+                height: 14px;
+                border-radius: 4px;
+                background: #18181b;
+                color: #fff;
+                font-size: 9px;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .tab .title {
+                flex: 1;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .tab .close {
+                color: #a1a1aa;
+                font-size: 13px;
+            }
+            .toolbar {
+                height: 40px;
+                background: #fafafa;
+                border-bottom: 1px solid #e4e4e7;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 0 14px;
+            }
+            .nav {
+                color: #a1a1aa;
+                font-size: 15px;
+                letter-spacing: 6px;
+            }
+            .address {
+                flex: 1;
+                height: 26px;
+                border-radius: 13px;
+                background: #f0f0f1;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 0 12px;
+                font-size: 12.5px;
+                color: #52525b;
+            }
+            .address .lock {
+                width: 9px;
+                height: 10px;
+                border: 1.5px solid #a1a1aa;
+                border-radius: 2px;
+                position: relative;
+                top: 2px;
+            }
+            .address .lock::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: -6px;
+                width: 3px;
+                height: 5px;
+                border: 1.5px solid #a1a1aa;
+                border-bottom: 0;
+                border-radius: 3px 3px 0 0;
+            }
+
+            /* Mobile: a phone with a thin bezel and a status bar. */
+            .phone {
+                background: #18181b;
+                padding: 10px;
+                border-radius: 54px;
+                box-shadow:
+                    0 12px 32px -8px rgb(0 0 0 / 0.25),
+                    inset 0 0 0 1px #3f3f46;
+            }
+            .screen {
+                border-radius: 44px;
+                overflow: hidden;
+                background: #fff;
+                position: relative;
+            }
+            .status {
+                height: 47px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 30px 0 36px;
+                font-size: 15px;
+                font-weight: 600;
+                color: #09090b;
+            }
+            .island {
+                position: absolute;
+                top: 11px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 120px;
+                height: 34px;
+                border-radius: 17px;
+                background: #09090b;
+            }
+            .signal {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .bars {
+                display: flex;
+                align-items: flex-end;
+                gap: 2px;
+            }
+            .bars i {
+                width: 3px;
+                background: #09090b;
+                border-radius: 1px;
+            }
+            .battery {
+                width: 25px;
+                height: 12px;
+                border: 1.5px solid #71717a;
+                border-radius: 4px;
+                padding: 1.5px;
+            }
+            .battery i {
+                display: block;
+                height: 100%;
+                width: 80%;
+                background: #09090b;
+                border-radius: 1.5px;
+            }
+            .home {
+                height: 24px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .home i {
+                width: 134px;
+                height: 5px;
+                border-radius: 3px;
+                background: #09090b;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            const q = new URLSearchParams(location.search);
+            const scale = Number(q.get('scale') || 2);
+            const width = Number(q.get('width')) / scale;
+            const img = `<img class="shot" src="${q.get('img')}">`;
+            const esc = (text) => (text || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+            document.body.style.setProperty('--w', `${width}px`);
+            document.body.style.setProperty('--pad', q.get('device') === 'mobile' ? '24px' : '32px');
+            document.body.innerHTML =
+                q.get('device') === 'mobile'
+                    ? `<div class="phone"><div class="screen">
+         <div class="island"></div>
+         <div class="status"><span>9:41</span><span class="signal"><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="battery"><i></i></span></span></div>
+         ${img}
+         <div class="home"><i></i></div>
+       </div></div>`
+                    : `<div class="window">
+         <div class="tabs"><div class="dots"><span></span><span></span><span></span></div>
+           <div class="tab"><span class="icon">O</span><span class="title">${esc(q.get('title'))}</span><span class="close">×</span></div></div>
+         <div class="toolbar"><span class="nav">‹ › ↻</span><div class="address"><span class="lock"></span>${esc(q.get('url'))}</div></div>
+         ${img}
+       </div>`;
+        </script>
+    </body>
+</html>
