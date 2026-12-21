@@ -22,6 +22,7 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import {
     addableProperties,
@@ -91,6 +92,7 @@ export function HeaderTemplateCard({
         [ref],
     );
     const [drag, setDrag] = useState<{ before: TemplateDraft; property: string } | null>(null);
+    useEscapeCancelsDrag(drag !== null);
     const zones: Zone[] = above ? ['subtitle', 'title'] : ['title', 'subtitle'];
     const error = errors.title ?? Object.values(errors)[0];
     const entered = drag ? zoneEntered(drag.before, template, drag.property) : undefined;

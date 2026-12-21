@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
+import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { useTranslation } from '@/lib/i18n';
 import {
     type HeaderProperty,
@@ -76,6 +77,8 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
     const t = useTranslation();
     const [previewing, setPreviewing] = useState(false);
     const [emptied, setEmptied] = useState<string[]>([]);
+    const [dragging, setDragging] = useState(false);
+    useEscapeCancelsDrag(dragging);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
     const samples = sampleValues(properties);
@@ -132,7 +135,9 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
                         </Alert>
                     )}
                     <DragDropProvider
+                        onDragStart={() => setDragging(true)}
                         onDragEnd={(event) => {
+                            setDragging(false);
                             if (!event.canceled) setTemplates(reorder(templates, ({ key }) => key, event));
                         }}
                     >

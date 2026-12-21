@@ -11,6 +11,7 @@ import { LayoutPreviewDialog } from '@/components/item-types/layout-preview';
 import { kindOf } from '@/components/item-types/property-dialog';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { type Board, boardOf, type LayoutProperty, settleBoard } from '@/lib/item-layout';
 import { cn } from '@/lib/utils';
@@ -91,17 +92,16 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
             return !!from && !!keyboardMoves[from][arrow.current]?.includes(place);
         };
 
-    // Escape cancels a drag, and only the drag: the dialog around the step closes on an Escape nobody has handled.
+    useEscapeCancelsDrag(dragging);
     useEffect(() => {
         if (!dragging) return;
 
-        const keep = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') event.preventDefault();
+        const track = (event: KeyboardEvent) => {
             if (byKeyboard.current && event.key.startsWith('Arrow')) arrow.current = event.key;
         };
-        window.addEventListener('keydown', keep, true);
+        window.addEventListener('keydown', track, true);
 
-        return () => window.removeEventListener('keydown', keep, true);
+        return () => window.removeEventListener('keydown', track, true);
     }, [dragging]);
 
     const onDragStart: DragDropEventHandlers['onDragStart'] = (event) => {
