@@ -39,7 +39,7 @@ export function FormDialogContent({
                 className,
             )}
         >
-            <DialogHeader className="border-b py-3 pr-10 pl-3 sm:pl-5">
+            <DialogHeader className="border-b pt-3 pr-10 pb-3 pl-3 sm:pt-5 sm:pl-5">
                 <div className="flex flex-wrap items-center gap-2">
                     <DialogTitle>{title}</DialogTitle>
                     {badge}
