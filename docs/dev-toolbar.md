@@ -5,6 +5,13 @@ when `APP_ENV=local`: everywhere else its routes are not registered (they answer
 is `null`, so nothing is shown. What its shortcuts change is in the [activity log](activity-log.md), by
 **[Dev toolbar]**; signing in as a user is that user's sign-in.
 
+When the button is in the way, hide it with its **Hide dev toolbar** shortcut, by pressing `Alt+Shift+D` (`⌥⇧D` on Apple
+devices), or by adding `?dev_toolbar=hide` to any page's address. Bring it back with `Alt+Shift+D` again, the toast's
+**Undo**, or `?dev_toolbar=show`. The choice lasts for the browser session, signed in or out. A browser driven by
+automation, like Playwright for [pull request evidence](pull-request-evidence.md) and
+[issue mockups](issues.md#add-mockups), hides the button until `?dev_toolbar=show`. Hiding it changes nothing else: its
+`/_dev` routes keep working.
+
 The button stays above every dialog, not blurred or dimmed by its backdrop, and works while one is open, for example
 to read the sign-in code email while testing a flow in a dialog. Its menu and the dialogs it opens (confirmations,
 values to copy) open over the dialog, and closing them goes back to it, with what was typed in it.
@@ -19,6 +26,7 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Emails | Always | Opens the [email inbox](#email-inbox): every email the application sends, filled with made-up data. |
 | Add a fake Google client | Without a Google client | Saves a made-up client without asking Google, so the login page offers Google. |
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
+| Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
 | Language | Always | Switches the application language. |
 | Theme | Always | Forces light or dark, or follows the system again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
@@ -35,6 +43,10 @@ Some behaviours to know:
   run `ddev laravel migrate:fresh`. Reset also sets the language back to English, the default.
 - **The theme is kept in the browser** (`omnia.theme` in local storage), not on the server. The script in
   `resources/views/app.html` applies it before the first paint.
+- **Hiding the button is kept in the session** (`dev_toolbar.choice`, `hidden` or `shown`), so signing out, or a new
+  browser session, forgets it, and the button shows again, except in an automated browser. Signing in keeps it.
+  `?dev_toolbar=hide` and `show` redirect to the same address without the parameter, so a reload or a copied link
+  doesn't apply it again.
 
 ## Demo data
 
@@ -77,8 +89,13 @@ builds it from made-up data through its real constructor. When you add an email,
   `src/actions/dev.rs`; the demo data itself is in `database/seeders/mod.rs`.
 - Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
   `resources/js/pages/Dev/MailPreviews.tsx`.
-- Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`).
-  `AboveModals` (`resources/js/components/above-modals.tsx`) keeps the button and its menu above dialogs.
+- Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`),
+  which also holds the page's toasts. `AboveModals` (`resources/js/components/above-modals.tsx`) keeps the button and
+  its menu above dialogs.
+- Hiding the button: the `remember_dev_toolbar_choice` middleware (`src/http/middleware/dev_toolbar.rs`, in the `web`
+  group) keeps `?dev_toolbar=hide` or `show` in the session, only where the toolbar is enabled, and the `devToolbar`
+  prop carries it as `choice`. `resources/js/lib/dev-toolbar.ts` decides whether the button shows, from that choice and
+  `navigator.webdriver`, and builds the addresses the action, its **Undo** and `Alt+Shift+D` visit.
 
 `AboveModals` is the wrapper UI SDK documents for overlays from other code (“Overlays From Other Packages” in
 `@ui-sdk/react`'s `docs/popups.md`). It puts the button and its menu in the browser's top layer and binds them with

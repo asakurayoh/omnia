@@ -1,3 +1,4 @@
+import type { DevToolbarChoice } from '@/lib/dev-toolbar';
 import type { Locale } from '@/lib/i18n';
 
 /** The permission names in `src/models/permissions.rs`. */
@@ -12,11 +13,16 @@ export type User = {
 
 export type DevToolbarUser = Pick<User, 'id' | 'name' | 'email'>;
 
-/** Only in the local environment; `null` elsewhere. `users` lists whom to sign in as, for guests only. */
+/**
+ * Only in the local environment; `null` elsewhere. `users` lists whom to sign in as, for guests only. `choice` is the
+ * session's choice to hide or show the button.
+ */
 export type DevToolbar = {
     installed: boolean;
     google: boolean;
     loginEmail: string | null;
+    /** `null` until the session makes a choice. */
+    choice: DevToolbarChoice | null;
     users: DevToolbarUser[];
 };
 

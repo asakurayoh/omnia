@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use super::dev_toolbar::CHOICE;
 use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
@@ -58,10 +59,13 @@ async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> 
         Vec::new()
     };
 
+    let session = request.session().ok();
+
     Ok(Some(json!({
         "installed": installed,
         "google": settings.has_google(),
-        "loginEmail": request.session().ok().and_then(|session| session.get::<String>(login_codes::EMAIL)),
+        "loginEmail": session.and_then(|session| session.get::<String>(login_codes::EMAIL)),
+        "choice": session.and_then(|session| session.get::<String>(CHOICE)),
         "users": users
             .iter()
             .map(|user| json!({ "id": user.id, "name": user.name, "email": user.email }))

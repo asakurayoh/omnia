@@ -14,7 +14,6 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Toaster } from '@/components/ui/sonner';
 import { useTranslation } from '@/lib/i18n';
 import { isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { SharedProps } from '@/types';
@@ -127,7 +126,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </div>
             </header>
             <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">{children}</main>
-            <Toaster />
         </div>
     );
 }

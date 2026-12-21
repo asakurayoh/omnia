@@ -7,6 +7,8 @@ use spatie_permission::HasRoles;
 
 const EMAIL: &str = "ada@example.com";
 
+const CHOICE: &str = "dev_toolbar.choice";
+
 /// The value the toolbar shows in its dialog after following the redirect.
 fn revealed(response: &laravel::testing::TestResponse) -> String {
     response.assert_inertia().page().flash["devToolbar"]["value"]
@@ -44,6 +46,20 @@ async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel:
     Ok(())
 }
 
+#[laravel::test]
+async fn nothing_hides_or_shows_the_toolbar_unless_enabled(app: Application) -> laravel::Result<()> {
+    for choice in ["hide", "show"] {
+        app.get(format!("/setup?dev_toolbar={choice}"))
+            .await
+            .assert_ok()
+            .assert_session_missing(CHOICE)
+            .assert_inertia()
+            .equals("devToolbar", json!(null));
+    }
+
+    Ok(())
+}
+
 #[laravel::test(app = app::testing::local)]
 async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel::Result<()> {
     app.get("/setup")
@@ -60,6 +76,7 @@ async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel:
         .assert_inertia()
         .equals("devToolbar.installed", true)
         .equals("devToolbar.google", false)
+        .equals("devToolbar.choice", json!(null))
         .has_count("devToolbar.users", 2)
         .equals("devToolbar.users.0.id", ada.id)
         .equals("devToolbar.users.0.email", EMAIL);
@@ -69,6 +86,119 @@ async fn the_toolbar_lists_the_users_to_sign_in_as(app: Application) -> laravel:
         .await
         .assert_inertia()
         .has_count("devToolbar.users", 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn any_page_hides_or_shows_the_toolbar_for_the_session(app: Application) -> laravel::Result<()> {
+    let hidden = app.get("/setup?dev_toolbar=hide").await;
+    hidden.assert_redirect_to("/setup").assert_session_has(CHOICE, "hidden");
+    app.get("/setup")
+        .with_cookies_from(&hidden)
+        .await
+        .assert_inertia()
+        .equals("devToolbar.choice", "hidden");
+
+    let shown = app.get("/setup?dev_toolbar=show").with_cookies_from(&hidden).await;
+    shown.assert_redirect_to("/setup").assert_session_has(CHOICE, "shown");
+    app.get("/setup")
+        .with_cookies_from(&shown)
+        .await
+        .assert_inertia()
+        .equals("devToolbar.choice", "shown");
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn the_parameter_leaves_the_address_and_the_other_parameters_stay(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.get("/activity-log?dev_toolbar=hide&log=security")
+        .acting_as(&admin)
+        .await
+        .assert_status(302)
+        .assert_redirect_to("/activity-log?log=security");
+    app.get("/?dev_toolbar=show")
+        .acting_as(&admin)
+        .await
+        .assert_status(302)
+        .assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn an_unknown_choice_changes_nothing(app: Application) -> laravel::Result<()> {
+    app.get("/setup?dev_toolbar=maybe")
+        .await
+        .assert_ok()
+        .assert_session_missing(CHOICE)
+        .assert_inertia()
+        .equals("devToolbar.choice", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn only_a_page_takes_the_choice(app: Application) -> laravel::Result<()> {
+    app.put("/_dev/locale?dev_toolbar=hide")
+        .from("/setup")
+        .form([("locale", "fr")])
+        .await
+        .assert_redirect_to("/setup")
+        .assert_session_missing(CHOICE);
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn the_choice_survives_signing_in_and_goes_with_signing_out(app: Application) -> laravel::Result<()> {
+    let ada = User::factory().admin().create().await?;
+
+    let hidden = app.get("/login?dev_toolbar=hide").await;
+    let signed_in = app
+        .post("/_dev/sessions")
+        .with_cookies_from(&hidden)
+        .form([("user", ada.id.to_string())])
+        .await;
+    signed_in.assert_authenticated_as(&ada);
+    let collection = app.get("/").with_cookies_from(&signed_in).await;
+    collection.assert_inertia().equals("devToolbar.choice", "hidden");
+    app.get("/item-types")
+        .with_cookies_from(&collection)
+        .await
+        .assert_inertia()
+        .equals("devToolbar.choice", "hidden");
+
+    let signed_out = app.post("/logout").with_cookies_from(&collection).await;
+    signed_out.assert_guest();
+    app.get("/login")
+        .with_cookies_from(&signed_out)
+        .await
+        .assert_inertia()
+        .equals("devToolbar.choice", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn the_shortcuts_work_while_the_toolbar_is_hidden(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    let grace = User::factory().create().await?;
+
+    app.post("/_dev/sessions")
+        .with_session(json!({ CHOICE: "hidden" }))
+        .form([("user", grace.id.to_string())])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&grace);
+    app.get("/_dev/mail")
+        .with_session(json!({ CHOICE: "hidden" }))
+        .await
+        .assert_inertia()
+        .component("Dev/MailPreviews");
 
     Ok(())
 }
