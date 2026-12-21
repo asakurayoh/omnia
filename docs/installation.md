@@ -153,6 +153,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/seed-build-cache` | Starts a checkout's build cache from the main checkout's, for a worktree's first start and pull request evidence |
 | `.ddev/evidence-test`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
 | `.ddev/mockup-frame/` | Frames issue mockups in a browser window or a phone (see [Open an issue](issues.md#add-mockups)) |
+| `.ddev/upload-mockups` | Uploads the images an issue's body points at to GitHub and prints the body with their addresses (see [Open an issue](issues.md#add-mockups)) |
 
 The app listens on port 8000 in the web container and DDEV's router serves it on the project's address (ports 80 and
 443); Vite is on port 5173 of the same address. The checkout is mounted at `/var/www/html`, and the container runs as
