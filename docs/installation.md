@@ -7,8 +7,9 @@ Inertia + React + TypeScript + Tailwind frontend, using the
 [shadcn Laravel starter kit](https://github.com/shadcn/laravel-starter-kits) (`rust-react`) for its UI components.
 
 Everything runs in [DDEV](https://ddev.com): the Rust toolchain, Node.js, the Laravel CLI, PostgreSQL and Mailpit. The
-host only needs Git, Docker and DDEV (plus a few tools to record [pull request evidence](pull-request-evidence.md)), and
-several checkouts (the main one and Git worktrees) can run at the same time.
+host only needs Git, Docker and DDEV (plus a few tools to record [pull request evidence](pull-request-evidence.md)
+and [issue mockups](issues.md#add-mockups)), and several checkouts (the main one and Git worktrees) can run at the
+same time.
 
 > [!NOTE]
 > Laravel for Rust is in beta. Releases before 1.0 may contain breaking changes.
@@ -22,7 +23,7 @@ several checkouts (the main one and Git worktrees) can run at the same time.
 | [DDEV](https://ddev.readthedocs.io/en/stable/users/install/) | 1.25 or later, with `mkcert -install` done once for HTTPS |
 
 Recording [pull request evidence](pull-request-evidence.md#set-up-a-machine) also needs Node.js, the GitHub CLI and
-ffmpeg on the host.
+ffmpeg on the host. Making [issue mockups](issues.md#add-mockups) also needs Python with Pillow.
 
 On Windows, keep the project inside the WSL file system (e.g. `~/omnia`, not `/mnt/c/...`) and enable Docker Desktop's
 WSL integration.
@@ -125,6 +126,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/commands/` | The `ddev cargo`, `ddev laravel` and `ddev worktree` commands |
 | `.ddev/seed-build-cache` | Starts a checkout's build cache from the main checkout's, for `ddev worktree add` and pull request evidence |
 | `.ddev/evidence-test`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
+| `.ddev/mockup-frame/` | Frames issue mockups in a browser window or a phone (see [Open an issue](issues.md#add-mockups)) |
 
 The app listens on port 8000 in the web container and DDEV's router serves it on the project's address (ports 80 and
 443); Vite is on port 5173 of the same address. The checkout is mounted at `/var/www/html`, and the container runs as

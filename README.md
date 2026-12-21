@@ -13,7 +13,7 @@ but everything you collect — hence the name.
 ## Quick start
 
 You need Git, Docker and [DDEV](https://ddev.com); everything else runs in containers, except the tools that record
-[pull request evidence](docs/pull-request-evidence.md).
+[pull request evidence](docs/pull-request-evidence.md) and [issue mockups](docs/issues.md#add-mockups).
 
 ```sh
 git clone <repository-url> omnia
@@ -54,6 +54,7 @@ For developers:
 - [First-run setup](docs/setup.md): the setup token and the first administrator
 - [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it
 - [Pull request evidence](docs/pull-request-evidence.md): demo videos and fail-then-pass tests posted on pull requests, with evidence-kit
+- [Open an issue](docs/issues.md): how ideas and bugs become issues, with mockups of every screen they change
 
 How the application works:
 
