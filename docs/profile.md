@@ -1,11 +1,11 @@
 # Profile
 
-Every signed-in user edits their own name and email at `/profile`, from the avatar menu. The name changes at once. A
-new email only replaces the old one once a link sent to the new address is used; the user then signs in again with it,
-with Google or a [one-time code](authentication.md#one-time-codes). The old address gets a warning with an
-**It wasn't me** link that puts it back, for 3 days. When the owner lost their inbox or Google account, the server's
-[`user:email`](#from-the-command-line) command changes the address instead. Name changes, and each step of an email
-change, are in the [activity log](activity-log.md).
+Every signed-in user edits their own name and email at `/profile`, and chooses their [theme](#the-theme) in the avatar
+menu. The name changes at once. A new email only replaces the old one once a link sent to the new address is used; the
+user then signs in again with it, with Google or a [one-time code](authentication.md#one-time-codes). The old address
+gets a warning with an **It wasn't me** link that puts it back, for 3 days. When the owner lost their inbox or Google
+account, the server's [`user:email`](#from-the-command-line) command changes the address instead. Name and theme
+changes, and each step of an email change, are in the [activity log](activity-log.md).
 
 ## Routes
 
@@ -14,6 +14,7 @@ change, are in the [activity log](activity-log.md).
 | `GET /profile` | `profile::edit` | signed-in users |
 | `PUT /profile` | `profile::update` | signed-in users |
 | `DELETE /profile/pending-email` | `pending_emails::destroy` | signed-in users |
+| `PUT /profile/theme` | `profile_themes::update` | signed-in users |
 | `GET`, `POST /email-confirmations/{email_change}/{token}` | `email_confirmations::create`, `::store` | anyone with the signed link |
 | `GET`, `POST /email-reversions/{email_change}/{token}` | `email_reversions::create`, `::store` | anyone with the signed link |
 
@@ -80,6 +81,34 @@ each link works once. Under the lock, a request also checks that the user hasn't
 sends nothing. An address another user took at the last moment is caught by the unique index and treated as taken. The
 page explains a failed link instead of showing a bare `403`: `problem: "invalid"` for a link tampered with, expired,
 cancelled, replaced or already used, and `problem: "taken"` when another user has the address.
+
+## The theme
+
+Each user's light or dark theme is the `theme` column of `users` (the `Theme` enum next to `User`: `system`, the
+default, `light` or `dark`), so it follows them on every device. `HandleInertiaRequests` shares it as
+`auth.user.theme`, and the avatar menu's **Theme** row changes it with `PUT /profile/theme`. The route takes no user:
+it only changes the signed-in user's theme, refuses any other value with `errors.invalid`, and answers
+`Redirect::back()` without a toast, so the menu stays open on the same page. The change is a `users` / `updated`
+entry in the activity log.
+
+The theme shows from the first paint, without a white flash. The root view, `resources/views/app.html`, puts the
+signed-in user's theme on `<html>` as `data-theme`, and its inline script, which runs before the stylesheets, puts the
+`dark` class on `<html>` from, in this order:
+
+1. `data-theme`, whenever someone is signed in: `light` or `dark`, or the device's preference for `system`. A signed-in
+   user's theme, even `system`, always wins over `omnia.theme`;
+2. `omnia.theme` in local storage, which only the [dev toolbar](dev-toolbar.md) writes, and only signed out;
+3. the device's preference (`prefers-color-scheme`).
+
+Its listener reads the same order whenever the device switches, so a device switch never overrides **Light** or
+**Dark**. Signing in, signing out and saving the theme are Inertia visits, which don't run that script again: the
+default layout of every page, `DevToolbarLayout`, calls `applyTheme` (`resources/js/lib/theme.ts`) whenever
+`auth.user.theme` changes, which updates `data-theme` and the class. `shownTheme`, in the same module, makes the
+script's choice. Saving the theme updates `auth.user.theme` at once, as an optimistic update, so the page and the
+radio items change before the server answers, and take the old theme back if it refuses.
+
+The user's theme is never written to local storage: signed out, Omnia follows the device, so signing out may turn
+the page from dark to light.
 
 ## From the command line
 

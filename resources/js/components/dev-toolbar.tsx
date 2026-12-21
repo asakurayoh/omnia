@@ -56,37 +56,22 @@ import {
     withDevToolbarChoice,
 } from '@/lib/dev-toolbar';
 import { type Locale, locales, type Translate, type TranslationKey, translator, useTranslation } from '@/lib/i18n';
+import { applyTheme, saveTheme, storedTheme, storeTheme, type Theme, themes } from '@/lib/theme';
 import type { DevToolbarUser, SharedProps } from '@/types';
 
 /** What a shortcut flashes for the toolbar to show: a value to copy, or a message. Both are translation keys but the value. */
 type Revealed = { title: string; value?: string; message?: string };
 
-type Theme = 'system' | 'light' | 'dark';
-
-const themes: Theme[] = ['system', 'light', 'dark'];
-
-/** Where the chosen theme is kept; the script in `resources/views/app.html` reads it before the first paint. */
-const THEME_KEY = 'omnia.theme';
-
-function storedTheme(): Theme {
-    const theme = typeof window === 'undefined' ? null : window.localStorage.getItem(THEME_KEY);
-
-    return theme === 'light' || theme === 'dark' ? theme : 'system';
-}
-
-function applyTheme(theme: Theme) {
-    if (theme === 'system') {
-        window.localStorage.removeItem(THEME_KEY);
-    } else {
-        window.localStorage.setItem(THEME_KEY, theme);
-    }
-
-    const dark = theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
-    document.documentElement.classList.toggle('dark', dark);
-}
-
-/** Every page's default layout: the page, with its toasts, and the dev toolbar over it where the server enables it. */
+/**
+ * Every page's default layout: the page, with its toasts, and the dev toolbar over it where the server enables it. It
+ * also shows the signed-in user's theme, or the device's once signed out, since Inertia visits, like signing in or out,
+ * don't run the root view's script again.
+ */
 export function DevToolbarLayout({ children }: { children: ReactNode }) {
+    const userTheme = usePage<SharedProps>().props.auth.user?.theme ?? null;
+
+    useEffect(() => applyTheme(userTheme), [userTheme]);
+
     return (
         <>
             {children}
@@ -151,13 +136,13 @@ const destructiveShortcuts = {
 >;
 
 function DevToolbar() {
-    const { devToolbar, locale } = usePage<SharedProps>().props;
+    const { devToolbar, locale, auth } = usePage<SharedProps>().props;
     const { url } = usePage();
     const t = useTranslation();
     const [confirming, setConfirming] = useState<keyof typeof destructiveShortcuts | null>(null);
     const [revealed, setRevealed] = useState<Revealed | null>(null);
     const shownRevealed = useRetained(revealed);
-    const [theme, setTheme] = useState<Theme>(storedTheme);
+    const [forcedTheme, setForcedTheme] = useState<Theme>(storedTheme);
     const enabled = devToolbar !== null;
     const visible =
         enabled && devToolbarVisible(devToolbar.choice, typeof navigator !== 'undefined' && navigator.webdriver);
@@ -278,17 +263,24 @@ function DevToolbar() {
                                 ))}
                             </DropdownMenuRadioGroup>
                             <DropdownMenuSeparator />
-                            <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
+                            <DropdownMenuLabel>{t('theme.label')}</DropdownMenuLabel>
+                            {/* Signed in, the profile's theme, as in the avatar menu; signed out, one forced in this
+                                browser, to see the public pages in another theme than the device's. */}
                             <DropdownMenuRadioGroup
-                                value={theme}
+                                value={auth.user?.theme ?? forcedTheme}
                                 onValueChange={(value) => {
-                                    setTheme(value as Theme);
-                                    applyTheme(value as Theme);
+                                    if (auth.user) {
+                                        saveTheme(value as Theme);
+                                    } else {
+                                        setForcedTheme(value as Theme);
+                                        storeTheme(value as Theme);
+                                        applyTheme(null);
+                                    }
                                 }}
                             >
-                                {themes.map((option) => (
-                                    <DropdownMenuRadioItem key={option} value={option}>
-                                        {t(`dev_toolbar.theme_${option}`)}
+                                {themes.map(({ theme, label }) => (
+                                    <DropdownMenuRadioItem key={theme} value={theme}>
+                                        {t(label)}
                                     </DropdownMenuRadioItem>
                                 ))}
                             </DropdownMenuRadioGroup>

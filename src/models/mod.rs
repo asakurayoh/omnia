@@ -19,4 +19,4 @@ pub use item_type_header::{
 pub use item_type_layout::{ItemTypeLayout, LayoutFields};
 pub use item_type_property::{ItemTypeProperty, PropertyKind};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
-pub use user::{User, UserFactory};
+pub use user::{Theme, User, UserFactory};

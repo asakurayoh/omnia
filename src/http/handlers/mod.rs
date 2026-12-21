@@ -16,6 +16,7 @@ pub mod items;
 pub mod login_codes;
 pub mod pending_emails;
 pub mod profile;
+pub mod profile_themes;
 pub mod sessions;
 pub mod settings;
 pub mod setup;

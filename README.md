@@ -39,7 +39,7 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
   [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
-  [Change your name or email](docs/help/en/profile.md)
+  [Change your name, email or theme](docs/help/en/profile.md)
 - [Manage item types](docs/help/en/item-types.md), [Property types](docs/help/en/property-kinds.md),
   [Settings](docs/help/en/settings.md), [Turn on Google sign-in](docs/help/en/google.md),
   [Activity log](docs/help/en/activity-log.md)

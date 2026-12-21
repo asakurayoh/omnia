@@ -140,6 +140,12 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A menu item's keyboard shortcut** shows at its right with `DropdownMenuShortcut`, only on devices with a fine
   pointer (`hidden pointer-fine:inline`): a phone has no keyboard. It is written as the device writes it, like
   `Alt+Shift+D`, or `⌥⇧D` on Apple devices.
+- **A choice among a few options in a menu** is one row: its label at the left, in the menu items' text style, and at
+  the right the menu's own radio items drawn as a segmented control of icons (`DropdownMenuSegmentedRadioGroup` of
+  `DropdownMenuSegmentedRadioItem`s), the group named by the label (`aria-labelledby`) and each icon by its
+  `aria-label`. Choosing applies at once and keeps the menu open; the Left and Right arrows also move within the row.
+  A `SegmentedControl` can't be used there: the menu's arrow keys skip it and Tab closes the menu. The avatar menu's
+  **Theme** row is the example (`app-layout.tsx`).
 
 ## Lists
 

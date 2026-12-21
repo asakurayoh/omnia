@@ -1,16 +1,19 @@
 <!DOCTYPE html>
-<html lang="{{ page.props.locale }}">
+<html lang="{{ page.props.locale }}"{% if page.props.auth.user %} data-theme="{{ page.props.auth.user.theme }}"{% endif %}>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script>
-            {# Follow the system theme, before the first paint so dark mode never flashes white. The dev toolbar may
-               force a theme in omnia.theme. #}
+            {# Apply the theme before the first paint, so dark mode never flashes white: the signed-in user's
+               (data-theme), else the one the dev toolbar forced in this browser (omnia.theme), else the device's.
+               `shownTheme` in resources/js/lib/theme.ts makes the same choice, and `applyTheme` keeps data-theme in
+               step after Inertia visits, which don't run this script again. #}
             (() => {
                 const dark = window.matchMedia('(prefers-color-scheme: dark)');
                 const apply = () => {
-                    const theme = localStorage.getItem('omnia.theme');
-                    document.documentElement.classList.toggle('dark', theme ? theme === 'dark' : dark.matches);
+                    const theme = document.documentElement.dataset.theme ?? localStorage.getItem('omnia.theme');
+                    const chosen = theme === 'light' || theme === 'dark' ? theme : null;
+                    document.documentElement.classList.toggle('dark', chosen ? chosen === 'dark' : dark.matches);
                 };
                 apply();
                 dark.addEventListener('change', apply);

@@ -110,6 +110,62 @@ function DropdownMenuRadioItem({
     );
 }
 
+/**
+ * A radio group drawn as a segmented control, for a row of a few icon-only choices: unlike a `SegmentedControl`, the
+ * menu's arrow keys reach its items. Name it with `aria-labelledby`, and each item with an `aria-label`.
+ */
+function DropdownMenuSegmentedRadioGroup({
+    className,
+    ...props
+}: Omit<React.ComponentProps<typeof MenuPrimitive.MenuRadioGroup>, 'className'> & {
+    className?: string;
+}) {
+    return (
+        <MenuPrimitive.MenuRadioGroup
+            className={cn('border-input dark:bg-input/30 flex overflow-hidden rounded-md border shadow-xs', className)}
+            {...props}
+        />
+    );
+}
+
+/** Left and Right move within the row too, as in a segmented control; Up and Down are the menu's own. */
+function moveWithinRow(event: React.KeyboardEvent<HTMLElement>) {
+    const sibling =
+        event.key === 'ArrowRight'
+            ? event.currentTarget.nextElementSibling
+            : event.key === 'ArrowLeft'
+              ? event.currentTarget.previousElementSibling
+              : null;
+
+    if (sibling instanceof HTMLElement) {
+        event.preventDefault();
+        sibling.focus();
+    }
+}
+
+/** One segment of a `DropdownMenuSegmentedRadioGroup`. */
+function DropdownMenuSegmentedRadioItem({
+    className,
+    onKeyDown,
+    ...props
+}: Omit<React.ComponentProps<typeof MenuPrimitive.MenuRadioItem>, 'className'> & {
+    className?: string;
+}) {
+    return (
+        <MenuPrimitive.MenuRadioItem
+            className={cn(
+                "border-input text-muted-foreground data-checked:bg-accent data-checked:text-accent-foreground dark:data-checked:bg-input/70 not-data-checked:highlighted:bg-accent/50 highlighted:text-foreground keyboard-highlighted:ring-ring/50 keyboard-highlighted:ring-[3px] ring-inset inline-flex h-7 min-w-8 cursor-default items-center justify-center px-2 outline-hidden transition-colors select-none not-first-of-type:border-l data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+                className,
+            )}
+            onKeyDown={(event) => {
+                onKeyDown?.(event);
+                moveWithinRow(event);
+            }}
+            {...props}
+        />
+    );
+}
+
 function DropdownMenuLabel({
     className,
     inset,
@@ -200,6 +256,8 @@ export {
     DropdownMenuCheckboxItem,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
+    DropdownMenuSegmentedRadioGroup,
+    DropdownMenuSegmentedRadioItem,
     DropdownMenuSeparator,
     DropdownMenuShortcut,
     DropdownMenuSub,

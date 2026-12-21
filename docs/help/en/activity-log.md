@@ -42,7 +42,7 @@ The filtered address can be bookmarked or shared with another administrator.
 | Log | Entries |
 | --- | --- |
 | **Security** | Sign-ins (by code or Google), refused sign-ins with the address tried and the reason, sign-outs, setup and setup tokens, every step of an email change, and an email changed from the server. Sign-ins, refusals and sign-outs keep the IP address |
-| **Users** | A user created or renamed, or their Google account linked |
+| **Users** | A user created, renamed or with a new theme, like “Theme: System → Dark”, or their Google account linked |
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header or card layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12” |
 | **Items** | An item added, edited or deleted, by its owner, like “Added a book”, with the values that changed. The items deleted with their type have no entry each |

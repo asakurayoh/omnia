@@ -45,7 +45,7 @@ connexion Google aux comptes d’une organisation Google Workspace.
 
 Puisque votre adresse courriel sert à prouver qui vous êtes, la changer est doublement protégée : la nouvelle adresse
 doit être confirmée par un lien, et l’ancienne reçoit un lien pour annuler le changement pendant 3 jours. Une fois
-connecté, la page d’aide **Changer son nom ou son courriel** explique comment faire.
+connecté, la page d’aide **Changer son nom, son courriel ou son thème** explique comment faire.
 
 ## Ce qu’Omnia consigne
 

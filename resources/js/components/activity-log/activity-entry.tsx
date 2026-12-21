@@ -4,12 +4,14 @@ import { genders } from '@/components/item-types/item-type-name-fields';
 import { propertyKinds } from '@/components/item-types/property-dialog';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
+import { themes } from '@/lib/theme';
 import type { ActivityChanges, ActivityEntry } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
     name: 'profile.name',
     provider: 'activity.field_provider',
     provider_id: 'activity.field_provider_id',
+    theme: 'theme.label',
     singular: 'item_types.singular',
     plural: 'item_types.plural',
     gender: 'activity.field_gender',
@@ -25,6 +27,7 @@ const fieldLabels: Record<string, TranslationKey> = {
 const valueLabels: Record<string, Record<string, TranslationKey>> = {
     gender: Object.fromEntries(genders.map(({ gender, label }) => [gender, label])),
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
+    theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
 const sentences: Record<string, TranslationKey> = {
