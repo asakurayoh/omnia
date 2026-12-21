@@ -100,6 +100,11 @@ const en = {
     'nav.menu': 'Menu',
     'nav.close_menu': 'Close the menu',
 
+    'theme.label': 'Theme',
+    'theme.system': 'System',
+    'theme.light': 'Light',
+    'theme.dark': 'Dark',
+
     'profile.title': 'Profile',
     'profile.description': 'Your name and the email address you sign in with.',
     'profile.identity': 'Identity',
@@ -430,10 +435,6 @@ const en = {
     'dev_toolbar.fake_google': 'Add a fake Google client',
     'dev_toolbar.remove_google': 'Remove the Google client',
     'dev_toolbar.language': 'Language',
-    'dev_toolbar.theme': 'Theme',
-    'dev_toolbar.theme_system': 'System',
-    'dev_toolbar.theme_light': 'Light',
-    'dev_toolbar.theme_dark': 'Dark',
     'dev_toolbar.clear_activity_log': 'Clear the activity log',
     'dev_toolbar.clear_activity_log_title': 'Clear the activity log?',
     'dev_toolbar.clear_activity_log_description':
@@ -562,6 +563,11 @@ const fr: Record<TranslationKey, string> = {
     'nav.sign_in': 'Se connecter',
     'nav.menu': 'Menu',
     'nav.close_menu': 'Fermer le menu',
+
+    'theme.label': 'Thème',
+    'theme.system': 'Système',
+    'theme.light': 'Clair',
+    'theme.dark': 'Sombre',
 
     'profile.title': 'Profil',
     'profile.description': 'Votre nom et l’adresse courriel avec laquelle vous vous connectez.',
@@ -902,10 +908,6 @@ const fr: Record<TranslationKey, string> = {
     'dev_toolbar.fake_google': 'Ajouter un faux client Google',
     'dev_toolbar.remove_google': 'Retirer le client Google',
     'dev_toolbar.language': 'Langue',
-    'dev_toolbar.theme': 'Thème',
-    'dev_toolbar.theme_system': 'Système',
-    'dev_toolbar.theme_light': 'Clair',
-    'dev_toolbar.theme_dark': 'Sombre',
     'dev_toolbar.clear_activity_log': 'Vider le journal d’activité',
     'dev_toolbar.clear_activity_log_title': 'Vider le journal d’activité?',
     'dev_toolbar.clear_activity_log_description':

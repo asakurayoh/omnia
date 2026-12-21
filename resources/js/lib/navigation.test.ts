@@ -7,6 +7,7 @@ const user = (permissions: User['permissions']): User => ({
     id: 1,
     name: 'Demo User',
     email: 'demo@example.com',
+    theme: 'system',
     permissions,
 });
 

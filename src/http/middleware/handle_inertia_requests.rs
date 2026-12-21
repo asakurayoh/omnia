@@ -42,6 +42,7 @@ async fn user_props(user: User) -> laravel::Result<Value> {
         "id": user.id,
         "name": user.name,
         "email": user.email,
+        "theme": user.theme,
         "permissions": permissions,
     }))
 }

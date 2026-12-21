@@ -1,5 +1,6 @@
 import type { DevToolbarChoice } from '@/lib/dev-toolbar';
 import type { Locale } from '@/lib/i18n';
+import type { Theme } from '@/lib/theme';
 
 /** The permission names in `src/models/permissions.rs`. */
 export type Permission = 'manage settings' | 'manage item types' | 'view activity log';
@@ -8,6 +9,7 @@ export type User = {
     id: number;
     name: string;
     email: string;
+    theme: Theme;
     permissions: Permission[];
 };
 

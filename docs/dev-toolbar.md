@@ -28,7 +28,7 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
 | Language | Always | Switches the application language. |
-| Theme | Always | Forces light or dark, or follows the system again. |
+| Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu. Signed out, forces light or dark in this browser, or follows the device again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
 | Fill with demo data | Always | Empties the database like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
 | Reset the application | Always | Empties the database, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
@@ -41,8 +41,11 @@ Some behaviours to know:
 - **Reset empties every table but `migrations` and the [roles and permissions](permissions.md) the migrations create
   (`roles`, `permissions`, `role_has_permissions`); it doesn't rerun the migrations.** After editing a migration, still
   run `ddev laravel migrate:fresh`. Reset also sets the language back to English, the default.
-- **The theme is kept in the browser** (`omnia.theme` in local storage), not on the server. The script in
-  `resources/views/app.html` applies it before the first paint.
+- **Signed in, the theme is the user's, on the server:** the toolbar sends the same `PUT /profile/theme` as the avatar
+  menu, so both always show the same choice. **Signed out, it is kept in the browser** (`omnia.theme` in local
+  storage), to see the public pages in another theme than the device's; signed in, the user's theme wins over it, and
+  the forced one comes back after signing out. The script in `resources/views/app.html` applies either before the
+  first paint (see [The theme](profile.md#the-theme)).
 - **Hiding the button is kept in the session** (`dev_toolbar.choice`, `hidden` or `shown`), so signing out, or a new
   browser session, forgets it, and the button shows again, except in an automated browser. Signing in keeps it.
   `?dev_toolbar=hide` and `show` redirect to the same address without the parameter, so a reload or a copied link

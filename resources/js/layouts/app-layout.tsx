@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,15 @@ import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSegmentedRadioGroup,
+    DropdownMenuSegmentedRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
 import { isCurrentPage, mainLinks } from '@/lib/navigation';
+import { saveTheme, type Theme, themes } from '@/lib/theme';
 import type { SharedProps } from '@/types';
 
 function initials(name: string): string {
@@ -24,6 +27,31 @@ function initials(name: string): string {
         .slice(0, 2)
         .map((word) => word.charAt(0).toUpperCase())
         .join('');
+}
+
+/** The avatar menu's Theme row: icon-only radio items, so the arrow keys reach them, that keep the menu open. */
+function ThemeChoices({ theme }: { theme: Theme }) {
+    const t = useTranslation();
+    const labelId = useId();
+
+    return (
+        <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <span id={labelId} className="text-sm">
+                {t('theme.label')}
+            </span>
+            <DropdownMenuSegmentedRadioGroup
+                value={theme}
+                onValueChange={(value) => saveTheme(value as Theme)}
+                aria-labelledby={labelId}
+            >
+                {themes.map(({ theme: option, icon: Icon, label }) => (
+                    <DropdownMenuSegmentedRadioItem key={option} value={option} label={t(label)} aria-label={t(label)}>
+                        <Icon />
+                    </DropdownMenuSegmentedRadioItem>
+                ))}
+            </DropdownMenuSegmentedRadioGroup>
+        </div>
+    );
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -112,14 +140,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                         <CircleHelpIcon />
                                         {t('nav.help')}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        render={<Link href="/logout" method="post" as="button" />}
-                                        className="w-full"
-                                    >
-                                        <LogOutIcon />
-                                        {t('nav.logout')}
-                                    </DropdownMenuItem>
                                 </DropdownMenuGroup>
+                                <DropdownMenuSeparator />
+                                <ThemeChoices theme={user.theme} />
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    render={<Link href="/logout" method="post" as="button" />}
+                                    className="w-full"
+                                >
+                                    <LogOutIcon />
+                                    {t('nav.logout')}
+                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
