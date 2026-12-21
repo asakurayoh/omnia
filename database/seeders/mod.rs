@@ -19,7 +19,8 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 /// The demo data, which installs the application: an administrator to sign in as, with two item types, books and
-/// records, and a few items of each in their collection. The dev toolbar's shortcut fills the application with it too.
+/// records, each with a card layout, and a few items of each in their collection. The dev toolbar's shortcut fills the
+/// application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -42,6 +43,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [entry("author")] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
+        json!({ "left": ["publisher"], "right": ["read"], "wide": ["summary"] }),
     )
     .await?;
     let records = item_type(
@@ -58,6 +60,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [entry("artist")] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
+        json!({ "left": ["label"], "right": ["speed"] }),
     )
     .await?;
 
@@ -111,6 +114,7 @@ async fn item_type(
     (singular, plural, gender, slug): (&str, &str, Gender, &str),
     properties: Value,
     templates: Value,
+    layout: Value,
 ) -> laravel::Result<ItemType> {
     let mut item_type = item_types::create(
         singular.to_owned(),
@@ -119,6 +123,7 @@ async fn item_type(
         slug.to_owned(),
         serde_json::from_value(properties)?,
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
+        Some(serde_json::from_value(layout)?),
     )
     .await?;
     item_type.load(ItemType::properties).await?;

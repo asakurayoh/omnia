@@ -243,7 +243,12 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     assert!(demo.has_role(permissions::ADMIN).await?);
     response.assert_authenticated_as(demo);
     assert_eq!(Setting::current().await?.locale, Locale::Fr);
-    assert_eq!(ItemType::ordered().await?.len(), 2);
+    let item_types = ItemType::ordered().await?;
+    assert_eq!(item_types.len(), 2);
+    assert!(
+        item_types.iter().all(|item_type| item_type.layout.is_some()),
+        "every demo type has a card layout"
+    );
     assert_eq!(Item::of(demo).await?.len(), 3);
 
     Ok(())

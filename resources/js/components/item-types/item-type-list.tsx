@@ -1,12 +1,28 @@
 import { move } from '@dnd-kit/helpers';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { ListChecksIcon, PanelTopIcon, PencilIcon, PlusIcon, ShapesIcon, Trash2Icon } from 'lucide-react';
+import {
+    ChevronDownIcon,
+    LayoutDashboardIcon,
+    ListChecksIcon,
+    PanelTopIcon,
+    PencilIcon,
+    PlusIcon,
+    ShapesIcon,
+    SlidersHorizontalIcon,
+    Trash2Icon,
+} from 'lucide-react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ItemType } from '@/types';
@@ -43,6 +59,7 @@ type Actions = {
     onEdit: (itemType: ItemType) => void;
     onEditProperties: (itemType: ItemType) => void;
     onEditHeader: (itemType: ItemType) => void;
+    onEditLayout: (itemType: ItemType) => void;
     onDelete: (itemType: ItemType) => void;
 };
 
@@ -92,6 +109,7 @@ function ItemTypeCard({
     onEdit,
     onEditProperties,
     onEditHeader,
+    onEditLayout,
     onDelete,
 }: { itemType: ItemType; index: number; sortable: boolean } & Actions) {
     const t = useTranslation();
@@ -123,14 +141,27 @@ function ItemTypeCard({
                         <PencilIcon />
                         {t('common.edit')}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => onEditProperties(itemType)}>
-                        <ListChecksIcon />
-                        {t('item_types.properties')}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => onEditHeader(itemType)}>
-                        <PanelTopIcon />
-                        {t('item_types.header')}
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+                            <SlidersHorizontalIcon />
+                            {t('item_types.configure')}
+                            <ChevronDownIcon data-icon="inline-end" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-48">
+                            <DropdownMenuItem onSelect={() => onEditProperties(itemType)}>
+                                <ListChecksIcon />
+                                {t('item_types.properties')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onEditHeader(itemType)}>
+                                <PanelTopIcon />
+                                {t('item_types.header')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onEditLayout(itemType)}>
+                                <LayoutDashboardIcon />
+                                {t('item_types.layout')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     <Button
                         variant="ghost"
                         size="icon"

@@ -17,6 +17,8 @@
         "test": "vp test"
     },
     "dependencies": {
+        "@dnd-kit/abstract": "^0.5.4",
+        "@dnd-kit/dom": "^0.5.4",
         "@dnd-kit/helpers": "^0.5.4",
         "@dnd-kit/react": "^0.5.4",
         "@inertiajs/react": "^3.11.0",

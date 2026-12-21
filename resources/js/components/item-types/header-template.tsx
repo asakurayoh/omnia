@@ -31,6 +31,7 @@ import {
     needsSpace,
     optionalEntries,
     renderZone,
+    type Values,
     type Zone,
     zoneEntered,
 } from '@/lib/item-header';
@@ -53,7 +54,7 @@ type Props = {
     /** The subtitle position: its zone comes first when the subtitle is above the title. */
     above: boolean;
     properties: HeaderProperty[];
-    samples: Record<string, string>;
+    samples: Values;
     /** Errors by their path under the template, like `title` or `subtitle.0.prefix`. */
     errors: Record<string, string>;
     /** False once the header has as many templates as it may. */
@@ -200,7 +201,7 @@ function ZoneEditor({
     /** Whether a chip dragged from the other zone is in it. */
     entered: boolean;
     properties: HeaderProperty[];
-    samples: Record<string, string>;
+    samples: Values;
     errors: Record<string, string>;
     onChange: (entries: HeaderEntry[]) => void;
 }) {

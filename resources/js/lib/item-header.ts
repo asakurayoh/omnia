@@ -64,6 +64,11 @@ export function joinEntries(parts: string[]): string {
     );
 }
 
+/** Whether the property has a value: see `Values`. */
+export function hasValue(values: Values, key: string): boolean {
+    return valueOf(values, key) !== null;
+}
+
 function valueOf(values: Values, key: string): string | null {
     const value = values[key];
     if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
@@ -95,21 +100,6 @@ export function renderHeader(templates: HeaderTemplate[], values: Values): Rende
         title: renderZone(templates[index].title, values),
         subtitle: renderZone(templates[index].subtitle, values),
     };
-}
-
-/**
- * The properties an item shows under its header: those with a value that the rendered template doesn't use, in the
- * order of `keys`. With no usable template, every property with a value.
- */
-export function otherProperties(
-    keys: string[],
-    templates: HeaderTemplate[],
-    values: Values,
-    rendered: Rendered | null = renderHeader(templates, values),
-): string[] {
-    const used = new Set(rendered ? entriesOf(templates[rendered.template]).map(({ property }) => property) : []);
-
-    return keys.filter((key) => !used.has(key) && valueOf(values, key) !== null);
 }
 
 function sameEntries(a: HeaderEntry[], b: HeaderEntry[]): boolean {
@@ -292,26 +282,4 @@ export function templatesUsing(templates: HeaderTemplate[], key: string): number
 /** The templates (indices) that become copies of an earlier one once the given properties are removed. */
 export function templatesMergedWithout(templates: HeaderTemplate[], keys: Set<string>): number[] {
     return copyIndices(templates.map((template) => withoutEntries(template, (key) => keys.has(key))));
-}
-
-const samples: Partial<Record<PropertyKind, string[]>> = {
-    text: ['Dune', 'Frank Herbert', 'Ace Books', 'Arrakis', 'Paul Atreides', 'Chani'],
-    number: ['1965', '3', '412', '12', '7', '24'],
-};
-
-/** Fixed example values for the preview: the nth property of a kind gets the nth example of that kind. */
-export function sampleValues(properties: HeaderProperty[]): Record<string, string> {
-    const counts: Partial<Record<PropertyKind, number>> = {};
-    const values: Record<string, string> = {};
-
-    for (const property of properties) {
-        const examples = samples[property.kind];
-        if (!examples) continue;
-
-        const position = counts[property.kind] ?? 0;
-        counts[property.kind] = position + 1;
-        values[property.key] = examples[position % examples.length];
-    }
-
-    return values;
 }

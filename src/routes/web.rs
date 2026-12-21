@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     activity_log, collection, email_confirmations, email_reversions, general_settings, google_sessions,
-    google_settings, help_pages, item_type_headers, item_type_order, item_type_properties, item_types, items,
-    login_codes, pending_emails, profile, sessions, settings, setup, setup_tokens,
+    google_settings, help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
+    item_types, items, login_codes, pending_emails, profile, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -68,6 +68,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/item-types/{item_type}", item_types::destroy);
             route.put("/item-types/{item_type}/properties", item_type_properties::update);
             route.put("/item-types/{item_type}/header", item_type_headers::update);
+            route.put("/item-types/{item_type}/layout", item_type_layouts::update);
             route.post("/items", items::store);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);

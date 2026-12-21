@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{Item, ItemTypeHeader, ItemTypeProperty, LogName, PropertyKind, User, permissions};
+use crate::models::{Item, ItemTypeHeader, ItemTypeLayout, ItemTypeProperty, LogName, PropertyKind, User, permissions};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -30,6 +30,7 @@ pub struct ItemType {
     pub slug: String,
     pub position: i32,
     pub header: ItemTypeHeader,
+    pub layout: Option<ItemTypeLayout>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -74,9 +75,9 @@ impl ItemType {
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
     /// deleted nor change kind. The header drops the properties deleted or no longer fit for it, unless that leaves a
-    /// template without a title. Run it in a transaction, as `actions::item_types` does: a field that fails returns the
-    /// validation error after earlier fields were written. New properties take their ids from `new_ids`, in their
-    /// order, then fresh ones.
+    /// template without a title, and the layout drops the properties deleted; a new property is in no area. Run it in a
+    /// transaction, as `actions::item_types` does: a field that fails returns the validation error after earlier fields
+    /// were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
@@ -145,22 +146,24 @@ impl ItemType {
             .await?;
         }
 
-        self.drop_properties_leaving_header().await
+        self.forget_properties_gone().await
     }
 
-    async fn drop_properties_leaving_header(&mut self) -> laravel::Result<()> {
-        let fit_for_header: HashSet<Ulid> = self
-            .properties()
-            .get()
-            .await?
-            .into_iter()
+    /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
+    async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
+        let properties = self.properties().get().await?;
+        let fit_for_header: HashSet<Ulid> = properties
+            .iter()
             .filter(|property| property.kind.fits_header())
             .map(|property| property.id)
             .collect();
+        let remaining: HashSet<Ulid> = properties.iter().map(|property| property.id).collect();
 
         let mut header = self.header.clone();
-        if header.keep_only(&fit_for_header)? {
-            update!(self { header }).await?;
+        let header_changed = header.keep_only(&fit_for_header)?;
+        let layout = self.layout.clone().and_then(|layout| layout.keeping(&remaining));
+        if header_changed || layout != self.layout {
+            update!(self { header, layout }).await?;
         }
 
         Ok(())
@@ -188,7 +191,7 @@ impl ActivityModel for ItemType {
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::ItemTypes
             .options()
-            .log_only(["singular", "plural", "gender", "slug", "header"])
+            .log_only(["singular", "plural", "gender", "slug", "header", "layout"])
     }
 
     // The log shows the name the type had then, even once it's renamed or deleted, and the number of items deleted

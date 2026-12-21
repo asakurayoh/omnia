@@ -289,6 +289,86 @@ async fn header_changes_are_logged_on_their_type(app: Application) -> laravel::R
 }
 
 #[laravel::test]
+async fn layout_changes_are_logged_on_their_type(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let item_type = books().await?;
+    let pages = create!(item_type.properties() {
+        label: "Pages",
+        slug: "pages",
+        kind: PropertyKind::Number,
+        required: false,
+        position: 1,
+    })
+    .await?;
+    let author = item_type
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("auteur"))
+        .first_or_fail()
+        .await?;
+    let path = format!("/item-types/{}/layout", item_type.id);
+    let layout = json!({ "layout": { "left": ["pages"], "right": [], "wide": ["auteur"] } });
+
+    app.put(&path)
+        .acting_as(&admin)
+        .json(layout.clone())
+        .await
+        .assert_redirect_to("/item-types");
+
+    let activity = last_entry_but_users().await?;
+    assert_eq!(activity.subject_type.as_deref(), Some("item_type"));
+    assert_eq!(activity.event.as_deref(), Some("updated"));
+    assert_eq!(activity.causer_id.as_deref(), Some(admin.id.to_string().as_str()));
+    assert_eq!(activity.properties["name"], json!("Livres"));
+    assert_eq!(activity.attribute_changes["old"]["layout"], json!(null));
+    assert_eq!(
+        activity.attribute_changes["attributes"]["layout"],
+        json!({ "left": [pages.id], "right": [], "wide": [author.id] })
+    );
+
+    let before = entries_but_users().await?.len();
+    app.put(&path)
+        .acting_as(&admin)
+        .json(layout)
+        .await
+        .assert_redirect_to("/item-types");
+    assert_eq!(entries_but_users().await?.len(), before, "the same layout logs nothing");
+
+    // Deleting a property that both the header and the layout use changes both in one entry.
+    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "" });
+    app.put(format!("/item-types/{}/header", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "header": { "subtitle_position": "below", "templates": [
+            { "title": [{ "property": "auteur" }], "subtitle": [{ "property": "pages" }] },
+        ] } }))
+        .await
+        .assert_redirect_to("/item-types");
+    app.put(format!("/item-types/{}/properties", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "properties": [
+            { "id": author.id, "label": "Auteur", "slug": "auteur", "kind": "text", "required": true },
+        ] }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let entries = entries_but_users().await?;
+    let updated: Vec<_> = entries
+        .iter()
+        .filter(|activity| activity.subject_type.as_deref() == Some("item_type"))
+        .collect();
+    let activity = updated.last().expect("an entry");
+    assert_eq!(
+        activity.attribute_changes["attributes"]["header"]["templates"],
+        json!([{ "title": [entry(author.id)], "subtitle": [] }])
+    );
+    assert_eq!(
+        activity.attribute_changes["attributes"]["layout"],
+        json!({ "left": [], "right": [], "wide": [author.id] })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn reordering_the_item_types_is_logged_once(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let item_type = books().await?;

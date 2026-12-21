@@ -48,8 +48,12 @@ Items show newest first, one card each. A card shows:
   which properties make them, and skips those that are empty; when it has nothing to show, the card says “Untitled
   book”;
 - the name of its item type, like **Book**, next to the title;
-- every other property that has a value, with its label. Empty properties are hidden, a Yes/No left on **Not set**
-  included.
+- under them, the properties its item type places on the card, each with its label: two columns side by side, like
+  “Publisher: Chilton Books” and “Read: Yes”, then longer values across the card, like a summary, the label above.
+  Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
+
+Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
+types**. A type whose layout places nothing shows only the title and subtitle.
 
 Sorting, filtering and searching your collection aren’t available.
 

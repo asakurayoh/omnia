@@ -26,18 +26,23 @@ see [Item types, properties and items](concepts.md).
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
-7. Select **Create**.
+7. Select **Layout →**.
+8. Choose which properties an item’s card shows under its header, and where, as described in
+   [Set up the card layout](#set-up-the-card-layout). Every property starts in **Available properties**: if you leave
+   them there, the cards show only their header.
+9. Select **Create**.
 
 If you go back to **Properties** and remove a property, or change its type to **Long text** or **Yes/No**, the header
-drops it; when no template is left, the suggested header comes back.
+drops it; when no template is left, the suggested header comes back. The card layout keeps its properties where you put
+them, even renamed: a property you remove leaves the card, and a property you add goes to **Available properties**.
 
 ## Set up the header
 
 The header names each item: it chooses which properties make the item’s title and subtitle, shown at the top of its
 page, and in lists and pickers. The step and the **Header** dialog recall it under their title. The header is a list
 of **templates**: Omnia uses the first one whose properties all have a value, so the next ones take over for items with
-missing values. You set it up in the last step of [creating a type](#create-an-item-type), or later with the **Header**
-button of its card.
+missing values. You set it up in the third step of [creating a type](#create-an-item-type), or later with **Configure**
+then **Header**, on its card.
 
 For example, books with three templates:
 
@@ -109,16 +114,63 @@ you stay on the header.
 If the type has only **Long text** and **Yes/No** properties, the step has no template and items show “Untitled book”.
 Add a **Text** or **Number** property to the type to give its items a title.
 
+## Set up the card layout
+
+On **My collection**, an item’s card shows its title and subtitle, from the [header](#set-up-the-header), then the
+properties the card layout places under them. The **Layout** step and dialog have two parts:
+
+- **Available properties**, first: the properties the card doesn’t show. A property left there still shows in the
+  header if a template uses it.
+- **Card**: a card with a strip standing for its header, then three areas, without names: two columns side by side
+  at the top, and one area across the card below them, for long texts like a summary.
+
+Each property is in exactly one place. Drag it by its grip from **Available properties** into an area, from one area to
+another, or back; drag it within an area to reorder it. With the keyboard, move to its grip with Tab, press Space or
+Enter to pick it up, move it with the arrow keys, then press Space or Enter to drop it, or Escape to cancel. **Available
+properties** keeps the order of the type’s properties.
+
+For example, books with Publisher in the left column, Read in the right one and Summary across the card:
+
+| Area | Properties | Dune shows |
+| --- | --- | --- |
+| Left column | Publisher | Publisher: Chilton Books |
+| Right column | Read | Read: Yes |
+| Across the card | Summary | Summary, its label above its paragraphs |
+| Available properties | Title, Author, Year | Only in the header: Dune, Frank Herbert (1965) |
+
+On the card:
+
+- A property shows in its area only when it has a value: an empty property is hidden, and so is a **Yes/No** left on
+  **Not set**. An area with nothing to show takes no space.
+- A property in an area shows even when the header shows it too. To show a property only in the header, leave it in
+  **Available properties**.
+- On a narrow screen, like a phone, the columns stack: the left one, then the right one, then the area across the card.
+
+A type whose properties are all available shows nothing under its items’ header until you place some.
+
+### Check the card in the preview
+
+Select **Preview**, at the right of **Card**: it shows an item’s card with example values, the same as for the
+header, like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. Select **Close** to
+return to the layout.
+
+### When the properties change
+
+A property you add to the type goes to **Available properties**. A property you delete leaves the card. A property
+whose type changes stays where it is, and so does a property you rename or reorder: the order of the properties only
+orders **Available properties**.
+
 ## Change an item type
 
-On the type’s card:
+On the type’s card, **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the
+slug yourself if needed.
 
-- **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the slug yourself if
-  needed.
-- **Properties** opens its properties: add, edit, delete or reorder them, then select **Save**. Nothing changes until
-  you save.
-- **Header** opens its header: change it as described in [Set up the header](#set-up-the-header), then select
-  **Save**.
+The card’s **Configure** menu opens the rest, each in its own dialog:
+
+- **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save.
+- **Header**: change it as described in [Set up the header](#set-up-the-header), then select **Save**.
+- **Layout**: change it as described in [Set up the card layout](#set-up-the-card-layout), then select **Save**, which
+  stays unavailable until you move a property.
 
 ### Delete a property used in the header
 

@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::item_types;
-use crate::models::{Gender, HeaderFields, Item, ItemType, ItemTypePolicy, PropertyFields, Slug, User};
+use crate::models::{Gender, HeaderFields, Item, ItemType, ItemTypePolicy, LayoutFields, PropertyFields, Slug, User};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -21,7 +21,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-/// A new type with its properties and its header. The wizard also sends it after its first step, as a live
+/// A new type with its properties, its header and its layout. The wizard also sends it after its first step, as a live
 /// validation of the name fields only.
 #[laravel::input]
 #[validate(authorize(ItemTypePolicy::manage))]
@@ -46,6 +46,8 @@ pub struct StoreItemType {
     properties: Vec<PropertyFields>,
     #[validate(required.message("errors.required"))]
     header: HeaderFields,
+    /// Left out, the type's cards show nothing under their header.
+    layout: Option<LayoutFields>,
 }
 
 pub async fn store(Valid(form): Valid<StoreItemType>) -> laravel::Result<Redirect> {
@@ -56,6 +58,7 @@ pub async fn store(Valid(form): Valid<StoreItemType>) -> laravel::Result<Redirec
         form.slug,
         form.properties,
         form.header,
+        form.layout,
     )
     .await?;
 

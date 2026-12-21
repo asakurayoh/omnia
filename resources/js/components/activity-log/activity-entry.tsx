@@ -133,9 +133,13 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
 
     if (!isCreation && !isDeletion) {
         for (const field of Object.keys(attributes)) {
-            // A header is a whole structure: the entry says it changed rather than dumping it.
+            // A header and a layout are whole structures: the entry says they changed rather than dumping them.
             if (field === 'header') {
                 lines.push(t('activity.header_changed'));
+                continue;
+            }
+            if (field === 'layout') {
+                lines.push(t('activity.layout_changed'));
                 continue;
             }
             // An item's values are keyed by property id: one line per property that changed, with its label.

@@ -10,6 +10,7 @@ import {
     keyed,
 } from '@/components/item-types/header-editor';
 import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
+import { LayoutEditor } from '@/components/item-types/layout-editor';
 import { PropertyList, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -17,6 +18,7 @@ import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { pruneTemplates } from '@/lib/item-header';
+import { emptyLayout, keepProperties, layoutFields } from '@/lib/item-layout';
 import { clearPropertiesErrors, propertiesErrorFields } from '@/lib/property-errors';
 import type { ItemTypeName, PropertyDraft } from '@/types';
 
@@ -58,11 +60,14 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         properties: [] as PropertyDraft[],
         // Set on the way to step 3, from the properties of step 2.
         header: null as HeaderDraft | null,
+        // By the keys of the properties' rows, so that it survives renaming a slug or going back a step.
+        layout: emptyLayout(),
     });
     form.transform((data) => ({
         ...data,
         properties: propertyFields(data.properties),
         header: data.header ? headerFields(data.header, data.properties) : undefined,
+        layout: layoutFields(data.layout, data.properties),
     }));
 
     // Each step has a title for the dialog's header and a short name for the buttons that lead to it.
@@ -70,7 +75,10 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         { title: t('item_types.definition_title'), name: t('item_types.definition') },
         { title: t('item_types.properties_title'), name: t('item_types.properties') },
         { title: t('item_types.header_title'), name: t('item_types.header') },
+        { title: t('item_types.layout_title'), name: t('item_types.layout') },
     ];
+    // The steps whose purpose takes a sentence, under the step's line.
+    const purposes: Partial<Record<number, string>> = { 2: t('header.description'), 3: t('layout.description') };
     const last = step === steps.length - 1;
     const stepLine = t('common.step', { step: step + 1, total: steps.length, name: steps[step].title });
 
@@ -106,10 +114,23 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             return;
         }
 
-        const errors = header ? headerErrors(header, properties) : {};
-        if (Object.keys(errors).length > 0) {
-            form.setError(errors as typeof form.errors);
-            shake();
+        if (step === 2) {
+            const errors = header ? headerErrors(header, properties) : {};
+            if (Object.keys(errors).length > 0) {
+                form.setError(errors as typeof form.errors);
+                shake();
+                return;
+            }
+
+            // Step 4 keeps where the properties are, without those deleted since; new ones are available.
+            form.setData(
+                'layout',
+                keepProperties(
+                    form.data.layout,
+                    properties.map(({ key }) => key),
+                ),
+            );
+            setStep(3);
             return;
         }
 
@@ -119,6 +140,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                 const fields = Object.keys(errors);
                 if (nameFields.some((field) => fields.includes(field))) setStep(0);
                 else if (propertiesErrorFields(errors).length > 0) setStep(1);
+                else if (fields.some((field) => field.startsWith('header'))) setStep(2);
                 shake();
             },
         });
@@ -130,10 +152,10 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             extraWide={step === 2}
             title={t('item_types.new')}
             description={
-                step === 2 ? (
+                purposes[step] ? (
                     <>
                         <span className="block">{stepLine}</span>
-                        <span className="block">{t('header.description')}</span>
+                        <span className="block">{purposes[step]}</span>
                     </>
                 ) : (
                     stepLine
@@ -167,6 +189,17 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                             onChange={(header) => form.setData('header', header)}
                             properties={form.data.properties}
                             singular={form.data.singular}
+                            errors={form.errors}
+                        />
+                    )}
+                    {step === 3 && form.data.header && (
+                        <LayoutEditor
+                            value={form.data.layout}
+                            onChange={(layout) => form.setData('layout', layout)}
+                            properties={form.data.properties}
+                            singular={form.data.singular}
+                            gender={form.data.gender}
+                            header={form.data.header}
                             errors={form.errors}
                         />
                     )}

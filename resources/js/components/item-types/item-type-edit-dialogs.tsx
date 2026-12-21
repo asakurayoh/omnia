@@ -9,6 +9,7 @@ import {
 } from '@/components/item-types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
+import { LayoutEditor } from '@/components/item-types/layout-editor';
 import { PropertyList, propertyDrafts, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -17,6 +18,7 @@ import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { defaultTemplates } from '@/lib/item-header';
+import { emptyLayout, layoutFields } from '@/lib/item-layout';
 import { clearPropertiesErrors } from '@/lib/property-errors';
 import type { ItemType } from '@/types';
 
@@ -230,6 +232,67 @@ function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => 
                 <Button
                     type="submit"
                     disabled={form.processing || !(form.isDirty || openedOnDefault)}
+                    className={shaking.className}
+                    onAnimationEnd={shaking.onAnimationEnd}
+                >
+                    {t('common.save')}
+                </Button>
+                <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
+            </FormDialogFooter>
+        </form>
+    );
+}
+
+/** Step 4 of the wizard, alone, to change which properties an item's card shows under its header, and where. */
+export function EditLayoutDialog({ itemType, onOpenChange, onSaved }: DialogProps) {
+    const t = useTranslation();
+    const shown = useRetained(itemType);
+
+    return (
+        <Dialog open={!!itemType} onOpenChange={onOpenChange}>
+            {shown && (
+                <FormDialogContent
+                    wide
+                    title={t('item_types.layout_of', { name: shown.plural })}
+                    description={t('layout.description')}
+                >
+                    <LayoutForm key={shown.id} itemType={shown} onSaved={onSaved} />
+                </FormDialogContent>
+            )}
+        </Dialog>
+    );
+}
+
+function LayoutForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => void }) {
+    const t = useTranslation();
+    const { shake, ...shaking } = useShake();
+    // The layout references properties by id, which a renamed slug doesn't change.
+    const properties = propertyDrafts(itemType.properties);
+    const form = useForm({ layout: itemType.layout ?? emptyLayout() });
+    form.transform((data) => ({ layout: layoutFields(data.layout, properties) }));
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(`/item-types/${itemType.id}/layout`, { onSuccess: onSaved, onError: () => shake() });
+    };
+
+    return (
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <FormDialogBody>
+                <LayoutEditor
+                    value={form.data.layout}
+                    onChange={(layout) => form.setData('layout', layout)}
+                    properties={properties}
+                    singular={itemType.singular}
+                    gender={itemType.gender}
+                    header={itemType.header}
+                    errors={form.errors}
+                />
+            </FormDialogBody>
+            <FormDialogFooter>
+                <Button
+                    type="submit"
+                    disabled={form.processing || !form.isDirty}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >

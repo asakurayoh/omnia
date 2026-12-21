@@ -71,10 +71,18 @@ export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
  */
 export type ItemHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
 
+/**
+ * Which properties an item's card shows under its header, and where: `left` and `right` side by side, then `wide`
+ * across the card. A property in no area isn't on the card; `null` places nothing. The server stores properties by id
+ * and receives them by slug.
+ */
+export type ItemLayout = { left: string[]; right: string[]; wide: string[] };
+
 export type ItemType = ItemTypeName & {
     id: string;
     properties: Property[];
     header: ItemHeader;
+    layout: ItemLayout | null;
     /** How many items of every user have this type; only the Item types page sends it. */
     items_count?: number;
 };

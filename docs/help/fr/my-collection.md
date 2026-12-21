@@ -51,8 +51,14 @@ Les items s’affichent du plus récent au plus ancien, une carte chacun. Une ca
   d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
   afficher, la carte indique « Livre sans titre »;
 - le nom de son type d’item, comme **Livre**, à côté du titre;
-- chaque autre propriété qui a une valeur, avec son libellé. Les propriétés vides sont masquées, y compris un Oui/Non
-  laissé à **Non défini**.
+- en dessous, les propriétés que son type d’item place sur la carte, chacune avec son libellé : deux colonnes côte à
+  côte, comme « Éditeur : Chilton Books » et « Lu : Oui », puis les valeurs plus longues en pleine largeur, comme un
+  résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur
+  un téléphone, les colonnes s’empilent.
+
+Les propriétés qu’affiche une carte, et leur emplacement, forment la disposition de la carte du type d’item, que les
+administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et
+le sous-titre.
 
 Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
 

@@ -29,7 +29,8 @@ Defining the properties once, on the type, keeps the items of that type consiste
 the same order.
 
 The type also chooses the properties that make the **header** of its items, their title and subtitle, like a book’s
-title with its author below. The header names each item, at the top of its page and in lists.
+title with its author below. The header names each item, at the top of its page and in lists. Its **card layout**
+chooses which other properties an item’s card shows under the header, and where, like a book’s publisher and summary.
 
 ## Items and collections
 

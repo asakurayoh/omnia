@@ -45,7 +45,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration initiale et les jetons de configuration, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
 | **Utilisateurs** | Un utilisateur créé ou renommé, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
-| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête d’un type modifié; l’entrée d’un type supprimé donne le nombre d’items supprimés avec lui, comme « Items supprimés avec lui : 12 » |
+| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition de la carte d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’items supprimés avec lui, comme « Items supprimés avec lui : 12 » |
 | **Items** | Un item ajouté, modifié ou supprimé par son propriétaire, comme « A ajouté un livre », avec les valeurs changées. Les items supprimés avec leur type n’ont pas chacun leur entrée |
 
 Certaines choses ne sont jamais consignées :

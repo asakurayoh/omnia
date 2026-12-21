@@ -6,9 +6,10 @@ use laravel::str::{self, Ulid};
 use serde_json::json;
 
 use crate::actions::activity_log::Entry;
-use crate::models::{Gender, HeaderFields, ItemType, ItemTypeProperty, LogName, PropertyFields};
+use crate::models::{Gender, HeaderFields, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields};
 
-/// A new type with its properties and its header, after the other types.
+/// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
+/// show nothing under their header.
 pub async fn create(
     singular: String,
     plural: String,
@@ -16,19 +17,25 @@ pub async fn create(
     slug: String,
     properties: Vec<PropertyFields>,
     header: HeaderFields,
+    layout: Option<LayoutFields>,
 ) -> laravel::Result<ItemType> {
     let position = ItemType::next_position().await?;
 
-    // The header names its properties by id: the new properties get theirs now, so the type is created with it.
+    // The header and the layout name their properties by id: the new properties get theirs now, so the type is
+    // created with them.
     let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
 
     db::transaction(async move |_| {
-        let header = header.resolve(
-            properties
-                .iter()
-                .zip(&ids)
-                .map(|(property, id)| (property.slug.as_str(), property.kind, *id)),
-        )?;
+        let named: Vec<_> = properties
+            .iter()
+            .zip(&ids)
+            .map(|(property, id)| (property.slug.as_str(), property.kind, *id))
+            .collect();
+        let header = header.resolve(named.iter().copied())?;
+        let layout = match layout {
+            Some(layout) => layout.resolve(named.iter().map(|(slug, _, id)| (*slug, *id)))?,
+            None => None,
+        };
         let mut item_type = create!(ItemType {
             singular,
             plural,
@@ -36,6 +43,7 @@ pub async fn create(
             slug,
             position,
             header,
+            layout,
         })
         .await?;
         item_type.save_properties(properties, ids).await?;
@@ -78,6 +86,18 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
                 .map(|property| (property.slug.as_str(), property.kind, property.id)),
         )?;
         update!(item_type { header }).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Replace the type's layout, whose properties are named by slug.
+pub async fn replace_layout(item_type: &mut ItemType, layout: LayoutFields) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let properties = item_type.properties().get().await?;
+        let layout = layout.resolve(properties.iter().map(|property| (property.slug.as_str(), property.id)))?;
+        update!(item_type { layout }).await?;
 
         Ok(())
     })
