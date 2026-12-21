@@ -1,13 +1,13 @@
 ---
 section: administration
-order: 5
+order: 6
 permission: view activity log
 ---
 
 # Journal d’activité
 
 Le journal d’activité montre qui a fait quoi dans Omnia : connexions, utilisateurs et leurs adresses courriel,
-paramètres, types d’items et items. Ouvrez-le depuis **Activité**, dans l’en-tête de l’application (sur un téléphone,
+paramètres, types d’items, items et types d’entités. Ouvrez-le depuis **Activité**, dans l’en-tête de l’application (sur un téléphone,
 sous son bouton de menu, à gauche). Les entrées sont conservées un an.
 
 ## Le consulter
@@ -23,7 +23,8 @@ passent d’une page à l’autre. Chaque ligne indique :
 
 Deux filtres au-dessus du tableau le restreignent aussitôt :
 
-- **Journal** : **Sécurité**, **Utilisateurs**, **Paramètres**, **Types d’items** ou **Items**.
+- **Journal** : **Sécurité**, **Utilisateurs**, **Paramètres**, **Types d’items**, **Items** ou **Types
+  d’entités**.
 - **Auteur** : un utilisateur, ou un des auteurs entre crochets.
 
 L’adresse filtrée peut être mise en favori ou transmise à un autre administrateur.
@@ -47,6 +48,7 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | **Paramètres** | La langue ou la connexion Google modifiée |
 | **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition de la carte d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’items supprimés avec lui, comme « Items supprimés avec lui : 12 » |
 | **Items** | Un item ajouté, modifié ou supprimé par son propriétaire, comme « A ajouté un livre », avec les valeurs changées. Les items supprimés avec leur type n’ont pas chacun leur entrée |
+| **Types d’entités** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition d’un type modifiés (« En-tête modifié », « Disposition modifiée ») |
 
 Certaines choses ne sont jamais consignées :
 

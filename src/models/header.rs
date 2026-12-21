@@ -6,12 +6,12 @@ use laravel::str::Ulid;
 use laravel::validation::{InvalidInput, invalid};
 use serde::{Deserialize, Serialize};
 
-use crate::models::PropertyKind;
+use crate::models::{NamedProperty, TypeProperty};
 
-/// How the items of a type present themselves: the first template whose properties all have a value gives their
-/// title and subtitle. Properties are named by id, which stays the same when they're renamed.
+/// How the items, or the entities, of a type present themselves: the first template whose properties all have a value
+/// gives their title and subtitle. Properties are named by id, which stays the same when they're renamed.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
-pub struct ItemTypeHeader {
+pub struct Header {
     pub subtitle_position: SubtitlePosition,
     pub templates: Vec<HeaderTemplate>,
 }
@@ -25,7 +25,7 @@ pub enum SubtitlePosition {
     Above,
 }
 
-/// One way to present an item: the properties of its title and of its subtitle, in their order.
+/// One way to present an item or an entity: the properties of its title and of its subtitle, in their order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HeaderTemplate {
     pub title: Vec<HeaderEntry>,
@@ -40,11 +40,17 @@ pub struct HeaderEntry {
     pub suffix: String,
 }
 
-impl ItemTypeHeader {
-    /// Remove from every template the properties that aren't in `kept`, then merge the templates this made identical
-    /// into the first of them. Returns whether anything was removed. Refuses, with an error on `properties`, to leave
-    /// a template without a title.
-    pub fn keep_only(&mut self, kept: &HashSet<Ulid>) -> laravel::Result<bool> {
+impl Header {
+    /// Remove from every template the entries that aren't of one of `properties` that fits a header, then merge the
+    /// templates this made identical into the first of them. Returns whether anything was removed. Refuses, with an
+    /// error on `properties`, to leave a template without a title.
+    pub fn keep_only(&mut self, properties: &[impl TypeProperty]) -> laravel::Result<bool> {
+        let kept: HashSet<Ulid> = properties
+            .iter()
+            .filter(|property| property.kind().fits_header())
+            .map(TypeProperty::id)
+            .collect();
+
         let mut removed = false;
         for template in &mut self.templates {
             for zone in [&mut template.title, &mut template.subtitle] {
@@ -107,18 +113,14 @@ pub struct EntryFields {
 const AFFIX_LENGTH: usize = 20;
 
 impl HeaderFields {
-    /// The header with its slugs replaced by the ids of the type's `properties`, given as slug, kind and id. A type
-    /// with a property that fits a header needs a template, and each template a title. Every property must fit a
-    /// header and appear once per template. Affixes are measured here, as validation rules skip text made only of
-    /// spaces.
-    pub fn resolve<'a>(
-        self,
-        properties: impl IntoIterator<Item = (&'a str, PropertyKind, Ulid)>,
-    ) -> laravel::Result<ItemTypeHeader> {
+    /// The header with its slugs replaced by the ids of the type's `properties`. A type with a property that fits a
+    /// header needs a template, and each template a title. Every property must fit a header and appear once per
+    /// template. Affixes are measured here, as validation rules skip text made only of spaces.
+    pub fn resolve(self, properties: &[NamedProperty<'_>]) -> laravel::Result<Header> {
         let fit_for_header: Vec<(&str, Ulid)> = properties
-            .into_iter()
+            .iter()
             .filter(|(_, kind, _)| kind.fits_header())
-            .map(|(slug, _, id)| (slug, id))
+            .map(|(slug, _, id)| (*slug, *id))
             .collect();
 
         let mut errors = InvalidInput::new();
@@ -173,7 +175,7 @@ impl HeaderFields {
             return Err(errors.into());
         }
 
-        Ok(ItemTypeHeader {
+        Ok(Header {
             subtitle_position: self.subtitle_position,
             templates,
         })

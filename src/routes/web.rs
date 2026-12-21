@@ -2,9 +2,10 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, email_confirmations, email_reversions, general_settings, google_sessions,
-    google_settings, help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
-    item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
+    activity_log, collection, email_confirmations, email_reversions, entity_type_headers, entity_type_layouts,
+    entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions, google_settings,
+    help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_types, items,
+    login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -70,6 +71,14 @@ pub fn routes(route: &mut Router) {
             route.put("/item-types/{item_type}/properties", item_type_properties::update);
             route.put("/item-types/{item_type}/header", item_type_headers::update);
             route.put("/item-types/{item_type}/layout", item_type_layouts::update);
+            route.get("/entity-types", entity_types::index);
+            route.post("/entity-types", entity_types::store).precognitive();
+            route.put("/entity-types/order", entity_type_order::update);
+            route.put("/entity-types/{entity_type}", entity_types::update);
+            route.delete("/entity-types/{entity_type}", entity_types::destroy);
+            route.put("/entity-types/{entity_type}/properties", entity_type_properties::update);
+            route.put("/entity-types/{entity_type}/header", entity_type_headers::update);
+            route.put("/entity-types/{entity_type}/layout", entity_type_layouts::update);
             route.post("/items", items::store);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);

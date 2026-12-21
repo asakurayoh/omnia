@@ -1,9 +1,10 @@
 use app::help::PAGES;
-use app::models::{Locale, Setting, User};
+use app::models::{Locale, Setting, User, permissions};
 use app::testing::{last_login_code, login_form};
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use spatie_permission::HasRoles;
 
 #[laravel::test]
 async fn guests_only_see_the_public_pages(app: Application) -> laravel::Result<()> {
@@ -118,6 +119,11 @@ async fn users_without_permissions_see_the_pages_for_every_user(app: Application
         .equals("title", "Change your name, email or theme");
     app.get("/help/install").acting_as(&user).await.assert_not_found();
     app.get("/help/item-types").acting_as(&user).await.assert_not_found();
+    app.get("/help/entity-types").acting_as(&user).await.assert_not_found();
+    app.get("/help/property-kinds")
+        .acting_as(&user)
+        .await
+        .assert_not_found();
 
     Ok(())
 }
@@ -134,7 +140,7 @@ async fn administrators_see_every_section_in_order(app: Application) -> laravel:
         .equals("sections.0.key", "start")
         .equals("sections.1.key", "using")
         .equals("sections.2.key", "administration")
-        .equals("sections.2.pages.3.slug", "google")
+        .equals("sections.2.pages.4.slug", "google")
         .equals("sections.3.key", "installation")
         .equals("sections.3.pages.0.slug", "install");
     app.get("/help/install")
@@ -142,6 +148,26 @@ async fn administrators_see_every_section_in_order(app: Application) -> laravel:
         .await
         .assert_inertia()
         .equals("title", "Install Omnia on a server");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_with_several_permissions_needs_one_of_them(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    user.give_permission_to(permissions::MANAGE_ENTITY_TYPES).await?;
+
+    app.get("/help")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("sections", 2)
+        .equals("sections.1.key", "administration")
+        .has_count("sections.1.pages", 2)
+        .equals("sections.1.pages.0.slug", "entity-types")
+        .equals("sections.1.pages.1.slug", "property-kinds");
+    app.get("/help/property-kinds").acting_as(&user).await.assert_ok();
+    app.get("/help/item-types").acting_as(&user).await.assert_not_found();
 
     Ok(())
 }
@@ -209,7 +235,7 @@ async fn pages_only_require_existing_permissions(_app: Application) -> laravel::
     let every_permission = User::factory().admin().create().await?.permission_names().await?;
 
     for page in PAGES {
-        if let Some(permission) = page.permission {
+        for permission in page.permissions {
             assert!(
                 every_permission.iter().any(|name| name == permission),
                 "{} requires the unknown permission {permission}",

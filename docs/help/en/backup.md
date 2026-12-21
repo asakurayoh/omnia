@@ -9,7 +9,8 @@ permission: manage settings
 An Omnia lives in two places: its PostgreSQL database, and the `.env` file in its folder. Back up both, and you can
 rebuild Omnia on any server.
 
-- **The database** holds the users, the settings, the item types and the activity log.
+- **The database** holds the users, the settings, the item types, the entity types and the
+  activity log.
 - **The `.env` file** holds the server’s settings, above all `APP_KEY`. Without that key, Omnia can’t read the secrets
   saved in the settings, like the Google client secret, and everyone is signed out.
 

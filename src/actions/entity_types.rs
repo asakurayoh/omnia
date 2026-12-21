@@ -1,0 +1,135 @@
+//! Entity types and their properties, each saved in one transaction.
+
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::str::{self, Ulid};
+use serde_json::json;
+
+use crate::actions::activity_log::Entry;
+use crate::models::{
+    EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, LogName, PropertyFields, is_reordered,
+    named, named_fields,
+};
+
+/// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
+/// show nothing under their header.
+pub async fn create(
+    singular: String,
+    plural: String,
+    gender: Gender,
+    slug: String,
+    properties: Vec<PropertyFields>,
+    header: HeaderFields,
+    layout: Option<Vec<String>>,
+) -> laravel::Result<EntityType> {
+    let position = EntityType::next_position().await?;
+
+    // The header and the layout name their properties by id: the new properties get theirs now, so the type is
+    // created with them.
+    let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
+
+    db::transaction(async move |_| {
+        let named = named_fields(&properties, &ids);
+        let header = header.resolve(&named)?;
+        let layout = match layout {
+            Some(layout) => EntityTypeLayout::resolve(&layout, &named)?,
+            None => None,
+        };
+        let mut entity_type = create!(EntityType {
+            singular,
+            plural,
+            gender,
+            slug,
+            position,
+            header,
+            layout,
+        })
+        .await?;
+        entity_type.save_properties(properties, ids).await?;
+
+        Ok(entity_type)
+    })
+    .await
+}
+
+/// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
+/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
+pub async fn replace_properties(entity_type: &mut EntityType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let before = property_order(entity_type).await?;
+        entity_type.save_properties(properties, []).await?;
+        let after = property_order(entity_type).await?;
+
+        if is_reordered(&before, &after) {
+            Entry::new(LogName::EntityTypes, "properties_reordered")
+                .about(entity_type)
+                .with(json!({ "name": entity_type.plural }))
+                .record()
+                .await?;
+        }
+
+        Ok(())
+    })
+    .await
+}
+
+/// Replace the type's header, whose properties are named by slug.
+pub async fn replace_header(entity_type: &mut EntityType, header: HeaderFields) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let properties = entity_type.properties().get().await?;
+        let header = header.resolve(&named(&properties))?;
+        update!(entity_type { header }).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Replace the type's layout, whose properties are named by slug.
+pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let properties = entity_type.properties().get().await?;
+        let layout = EntityTypeLayout::resolve(&layout, &named(&properties))?;
+        update!(entity_type { layout }).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Delete the type and its properties. The properties go one by one, before the type, so that the activity log records
+/// each rather than the database deleting them along with the type.
+pub async fn delete(entity_type: EntityType) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let properties = entity_type.properties().order_by(EntityTypeProperty::position);
+        for property in properties.get().await? {
+            property.delete().await?;
+        }
+        entity_type.delete().await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// The ids of the type's properties, in their order.
+async fn property_order(entity_type: &EntityType) -> laravel::Result<Vec<Ulid>> {
+    Ok(entity_type
+        .properties()
+        .order_by(EntityTypeProperty::position)
+        .get()
+        .await?
+        .into_iter()
+        .map(|property| property.id)
+        .collect())
+}
+
+/// Put the types in the order of `ids`; types left out keep their position. The activity log gets one line, since
+/// the positions are written without model events.
+pub async fn reorder(ids: &[Ulid]) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        EntityType::reorder(ids).await?;
+        Entry::new(LogName::EntityTypes, "reordered").record().await
+    })
+    .await
+}

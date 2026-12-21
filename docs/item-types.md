@@ -5,6 +5,8 @@ properties every item of that type will have, its [header](#header), which prope
 subtitle, and its [card layout](#card-layout), which properties an item's card shows under the header, and where. Users
 then add [items](items.md) of these types to their collection.
 
+[Entity types](entity-types.md) share most of these rules and of this code.
+
 ## Data
 
 `item_types` (`app::models::ItemType`):
@@ -37,7 +39,8 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
-A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, `errors.slug_format`).
+A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, in
+`src/models/property.rs`, `errors.slug_format`).
 The form suggests it from the plural or the label, and the server only checks it: an empty slug is refused
 (`errors.required`), never generated. Renaming a type or a property keeps its slug, and only the administrator changes
 it.
@@ -128,10 +131,10 @@ otherwise can change the header, or refuse the save (see [when properties change
 Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/header`, with properties named by slug,
 as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
 resolves the slugs to ids among the type's properties and updates the type through its model, so the activity log
-records it. The toast is `item_types.header_saved`.
+records it. The toast is `types.header_saved`.
 
 Saving the layout works the same way: `{ "layout": … }` to `PUT /item-types/{item_type}/layout`, by slug,
-`item_type_layouts::update` and `item_types::replace_layout`, with the toast `item_types.layout_saved`. Its **Save**
+`item_type_layouts::update` and `item_types::replace_layout`, with the toast `types.layout_saved`. Its **Save**
 stays disabled until something has moved (`form.isDirty`).
 
 ### When items use a property
@@ -167,7 +170,7 @@ one whose properties all have a value (see [rendering](#rendering)).
 
 ### Shape
 
-`item_types.header` is JSON (`jsonb`), an `ItemTypeHeader` (`src/models/item_type_header.rs`), with properties
+`item_types.header` is JSON (`jsonb`), a `Header` (`src/models/header.rs`), with properties
 referenced by id, which stays the same when a property's slug is renamed:
 
 ```json
@@ -193,7 +196,7 @@ referenced by id, which stays the same when a property's slug is renamed:
 | `property` | The property's id; its slug in requests |
 | `prefix`, `suffix` | Shown around the value, kept exactly as typed, spaces included. Empty by default. They belong to the entry, so the same property can have other ones in another zone or template |
 
-The page receives it as is, in `itemTypes[].header` (the `ItemHeader` type in `resources/js/types/index.ts`). The
+The page receives it as is, in `itemTypes[].header` (the `TypeHeader` type in `resources/js/types/index.ts`). The
 requests, `POST /item-types` and `PUT /item-types/{item_type}/header`, use the same shape with slugs
 (`HeaderFields`), which `HeaderFields::resolve` validates and turns into ids in the transaction.
 
@@ -260,12 +263,11 @@ with `ddev npm test`.
 
 - **Position.** The subtitle shows below the title, or above it with `subtitle_position: "above"`.
 
-The dialog's description says what the header is for (`header.description`), under the step in the wizard and alone
-in the edit dialog. **Preview**, at the right of **Templates**, opens the preview in a dialog over the editor
-(`header-preview.tsx`): it renders a sample item, with the example values of the
-[layout's preview](#the-layout-step), and names the template it uses. Its **Simulate empty** checkboxes empty optional
-properties, to show the fallbacks at work; the editor keeps what they empty, so reopening the preview shows the same
-case.
+The dialog's description says what the header is for (`item_types.header_description`), under the step in the wizard and
+alone in the edit dialog. **Preview**, at the right of **Templates**, opens the preview in a dialog over the editor
+(`header-preview.tsx`): it renders a sample item, with the example values of the [layout's preview](#the-layout-step),
+and names the template it uses. Its **Simulate empty** checkboxes empty optional properties, to show the fallbacks at
+work; the editor keeps what they empty, so reopening the preview shows the same case.
 
 A zone's **Add a property** menu lists, by name, only what the zone can add: the eligible properties the template
 doesn't use yet, in either zone (`addableProperties`). With none left, the button is disabled. A zone has no other
@@ -305,7 +307,7 @@ reconciles the header in the same transaction. For each property deleted, or who
 - otherwise its entries leave every template, then identical templates are merged (the first is kept), and the type
   is updated through its model, so the activity log records the new header.
 
-`ItemTypeHeader::keep_only` does both.
+`Header::keep_only` does both.
 
 The Properties dialog warns before the server does. It refuses the deletion or the new kind in a
 [refusal dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving,
@@ -330,7 +332,7 @@ leave it available. How a card renders it is in [items](items.md#the-page).
 
 ### Shape
 
-`item_types.layout` is JSON (`jsonb`), an `Option<ItemTypeLayout>` (`src/models/item_type_layout.rs`), with properties
+`item_types.layout` is JSON (`jsonb`), an `Option<ItemTypeLayout>` (`src/models/layout.rs`), with properties
 referenced by id, like the header:
 
 ```json
@@ -365,7 +367,7 @@ new property is in no area, so it is available.
 
 ### The Layout step
 
-The **Layout** step (`layout-editor.tsx`, in `resources/js/components/item-types/`) shows **Available properties**
+The **Layout** step (`layout-editor.tsx`, in `resources/js/components/types/`) shows **Available properties**
 first, then a card: a strip standing for the header, then the two columns side by side, and the wide area below, even on
 a phone. The areas have no visible names, but each list has an accessible one (Available properties, Left column,
 Right column, Wide area). Each property is a chip with its grip, its kind's icon and its label.
@@ -377,9 +379,9 @@ it is dropped, and Escape puts everything back without closing the dialog around
 ([Reordering](design.md#lists)).
 
 With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those
-`keyboardMoves` allows from the list it is in: up and down within a list, then to the list above or below; left and
-right between the two columns. Without that rule, the wide area, closer than the right column, would take the right
-arrow. In an area, each property's row spans the area, for the same reason.
+the `moves` of its [family](entity-types.md#the-interface) allow from the list it is in: up and down within a list, then
+to the list above or below; left and right between the two columns. Without that rule, the wide area, closer than the
+right column, would take the right arrow. In an area, each property's row spans the area, for the same reason.
 
 A property placed in an area is as wide as the area: its chip spans the row, so a long label is truncated only at the
 end of it. In **Available properties**, the chips stay compact and wrap. While a property is dragged, its chip keeps
@@ -389,14 +391,14 @@ keeping the pointer at the same fraction of its width; during a drag by pointer,
 same amount (`--hold-offset`), so it stays where the pointer took hold of it.
 
 dnd-kit's announcements are replaced by translated ones that name the property and the list (`layout.picked_up`,
-`layout.moved`, `layout.dropped`, `layout.canceled`, with `layout.instructions` for screen readers); that is why
-`@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
+`layout.moved`, `layout.dropped`, `layout.canceled`, with `item_types.layout_instructions` for screen readers); that is
+why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 
 **Preview**, at the right of **Card**, opens a card with example values in a dialog over the step
 (`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`). The examples, for both
-previews, the header's and the layout's, come from `sampleValues` (`resources/js/lib/sample-values.ts`): the nth
-property of a kind gets the nth example of that kind, after the demo data's Dune, with Chilton Books for a publisher,
-Dune's summary for a long text and Yes for a yes/no.
+previews, the header's and the layout's, come from `sampleValues`, with `itemExamples`
+(`resources/js/lib/sample-values.ts`): the nth property of a kind gets the nth example of that kind, after the demo
+data's Dune, with Chilton Books for a publisher, Dune's summary for a long text and Yes for a yes/no.
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

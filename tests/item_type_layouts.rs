@@ -206,7 +206,7 @@ async fn administrators_change_the_layout_of_an_item_type(app: Application) -> l
         .await
         .assert_inertia()
         .component("ItemTypes/Index")
-        .flash("toast.message", "item_types.layout_saved")
+        .flash("toast.message", "types.layout_saved")
         .flash("toast.params.name", "Livres")
         .has_count("itemTypes.0.layout.left", 2);
 

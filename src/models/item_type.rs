@@ -1,16 +1,15 @@
-use std::collections::HashSet;
-
 use laravel::auth::policy;
 use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
-use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{Item, ItemTypeHeader, ItemTypeLayout, ItemTypeProperty, LogName, PropertyKind, User, permissions};
+use crate::models::{
+    Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields, User, permissions,
+};
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -29,7 +28,7 @@ pub struct ItemType {
     pub gender: Gender,
     pub slug: String,
     pub position: i32,
-    pub header: ItemTypeHeader,
+    pub header: Header,
     pub layout: Option<ItemTypeLayout>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -83,67 +82,39 @@ impl ItemType {
         fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
     ) -> laravel::Result<()> {
-        let mut new_ids = new_ids.into_iter();
-        let mut slugs = HashSet::new();
-        for (index, field) in fields.iter().enumerate() {
-            if !slugs.insert(field.slug.as_str()) {
-                invalid!(format!("properties.{index}.slug") => "errors.slug_taken");
-            }
-        }
-
-        let kept: Vec<Ulid> = fields.iter().filter_map(|field| field.id).collect();
-        let (mut existing, removed): (Vec<_>, Vec<_>) = self
-            .properties()
-            .get()
-            .await?
-            .into_iter()
-            .partition(|property| kept.contains(&property.id));
-
-        let used = Item::counts_by_property(Some(self.id)).await?;
-        if removed.iter().any(|property| used.contains_key(&property.id)) {
-            invalid!("properties" => "errors.property_in_use");
-        }
-        for (index, field) in fields.iter().enumerate() {
-            let rekinded = existing
-                .iter()
-                .any(|property| Some(property.id) == field.id && property.kind != field.kind);
-            if rekinded && field.id.is_some_and(|id| used.contains_key(&id)) {
-                invalid!(format!("properties.{index}.kind") => "errors.property_in_use");
-            }
-        }
+        let used = Item::counts_by_property(Some(self.id)).await?.into_keys().collect();
+        let changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
 
         // One by one rather than in one query, so that the activity log records each deletion...
-        for property in removed {
+        for property in changes.removed {
             property.delete().await?;
         }
 
-        for (position, (index, field)) in (0..).zip(fields.into_iter().enumerate()) {
-            let Some(id) = field.id else {
-                let id = new_ids.next().unwrap_or_else(str::ulid);
-                create!(self.properties() {
-                    id,
-                    label: field.label,
-                    slug: field.slug,
-                    kind: field.kind,
-                    required: field.required,
-                    position,
-                })
-                .await?;
-                continue;
-            };
-
-            let Some(property) = existing.iter_mut().find(|property| property.id == id) else {
-                invalid!(format!("properties.{index}.id") => "errors.invalid");
-            };
-
-            update!(property {
-                label: field.label,
-                slug: field.slug,
-                kind: field.kind,
-                required: field.required,
-                position,
-            })
-            .await?;
+        let mut new_ids = new_ids.into_iter();
+        for (position, (field, property)) in (0..).zip(changes.saved) {
+            match property {
+                Some(mut property) => {
+                    update!(property {
+                        label: field.label,
+                        slug: field.slug,
+                        kind: field.kind,
+                        required: field.required,
+                        position,
+                    })
+                    .await?;
+                }
+                None => {
+                    create!(self.properties() {
+                        id: new_ids.next().unwrap_or_else(str::ulid),
+                        label: field.label,
+                        slug: field.slug,
+                        kind: field.kind,
+                        required: field.required,
+                        position,
+                    })
+                    .await?;
+                }
+            }
         }
 
         self.forget_properties_gone().await
@@ -152,16 +123,10 @@ impl ItemType {
     /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
     async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
         let properties = self.properties().get().await?;
-        let fit_for_header: HashSet<Ulid> = properties
-            .iter()
-            .filter(|property| property.kind.fits_header())
-            .map(|property| property.id)
-            .collect();
-        let remaining: HashSet<Ulid> = properties.iter().map(|property| property.id).collect();
 
         let mut header = self.header.clone();
-        let header_changed = header.keep_only(&fit_for_header)?;
-        let layout = self.layout.clone().and_then(|layout| layout.keeping(&remaining));
+        let header_changed = header.keep_only(&properties)?;
+        let layout = self.layout.clone().and_then(|layout| layout.keeping(&properties));
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;
         }
@@ -182,7 +147,7 @@ impl ItemTypeFactory {
             gender: Gender::Masculine,
             slug: fake.unique().slug(),
             position: 0,
-            header: ItemTypeHeader::default(),
+            header: Header::default(),
         })
     }
 }
@@ -207,47 +172,6 @@ impl ActivityModel for ItemType {
     }
 }
 
-/// A property as a form sends it, when creating a type or changing its properties.
-#[laravel::input]
-pub struct PropertyFields {
-    /// The property it changes, or none for a new one.
-    pub id: Option<Ulid>,
-    #[validate(required.message("errors.required"), max_length(255).message("errors.too_long"))]
-    pub label: String,
-    #[validate(
-        required.message("errors.required"),
-        max_length(255).message("errors.too_long"),
-        Slug
-    )]
-    pub slug: String,
-    #[validate(invalid = "errors.invalid")]
-    pub kind: PropertyKind,
-    #[serde(default)]
-    pub required: bool,
-}
-
-/// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that
-/// names a type, or the key of a property.
-pub struct Slug;
-
-impl ValidationRule for Slug {
-    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value.and_then(|value| value.as_str()) {
-            Some(value) if is_slug(value) => Ok(()),
-            _ => Err(field.reject("errors.slug_format")),
-        }
-    }
-}
-
-fn is_slug(value: &str) -> bool {
-    value.split('-').all(|word| {
-        !word.is_empty()
-            && word
-                .chars()
-                .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit())
-    })
-}
-
 /// Only users allowed to manage item types define them.
 pub struct ItemTypePolicy;
 
@@ -255,30 +179,5 @@ pub struct ItemTypePolicy;
 impl ItemTypePolicy {
     pub async fn manage(user: &User) -> laravel::Result<bool> {
         user.has_permission_to(permissions::MANAGE_ITEM_TYPES).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_slug;
-
-    #[test]
-    fn slugs_are_lowercase_words_joined_by_dashes() {
-        assert!(is_slug("comic-books"));
-        assert!(is_slug("vinyl45"));
-    }
-
-    #[test]
-    fn slugs_reject_other_characters_and_stray_dashes() {
-        for value in [
-            "Comic",
-            "comic_books",
-            "-comic",
-            "comic-",
-            "comic--books",
-            "bandes-dessinées",
-        ] {
-            assert!(!is_slug(value), "{value}");
-        }
     }
 }

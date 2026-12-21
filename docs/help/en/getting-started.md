@@ -48,8 +48,8 @@ With email delivery, sign in with a code:
 With Google sign-in only, select **Continue with Google**, then pick the Google account of the address you entered in
 step 2. If you gave a Google Workspace domain, it must be an account of that domain.
 
-You land on **My collection**. The application’s header has three more links, **Item types**, **Settings** and
-**Activity**, because you are the administrator. On a phone, these links are under the menu button, at the left of the
+You land on **My collection**. The application’s header has four more links, **Item types**, **Entity types**,
+**Settings** and **Activity**, because you are the administrator. On a phone, these links are under the menu button, at the left of the
 header.
 
 ## 4. Create the Books item type

@@ -33,10 +33,10 @@ item per entry of `locales` in `i18n.ts`, one of them always selected.
 
 ## Agreeing with a type's name
 
-A sentence that puts an article or an adjective before an item type's name has one key per form of the name, so the
-dictionaries stay plain sentences: `_masculine` and `_feminine` for its French gender, each with a `_vowel` variant
-for a name that starts with a vowel sound. Both dictionaries have the four keys, even where the text doesn't change:
-English text only differs between a key and its `_vowel` variant. `nameForm(name, gender, locale)` in
+A sentence that puts an article or an adjective before the name of an item type or an entity type has one key per form
+of the name, so the dictionaries stay plain sentences: `_masculine` and `_feminine` for its French gender, each with a
+`_vowel` variant for a name that starts with a vowel sound. Both dictionaries have the four keys, even where the text
+doesn't change: English text only differs between a key and its `_vowel` variant. `nameForm(name, gender, locale)` in
 `resources/js/lib/text.ts` gives the suffix, as in `newItemTitle` (`resources/js/components/items/item-title.tsx`):
 
 ```tsx

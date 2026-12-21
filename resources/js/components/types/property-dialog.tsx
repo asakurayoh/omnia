@@ -2,7 +2,7 @@ import { AlignLeftIcon, HashIcon, type LucideIcon, ToggleRightIcon, TypeIcon } f
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { isSlug } from '@/components/item-types/item-type-name-fields';
+import { isSlug } from '@/components/types/type-name-fields';
 import { FieldHelp } from '@/components/field-help';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
@@ -47,12 +47,12 @@ type Props = {
     onSubmit: (property: PropertyDraft) => void;
 };
 
-/** Adds or edits one property, over the dialog of its item type. */
+/** Adds or edits one property, over the dialog of its type. */
 export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refuse, onSubmit }: Props) {
     const t = useTranslation();
 
     return (
-        // Rendered at the end of the body, so its form isn't nested in the item type's form.
+        // Rendered at the end of the body, so its form isn't nested in the type's form.
         <Dialog open={open} onOpenChange={onOpenChange} container={bodyContainer()}>
             <FormDialogContent title={property ? t('properties.edit_title') : t('properties.add_title')}>
                 <PropertyForm
@@ -104,7 +104,7 @@ function PropertyForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        // The dialog sits inside the item type's form in the React tree, where the submit event would bubble up to.
+        // The dialog sits inside the type's form in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
 
         const found: Errors = {};
@@ -158,7 +158,7 @@ function PropertyForm({
                         </Field>
                         <Field data-invalid={!!errors.slug}>
                             <div className="flex items-center gap-1.5">
-                                <FieldLabel htmlFor="property-slug">{t('item_types.slug')}</FieldLabel>
+                                <FieldLabel htmlFor="property-slug">{t('types.slug')}</FieldLabel>
                                 <FieldHelp label={t('common.help')}>{t('properties.slug_description')}</FieldHelp>
                             </div>
                             <Input

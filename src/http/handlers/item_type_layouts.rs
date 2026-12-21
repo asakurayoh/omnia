@@ -15,7 +15,7 @@ pub struct UpdateItemTypeLayout {
 pub async fn update(mut item_type: ItemType, Valid(form): Valid<UpdateItemTypeLayout>) -> laravel::Result<Redirect> {
     item_types::replace_layout(&mut item_type, form.layout).await?;
 
-    toast::success_naming("item_types.layout_saved", &item_type.plural)?;
+    toast::success_naming("types.layout_saved", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }

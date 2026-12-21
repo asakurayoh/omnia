@@ -2,25 +2,20 @@ import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import {
-    HeaderEditor,
-    type HeaderDraft,
-    headerErrors,
-    headerFields,
-    keyed,
-} from '@/components/item-types/header-editor';
-import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
-import { LayoutEditor } from '@/components/item-types/layout-editor';
-import { PropertyList, propertyFields } from '@/components/item-types/property-list';
+import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
+import { emptyName, TypeNameFields } from '@/components/types/type-name-fields';
+import { LayoutEditor } from '@/components/types/layout-editor';
+import { PropertyList, propertyFields } from '@/components/types/property-list';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { pruneTemplates } from '@/lib/item-header';
-import { emptyLayout, keepProperties, layoutFields } from '@/lib/item-layout';
+import { keepProperties, layoutFields } from '@/lib/item-layout';
 import { clearPropertiesErrors, propertiesErrorFields } from '@/lib/property-errors';
-import type { ItemTypeName, PropertyDraft } from '@/types';
+import type { TypeName, PropertyDraft } from '@/types';
 
 type Props = {
     open: boolean;
@@ -28,13 +23,13 @@ type Props = {
     onCreated: () => void;
 };
 
-const nameFields: (keyof ItemTypeName)[] = ['singular', 'plural', 'gender', 'slug'];
+const nameFields: (keyof TypeName)[] = ['singular', 'plural', 'gender', 'slug'];
 
 /**
- * Creates an item type step by step. Each step is a set of fields that also opens alone to edit the type, so a new
+ * Creates a type step by step. Each step is a set of fields that also opens alone to edit the type, so a new
  * step is one more entry in `steps` and one more panel.
  */
-export function ItemTypeWizard({ open, onOpenChange, onCreated }: Props) {
+export function TypeWizard({ open, onOpenChange, onCreated }: Props) {
     // A new key once the dialog has closed starts the next type from an empty first step.
     const [round, setRound] = useState(0);
 
@@ -53,32 +48,37 @@ export function ItemTypeWizard({ open, onOpenChange, onCreated }: Props) {
 
 function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     const t = useTranslation();
+    const family = useTypeFamily();
+    const { path, texts } = family;
     const { shake, ...shaking } = useShake();
     const [step, setStep] = useState(0);
-    const form = useForm('post', '/item-types', {
+    const form = useForm('post', path, {
         ...emptyName,
         properties: [] as PropertyDraft[],
         // Set on the way to step 3, from the properties of step 2.
         header: null as HeaderDraft | null,
         // By the keys of the properties' rows, so that it survives renaming a slug or going back a step.
-        layout: emptyLayout(),
+        layout: family.emptyLayout(),
     });
     form.transform((data) => ({
         ...data,
         properties: propertyFields(data.properties),
         header: data.header ? headerFields(data.header, data.properties) : undefined,
-        layout: layoutFields(data.layout, data.properties),
+        layout: family.layoutField(layoutFields(data.layout, data.properties)),
     }));
 
     // Each step has a title for the dialog's header and a short name for the buttons that lead to it.
     const steps = [
-        { title: t('item_types.definition_title'), name: t('item_types.definition') },
-        { title: t('item_types.properties_title'), name: t('item_types.properties') },
-        { title: t('item_types.header_title'), name: t('item_types.header') },
-        { title: t('item_types.layout_title'), name: t('item_types.layout') },
+        { title: t(`${texts}.definition_title`), name: t('types.definition') },
+        { title: t(`${texts}.properties_title`), name: t('types.properties') },
+        { title: t(`${texts}.header_title`), name: t('types.header') },
+        { title: t(`${texts}.layout_title`), name: t('types.layout') },
     ];
     // The steps whose purpose takes a sentence, under the step's line.
-    const purposes: Partial<Record<number, string>> = { 2: t('header.description'), 3: t('layout.description') };
+    const purposes: Partial<Record<number, string>> = {
+        2: t(`${texts}.header_description`),
+        3: t(`${texts}.layout_description`),
+    };
     const last = step === steps.length - 1;
     const stepLine = t('common.step', { step: step + 1, total: steps.length, name: steps[step].title });
 
@@ -150,7 +150,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         <FormDialogContent
             wide
             extraWide={step === 2}
-            title={t('item_types.new')}
+            title={t(`${texts}.new`)}
             description={
                 purposes[step] ? (
                     <>
@@ -165,7 +165,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
                 <FormDialogBody>
                     {step === 0 && (
-                        <ItemTypeNameFields
+                        <TypeNameFields
                             value={form.data}
                             onChange={(name) => form.setData((data) => ({ ...data, ...name }))}
                             errors={form.errors}
@@ -226,7 +226,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                         className={shaking.className}
                         onAnimationEnd={shaking.onAnimationEnd}
                     >
-                        {last ? t('item_types.create') : steps[step + 1].name}
+                        {last ? t('types.create') : steps[step + 1].name}
                         {!last && <ArrowRightIcon data-icon="inline-end" />}
                     </Button>
                 </FormDialogFooter>

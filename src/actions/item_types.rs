@@ -6,7 +6,10 @@ use laravel::str::{self, Ulid};
 use serde_json::json;
 
 use crate::actions::activity_log::Entry;
-use crate::models::{Gender, HeaderFields, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields};
+use crate::models::{
+    Gender, HeaderFields, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields, is_reordered, named,
+    named_fields,
+};
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
 /// show nothing under their header.
@@ -26,14 +29,10 @@ pub async fn create(
     let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
 
     db::transaction(async move |_| {
-        let named: Vec<_> = properties
-            .iter()
-            .zip(&ids)
-            .map(|(property, id)| (property.slug.as_str(), property.kind, *id))
-            .collect();
-        let header = header.resolve(named.iter().copied())?;
+        let named = named_fields(&properties, &ids);
+        let header = header.resolve(&named)?;
         let layout = match layout {
-            Some(layout) => layout.resolve(named.iter().map(|(slug, _, id)| (*slug, *id)))?,
+            Some(layout) => layout.resolve(&named)?,
             None => None,
         };
         let mut item_type = create!(ItemType {
@@ -61,9 +60,7 @@ pub async fn replace_properties(item_type: &mut ItemType, properties: Vec<Proper
         item_type.save_properties(properties, []).await?;
         let after = property_order(item_type).await?;
 
-        let kept: Vec<_> = before.iter().filter(|id| after.contains(id)).collect();
-        let still_there: Vec<_> = after.iter().filter(|id| before.contains(id)).collect();
-        if kept != still_there {
+        if is_reordered(&before, &after) {
             Entry::new(LogName::ItemTypes, "properties_reordered")
                 .about(item_type)
                 .with(json!({ "name": item_type.plural }))
@@ -80,11 +77,7 @@ pub async fn replace_properties(item_type: &mut ItemType, properties: Vec<Proper
 pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let properties = item_type.properties().get().await?;
-        let header = header.resolve(
-            properties
-                .iter()
-                .map(|property| (property.slug.as_str(), property.kind, property.id)),
-        )?;
+        let header = header.resolve(&named(&properties))?;
         update!(item_type { header }).await?;
 
         Ok(())
@@ -96,7 +89,7 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
 pub async fn replace_layout(item_type: &mut ItemType, layout: LayoutFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let properties = item_type.properties().get().await?;
-        let layout = layout.resolve(properties.iter().map(|property| (property.slug.as_str(), property.id)))?;
+        let layout = layout.resolve(&named(&properties))?;
         update!(item_type { layout }).await?;
 
         Ok(())

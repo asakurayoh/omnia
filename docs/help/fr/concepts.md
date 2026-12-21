@@ -42,9 +42,23 @@ autres peuvent rester vides. Votre **collection**, c’est l’ensemble de vos i
 voient pas. Vous ajoutez, modifiez et supprimez vos items sous **Ma collection**, comme l’explique
 [Gérer sa collection](my-collection.md).
 
+## Types d’entités
+
+Un **type d’entité** décrit ce à quoi vos items se rapportent, plutôt que ce que vous possédez : des personnes, des
+entreprises ou des lieux, comme des auteurs ou des éditeurs. Une **entité** est l’un d’eux, comme Frank Herbert.
+
+Un type d’entité fonctionne comme un type d’item : il a des noms, un genre en français, un slug, des propriétés, et un
+en-tête qui forme le titre et le sous-titre de ses entités, comme le nom d’un auteur, avec sa nationalité en dessous. Sa
+disposition est plus simple : une seule liste des propriétés qu’affiche la carte d’une entité sous l’en-tête, comme une
+année de naissance, puis une biographie.
+
+Pour l’instant, Omnia ne contient que les types d’entités : on ne peut pas encore ajouter d’entités, ni lier un item à
+l’une d’elles.
+
 ## Qui définit quoi
 
-Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête de l’application
-(sur un téléphone, sous son bouton de menu, à gauche); leur page d’aide **Gérer les types d’items** explique comment. Le
-compte créé à la configuration d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items et
-les paramètres, et consulte le journal d’activité.
+Les administrateurs créent les types d’items et les types d’entités, avec leurs propriétés, sous **Types d’items** et
+**Types d’entités**, dans l’en-tête de l’application (sur un téléphone, sous son bouton de menu, à gauche); leurs pages
+d’aide **Gérer les types d’items** et **Gérer les types d’entités** expliquent comment. Le compte créé à la
+configuration d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items, les types
+d’entités et les paramètres, et consulte le journal d’activité.

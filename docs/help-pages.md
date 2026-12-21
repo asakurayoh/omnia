@@ -27,7 +27,7 @@ permission: manage item types
 | --- | --- |
 | `section` | Where the index lists it: `start`, `using`, `administration` or `installation`, in that order |
 | `order` | Its place within its section |
-| `permission` | Optional. The [permission](permissions.md) a user needs to read it; without it, every signed-in user does |
+| `permission` | Optional. The [permission](permissions.md) a user needs to read it, or several separated by commas, any of which is enough, like `manage item types, manage entity types`; without it, every signed-in user reads it |
 | `public` | Optional, `true` or `false` (the default). `true` lets signed-out visitors read it too; never with `permission` |
 
 The title, the only `#` heading, is the page's title in the index. Pages are for the reader, in their language and with
@@ -47,7 +47,9 @@ A page links only to pages its readers may read:
 
 - a public page links only to public pages (a visitor would be sent to sign in);
 - a page without a permission links only to pages without one, public or not (a reader would get a `404`);
-- a page with a permission links to those, or to pages with the same permission.
+- a page with permissions links to those, or to pages that each of its permissions lets read. So **Manage item types**
+  links to **Property types**, which either type permission lets read, but not the other way around: **Property types**
+  names **Manage item types** in bold, without a link.
 
 Anchors are GitHub's: the heading in lowercase, spaces turned into hyphens, punctuation dropped.
 
@@ -65,7 +67,7 @@ It fails the build, naming the file, when:
 - two headings of a page have the same anchor;
 - a link points to a page or an anchor that doesn't exist, or to another file than a help page;
 - a public page links to a page that isn't public;
-- a link points to a page that needs a permission the linking page doesn't need.
+- a link points to a page that some readers of the linking page have no permission to read.
 
 The rendering adds an `id` to each heading and turns links to pages into `/help/<slug>`. On French pages, it turns the
 space before `:` and inside `« »` into a non-breaking one in the text and the title, never in code or raw HTML. Raw HTML
@@ -88,8 +90,8 @@ that exists:
 | Reader | Public page | Page without a permission | Page that needs a permission |
 | --- | --- | --- | --- |
 | Signed-out visitor | Shown | Sent to sign in, then back to the page (`Redirect::intended`) | The same |
-| User with the permission | Shown | Shown | Shown |
-| User without it | Shown | Shown | `404`, like a page that doesn't exist |
+| User with one of its permissions | Shown | Shown | Shown |
+| User without any of them | Shown | Shown | `404`, like a page that doesn't exist |
 
 `help::Page::readable_by` holds these rules, for a `Reader`: a visitor, or a user with their permissions. The handlers
 use it, and so does the `sign_in_for_restricted_help` middleware, on `/help/{page}` only: it hands an existing page a

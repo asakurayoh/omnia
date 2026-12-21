@@ -1,6 +1,6 @@
 ---
 section: administration
-order: 3
+order: 4
 permission: manage settings
 ---
 

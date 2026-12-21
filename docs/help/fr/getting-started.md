@@ -51,8 +51,8 @@ Avec la connexion Google seulement, sélectionnez **Continuer avec Google**, pui
 l’adresse saisie à l’étape 2. Si vous avez indiqué un domaine Google Workspace, ce doit être un compte de ce
 domaine.
 
-Vous arrivez sur **Ma collection**. L’en-tête de l’application compte trois liens de plus, **Types d’items**,
-**Paramètres** et **Activité**, parce que vous êtes l’administrateur. Sur un téléphone, ces liens sont sous le bouton de
+Vous arrivez sur **Ma collection**. L’en-tête de l’application compte quatre liens de plus, **Types d’items**,
+**Types d’entités**, **Paramètres** et **Activité**, parce que vous êtes l’administrateur. Sur un téléphone, ces liens sont sous le bouton de
 menu, à gauche de l’en-tête.
 
 ## 4. Créer le type d’item Livres

@@ -1,5 +1,5 @@
 use app::mail::{self, PREVIEWS};
-use app::models::{Item, ItemType, Locale, Setting, User, permissions};
+use app::models::{EntityType, Item, ItemType, Locale, Setting, User, permissions};
 use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -218,7 +218,7 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
 
     assert!(!User::query().exists().await?);
     app.assert_database_empty("model_has_roles").await;
-    app.assert_database_count("role_has_permissions", 3).await;
+    app.assert_database_count("role_has_permissions", 4).await;
     let settings = Setting::current().await?;
     assert_eq!(settings.locale, Locale::En);
     assert!(settings.accepts_setup_token(&revealed(&response)));
@@ -250,6 +250,16 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         "every demo type has a card layout"
     );
     assert_eq!(Item::of(demo).await?.total(), 3);
+    let entity_types = EntityType::ordered().await?;
+    let names: Vec<_> = entity_types
+        .iter()
+        .map(|entity_type| entity_type.plural.as_str())
+        .collect();
+    assert_eq!(names, ["Authors", "Publishers"]);
+    assert!(
+        entity_types.iter().all(|entity_type| entity_type.layout.is_some()),
+        "every demo entity type has a card layout"
+    );
 
     Ok(())
 }

@@ -28,7 +28,8 @@ fn main() {
 struct Source {
     section: String,
     order: u32,
-    permission: Option<String>,
+    /// The permissions that let a user read it, any of them; empty when it needs none.
+    permissions: Vec<String>,
     /// Readable by signed-out visitors; otherwise a page needs a signed-in user.
     public: bool,
     title: String,
@@ -70,7 +71,13 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
                          signed-out visitors would be sent to sign in"
                     );
                 }
-                if linked.permission.is_some() && linked.permission != source.permission {
+                let readable_by_all = linked.permissions.is_empty()
+                    || (!source.permissions.is_empty()
+                        && source
+                            .permissions
+                            .iter()
+                            .all(|permission| linked.permissions.contains(permission)));
+                if !readable_by_all {
                     panic!(
                         "{HELP}/{locale}/{slug}.md links to {target}.md, which needs another permission: \
                          some readers would get a 404"
@@ -84,8 +91,8 @@ fn help_pages() -> BTreeMap<String, BTreeMap<&'static str, Source>> {
             }
         }
         let [first, second] = LOCALES.map(|locale| &translations[locale]);
-        if (&first.section, first.order, &first.permission, first.public)
-            != (&second.section, second.order, &second.permission, second.public)
+        if (&first.section, first.order, &first.permissions, first.public)
+            != (&second.section, second.order, &second.permissions, second.public)
         {
             panic!("{slug}.md has a different section, order, permission or public in each language");
         }
@@ -98,7 +105,7 @@ fn parse(slug: &str, locale: &str, text: &str) -> Result<Source, String> {
     let rest = text.strip_prefix("---\n").ok_or("starts without front matter")?;
     let (front_matter, markdown) = rest.split_once("\n---\n").ok_or("front matter is not closed")?;
 
-    let (mut section, mut order, mut permission, mut public) = (None, None, None, false);
+    let (mut section, mut order, mut permissions, mut public) = (None, None, Vec::new(), false);
     for line in front_matter.lines() {
         let (key, value) = line
             .split_once(':')
@@ -108,7 +115,7 @@ fn parse(slug: &str, locale: &str, text: &str) -> Result<Source, String> {
             "section" if SECTIONS.contains(&value.as_str()) => section = Some(value),
             "section" => return Err(format!("unknown section {value}, expected one of {SECTIONS:?}")),
             "order" => order = Some(value.parse().map_err(|_| format!("order {value} is not a number"))?),
-            "permission" => permission = Some(value),
+            "permission" => permissions = value.split(',').map(|name| name.trim().to_owned()).collect(),
             "public" => {
                 public = value
                     .parse()
@@ -118,7 +125,7 @@ fn parse(slug: &str, locale: &str, text: &str) -> Result<Source, String> {
         }
     }
 
-    if public && permission.is_some() {
+    if public && !permissions.is_empty() {
         return Err("is public and needs a permission: a page is one or the other".into());
     }
 
@@ -199,7 +206,7 @@ fn parse(slug: &str, locale: &str, text: &str) -> Result<Source, String> {
     Ok(Source {
         section: section.ok_or("has no section")?,
         order: order.ok_or("has no order")?,
-        permission,
+        permissions,
         public,
         title: title.ok_or("has no title (`# …`)")?,
         html,
@@ -289,10 +296,10 @@ fn generate(pages: &BTreeMap<String, BTreeMap<&'static str, Source>>) -> String 
         let source = &translations["en"];
         let _ = writeln!(
             code,
-            "    Page {{ slug: {slug:?}, section: {:?}, permission: {:?}, public: {:?}, \
+            "    Page {{ slug: {slug:?}, section: {:?}, permissions: &{:?}, public: {:?}, \
              en: Content {{ title: {:?}, html: {:?} }}, fr: Content {{ title: {:?}, html: {:?} }} }},",
             source.section,
-            source.permission,
+            source.permissions,
             source.public,
             source.title,
             source.html,

@@ -21,7 +21,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     item_types::replace_properties(&mut item_type, form.properties).await?;
 
-    toast::success_naming("item_types.properties_saved", &item_type.plural)?;
+    toast::success_naming("types.properties_saved", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }

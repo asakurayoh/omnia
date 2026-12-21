@@ -1,20 +1,15 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { Badge } from '@/components/ui/badge';
+import { CardHeading } from '@/components/card-heading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { type Translate, useTranslation } from '@/lib/i18n';
-import { renderHeader, untitled, type Values } from '@/lib/item-header';
+import { useTranslation } from '@/lib/i18n';
+import type { Values } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
+import { shownValue } from '@/lib/item-values';
 import { cn } from '@/lib/utils';
-import type { Item, ItemHeader, ItemLayout, ItemType } from '@/types';
-
-function shown(value: Values[string], t: Translate): string {
-    if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no');
-
-    return String(value);
-}
+import type { Item, TypeHeader, ItemLayout, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
@@ -74,32 +69,18 @@ export function ItemCardContent({
     values,
 }: {
     singular: string;
-    header: ItemHeader;
+    header: TypeHeader;
     layout: ItemLayout | null;
     labels: Map<string, string>;
     values: Values;
 }) {
     const t = useTranslation();
-    const rendered = renderHeader(header.templates, values);
     const areas = cardAreas(layout, values);
     const columns = [areas.left, areas.right].filter((keys) => keys.length > 0);
 
     return (
         <div className="@container flex flex-col gap-4 p-5">
-            <div
-                className={cn(
-                    'flex min-w-0 gap-0.5 break-words whitespace-pre-wrap',
-                    header.subtitle_position === 'above' ? 'flex-col-reverse' : 'flex-col',
-                )}
-            >
-                <div className="flex flex-wrap items-center gap-2">
-                    <h2 className={cn('min-w-0 text-base font-semibold', !rendered && 'text-muted-foreground italic')}>
-                        {rendered?.title ?? untitled(singular, t)}
-                    </h2>
-                    <Badge variant="secondary">{singular}</Badge>
-                </div>
-                {rendered?.subtitle && <p className="text-muted-foreground text-sm">{rendered.subtitle}</p>}
-            </div>
+            <CardHeading singular={singular} header={header} values={values} badge={singular} />
             {columns.length > 0 && (
                 <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
                     {columns.map((keys) => (
@@ -110,7 +91,7 @@ export function ItemCardContent({
                             {keys.map((key) => (
                                 <Fragment key={key}>
                                     <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                                    <dd className="break-words whitespace-pre-line">{shown(values[key], t)}</dd>
+                                    <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
                                 </Fragment>
                             ))}
                         </dl>
@@ -122,7 +103,7 @@ export function ItemCardContent({
                     {areas.wide.map((key) => (
                         <div key={key} className="flex flex-col gap-1">
                             <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                            <dd className="break-words whitespace-pre-line">{shown(values[key], t)}</dd>
+                            <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
                         </div>
                     ))}
                 </dl>

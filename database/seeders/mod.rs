@@ -4,7 +4,7 @@ use laravel::db::seeder;
 use laravel::model::create;
 use serde_json::{Value, json};
 
-use crate::actions::{activity_log, item_types, items};
+use crate::actions::{activity_log, entity_types, item_types, items};
 use crate::models::{Author, Gender, ItemType, User};
 
 /// The demo administrator's address.
@@ -19,8 +19,8 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 /// The demo data, which installs the application: an administrator to sign in as, with two item types, books and
-/// records, each with a card layout, and a few items of each in their collection. The dev toolbar's shortcut fills the
-/// application with it too.
+/// records, each with a card layout, a few items of each in their collection, and two entity types, authors and
+/// publishers. The dev toolbar's shortcut fills the application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -97,6 +97,36 @@ pub async fn demo_data() -> laravel::Result<User> {
     )
     .await?;
 
+    entity_type(
+        ("Author", "Authors", "authors"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "Nationality", "slug": "nationality", "kind": "text", "required": false },
+            { "label": "Birth year", "slug": "birth-year", "kind": "number", "required": false },
+            { "label": "Biography", "slug": "biography", "kind": "long_text", "required": false },
+        ]),
+        json!([
+            { "title": [entry("name")], "subtitle": [entry("nationality")] },
+            { "title": [entry("name")], "subtitle": [] },
+        ]),
+        &["birth-year", "biography"],
+    )
+    .await?;
+    entity_type(
+        ("Publisher", "Publishers", "publishers"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "City", "slug": "city", "kind": "text", "required": false },
+            { "label": "Country", "slug": "country", "kind": "text", "required": false },
+        ]),
+        json!([
+            { "title": [entry("name")], "subtitle": [entry("city")] },
+            { "title": [entry("name")], "subtitle": [] },
+        ]),
+        &["country"],
+    )
+    .await?;
+
     Ok(demo)
 }
 
@@ -129,6 +159,26 @@ async fn item_type(
     item_type.load(ItemType::properties).await?;
 
     Ok(item_type)
+}
+
+async fn entity_type(
+    (singular, plural, slug): (&str, &str, &str),
+    properties: Value,
+    templates: Value,
+    layout: &[&str],
+) -> laravel::Result<()> {
+    entity_types::create(
+        singular.to_owned(),
+        plural.to_owned(),
+        Gender::Masculine,
+        slug.to_owned(),
+        serde_json::from_value(properties)?,
+        serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
+        Some(layout.iter().map(|&slug| slug.to_owned()).collect()),
+    )
+    .await?;
+
+    Ok(())
 }
 
 /// An item of `item_type` in the user's collection, with its values by property slug.

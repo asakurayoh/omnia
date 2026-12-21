@@ -1,22 +1,28 @@
 mod activity;
 mod email_change;
+mod entity_type;
+mod entity_type_property;
+mod header;
 mod item;
 mod item_type;
-mod item_type_header;
-mod item_type_layout;
 mod item_type_property;
+mod layout;
 pub mod permissions;
+mod property;
 mod setting;
 mod user;
 
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogName};
 pub use email_change::EmailChange;
+pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
+pub use entity_type_property::EntityTypeProperty;
+pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
 pub use item::{Item, ItemFactory, ItemPolicy, ItemValues};
-pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy, PropertyFields, Slug};
-pub use item_type_header::{
-    EntryFields, HeaderEntry, HeaderFields, HeaderTemplate, ItemTypeHeader, SubtitlePosition, TemplateFields,
+pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
+pub use item_type_property::ItemTypeProperty;
+pub use layout::{EntityTypeLayout, ItemTypeLayout, LayoutFields};
+pub use property::{
+    NamedProperty, PropertyChanges, PropertyFields, PropertyKind, Slug, TypeProperty, is_reordered, named, named_fields,
 };
-pub use item_type_layout::{ItemTypeLayout, LayoutFields};
-pub use item_type_property::{ItemTypeProperty, PropertyKind};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{Theme, User, UserFactory};

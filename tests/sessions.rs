@@ -58,7 +58,12 @@ async fn signed_in_users_see_their_collection_with_their_summary(app: Applicatio
         .equals("auth.user.email", user.email.as_str())
         .equals(
             "auth.user.permissions",
-            json!(["manage settings", "manage item types", "view activity log"]),
+            json!([
+                "manage settings",
+                "manage item types",
+                "view activity log",
+                "manage entity types"
+            ]),
         )
         .missing("auth.user.provider_id");
 

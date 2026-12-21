@@ -6,62 +6,49 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { EyeIcon } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { DragHandle } from '@/components/item-types/drag-handle';
-import { LayoutPreviewDialog } from '@/components/item-types/layout-preview';
-import { kindOf } from '@/components/item-types/property-dialog';
+import { DragHandle } from '@/components/types/drag-handle';
+import { LayoutPreviewDialog } from '@/components/types/layout-preview';
+import { kindOf } from '@/components/types/property-dialog';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
-import { type Translate, useTranslation } from '@/lib/i18n';
-import { type Board, boardOf, type LayoutProperty, settleBoard } from '@/lib/item-layout';
+import { type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
+import { type Areas, type Board, boardOf, type LayoutProperty, settleBoard } from '@/lib/item-layout';
 import { cn } from '@/lib/utils';
-import type { Gender, ItemHeader, ItemLayout } from '@/types';
+import type { Gender, TypeHeader } from '@/types';
 
-type Place = keyof Board;
+/** A list of the step, by its name: `available`, or an area of the card. */
+type Place = string;
 
 /** Where the pointer took hold of the dragged row: its width then, and the pointer's place across it, from 0 to 1. */
 type Hold = { width: number; at: number };
 
-/**
- * Where each arrow key may take a property during a keyboard drag, by the list it is in: up and down within a list,
- * then to the list above or below it; left and right between the two columns. dnd-kit then picks the closest of the
- * lists, and of their properties, that this allows. Without it, the wide area, nearer than the right column, would
- * catch the right arrow.
- */
-const keyboardMoves: Record<Place, Partial<Record<string, Place[]>>> = {
-    available: { ArrowDown: ['left', 'right'] },
-    left: { ArrowUp: ['left', 'available'], ArrowDown: ['left', 'wide'], ArrowRight: ['right'] },
-    right: { ArrowUp: ['right', 'available'], ArrowDown: ['right', 'wide'], ArrowLeft: ['left'] },
-    wide: { ArrowUp: ['wide', 'left', 'right'], ArrowDown: ['wide'] },
-};
-
-const placeNames: Record<Place, 'layout.available' | 'layout.left' | 'layout.right' | 'layout.wide'> = {
-    available: 'layout.available',
-    left: 'layout.left',
-    right: 'layout.right',
-    wide: 'layout.wide',
-};
-
 type Props = {
-    value: ItemLayout;
-    onChange: (value: ItemLayout) => void;
+    value: Areas;
+    onChange: (value: Areas) => void;
     /** The type's properties, in their order. */
     properties: LayoutProperty[];
-    /** The item type's names and header, for the preview. */
+    /** The type's names and header, for the preview. */
     singular: string;
     gender: Gender;
-    header: ItemHeader;
+    header: TypeHeader;
     /** The form's errors; those under `layout` are shown. */
     errors: Partial<Record<string, string>>;
 };
 
 /**
- * Step 4 of the item type wizard: Available properties, then a card whose two columns and wide area the properties are
- * dragged into, and its preview. Each property is in one place. A drag moves it in a copy of the lists, which only
+ * Step 4 of the wizard: Available properties, then a card whose areas, which the type's family gives, the properties
+ * are dragged into, and its preview. Each property is in one place. A drag moves it in a copy of the lists, which only
  * becomes the layout once it is dropped; Escape puts everything back.
  */
 export function LayoutEditor({ value, onChange, properties, singular, gender, header, errors }: Props) {
     const t = useTranslation();
+    const { texts, areas, moves } = useTypeFamily();
+    const names: Record<Place, TranslationKey> = {
+        available: 'layout.available',
+        ...Object.fromEntries(areas.flat().map(({ name, label }) => [name, label])),
+    };
     const [previewing, setPreviewing] = useState(false);
     const [dragged, setDragged] = useState<Board | null>(null);
     const [hold, setHold] = useState<Hold | null>(null);
@@ -74,17 +61,24 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
     const labelOf = (key: unknown) => properties.find((property) => property.key === key)?.label ?? String(key);
     const placeOf = (id: unknown): Place | undefined => {
         const current = latest.current ?? board;
-        if (typeof id === 'string' && id in current) return id as Place;
+        if (typeof id === 'string' && id in current) return id;
 
-        return (Object.keys(current) as Place[]).find((place) => current[place].includes(String(id)));
+        return Object.keys(current).find((place) => current[place].includes(String(id)));
     };
-    const describe = useRef({ t, labelOf, placeOf });
-    describe.current = { t, labelOf, placeOf };
-    const [plugins] = useState(() => announcements(describe, t));
+    const placeName = (id: unknown) => {
+        const place = placeOf(id);
+
+        return place ? t(names[place]) : '';
+    };
+    const describe = useRef({ t, labelOf, placeOf, placeName });
+    describe.current = { t, labelOf, placeOf, placeName };
+    const [plugins] = useState(() => announcements(describe, t(`${texts}.layout_instructions`)));
     const dragging = dragged !== null;
     // The last arrow key of a keyboard drag; none during a drag by pointer, even if an arrow key is pressed.
     const arrow = useRef<string | null>(null);
     const byKeyboard = useRef(false);
+    // During a keyboard drag, dnd-kit picks the closest of the lists, and of their properties, that the family's moves
+    // allow. Without them, the wide area of an item's card, nearer than its right column, would catch the right arrow.
     const accepts =
         (place: Place) =>
         ({ id, type }: Draggable) => {
@@ -93,7 +87,7 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
 
             const from = describe.current.placeOf(id);
 
-            return !!from && !!keyboardMoves[from][arrow.current]?.includes(place);
+            return !!from && !!moves[from][arrow.current]?.includes(place);
         };
 
     useEscapeCancelsDrag(dragging);
@@ -184,28 +178,24 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
                         {t('layout.header_strip')}
                     </p>
                     <div className="flex flex-col gap-2 p-2 sm:gap-3 sm:p-3">
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                            {(['left', 'right'] as const).map((area) => (
-                                <Zone key={area} id={area} label={t(placeNames[area])} accept={accepts(area)}>
-                                    <Chips
-                                        keys={board[area]}
-                                        place={area}
-                                        properties={properties}
-                                        accept={accepts}
-                                        hold={hold}
-                                    />
-                                </Zone>
-                            ))}
-                        </div>
-                        <Zone id="wide" label={t('layout.wide')} accept={accepts('wide')}>
-                            <Chips
-                                keys={board.wide}
-                                place="wide"
-                                properties={properties}
-                                accept={accepts}
-                                hold={hold}
-                            />
-                        </Zone>
+                        {areas.map((row) => (
+                            <div
+                                key={row[0].name}
+                                className={cn('grid gap-2 sm:gap-3', row.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}
+                            >
+                                {row.map(({ name, label }) => (
+                                    <Zone key={name} id={name} label={t(label)} accept={accepts(name)}>
+                                        <Chips
+                                            keys={board[name]}
+                                            place={name}
+                                            properties={properties}
+                                            accept={accepts}
+                                            hold={hold}
+                                        />
+                                    </Zone>
+                                ))}
+                            </div>
+                        ))}
                     </div>
                 </div>
                 <FieldError>{t.message(error)}</FieldError>
@@ -224,7 +214,7 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
 }
 
 function samePlaces(a: Board, b: Board): boolean {
-    return (Object.keys(a) as Place[]).every(
+    return Object.keys(a).every(
         (place) => a[place].length === b[place].length && a[place].every((key, index) => b[place][index] === key),
     );
 }
@@ -232,20 +222,14 @@ function samePlaces(a: Board, b: Board): boolean {
 /** What dnd-kit tells screen readers, by the names of the properties and of the places, in the page's language. */
 function announcements(
     describe: {
-        current: { t: Translate; labelOf: (key: unknown) => string; placeOf: (id: unknown) => Place | undefined };
+        current: { t: Translate; labelOf: (key: unknown) => string; placeName: (id: unknown) => string };
     },
-    t: Translate,
+    instructions: string,
 ) {
-    const placeName = (id: unknown) => {
-        const place = describe.current.placeOf(id);
-
-        return place ? describe.current.t(placeNames[place]) : '';
-    };
-
     return (defaults: Plugins) => [
         ...defaults,
         Accessibility.configure({
-            screenReaderInstructions: { draggable: t('layout.instructions') },
+            screenReaderInstructions: { draggable: instructions },
             announcements: {
                 dragstart: ({ operation: { source } }: DragStartEvent) =>
                     source
@@ -255,7 +239,7 @@ function announcements(
                     source && target && source.id !== target.id
                         ? describe.current.t('layout.moved', {
                               name: describe.current.labelOf(source.id),
-                              area: placeName(target.id),
+                              area: describe.current.placeName(target.id),
                           })
                         : undefined,
                 dragend: ({ operation: { source }, canceled }: DragEndEvent) => {
@@ -264,7 +248,7 @@ function announcements(
 
                     return canceled
                         ? describe.current.t('layout.canceled', { name })
-                        : describe.current.t('layout.dropped', { name, area: placeName(source.id) });
+                        : describe.current.t('layout.dropped', { name, area: describe.current.placeName(source.id) });
                 },
             },
         }),

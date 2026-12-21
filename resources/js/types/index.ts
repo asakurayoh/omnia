@@ -3,7 +3,7 @@ import type { Locale } from '@/lib/i18n';
 import type { Theme } from '@/lib/theme';
 
 /** The permission names in `src/models/permissions.rs`. */
-export type Permission = 'manage settings' | 'manage item types' | 'view activity log';
+export type Permission = 'manage settings' | 'manage item types' | 'manage entity types' | 'view activity log';
 
 export type User = {
     id: number;
@@ -54,8 +54,8 @@ export type Property = {
 /** A property in a form: `id` is missing until it is saved, and `key` tells the rows apart. */
 export type PropertyDraft = Omit<Property, 'id'> & { id?: string; key: string };
 
-/** What step 1 of the item type wizard defines. */
-export type ItemTypeName = {
+/** What step 1 of the wizard of an item type or an entity type defines. */
+export type TypeName = {
     singular: string;
     plural: string;
     gender: Gender;
@@ -68,10 +68,10 @@ export type HeaderEntry = { property: string; prefix: string; suffix: string };
 export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
 
 /**
- * How an item presents itself: the first template whose properties all have a value. The server stores properties by
- * id and receives them by slug.
+ * How an item or an entity presents itself: the first template whose properties all have a value. The server stores
+ * properties by id and receives them by slug.
  */
-export type ItemHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
+export type TypeHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
 
 /**
  * Which properties an item's card shows under its header, and where: `left` and `right` side by side, then `wide`
@@ -80,13 +80,24 @@ export type ItemHeader = { subtitle_position: 'below' | 'above'; templates: Head
  */
 export type ItemLayout = { left: string[]; right: string[]; wide: string[] };
 
-export type ItemType = ItemTypeName & {
+export type ItemType = TypeName & {
     id: string;
     properties: Property[];
-    header: ItemHeader;
+    header: TypeHeader;
     layout: ItemLayout | null;
     /** How many items of every user have this type; only the Item types page sends it. */
     items_count?: number;
+};
+
+/**
+ * An entity type. Its layout lists the properties an entity's card shows under its header, in their order; `null`
+ * shows none.
+ */
+export type EntityType = TypeName & {
+    id: string;
+    properties: Property[];
+    header: TypeHeader;
+    layout: string[] | null;
 };
 
 /** A value of an item: text, a whole number, or yes/no. An empty value is left out. */
@@ -111,7 +122,7 @@ export type Paginator<T> = {
     next_page_url: string | null;
 };
 
-export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items';
+export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items' | 'entity_types';
 
 /** Values before (`old`) and after (`attributes`) a change; the server sends `[]` when there are none. */
 export type ActivityChanges = {
