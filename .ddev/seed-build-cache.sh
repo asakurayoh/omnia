@@ -3,7 +3,7 @@
 # sits at the same path in its container, so the compiled dependencies stay valid. The app crate's own artifacts go,
 # like `cargo clean --workspace` would: they could look up to date for the other code. Runs on the host or in the web
 # container, where ~/.cache/omnia is at the same path.
-# Usage: .ddev/seed-build-cache <source build dir> <new build dir>
+# Usage: .ddev/seed-build-cache.sh <source build dir> <new build dir>
 
 set -euo pipefail
 

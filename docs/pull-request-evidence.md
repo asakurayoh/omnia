@@ -40,7 +40,7 @@ evidence-kit regress --claim "An expired code no longer signs in" --tests tests/
 ```
 
 evidence-kit runs the test on the base commit, in a throwaway Git worktree under `.evidence/worktrees/`, then on the
-branch. `.ddev/evidence-test` runs both in the checkout's web container. The first run copies the checkout's build cache,
+branch. `.ddev/evidence-test.sh` runs both in the checkout's web container. The first run copies the checkout's build cache,
 so only the app crate compiles again.
 
 The claim is proven only if the test fails on the base commit and passes on the branch. Only test files under `tests/`

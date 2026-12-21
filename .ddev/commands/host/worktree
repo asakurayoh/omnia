@@ -5,7 +5,7 @@
 ## Example: "ddev worktree add feature" (on branch feature, created if missing), "ddev worktree remove feature" or "ddev worktree prune"
 
 case "${1:-}" in
-    add | remove | prune) exec "$DDEV_APPROOT/.ddev/worktree-project" "$@" ;;
+    add | remove | prune) exec "$DDEV_APPROOT/.ddev/worktree-project.sh" "$@" ;;
     *)
         echo 'Usage: ddev worktree add|remove <name> or ddev worktree prune' >&2
         exit 1

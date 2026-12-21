@@ -17,7 +17,7 @@ main_project=$(basename "$main_root" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z
 builds=$HOME/.cache/omnia/build
 
 usage() {
-    echo 'Usage: .ddev/worktree-project add|remove <name>, prune, or prepare|delete|seed [<worktree path>]' >&2
+    echo 'Usage: .ddev/worktree-project.sh add|remove <name>, prune, or prepare|delete|seed [<worktree path>]' >&2
     exit 1
 }
 
@@ -157,7 +157,7 @@ seed() {
     project=$(project_of "$dir")
     # Only a worktree that prepare named: any other would fill a cache that its project never uses.
     grep -qx "name: $project" "$dir/.ddev/config.local.yaml" 2>/dev/null || return 0
-    "$here/seed-build-cache" "$builds/$main_project" "$builds/$project"
+    "$here/seed-build-cache.sh" "$builds/$main_project" "$builds/$project"
 }
 
 # The names of the build caches whose project DDEV no longer lists (it forgets a project whose folder is gone), and
