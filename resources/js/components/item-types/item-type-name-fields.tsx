@@ -1,14 +1,13 @@
-import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FieldHelp } from '@/components/field-help';
+import { newItemTitle } from '@/components/items/item-title';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { type Locale, type TranslationKey, useTranslation } from '@/lib/i18n';
+import { type TranslationKey, translator, useTranslation } from '@/lib/i18n';
 import { pluralSuggestions } from '@/lib/plural';
 import { slug } from '@/lib/slug';
-import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { Gender, ItemTypeName } from '@/types';
 
@@ -29,11 +28,8 @@ export function isSlug(value: string): boolean {
 }
 
 /** The French example of the gender field: it is French whatever the application's language. */
-function genderExample(singular: string, gender: Gender): string | null {
-    const name = singular.trim();
-    if (!name) return null;
-
-    return `${gender === 'feminine' ? 'Nouvelle' : 'Nouveau'} ${lowercaseName(name)}`;
+function genderExample(name: ItemTypeName): string | null {
+    return name.singular.trim() ? newItemTitle(name, translator('fr')) : null;
 }
 
 type Props = {
@@ -47,9 +43,8 @@ type Props = {
 /** Step 1 of the item type wizard: its names, its gender in French and its slug. */
 export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props) {
     const t = useTranslation();
-    const { locale } = usePage<{ locale: Locale }>().props;
-    const suggestions = pluralSuggestions(value.singular, locale);
-    const example = genderExample(value.singular, value.gender);
+    const suggestions = pluralSuggestions(value.singular, t.locale);
+    const example = genderExample(value);
     // Coming back to this step, a plural or slug typed by hand stays as it is.
     const [pluralEdited, setPluralEdited] = useState(
         !autoFill || (value.plural !== '' && !suggestions.includes(value.plural)),
@@ -65,7 +60,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
     const changeSingular = (singular: string) => {
         const next = { ...value, singular };
 
-        onChange(pluralEdited ? next : withPlural(next, pluralSuggestions(singular, locale)[0] ?? ''));
+        onChange(pluralEdited ? next : withPlural(next, pluralSuggestions(singular, t.locale)[0] ?? ''));
     };
 
     const changePlural = (plural: string) => {

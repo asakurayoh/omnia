@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { genders } from '@/components/item-types/item-type-name-fields';
 import { propertyKinds } from '@/components/item-types/property-dialog';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
-import { lowercaseName } from '@/lib/text';
+import { lowercaseName, nameForm } from '@/lib/text';
 import type { ActivityChanges, ActivityEntry } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
@@ -89,12 +89,12 @@ export function describe(entry: ActivityEntry, t: Translate): ReactNode {
         return t(signInMethods[String(props.method)] ?? 'activity.signed_in_code');
     }
 
-    // “Added an item: book”: an item is named by its type, which the entry keeps in case the type is gone.
+    // “Added a book”: an item is named by its type, which the entry keeps in case the type is gone.
     if (entry.subject_type === 'item' && isItemEvent(entry.event)) {
         const gender = props.gender === 'feminine' ? 'feminine' : 'masculine';
         const singular = typeof props.singular === 'string' ? lowercaseName(props.singular.trim()) : '';
 
-        return t(`activity.item_${entry.event}_${gender}`, { name: singular });
+        return t(`activity.item_${entry.event}_${nameForm(singular, gender, t.locale)}`, { name: singular });
     }
 
     const key = sentences[`${entry.subject_type ?? entry.log}.${entry.event}`];

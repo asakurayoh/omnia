@@ -50,8 +50,8 @@ Each entry has:
   user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their `email`. A property
   also keeps its `item_type_id`, and the page names its type while the type exists. A deleted type's entry keeps the
   number of its items deleted with it (`items`). An item entry keeps its type's `item_type_id`, `singular` and
-  `gender`, and the `labels` of its properties by id, so it reads “Added an item: book” and names the changed values
-  once the type or its properties are renamed or gone (see [items](items.md#activity-log)). Sign-in, refused sign-in and
+  `gender`, and the `labels` of its properties by id, so it reads “Added a book” and names the changed values once
+  the type or its properties are renamed or gone (see [items](items.md#activity-log)). Sign-in, refused sign-in and
   sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
   `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
   `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked

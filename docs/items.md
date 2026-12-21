@@ -98,7 +98,7 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 | Property | What |
 | --- | --- |
 | `item_type_id` | The item's type |
-| `singular`, `gender` | The type's singular name, for “Added an item: book”, and its gender, which picks the French article: « A ajouté une figurine » |
+| `singular`, `gender` | The type's singular name, for “Added a book”, and its gender, which picks the French article: « A ajouté une figurine » |
 | `labels` | Every property's label, by property id, to name the changed values |
 
 `Item::before_activity_logged` reads them from the item's type, so each write loads it first, with its properties. A
@@ -106,8 +106,9 @@ created model comes back without its relations: `actions::items::create` creates
 its type, then records the `created` entry itself (`ActivityLog::record_event`). `update` and `delete` load the type
 before writing, and their entries come from the model events.
 
-The [activity log](activity-log.md) page shows them as “Added an item: book”, “Edited an item: book”, with each
-changed value as “Label: old → new”, and “Deleted an item: book”.
+The [activity log](activity-log.md) page shows them as “Added a book”, “Edited a book”, with each changed value as
+“Label: old → new”, and “Deleted a book”; the article agrees with the name, as in “Added an album” (see
+[agreeing with a type's name](localization.md#agreeing-with-a-types-name)).
 
 ## What item types do with items
 

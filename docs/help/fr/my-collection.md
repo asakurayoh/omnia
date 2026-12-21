@@ -23,8 +23,9 @@ types d’items, sélectionnez **Créer un type d’item**; sinon, demandez à u
    droite du titre de la page.
 2. S’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire s’ouvre
    aussitôt.
-3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre ». Il a un champ par propriété du type,
-   dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une valeur.
+3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre » ou « Nouvel album ». Il a un champ par
+   propriété du type, dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une
+   valeur.
 4. Sélectionnez **Ajouter**.
 
 Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection.

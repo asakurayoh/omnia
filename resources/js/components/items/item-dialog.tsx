@@ -3,7 +3,7 @@ import { toast } from '@ui-sdk/react/toast';
 import type { FormEvent } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { itemTitle, toastItem } from '@/components/items/item-title';
+import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -13,7 +13,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
-import { lowercaseName } from '@/lib/text';
 import type { Item, ItemType, ItemValue, Property } from '@/types';
 
 /** The type of the item to add, or the item to edit with its type. */
@@ -65,9 +64,7 @@ export function ItemDialog({
     const shown = useRetained(target);
 
     const title = ({ itemType, item }: ItemDialogTarget) =>
-        item
-            ? t('items.edit_title', { name: itemTitle(itemType, item.values, t) })
-            : t(`items.new_${itemType.gender}`, { name: lowercaseName(itemType.singular.trim()) });
+        item ? t('items.edit_title', { name: itemTitle(itemType, item.values, t) }) : newItemTitle(itemType, t);
 
     return (
         <Dialog open={!!target} onOpenChange={onOpenChange}>
