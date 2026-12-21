@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { FieldHelp } from '@/components/field-help';
 import { newItemTitle } from '@/components/items/item-title';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
@@ -9,17 +10,17 @@ import { type TranslationKey, translator, useTranslation } from '@/lib/i18n';
 import { pluralSuggestions } from '@/lib/plural';
 import { slug } from '@/lib/slug';
 import { cn } from '@/lib/utils';
-import type { Gender, ItemTypeName } from '@/types';
+import type { Gender, TypeName } from '@/types';
 
 export const genders: { gender: Gender; label: TranslationKey }[] = [
-    { gender: 'masculine', label: 'item_types.masculine' },
-    { gender: 'feminine', label: 'item_types.feminine' },
+    { gender: 'masculine', label: 'types.masculine' },
+    { gender: 'feminine', label: 'types.feminine' },
 ];
 
 /** Messages from the server, by field. */
-export type NameErrors = Partial<Record<keyof ItemTypeName, string>>;
+export type NameErrors = Partial<Record<keyof TypeName, string>>;
 
-export const emptyName: ItemTypeName = { singular: '', plural: '', gender: 'masculine', slug: '' };
+export const emptyName: TypeName = { singular: '', plural: '', gender: 'masculine', slug: '' };
 
 const slugFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -28,21 +29,22 @@ export function isSlug(value: string): boolean {
 }
 
 /** The French example of the gender field: it is French whatever the application's language. */
-function genderExample(name: ItemTypeName): string | null {
+function genderExample(name: TypeName): string | null {
     return name.singular.trim() ? newItemTitle(name, translator('fr')) : null;
 }
 
 type Props = {
-    value: ItemTypeName;
-    onChange: (value: ItemTypeName) => void;
+    value: TypeName;
+    onChange: (value: TypeName) => void;
     errors: NameErrors;
     /** When creating, the plural follows the singular and the slug follows the plural, until either is edited. */
     autoFill: boolean;
 };
 
-/** Step 1 of the item type wizard: its names, its gender in French and its slug. */
-export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props) {
+/** Step 1 of the wizard: the names of the type, its gender in French and its slug. */
+export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
     const t = useTranslation();
+    const { texts } = useTypeFamily();
     const suggestions = pluralSuggestions(value.singular, t.locale);
     const example = genderExample(value);
     // Coming back to this step, a plural or slug typed by hand stays as it is.
@@ -51,7 +53,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
     );
     const [slugEdited, setSlugEdited] = useState(!autoFill || (value.slug !== '' && value.slug !== slug(value.plural)));
 
-    const withPlural = (name: ItemTypeName, plural: string): ItemTypeName => ({
+    const withPlural = (name: TypeName, plural: string): TypeName => ({
         ...name,
         plural,
         slug: slugEdited ? name.slug : slug(plural),
@@ -77,7 +79,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
         <FieldGroup>
             <div className="grid gap-6 sm:grid-cols-2">
                 <Field data-invalid={!!errors.singular}>
-                    <FieldLabel htmlFor="singular">{t('item_types.singular')}</FieldLabel>
+                    <FieldLabel htmlFor="singular">{t('types.singular')}</FieldLabel>
                     <Input
                         id="singular"
                         value={value.singular}
@@ -89,7 +91,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                     <FieldError>{t.message(errors.singular)}</FieldError>
                 </Field>
                 <Field data-invalid={!!errors.plural}>
-                    <FieldLabel htmlFor="plural">{t('item_types.plural')}</FieldLabel>
+                    <FieldLabel htmlFor="plural">{t('types.plural')}</FieldLabel>
                     <Input
                         id="plural"
                         value={value.plural}
@@ -99,7 +101,7 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
                     />
                     {suggestions.some((suggestion) => suggestion !== value.plural) && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-muted-foreground text-xs">{t('item_types.plural_suggestions')}</span>
+                            <span className="text-muted-foreground text-xs">{t('types.plural_suggestions')}</span>
                             {suggestions.map((suggestion) => (
                                 <button
                                     key={suggestion}
@@ -123,10 +125,10 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
             </div>
             <Field>
                 <div className="flex items-center gap-1.5">
-                    <FieldLabel id="gender-label">{t('item_types.gender')}</FieldLabel>
+                    <FieldLabel id="gender-label">{t('types.gender')}</FieldLabel>
                     <FieldHelp label={t('common.help')}>
-                        {t('item_types.gender_description')}
-                        {example && ` ${t('item_types.gender_example', { example })}`}
+                        {t('types.gender_description')}
+                        {example && ` ${t('types.gender_example', { example })}`}
                     </FieldHelp>
                 </div>
                 {/* A vertical field stretches its children: the wrapper keeps the control its own width. */}
@@ -146,8 +148,8 @@ export function ItemTypeNameFields({ value, onChange, errors, autoFill }: Props)
             </Field>
             <Field data-invalid={!!errors.slug}>
                 <div className="flex items-center gap-1.5">
-                    <FieldLabel htmlFor="slug">{t('item_types.slug')}</FieldLabel>
-                    <FieldHelp label={t('common.help')}>{t('item_types.slug_description')}</FieldHelp>
+                    <FieldLabel htmlFor="slug">{t('types.slug')}</FieldLabel>
+                    <FieldHelp label={t('common.help')}>{t(`${texts}.slug_description`)}</FieldHelp>
                 </div>
                 <Input
                     id="slug"

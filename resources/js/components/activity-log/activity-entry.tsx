@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { genders } from '@/components/item-types/item-type-name-fields';
-import { propertyKinds } from '@/components/item-types/property-dialog';
+import { genders } from '@/components/types/type-name-fields';
+import { propertyKinds } from '@/components/types/property-dialog';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
 import { themes } from '@/lib/theme';
@@ -12,10 +12,10 @@ const fieldLabels: Record<string, TranslationKey> = {
     provider: 'activity.field_provider',
     provider_id: 'activity.field_provider_id',
     theme: 'theme.label',
-    singular: 'item_types.singular',
-    plural: 'item_types.plural',
+    singular: 'types.singular',
+    plural: 'types.plural',
     gender: 'activity.field_gender',
-    slug: 'item_types.slug',
+    slug: 'types.slug',
     label: 'properties.label',
     kind: 'properties.kind',
     required: 'properties.required',
@@ -38,6 +38,14 @@ const sentences: Record<string, TranslationKey> = {
     'item_type_property.updated': 'activity.property_updated',
     'item_type_property.deleted': 'activity.property_deleted',
     'item_types.reordered': 'activity.item_types_reordered',
+    'entity_type.created': 'activity.entity_type_created',
+    'entity_type.updated': 'activity.entity_type_updated',
+    'entity_type.deleted': 'activity.entity_type_deleted',
+    'entity_type.properties_reordered': 'activity.properties_reordered',
+    'entity_type_property.created': 'activity.property_created',
+    'entity_type_property.updated': 'activity.property_updated',
+    'entity_type_property.deleted': 'activity.property_deleted',
+    'entity_types.reordered': 'activity.entity_types_reordered',
     'setting.updated': 'activity.settings_updated',
     'item_type.properties_reordered': 'activity.properties_reordered',
     'user.created': 'activity.user_created',
@@ -110,8 +118,11 @@ export function describe(entry: ActivityEntry, t: Translate): ReactNode {
     });
 }
 
+/** The names of the types that exist, by id, to tell which one a property belongs to. */
+export type TypeNames = { itemTypes: Map<string, string>; entityTypes: Map<string, string> };
+
 /** The lines under the sentence: the values that changed, and what else the entry recorded. */
-export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<string, string>): string[] {
+export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityTypes }: TypeNames): string[] {
     const props = properties(entry);
     const { old = {}, attributes = {} } = changes(entry);
     const lines: string[] = [];
@@ -193,6 +204,10 @@ export function details(entry: ActivityEntry, t: Translate, itemTypes: Map<strin
     // An item's sentence already names its type.
     if (itemType && entry.subject_type !== 'item') {
         lines.push(t('activity.of_item_type', { name: itemType }));
+    }
+    const entityType = typeof props.entity_type_id === 'string' ? entityTypes.get(props.entity_type_id) : undefined;
+    if (entityType) {
+        lines.push(t('activity.of_entity_type', { name: entityType }));
     }
 
     if (entry.subject_type === 'item_type' && isDeletion && typeof props.items === 'number' && props.items > 0) {

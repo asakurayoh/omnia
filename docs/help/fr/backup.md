@@ -9,7 +9,8 @@ permission: manage settings
 Un Omnia tient en deux endroits : sa base de données PostgreSQL et le fichier `.env` de son dossier. Sauvegardez les
 deux, et vous pourrez reconstruire Omnia sur n’importe quel serveur.
 
-- **La base de données** contient les utilisateurs, les paramètres, les types d’items et le journal d’activité.
+- **La base de données** contient les utilisateurs, les paramètres, les types d’items, les types
+  d’entités et le journal d’activité.
 - **Le fichier `.env`** contient les réglages du serveur, surtout `APP_KEY`. Sans cette clé, Omnia ne peut plus lire
   les secrets enregistrés dans les paramètres, comme le code secret du client Google, et tout le monde est déconnecté.
 

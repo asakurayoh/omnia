@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 
 import { FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { ItemTypeInitial } from '@/components/item-types/item-type-list';
+import { TypeInitial } from '@/components/types/type-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useTranslation } from '@/lib/i18n';
@@ -32,7 +32,7 @@ export function ItemTypePicker({
                                 onClick={() => onPick(itemType)}
                                 className="hover:bg-accent focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]"
                             >
-                                <ItemTypeInitial itemType={itemType} className="size-9 rounded-lg" />
+                                <TypeInitial type={itemType} className="size-9 rounded-lg" />
                                 <span className="min-w-0 flex-1 break-words">{itemType.singular}</span>
                                 <ChevronRightIcon className="text-muted-foreground size-4" />
                             </button>

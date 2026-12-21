@@ -30,7 +30,7 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
 
   ```tsx
   <div className="flex items-center gap-1.5">
-      <FieldLabel htmlFor="slug">{t('item_types.slug')}</FieldLabel>
+      <FieldLabel htmlFor="slug">{t('types.slug')}</FieldLabel>
       <FieldHelp label={t('common.help')}>{t('item_types.slug_description')}</FieldHelp>
   </div>
   ```
@@ -132,8 +132,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 
 - **A card with more than three actions groups them in a menu,** on every screen size: the most used action and the
   delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each
-  item with its icon. The item type card keeps **Edit** and the delete button, and puts **Properties**, **Header** and
-  **Layout** in **Configure ▾** (`item-type-list.tsx`).
+  item with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
+  **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`).
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
@@ -163,7 +163,7 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
   default, which suits a table; a list of cards, like **My collection**, passes `preserveScroll={false}`, so the new page
   shows from its top.
-- **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
+- **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
   and Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows
@@ -240,5 +240,6 @@ Pages that show text to read rather than a form, like the help.
 ## Examples
 
 - **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like
-  Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see
-  [the Layout step](item-types.md#the-layout-step)); a new example goes in the demo data first.
+  Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see [the Layout
+  step](item-types.md#the-layout-step)); a new example goes in the demo data first. Those of an entity type describe
+  Dune's author instead, and aren't in the demo data, which has entity types but no entities.

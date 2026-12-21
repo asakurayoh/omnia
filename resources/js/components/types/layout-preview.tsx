@@ -1,28 +1,29 @@
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { ItemCardContent } from '@/components/items/item-card';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useTranslation } from '@/lib/i18n';
-import type { LayoutProperty } from '@/lib/item-layout';
+import type { Areas, LayoutProperty } from '@/lib/item-layout';
 import { sampleValues } from '@/lib/sample-values';
 import { lowercaseName, nameForm } from '@/lib/text';
-import type { Gender, ItemHeader, ItemLayout } from '@/types';
+import type { Gender, TypeHeader } from '@/types';
 
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** The item type's names, for the badge and the description. */
+    /** The type's names, for the badge and the description. */
     singular: string;
     gender: Gender;
-    header: ItemHeader;
-    layout: ItemLayout;
+    header: TypeHeader;
+    layout: Areas;
     properties: LayoutProperty[];
 };
 
-/** An item's card with example values, over the Layout step: its header, then the properties the layout places. */
+/** An item's or an entity's card with example values, over the Layout step: its header, then the placed properties. */
 export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, header, layout, properties }: Props) {
     const t = useTranslation();
+    const { card, examples } = useTypeFamily();
     const name = lowercaseName(singular.trim());
 
     return (
@@ -33,13 +34,13 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
             >
                 <FormDialogBody>
                     <Card className="gap-0 py-0">
-                        <ItemCardContent
-                            singular={singular}
-                            header={header}
-                            layout={layout}
-                            labels={new Map(properties.map(({ key, label }) => [key, label]))}
-                            values={sampleValues(properties)}
-                        />
+                        {card({
+                            singular,
+                            header,
+                            layout,
+                            properties,
+                            values: sampleValues(properties, examples),
+                        })}
                     </Card>
                 </FormDialogBody>
                 <FormDialogFooter>

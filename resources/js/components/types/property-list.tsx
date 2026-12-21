@@ -3,8 +3,9 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { DragHandle } from '@/components/item-types/drag-handle';
-import { kindOf, PropertyDialog } from '@/components/item-types/property-dialog';
+import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
+import { DragHandle } from '@/components/types/drag-handle';
+import { kindOf, PropertyDialog } from '@/components/types/property-dialog';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,7 @@ import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import type { ItemType, Property, PropertyDraft } from '@/types';
+import type { Property, PropertyDraft } from '@/types';
 
 /** The properties of a type, ready to edit in a form. */
 export function propertyDrafts(properties: Property[]): PropertyDraft[] {
@@ -54,14 +55,15 @@ type Props = {
      * The type as saved, when editing it. Its header refuses a deletion or a kind change that would leave a template
      * without a title, and the list tells which templates its changes will touch.
      */
-    saved?: ItemType;
+    saved?: ManagedType;
     /** How many items have a value for each saved property, by id: those can't be deleted nor change kind. */
-    itemCounts?: Record<string, number>;
+    valueCounts?: Record<string, number>;
 };
 
-/** Step 2 of the item type wizard: its properties, added in a dialog and reordered by dragging. */
-export function PropertyList({ properties, onChange, errors, onRefusalSeen, saved, itemCounts = {} }: Props) {
+/** Step 2 of the wizard: the properties of the type, added in a dialog and reordered by dragging. */
+export function PropertyList({ properties, onChange, errors, onRefusalSeen, saved, valueCounts = {} }: Props) {
     const t = useTranslation();
+    const { texts } = useTypeFamily();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
     const [refused, setRefused] = useState<Refusal | null>(null);
@@ -76,7 +78,7 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
 
     /** How many items have a value for the property, if any does: they keep it as it is. */
     const usedBy = (property: PropertyDraft): string | undefined => {
-        const count = (property.id && itemCounts[property.id]) || 0;
+        const count = (property.id && valueCounts[property.id]) || 0;
         if (!saved || count === 0) return;
 
         return t(`properties.used_${count === 1 ? 'one' : 'other'}`, {
@@ -155,7 +157,9 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
                     </span>
                     <div className="flex flex-col gap-1">
                         <p className="font-medium">{t('properties.empty_title')}</p>
-                        <p className="text-muted-foreground max-w-sm text-sm">{t('properties.empty_description')}</p>
+                        <p className="text-muted-foreground max-w-sm text-sm">
+                            {t(`${texts}.properties_empty_description`)}
+                        </p>
                     </div>
                     <Button type="button" onClick={() => edit(null)}>
                         <PlusIcon />

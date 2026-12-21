@@ -63,7 +63,7 @@ are keyed `values.<property id>`, so the form shows each under its field:
 | A required property without a value | `errors.required` |
 | A value invalid for its kind (see below) | The kind's key |
 
-`PropertyKind::check` (`src/models/item_type_property.rs`) holds each kind's rule, for a value that isn't empty:
+`PropertyKind::check` (`src/models/property.rs`) holds each kind's rule, for a value that isn't empty:
 
 | Kind | Form field | Accepted | Refused |
 | --- | --- | --- | --- |

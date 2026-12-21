@@ -10,8 +10,8 @@ include!(concat!(env!("OUT_DIR"), "/help.rs"));
 pub struct Page {
     pub slug: &'static str,
     pub section: &'static str,
-    /// The permission a user needs to read the page; every signed-in user reads a page without one.
-    pub permission: Option<&'static str>,
+    /// The permissions that let a user read the page, any of them; every signed-in user reads a page without any.
+    pub permissions: &'static [&'static str],
     /// Readable by signed-out visitors too, never with a permission (`build.rs` checks).
     pub public: bool,
     en: Content,
@@ -44,9 +44,9 @@ impl Page {
     pub fn readable_by(&self, reader: &Reader) -> bool {
         match reader {
             Reader::Visitor => self.public,
-            Reader::User(permissions) => self
-                .permission
-                .is_none_or(|permission| permissions.iter().any(|name| name == permission)),
+            Reader::User(held) => {
+                self.permissions.is_empty() || self.permissions.iter().any(|name| held.iter().any(|held| held == name))
+            }
         }
     }
 }

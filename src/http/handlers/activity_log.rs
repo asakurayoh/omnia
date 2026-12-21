@@ -1,9 +1,10 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Ulid;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::models::{ActivityEntry, ActivityLogPolicy, AuthorFilter, ItemType, LogName, User};
+use crate::models::{ActivityEntry, ActivityLogPolicy, AuthorFilter, EntityType, ItemType, LogName, User};
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -35,7 +36,13 @@ pub async fn index(
         .get()
         .await?
         .iter()
-        .map(|item_type| json!({ "id": item_type.id.to_string(), "plural": item_type.plural }))
+        .map(|item_type| type_name(item_type.id, &item_type.plural))
+        .collect();
+    let entity_type_names: Vec<_> = EntityType::query()
+        .get()
+        .await?
+        .iter()
+        .map(|entity_type| type_name(entity_type.id, &entity_type.plural))
         .collect();
 
     Ok(inertia::render(
@@ -45,6 +52,12 @@ pub async fn index(
             filters,
             users => user_names,
             itemTypes => item_type_names,
+            entityTypes => entity_type_names,
         },
     ))
+}
+
+/// A type as the page names it, for the entries of its properties.
+fn type_name(id: Ulid, plural: &str) -> Value {
+    json!({ "id": id.to_string(), "plural": plural })
 }

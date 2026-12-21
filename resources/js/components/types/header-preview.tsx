@@ -22,7 +22,7 @@ type Props = {
     onEmptiedChange: (emptied: string[]) => void;
 };
 
-/** A sample item rendered with the templates, over the header editor, and the template it uses. */
+/** A sample item or entity rendered with the templates, over the header editor, and the template it uses. */
 export function HeaderPreviewDialog({
     open,
     onOpenChange,

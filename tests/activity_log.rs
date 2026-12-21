@@ -1,6 +1,8 @@
 use app::actions::activity_log::{self, Entry};
 use app::actions::security_log::{self, Method, Reason};
-use app::models::{Author, ItemType, ItemTypeProperty, LogName, PropertyKind, Setting, User};
+use app::models::{
+    Author, EntityType, EntityTypeProperty, ItemType, ItemTypeProperty, LogName, PropertyKind, Setting, User,
+};
 use app::testing::{google_accepts, last_login_code, login_form, with_google};
 use laravel::auth::social::{self, Provider};
 use laravel::mail;
@@ -35,6 +37,20 @@ async fn books() -> laravel::Result<ItemType> {
     .await?;
 
     Ok(item_type)
+}
+
+async fn authors() -> laravel::Result<EntityType> {
+    let entity_type = create!(EntityType::factory() { singular: "Auteur", plural: "Auteurs", slug: "auteurs" }).await?;
+    create!(entity_type.properties() {
+        label: "Nom",
+        slug: "nom",
+        kind: PropertyKind::Text,
+        required: true,
+        position: 0,
+    })
+    .await?;
+
+    Ok(entity_type)
 }
 
 #[laravel::test]
@@ -693,16 +709,121 @@ async fn the_log_filters_by_author_other_than_a_user(app: Application) -> larave
 }
 
 #[laravel::test]
-async fn the_page_gets_the_item_type_names_by_id(app: Application) -> laravel::Result<()> {
+async fn the_page_gets_the_names_of_item_and_entity_types_by_id(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let item_type = books().await?;
+    let entity_type = authors().await?;
 
     app.get("/activity-log")
         .acting_as(&admin)
         .await
         .assert_inertia()
         .equals("itemTypes.0.id", item_type.id.to_string())
-        .equals("itemTypes.0.plural", "Livres");
+        .equals("itemTypes.0.plural", "Livres")
+        .equals("entityTypes.0.id", entity_type.id.to_string())
+        .equals("entityTypes.0.plural", "Auteurs");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn entity_types_have_their_own_log(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    books().await?;
+    let authors = authors().await?;
+    let path = format!("/entity-types/{}", authors.id);
+    let name = authors.properties().first_or_fail().await?;
+    let name = json!({ "id": name.id, "label": "Nom", "slug": "nom", "kind": "text", "required": true });
+    let birth = json!({ "label": "Naissance", "slug": "naissance", "kind": "number", "required": false });
+
+    app.put(format!("{path}/properties"))
+        .acting_as(&admin)
+        .json(json!({ "properties": [name, birth] }))
+        .await
+        .assert_redirect_to("/entity-types");
+    let id = authors
+        .properties()
+        .filter(EntityTypeProperty::slug.eq("naissance"))
+        .first_or_fail()
+        .await?
+        .id;
+    let birth = json!({ "id": id, "label": "Naissance", "slug": "naissance", "kind": "number", "required": false });
+    app.put(format!("{path}/properties"))
+        .acting_as(&admin)
+        .json(json!({ "properties": [birth, name] }))
+        .await
+        .assert_redirect_to("/entity-types");
+    // The same layout twice logs one entry.
+    for _ in 0..2 {
+        app.put(format!("{path}/layout"))
+            .acting_as(&admin)
+            .json(json!({ "layout": ["naissance"] }))
+            .await
+            .assert_redirect_to("/entity-types");
+    }
+    app.put(format!("{path}/header"))
+        .acting_as(&admin)
+        .json(json!({ "header": { "subtitle_position": "above", "templates": [
+            { "title": [{ "property": "nom" }] },
+        ] } }))
+        .await
+        .assert_redirect_to("/entity-types");
+    app.put("/entity-types/order")
+        .acting_as(&admin)
+        .json(json!({ "ids": [authors.id] }))
+        .await
+        .assert_redirect_to("/entity-types");
+    app.delete(&path)
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/entity-types");
+
+    let entries: Vec<_> = entries_but_users()
+        .await?
+        .into_iter()
+        .filter(|activity| activity.log_name.as_deref() == Some("entity_types"))
+        .collect();
+    let logged: Vec<_> = entries
+        .iter()
+        .map(|activity| {
+            (
+                activity.subject_type.as_deref().unwrap_or_default(),
+                activity.event.as_deref().unwrap_or_default(),
+                activity.properties["name"].as_str().unwrap_or_default(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        logged,
+        [
+            ("entity_type", "created", "Auteurs"),
+            ("entity_type_property", "created", "Nom"),
+            ("entity_type_property", "created", "Naissance"),
+            ("entity_type", "properties_reordered", "Auteurs"),
+            ("entity_type", "updated", "Auteurs"),
+            ("entity_type", "updated", "Auteurs"),
+            ("", "reordered", ""),
+            ("entity_type_property", "deleted", "Naissance"),
+            ("entity_type_property", "deleted", "Nom"),
+            ("entity_type", "deleted", "Auteurs"),
+        ]
+    );
+    assert_eq!(entries[2].properties["entity_type_id"], json!(authors.id.to_string()));
+    assert_eq!(entries[2].causer_id.as_deref(), Some(admin.id.to_string().as_str()));
+    assert_eq!(
+        entries[4].attribute_changes,
+        json!({ "old": { "layout": null }, "attributes": { "layout": [id] } })
+    );
+    assert_eq!(
+        entries[5].attribute_changes["attributes"]["header"]["subtitle_position"],
+        json!("above")
+    );
+
+    app.get("/activity-log?log=entity_types")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("entries.data", entries.len());
 
     Ok(())
 }

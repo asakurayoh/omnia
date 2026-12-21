@@ -1,4 +1,5 @@
-import type { TranslationKey } from '@/lib/i18n';
+import type { Translate, TranslationKey } from '@/lib/i18n';
+import type { Values } from '@/lib/item-header';
 import type { Item, ItemValue, Property } from '@/types';
 
 /**
@@ -54,4 +55,11 @@ export function draftErrors(
             return [];
         }),
     );
+}
+
+/** A value as a card shows it. */
+export function shownValue(value: Values[string], t: Translate): string {
+    if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no');
+
+    return String(value);
 }

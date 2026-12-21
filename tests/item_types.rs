@@ -332,7 +332,7 @@ async fn administrators_change_the_properties_of_an_item_type(app: Application) 
         .follow_redirects()
         .await
         .assert_inertia()
-        .flash("toast.message", "item_types.properties_saved")
+        .flash("toast.message", "types.properties_saved")
         .flash("toast.params.name", "Livres");
 
     assert_eq!(
@@ -436,7 +436,7 @@ async fn property_slugs_are_unique_within_their_type_only(app: Application) -> l
         .follow_redirects()
         .await
         .assert_inertia()
-        .flash("toast.message", "item_types.properties_saved");
+        .flash("toast.message", "types.properties_saved");
 
     app.put(format!("/item-types/{}/properties", books.id))
         .acting_as(&admin)
@@ -447,7 +447,7 @@ async fn property_slugs_are_unique_within_their_type_only(app: Application) -> l
         .follow_redirects()
         .await
         .assert_inertia()
-        .flash("toast.message", "item_types.properties_saved");
+        .flash("toast.message", "types.properties_saved");
 
     assert_eq!(
         labels(&dvds).await?,
@@ -482,7 +482,7 @@ async fn existing_properties_can_swap_their_slugs(app: Application) -> laravel::
         .follow_redirects()
         .await
         .assert_inertia()
-        .flash("toast.message", "item_types.properties_saved");
+        .flash("toast.message", "types.properties_saved");
 
     assert_eq!(
         labels(&books).await?,

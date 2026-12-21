@@ -8,6 +8,7 @@ import {
     keepProperties,
     layoutFields,
     settleBoard,
+    shownProperties,
 } from '@/lib/item-layout';
 
 const keys = ['title', 'author', 'year', 'publisher', 'summary', 'read'];
@@ -118,5 +119,50 @@ describe('layoutFields', () => {
             right: ['read'],
             wide: [],
         });
+    });
+});
+
+describe('a layout with a single list, as for entity types', () => {
+    const author = ['name', 'nationality', 'birth-year', 'biography'];
+    const list = { list: ['biography', 'birth-year'] };
+
+    it('leaves the other properties available', () => {
+        expect(boardOf(author, list)).toEqual({
+            available: ['name', 'nationality'],
+            list: ['biography', 'birth-year'],
+        });
+        expect(availableProperties(author, { list: [] })).toEqual(author);
+    });
+
+    it('keeps the order of the list, and the type’s order for the available properties', () => {
+        const dropped = { available: ['biography', 'nationality'], list: ['birth-year', 'name'] };
+
+        expect(settleBoard(dropped, author)).toEqual({
+            available: ['nationality', 'biography'],
+            list: ['birth-year', 'name'],
+        });
+    });
+
+    it('drops the properties that are gone', () => {
+        expect(keepProperties(list, ['name', 'birth-year'])).toEqual({ list: ['birth-year'] });
+    });
+
+    it('names the properties by slug for the server', () => {
+        const properties = [
+            { key: 'k1', slug: 'birth-year' },
+            { key: 'k2', slug: 'biography' },
+        ];
+
+        expect(layoutFields({ list: ['k2', 'gone', 'k1'] }, properties)).toEqual({ list: ['biography', 'birth-year'] });
+    });
+
+    it('shows the properties with a value, in the list’s order', () => {
+        const herbert = { name: 'Frank Herbert', nationality: ' ', 'birth-year': 0, biography: 'A writer.' };
+
+        expect(shownProperties(['biography', 'nationality', 'birth-year', 'name'], herbert)).toEqual([
+            'biography',
+            'birth-year',
+            'name',
+        ]);
     });
 });

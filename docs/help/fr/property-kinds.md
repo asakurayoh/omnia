@@ -1,12 +1,13 @@
 ---
 section: administration
-order: 2
-permission: manage item types
+order: 3
+permission: manage item types, manage entity types
 ---
 
 # Types de propriétés
 
-Chaque propriété d’un type d’item a un type, choisi dans **Type** quand on l’ajoute ou la modifie.
+Chaque propriété d’un type d’item ou d’un type d’entité a un type, choisi dans **Type** quand on l’ajoute ou la
+modifie.
 
 | Type | Ce qu’il contient | Exemple | Titre et sous-titre |
 | --- | --- | --- | --- |
@@ -15,8 +16,8 @@ Chaque propriété d’un type d’item a un type, choisi dans **Type** quand on
 | **Nombre** | Un nombre entier | Un nombre de pages, une année | Oui |
 | **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet | Non |
 
-**Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item, dans
-l’[en-tête](item-types.md#configurer-len-tête) du type d’item.
+**Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item ou
+d’une entité, dans l’**En-tête** de son type.
 
 ## Autres champs d’une propriété
 
@@ -32,4 +33,5 @@ Quand les utilisateurs ajoutent ou modifient un item, chaque propriété est un 
 détermine le champ et ce qu’il accepte : un nombre entier pour un **Nombre**, jusqu’à 255 caractères pour un
 **Texte**. Voir [Gérer sa collection](my-collection.md#remplir-les-champs) pour le champ de chaque type.
 
-Voir [Gérer les types d’items](item-types.md) pour ajouter ou modifier des propriétés.
+Pour ajouter ou modifier des propriétés, voir la page d’aide **Gérer les types d’items** ou **Gérer les types
+d’entités**, selon ce que vous gérez.

@@ -3,8 +3,8 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { CopyIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
 import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
 
-import type { TemplateDraft } from '@/components/item-types/header-editor';
-import { DragHandle } from '@/components/item-types/drag-handle';
+import type { TemplateDraft } from '@/components/types/header-editor';
+import { DragHandle } from '@/components/types/drag-handle';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,

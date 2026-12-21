@@ -1,3 +1,4 @@
+import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import {
     AlertDialog,
     AlertDialogClose,
@@ -11,43 +12,43 @@ import { Button } from '@/components/ui/button';
 import { useRetained } from '@/hooks/use-retained';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
-import type { ItemType } from '@/types';
 
-/** What goes with the type: its properties, and its items, of every user, if it has any. */
-function description(itemType: ItemType, t: Translate): string {
-    const count = itemType.items_count ?? 0;
-    if (count === 0) return t('item_types.delete_description');
+/** What goes with the type: its properties and, for an item type, its items, of every user, if it has any. */
+function description(type: ManagedType, t: Translate): string {
+    const count = type.items_count ?? 0;
+    if (count === 0) return t('types.delete_description');
 
     return count === 1
-        ? t(`item_types.delete_description_item_${itemType.gender}`, { items: lowercaseName(itemType.singular) })
-        : t('item_types.delete_description_items', { count, items: lowercaseName(itemType.plural) });
+        ? t(`item_types.delete_description_item_${type.gender}`, { items: lowercaseName(type.singular) })
+        : t('item_types.delete_description_items', { count, items: lowercaseName(type.plural) });
 }
 
-/** Asks before deleting an item type, since its properties and its items go with it. */
-export function DeleteItemTypeDialog({
-    itemType,
+/** Asks before deleting a type, since its properties, and the items of an item type, go with it. */
+export function DeleteTypeDialog({
+    type,
     onOpenChange,
     onConfirm,
 }: {
-    itemType: ItemType | null;
+    type: ManagedType | null;
     onOpenChange: (open: boolean) => void;
-    onConfirm: (itemType: ItemType) => void;
+    onConfirm: (type: ManagedType) => void;
 }) {
     const t = useTranslation();
-    const shown = useRetained(itemType);
+    const { texts } = useTypeFamily();
+    const shown = useRetained(type);
 
     return (
         <AlertDialog
-            open={!!itemType}
+            open={!!type}
             onOpenChange={(open, details) => {
-                if (!open && itemType && details.returnValue === 'confirm') onConfirm(itemType);
+                if (!open && type && details.returnValue === 'confirm') onConfirm(type);
                 onOpenChange(open);
             }}
         >
             {shown && (
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>{t('item_types.delete_title', { name: shown.plural })}</AlertDialogTitle>
+                        <AlertDialogTitle>{t(`${texts}.delete_title`, { name: shown.plural })}</AlertDialogTitle>
                         <AlertDialogDescription>{description(shown, t)}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

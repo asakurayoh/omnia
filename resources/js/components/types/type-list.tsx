@@ -13,7 +13,8 @@ import {
     Trash2Icon,
 } from 'lucide-react';
 
-import { DragHandle } from '@/components/item-types/drag-handle';
+import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
+import { DragHandle } from '@/components/types/drag-handle';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,7 +26,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { ItemType } from '@/types';
 
 const tints = [
     'bg-chart-1/15 text-chart-1',
@@ -44,48 +44,43 @@ function tint(slug: string): string {
 }
 
 /** The type's initial on its color; `className` gives its size. */
-export function ItemTypeInitial({ itemType, className }: { itemType: ItemType; className: string }) {
+export function TypeInitial({ type, className }: { type: Pick<ManagedType, 'slug' | 'plural'>; className: string }) {
     return (
         <span
             aria-hidden
-            className={cn('flex shrink-0 items-center justify-center font-semibold', tint(itemType.slug), className)}
+            className={cn('flex shrink-0 items-center justify-center font-semibold', tint(type.slug), className)}
         >
-            {itemType.plural.charAt(0).toUpperCase()}
+            {type.plural.charAt(0).toUpperCase()}
         </span>
     );
 }
 
 type Actions = {
-    onEdit: (itemType: ItemType) => void;
-    onEditProperties: (itemType: ItemType) => void;
-    onEditHeader: (itemType: ItemType) => void;
-    onEditLayout: (itemType: ItemType) => void;
-    onDelete: (itemType: ItemType) => void;
+    onEdit: (type: ManagedType) => void;
+    onEditProperties: (type: ManagedType) => void;
+    onEditHeader: (type: ManagedType) => void;
+    onEditLayout: (type: ManagedType) => void;
+    onDelete: (type: ManagedType) => void;
 };
 
 /**
- * The item types as cards, in their order, which a card's handle changes by dragging. A last box, which doesn't move,
+ * The types as cards, in their order, which a card's handle changes by dragging. A last box, which doesn't move,
  * adds a type.
  */
-export function ItemTypeGrid({
-    itemTypes,
+export function TypeGrid({
+    types,
     onReorder,
     onCreate,
     ...actions
-}: { itemTypes: ItemType[]; onReorder: (itemTypes: ItemType[]) => void; onCreate: () => void } & Actions) {
+}: { types: ManagedType[]; onReorder: (types: ManagedType[]) => void; onCreate: () => void } & Actions) {
     const t = useTranslation();
+    const { texts } = useTypeFamily();
 
     return (
-        <DragDropProvider onDragEnd={(event) => !event.canceled && onReorder(move(itemTypes, event))}>
+        <DragDropProvider onDragEnd={(event) => !event.canceled && onReorder(move(types, event))}>
             <ul className="grid gap-4 sm:grid-cols-2">
-                {itemTypes.map((itemType, index) => (
-                    <ItemTypeCard
-                        key={itemType.id}
-                        itemType={itemType}
-                        index={index}
-                        sortable={itemTypes.length > 1}
-                        {...actions}
-                    />
+                {types.map((type, index) => (
+                    <TypeCard key={type.id} type={type} index={index} sortable={types.length > 1} {...actions} />
                 ))}
                 <li>
                     <button
@@ -94,7 +89,7 @@ export function ItemTypeGrid({
                         className="text-muted-foreground hover:border-foreground/30 hover:text-foreground focus-visible:ring-ring/50 flex h-full min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-5 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]"
                     >
                         <PlusIcon className="size-5" />
-                        {t('item_types.new')}
+                        {t(`${texts}.new`)}
                     </button>
                 </li>
             </ul>
@@ -102,8 +97,8 @@ export function ItemTypeGrid({
     );
 }
 
-function ItemTypeCard({
-    itemType,
+function TypeCard({
+    type,
     index,
     sortable,
     onEdit,
@@ -111,10 +106,10 @@ function ItemTypeCard({
     onEditHeader,
     onEditLayout,
     onDelete,
-}: { itemType: ItemType; index: number; sortable: boolean } & Actions) {
+}: { type: ManagedType; index: number; sortable: boolean } & Actions) {
     const t = useTranslation();
-    const { ref, handleRef, isDragging } = useSortable({ id: itemType.id, index, disabled: !sortable });
-    const count = itemType.properties.length;
+    const { ref, handleRef, isDragging } = useSortable({ id: type.id, index, disabled: !sortable });
+    const count = type.properties.length;
 
     return (
         <li ref={ref} className={cn(isDragging && 'relative z-10')}>
@@ -125,11 +120,11 @@ function ItemTypeCard({
                 )}
             >
                 <div className="flex flex-1 items-center gap-4 py-5 pr-3 pl-5">
-                    <ItemTypeInitial itemType={itemType} className="size-11 rounded-xl text-lg" />
+                    <TypeInitial type={type} className="size-11 rounded-xl text-lg" />
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <h2 className="truncate text-base font-semibold">{itemType.plural}</h2>
+                        <h2 className="truncate text-base font-semibold">{type.plural}</h2>
                         <p className="text-muted-foreground text-sm">
-                            {t(count === 1 ? 'item_types.property_count_one' : 'item_types.property_count_other', {
+                            {t(count === 1 ? 'types.property_count_one' : 'types.property_count_other', {
                                 count,
                             })}
                         </p>
@@ -137,28 +132,28 @@ function ItemTypeCard({
                     <DragHandle ref={handleRef} disabled={!sortable} className="ml-auto self-start" />
                 </div>
                 <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(itemType)}>
+                    <Button variant="ghost" size="sm" onClick={() => onEdit(type)}>
                         <PencilIcon />
                         {t('common.edit')}
                     </Button>
                     <DropdownMenu>
                         <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
                             <SlidersHorizontalIcon />
-                            {t('item_types.configure')}
+                            {t('types.configure')}
                             <ChevronDownIcon data-icon="inline-end" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-48">
-                            <DropdownMenuItem onSelect={() => onEditProperties(itemType)}>
+                            <DropdownMenuItem onSelect={() => onEditProperties(type)}>
                                 <ListChecksIcon />
-                                {t('item_types.properties')}
+                                {t('types.properties')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => onEditHeader(itemType)}>
+                            <DropdownMenuItem onSelect={() => onEditHeader(type)}>
                                 <PanelTopIcon />
-                                {t('item_types.header')}
+                                {t('types.header')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => onEditLayout(itemType)}>
+                            <DropdownMenuItem onSelect={() => onEditLayout(type)}>
                                 <LayoutDashboardIcon />
-                                {t('item_types.layout')}
+                                {t('types.layout')}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -166,7 +161,7 @@ function ItemTypeCard({
                         variant="ghost"
                         size="icon"
                         aria-label={t('common.delete')}
-                        onClick={() => onDelete(itemType)}
+                        onClick={() => onDelete(type)}
                         className="text-muted-foreground hover:text-destructive ml-auto size-8"
                     >
                         <Trash2Icon />
@@ -177,18 +172,15 @@ function ItemTypeCard({
     );
 }
 
-export function ItemTypesEmpty({ onCreate }: { onCreate: () => void }) {
+export function TypesEmpty({ onCreate }: { onCreate: () => void }) {
     const t = useTranslation();
+    const { texts } = useTypeFamily();
 
     return (
-        <EmptyState
-            icon={ShapesIcon}
-            title={t('item_types.empty_title')}
-            description={t('item_types.empty_description')}
-        >
+        <EmptyState icon={ShapesIcon} title={t(`${texts}.empty_title`)} description={t(`${texts}.empty_description`)}>
             <Button onClick={onCreate}>
                 <PlusIcon />
-                {t('item_types.create_first')}
+                {t(`${texts}.create_first`)}
             </Button>
         </EmptyState>
     );

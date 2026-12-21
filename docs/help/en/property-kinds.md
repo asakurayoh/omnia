@@ -1,12 +1,12 @@
 ---
 section: administration
-order: 2
-permission: manage item types
+order: 3
+permission: manage item types, manage entity types
 ---
 
 # Property types
 
-Each property of an item type has a type, chosen in **Type** when adding or editing it.
+Each property of an item type or an entity type has a type, chosen in **Type** when adding or editing it.
 
 | Type | What it holds | Example | Title and subtitle |
 | --- | --- | --- | --- |
@@ -15,8 +15,8 @@ Each property of an item type has a type, chosen in **Type** when adding or edit
 | **Number** | A whole number | A number of pages, a year | Yes |
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
 
-**Title and subtitle** says whether the property can be part of an item’s title or subtitle, in the item type’s
-[header](item-types.md#set-up-the-header).
+**Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
+**Header** of its type.
 
 ## Other fields of a property
 
@@ -32,4 +32,5 @@ When users add or edit an item, each property is a field labelled with its **Lab
 what it accepts: a whole number for a **Number**, up to 255 characters for a **Text**. See
 [Manage your collection](my-collection.md#fill-in-the-fields) for every type's field.
 
-See [Manage item types](item-types.md) to add or change properties.
+To add or change properties, see the help page **Manage item types** or **Manage entity types**, depending on what you
+manage.

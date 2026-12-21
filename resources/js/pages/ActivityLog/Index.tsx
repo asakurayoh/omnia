@@ -19,6 +19,7 @@ type Props = {
     filters: Filters;
     users: { id: string; name: string }[];
     itemTypes: { id: string; plural: string }[];
+    entityTypes: { id: string; plural: string }[];
 };
 
 const logNames: Record<ActivityLogName, TranslationKey> = {
@@ -27,6 +28,7 @@ const logNames: Record<ActivityLogName, TranslationKey> = {
     settings: 'nav.settings',
     item_types: 'nav.item_types',
     items: 'activity.log_items',
+    entity_types: 'nav.entity_types',
 };
 
 /** The authors that are not users. */
@@ -46,11 +48,14 @@ function applyFilters(filters: Filters) {
     });
 }
 
-export default function Index({ entries, filters, users, itemTypes }: Props) {
+export default function Index({ entries, filters, users, itemTypes, entityTypes }: Props) {
     const t = useTranslation();
     const { locale } = usePage<{ locale: Locale }>().props;
     const names = new Map(users.map((user) => [user.id, user.name]));
-    const itemTypeNames = new Map(itemTypes.map((itemType) => [itemType.id, itemType.plural]));
+    const typeNames = {
+        itemTypes: new Map(itemTypes.map(({ id, plural }) => [id, plural])),
+        entityTypes: new Map(entityTypes.map(({ id, plural }) => [id, plural])),
+    };
     const filtered = Boolean(filters.log || filters.author);
     const dates = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
         dateStyle: 'medium',
@@ -125,7 +130,7 @@ export default function Index({ entries, filters, users, itemTypes }: Props) {
                                     <TableCell className="align-top whitespace-normal">
                                         <div className="flex flex-col gap-1">
                                             <span>{describe(entry, t)}</span>
-                                            {details(entry, t, itemTypeNames).map((line) => (
+                                            {details(entry, t, typeNames).map((line) => (
                                                 <span key={line} className="text-muted-foreground text-xs">
                                                     {line}
                                                 </span>

@@ -12,10 +12,16 @@ const user = (permissions: User['permissions']): User => ({
 });
 
 describe('mainLinks', () => {
-    it('gives an administrator all four links', () => {
-        const admin = user(['manage item types', 'manage settings', 'view activity log']);
+    it('gives an administrator all five links', () => {
+        const admin = user(['manage item types', 'manage entity types', 'manage settings', 'view activity log']);
 
-        expect(mainLinks(admin).map(({ href }) => href)).toEqual(['/', '/item-types', '/settings', '/activity-log']);
+        expect(mainLinks(admin).map(({ href }) => href)).toEqual([
+            '/',
+            '/item-types',
+            '/entity-types',
+            '/settings',
+            '/activity-log',
+        ]);
     });
 
     it('gives a user without permissions their collection only', () => {

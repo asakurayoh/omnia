@@ -1,5 +1,5 @@
 use app::models::{
-    HeaderEntry, HeaderTemplate, ItemType, ItemTypeHeader, ItemTypeProperty, PropertyKind, SubtitlePosition, User,
+    Header, HeaderEntry, HeaderTemplate, ItemType, ItemTypeProperty, PropertyKind, SubtitlePosition, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -52,7 +52,7 @@ async fn templates(item_type: &ItemType, templates: &[(&[&str], &[&str])]) -> la
 }
 
 async fn show(item_type: &mut ItemType, shown: &[(&[&str], &[&str])]) -> laravel::Result<()> {
-    let header = ItemTypeHeader {
+    let header = Header {
         subtitle_position: SubtitlePosition::Below,
         templates: templates(item_type, shown).await?,
     };
@@ -61,7 +61,7 @@ async fn show(item_type: &mut ItemType, shown: &[(&[&str], &[&str])]) -> laravel
     Ok(())
 }
 
-async fn reloaded(item_type: &ItemType) -> laravel::Result<ItemTypeHeader> {
+async fn reloaded(item_type: &ItemType) -> laravel::Result<Header> {
     Ok(ItemType::find_or_fail(item_type.id).await?.header)
 }
 
@@ -137,7 +137,7 @@ async fn administrators_change_the_header_of_an_item_type(app: Application) -> l
         .await
         .assert_inertia()
         .component("ItemTypes/Index")
-        .flash("toast.message", "item_types.header_saved")
+        .flash("toast.message", "types.header_saved")
         .flash("toast.params.name", "Livres")
         .equals("itemTypes.0.header.subtitle_position", "above")
         .has_count("itemTypes.0.header.templates", 2)
@@ -346,7 +346,7 @@ async fn a_type_without_property_fit_for_the_header_has_no_template(app: Applica
     let figurines = ItemType::first_where(ItemType::slug.eq("figurines"))
         .await?
         .expect("the type");
-    assert_eq!(figurines.header, ItemTypeHeader::default());
+    assert_eq!(figurines.header, Header::default());
 
     Ok(())
 }

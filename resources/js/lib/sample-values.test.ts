@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { sampleValues } from '@/lib/sample-values';
+import { entityExamples, itemExamples, sampleValues } from '@/lib/sample-values';
 import type { PropertyKind } from '@/types';
 
 const property = (key: string, kind: PropertyKind) => ({ key, kind });
@@ -8,14 +8,17 @@ const property = (key: string, kind: PropertyKind) => ({ key, kind });
 describe('sampleValues', () => {
     it('gives Dune’s values, from the demo data, to the properties of each kind in turn', () => {
         expect(
-            sampleValues([
-                property('title', 'text'),
-                property('author', 'text'),
-                property('year', 'number'),
-                property('publisher', 'text'),
-                property('summary', 'long_text'),
-                property('read', 'boolean'),
-            ]),
+            sampleValues(
+                [
+                    property('title', 'text'),
+                    property('author', 'text'),
+                    property('year', 'number'),
+                    property('publisher', 'text'),
+                    property('summary', 'long_text'),
+                    property('read', 'boolean'),
+                ],
+                itemExamples,
+            ),
         ).toEqual({
             title: 'Dune',
             author: 'Frank Herbert',
@@ -28,9 +31,28 @@ describe('sampleValues', () => {
     });
 
     it('starts over once a kind runs out of examples', () => {
-        expect(sampleValues([property('read', 'boolean'), property('signed', 'boolean')])).toEqual({
+        expect(sampleValues([property('read', 'boolean'), property('signed', 'boolean')], itemExamples)).toEqual({
             read: true,
             signed: true,
+        });
+    });
+
+    it('describes Dune’s author to the properties of the demo Authors', () => {
+        expect(
+            sampleValues(
+                [
+                    property('name', 'text'),
+                    property('nationality', 'text'),
+                    property('birth-year', 'number'),
+                    property('biography', 'long_text'),
+                ],
+                entityExamples,
+            ),
+        ).toEqual({
+            name: 'Frank Herbert',
+            nationality: 'American',
+            'birth-year': '1920',
+            biography: 'American science fiction writer, best known for Dune and its sequels.',
         });
     });
 });

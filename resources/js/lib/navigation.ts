@@ -6,6 +6,7 @@ export type NavLink = { href: string; label: TranslationKey };
 const links: (NavLink & { permission?: Permission })[] = [
     { href: '/', label: 'nav.collection' },
     { href: '/item-types', label: 'nav.item_types', permission: 'manage item types' },
+    { href: '/entity-types', label: 'nav.entity_types', permission: 'manage entity types' },
     { href: '/settings', label: 'nav.settings', permission: 'manage settings' },
     { href: '/activity-log', label: 'nav.activity', permission: 'view activity log' },
 ];

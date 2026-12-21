@@ -2,9 +2,10 @@ import { DragDropProvider } from '@dnd-kit/react';
 import { EyeIcon, InfoIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { HeaderPreviewDialog } from '@/components/item-types/header-preview';
-import { HeaderTemplateCard } from '@/components/item-types/header-template';
-import { kindOf } from '@/components/item-types/property-dialog';
+import { HeaderPreviewDialog } from '@/components/types/header-preview';
+import { HeaderTemplateCard } from '@/components/types/header-template';
+import { kindOf } from '@/components/types/property-dialog';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
@@ -21,20 +22,20 @@ import {
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
 import { sampleValues } from '@/lib/sample-values';
-import type { ItemHeader, HeaderTemplate } from '@/types';
+import type { TypeHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
 export type TemplateDraft = HeaderTemplate & { key: string };
 
 /** A header in a form, its properties referenced by the keys of the form's properties. */
-export type HeaderDraft = Omit<ItemHeader, 'templates'> & { templates: TemplateDraft[] };
+export type HeaderDraft = Omit<TypeHeader, 'templates'> & { templates: TemplateDraft[] };
 
 export function keyed(template: HeaderTemplate): TemplateDraft {
     return { ...template, key: crypto.randomUUID() };
 }
 
 /** The header as the server expects it: no keys, and each property by its slug. */
-export function headerFields(draft: HeaderDraft, properties: { key: string; slug: string }[]): ItemHeader {
+export function headerFields(draft: HeaderDraft, properties: { key: string; slug: string }[]): TypeHeader {
     const slugs = new Map(properties.map(({ key, slug }) => [key, slug]));
     const entries = (zone: HeaderTemplate['title']) =>
         zone.map((entry) => ({ ...entry, property: slugs.get(entry.property) ?? entry.property }));
@@ -66,22 +67,23 @@ type Props = {
     value: HeaderDraft;
     onChange: (value: HeaderDraft) => void;
     properties: HeaderProperty[];
-    /** The item type's singular name, for “Untitled book”. */
+    /** The type's singular name, for “Untitled book”. */
     singular: string;
     /** The form's errors; those under `header` are shown. */
     errors: Partial<Record<string, string>>;
 };
 
-/** Step 3 of the item type wizard: the templates an item's title and subtitle come from, and their preview. */
+/** Step 3 of the wizard: the templates that give an item or an entity its title and subtitle, and their preview. */
 export function HeaderEditor({ value, onChange, properties, singular, errors }: Props) {
     const t = useTranslation();
+    const { texts, examples } = useTypeFamily();
     const [previewing, setPreviewing] = useState(false);
     const [emptied, setEmptied] = useState<string[]>([]);
     const [dragging, setDragging] = useState(false);
     useEscapeCancelsDrag(dragging);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
-    const samples = sampleValues(properties);
+    const samples = sampleValues(properties, examples);
     const untitledText = untitled(singular, t);
     const eligible = properties.filter(({ kind }) => fitsHeader(kind));
 
@@ -117,7 +119,7 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
                         <span id="subtitle-position" className="text-sm font-medium">
                             {t('header.subtitle_position')}
                         </span>
-                        <SegmentedControl<ItemHeader['subtitle_position']>
+                        <SegmentedControl<TypeHeader['subtitle_position']>
                             value={value.subtitle_position}
                             onValueChange={(position) =>
                                 position && onChange({ ...value, subtitle_position: position })
@@ -131,7 +133,9 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
                     {templates.length === 0 && (
                         <Alert>
                             <InfoIcon />
-                            <AlertDescription>{t('header.no_templates', { untitled: untitledText })}</AlertDescription>
+                            <AlertDescription>
+                                {t(`${texts}.header_no_templates`, { untitled: untitledText })}
+                            </AlertDescription>
                         </Alert>
                     )}
                     <DragDropProvider
@@ -167,7 +171,7 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
                         <Alert>
                             <TriangleAlertIcon />
                             <AlertDescription>
-                                {t('header.untitled_hint', {
+                                {t(`${texts}.header_untitled_hint`, {
                                     untitled: untitledText,
                                     properties: t.list(lastNeeds.map(labelOf)),
                                 })}
@@ -216,6 +220,7 @@ function templateErrors(errors: Partial<Record<string, string>>, index: number):
 /** Says why there is no template, naming the properties by kind: “Read, Signed (yes/no) and Notes (long text)”. */
 function NoTitleProperty({ properties, untitledText }: { properties: HeaderProperty[]; untitledText: string }) {
     const t = useTranslation();
+    const { texts } = useTypeFamily();
     const kinds = [...new Set(properties.map(({ kind }) => kind))];
     const groups = kinds.map((kind) => {
         const labels = properties.filter((property) => property.kind === kind).map((property) => property.label);
@@ -227,7 +232,7 @@ function NoTitleProperty({ properties, untitledText }: { properties: HeaderPrope
         <Alert>
             <InfoIcon />
             <AlertDescription>
-                {t('header.no_title_property', { properties: t.list(groups), untitled: untitledText })}
+                {t(`${texts}.header_no_title_property`, { properties: t.list(groups), untitled: untitledText })}
             </AlertDescription>
         </Alert>
     );

@@ -15,7 +15,7 @@ pub struct UpdateItemTypeHeader {
 pub async fn update(mut item_type: ItemType, Valid(form): Valid<UpdateItemTypeHeader>) -> laravel::Result<Redirect> {
     item_types::replace_header(&mut item_type, form.header).await?;
 
-    toast::success_naming("item_types.header_saved", &item_type.plural)?;
+    toast::success_naming("types.header_saved", &item_type.plural)?;
 
     Ok(Redirect::to("/item-types"))
 }
