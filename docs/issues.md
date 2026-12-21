@@ -72,8 +72,8 @@ committed, and in a private repository only people with access to it can see the
    ```
 
    Hide the dev toolbar's button with a style injected by Playwright (`page.addStyleTag`) when it covers the screen.
-   A defect the issue isn't about, like a header too wide for a phone, may be hidden the same way: say so in the
-   **Mockups** section.
+   A defect the issue isn't about, like an element that overflows the screen, may be hidden the same way: say so in
+   the **Mockups** section.
 4. Frame them into `.evidence/mockups/<n>/` with `.ddev/mockup-frame/frame.py`. It uses Playwright's headless Chromium
    (or the one `CHROME` names) and loads the application's font from the network. The desktop frame has the window's
    dots, a tab with the page's title (Omnia adds no suffix) and an address bar with its route on `omnia.test`; the

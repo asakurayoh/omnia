@@ -4,6 +4,25 @@ The rules every page and dialog follows, so that the whole interface looks and b
 components in `resources/js/components/ui/` (shadcn on UI SDK) and the theme in `resources/css/app.css`. When a new
 rule is decided, add it here.
 
+## Phones
+
+The header's menu, the [table cells](#tables) and the [help's inline code](#reading-pages) switch to their phone layout
+below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a computer. Dialog buttons switch at
+`sm` (640 px), as their own rules say.
+
+- **No page scrolls sideways from 360 px wide,** in English or in French, whatever the user's permissions. Content
+  wider than the screen scrolls inside its own box, like a table, whose `Table` holds its own scroll container.
+- **The application's header folds its links into a menu on a phone,** in `AppLayout`
+  (`resources/js/layouts/app-layout.tsx`). The header then holds a menu button at the left of the application's name,
+  and the avatar menu at the right; the button opens the links in a `Sheet` from the left, titled with the
+  application's name. From `md` up, the links sit in the header between the name and the avatar menu, and the menu
+  button is gone. Both take their links from `mainLinks` (`resources/js/lib/navigation.ts`): add a new link there, with
+  the permission that shows it, and never to one of them alone.
+- **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string); in the
+  menu, its link is in bold on a muted background. Choosing a link closes the menu, even the current page's.
+- **A sheet's close button is translated:** pass `closeLabel` to `SheetContent`, like `nav.close_menu`, since its
+  default is the English “Close”.
+
 ## Fields
 
 - **Help text goes in a popover.** Put a `FieldHelp` (`resources/js/components/field-help.tsx`) beside the label: a (?)
@@ -100,7 +119,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 ## Tables
 
 - **A long list of records goes in a table** (`Table`, in `resources/js/components/ui/table.tsx`), newest first when
-  the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`).
+  the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`). On a phone,
+  short cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the
+  room they need.
 - **Filters** are selects above the table, with a label and an “All …” choice first. They apply at once, without a
   button, and stay in the address (`router.get` with `preserveState` and `replace`), so a filtered page can be
   bookmarked.
@@ -135,7 +156,8 @@ Pages that show text to read rather than a form, like the help.
   chevron at the right.
 - **A page under an index** starts with a breadcrumb back to it (`components/ui/breadcrumb.tsx`).
 - **Long text** is set with Tailwind's typography plugin, `prose prose-neutral dark:prose-invert`, which keeps lines
-  to a comfortable reading width (about 65 characters).
+  to a comfortable reading width (about 65 characters). On a phone, inline code breaks anywhere
+  (`max-md:prose-code:wrap-anywhere`), so a long address or command, alone or in a table, stays on screen.
 
 ## Pages for signed-out visitors
 

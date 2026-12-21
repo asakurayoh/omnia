@@ -49,7 +49,10 @@ export default function Show({ section, title, html }: Props) {
                         </BreadcrumbItem>
                     </BreadcrumbList>
                 </Breadcrumb>
-                <article className="prose prose-neutral dark:prose-invert" onClick={visitHelpLinks}>
+                <article
+                    className="prose prose-neutral dark:prose-invert max-md:prose-code:wrap-anywhere"
+                    onClick={visitHelpLinks}
+                >
                     <h1>{title}</h1>
                     <div dangerouslySetInnerHTML={{ __html: html }} />
                 </article>

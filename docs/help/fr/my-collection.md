@@ -6,11 +6,11 @@ order: 5
 # Gérer sa collection
 
 Votre collection, c’est l’ensemble de vos items : les livres, les disques ou tout ce que vous collectionnez, chacun
-décrit par les propriétés de son type d’item. Ouvrez-la depuis **Ma collection**, dans l’en-tête de l’application;
-c’est aussi la page où vous arrivez à la connexion. Les autres utilisateurs ne voient pas votre collection et ne
-peuvent pas la modifier; les administrateurs qui consultent le journal d’activité voient ce que vous ajoutez, modifiez
-et supprimez. Pour savoir ce que sont les types d’items et les propriétés, voir
-[Types d’items, propriétés et items](concepts.md).
+décrit par les propriétés de son type d’item. Ouvrez-la depuis **Ma collection**, dans l’en-tête de l’application (sur
+un téléphone, sous son bouton de menu, à gauche); c’est aussi la page où vous arrivez à la connexion. Les autres
+utilisateurs ne voient pas votre collection et ne peuvent pas la modifier; les administrateurs qui consultent le journal
+d’activité voient ce que vous ajoutez, modifiez et supprimez. Pour savoir ce que sont les types d’items et les
+propriétés, voir [Types d’items, propriétés et items](concepts.md).
 
 ## Avant votre premier item
 

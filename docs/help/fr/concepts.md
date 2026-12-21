@@ -42,7 +42,7 @@ voient pas. Vous ajoutez, modifiez et supprimez vos items sous **Ma collection**
 
 ## Qui définit quoi
 
-Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête de
-l’application; leur page d’aide **Gérer les types d’items** explique comment. Le compte créé à la configuration
-d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items et les paramètres, et
-consulte le journal d’activité.
+Les administrateurs créent les types d’items et leurs propriétés sous **Types d’items**, dans l’en-tête de l’application
+(sur un téléphone, sous son bouton de menu, à gauche); leur page d’aide **Gérer les types d’items** explique comment. Le
+compte créé à la configuration d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items et
+les paramètres, et consulte le journal d’activité.

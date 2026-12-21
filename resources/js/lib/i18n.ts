@@ -93,6 +93,8 @@ const en = {
     'nav.help': 'Help',
     'nav.logout': 'Log out',
     'nav.sign_in': 'Sign in',
+    'nav.menu': 'Menu',
+    'nav.close_menu': 'Close the menu',
 
     'profile.title': 'Profile',
     'profile.description': 'Your name and the email address you sign in with.',
@@ -510,6 +512,8 @@ const fr: Record<TranslationKey, string> = {
     'nav.help': 'Aide',
     'nav.logout': 'Se déconnecter',
     'nav.sign_in': 'Se connecter',
+    'nav.menu': 'Menu',
+    'nav.close_menu': 'Fermer le menu',
 
     'profile.title': 'Profil',
     'profile.description': 'Votre nom et l’adresse courriel avec laquelle vous vous connectez.',
