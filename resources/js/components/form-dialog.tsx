@@ -4,9 +4,9 @@ import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/c
 import { cn } from '@/lib/utils';
 
 /**
- * The frame of the dialogs that hold a form, like the item type and item dialogs, or a choice: a header and a footer
- * set apart by a border, around a body that scrolls on a short screen. `children` may be a form wrapping both the body
- * and the footer.
+ * The frame of every dialog but the confirmations: a header and a footer set apart by a border, around a body that
+ * scrolls alone on a short screen, so the title and the buttons stay in view. `children` may be a form wrapping both
+ * the body and the footer. The frame's margins narrow on a phone, where every pixel of width counts.
  */
 export function FormDialogContent({
     title,
@@ -14,6 +14,7 @@ export function FormDialogContent({
     children,
     wide,
     narrow,
+    className,
 }: {
     title: string;
     description?: ReactNode;
@@ -21,15 +22,18 @@ export function FormDialogContent({
     wide?: boolean;
     /** A small dialog, like the choice of an item's type. */
     narrow?: boolean;
+    /** Another width from a tablet up, like `sm:max-w-xl`. */
+    className?: string;
 }) {
     return (
         <DialogContent
             className={cn(
                 'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0',
                 wide ? 'sm:max-w-2xl' : narrow ? 'sm:max-w-sm' : 'sm:max-w-lg',
+                className,
             )}
         >
-            <DialogHeader className="border-b p-6">
+            <DialogHeader className="border-b py-3 pr-10 pl-3 sm:pl-5">
                 <DialogTitle>{title}</DialogTitle>
                 {description && <DialogDescription>{description}</DialogDescription>}
             </DialogHeader>
@@ -39,7 +43,7 @@ export function FormDialogContent({
 }
 
 export function FormDialogBody({ children }: { children: ReactNode }) {
-    return <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">{children}</div>;
+    return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5">{children}</div>;
 }
 
 /**
@@ -50,11 +54,12 @@ export function FormDialogBody({ children }: { children: ReactNode }) {
 export function FormDialogFooter({ steps, children }: { steps?: boolean; children: ReactNode }) {
     return (
         <div
-            className={
+            className={cn(
+                'border-t px-3 py-2.5 sm:px-5',
                 steps
-                    ? 'flex items-center gap-2 border-t px-6 py-4 *:flex-1 sm:*:flex-none'
-                    : 'flex flex-col gap-2 border-t px-6 py-4 *:w-full sm:flex-row sm:items-center sm:*:w-auto'
-            }
+                    ? 'flex items-center gap-2 *:flex-1 sm:*:flex-none'
+                    : 'flex flex-col gap-2 *:w-full sm:flex-row sm:items-center sm:*:w-auto',
+            )}
         >
             {children}
         </div>
