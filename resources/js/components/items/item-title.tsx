@@ -2,8 +2,15 @@ import { toast } from '@ui-sdk/react/toast';
 
 import type { Translate } from '@/lib/i18n';
 import { type Rendered, renderHeader, untitled, type Values } from '@/lib/item-header';
-import { capitalize } from '@/lib/text';
-import type { ItemType } from '@/types';
+import { capitalize, lowercaseName, nameForm } from '@/lib/text';
+import type { Gender, ItemType } from '@/types';
+
+/** The title of the form for a new item of a type, like « Nouvel album » in French. */
+export function newItemTitle({ singular, gender }: { singular: string; gender: Gender }, t: Translate): string {
+    const name = lowercaseName(singular.trim());
+
+    return t(`items.new_${nameForm(name, gender, t.locale)}`, { name });
+}
 
 /** The title of an item whose header rendered as `rendered`, or “Untitled book” when no template is usable. */
 export function titleOf(itemType: ItemType, rendered: Rendered | null, t: Translate): string {

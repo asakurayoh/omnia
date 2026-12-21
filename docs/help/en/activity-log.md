@@ -44,7 +44,7 @@ The filtered address can be bookmarked or shared with another administrator.
 | **Users** | A user created or renamed, or their Google account linked |
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header changed; a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12” |
-| **Items** | An item added, edited or deleted, by its owner, like “Added an item: book”, with the values that changed. The items deleted with their type have no entry each |
+| **Items** | An item added, edited or deleted, by its owner, like “Added a book”, with the values that changed. The items deleted with their type have no entry each |
 
 Some things are never recorded:
 

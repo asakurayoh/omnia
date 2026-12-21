@@ -25,11 +25,27 @@ t.rich('setup.token_help', { command: <code>…</code> });     // placeholders t
 ```
 
 `useTranslation()` uses the shared `locale`. A page that lets the user pick a language before it is saved (setup) builds
-its own translator with `translator(locale)`.
+its own translator with `translator(locale)`. Either way, `t.locale` is the language it translates into.
 
 Setup and the settings page both pick the language with `LanguageToggle`
 (`resources/js/components/language-toggle.tsx`): a segmented control (`components/ui/segmented-control.tsx`) with one
 item per entry of `locales` in `i18n.ts`, one of them always selected.
+
+## Agreeing with a type's name
+
+A sentence that puts an article or an adjective before an item type's name has one key per form of the name, so the
+dictionaries stay plain sentences: `_masculine` and `_feminine` for its French gender, each with a `_vowel` variant
+for a name that starts with a vowel sound. Both dictionaries have the four keys, even where the text doesn't change:
+English text only differs between a key and its `_vowel` variant. `nameForm(name, gender, locale)` in
+`resources/js/lib/text.ts` gives the suffix, as in `newItemTitle` (`resources/js/components/items/item-title.tsx`):
+
+```tsx
+t(`items.new_${nameForm(name, gender, t.locale)}`, { name }); // « Nouvel album »
+```
+
+`startsWithVowel` decides by the first letter, accents aside. French takes an `h` as mute (« Nouvel harmonica »);
+English only in a few words, like “an hour”. Add an exception there when a name needs one, such as an aspirated `h`
+in French or “a uniform” in English. Its Vitest tests are in `text.test.ts`.
 
 ## Messages from the server
 

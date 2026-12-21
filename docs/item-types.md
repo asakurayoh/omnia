@@ -75,8 +75,8 @@ Each change shows a toast, except reordering: the cards move at once, before the
 
 1. **Definition**: singular, plural, gender and slug. The fields have no placeholders. The plural is suggested from
    the singular, and the slug follows the plural, until the administrator edits them. The gender's help adds a French
-   example built from the singular, like « Nouveau livre », once the singular is filled in. The button to the next
-   step checks these fields on the server with
+   example built from the singular, like « Nouveau livre » or « Nouvel album », once the singular is filled in. The
+   button to the next step checks these fields on the server with
    [Precognition](https://laravel.com/rust/docs/0.x/validation#precognition) (`POST /item-types` is
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,

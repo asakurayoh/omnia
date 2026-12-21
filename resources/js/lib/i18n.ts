@@ -143,7 +143,9 @@ const en = {
     'items.add': 'Add an item to my collection',
     'items.choose_type': 'Choose the type of the new item.',
     'items.new_masculine': 'New {name}',
+    'items.new_masculine_vowel': 'New {name}',
     'items.new_feminine': 'New {name}',
+    'items.new_feminine_vowel': 'New {name}',
     'items.edit_title': 'Edit {name}',
     'items.not_set': 'Not set',
     'items.added_masculine': '{type} {name} added.',
@@ -348,12 +350,18 @@ const en = {
     'activity.property_updated': 'Edited the property {name}',
     'activity.property_deleted': 'Deleted the property {name}',
     'activity.item_types_reordered': 'Reordered the item types',
-    'activity.item_created_masculine': 'Added an item: {name}',
-    'activity.item_created_feminine': 'Added an item: {name}',
-    'activity.item_updated_masculine': 'Edited an item: {name}',
-    'activity.item_updated_feminine': 'Edited an item: {name}',
-    'activity.item_deleted_masculine': 'Deleted an item: {name}',
-    'activity.item_deleted_feminine': 'Deleted an item: {name}',
+    'activity.item_created_masculine': 'Added a {name}',
+    'activity.item_created_masculine_vowel': 'Added an {name}',
+    'activity.item_created_feminine': 'Added a {name}',
+    'activity.item_created_feminine_vowel': 'Added an {name}',
+    'activity.item_updated_masculine': 'Edited a {name}',
+    'activity.item_updated_masculine_vowel': 'Edited an {name}',
+    'activity.item_updated_feminine': 'Edited a {name}',
+    'activity.item_updated_feminine_vowel': 'Edited an {name}',
+    'activity.item_deleted_masculine': 'Deleted a {name}',
+    'activity.item_deleted_masculine_vowel': 'Deleted an {name}',
+    'activity.item_deleted_feminine': 'Deleted a {name}',
+    'activity.item_deleted_feminine_vowel': 'Deleted an {name}',
     'activity.settings_updated': 'Changed the settings',
     'activity.signed_in_code': 'Signed in with a code',
     'activity.signed_in_google': 'Signed in with Google',
@@ -556,7 +564,9 @@ const fr: Record<TranslationKey, string> = {
     'items.add': 'Ajouter un item à ma collection',
     'items.choose_type': 'Choisissez le type du nouvel item.',
     'items.new_masculine': 'Nouveau {name}',
+    'items.new_masculine_vowel': 'Nouvel {name}',
     'items.new_feminine': 'Nouvelle {name}',
+    'items.new_feminine_vowel': 'Nouvelle {name}',
     'items.edit_title': 'Modifier {name}',
     'items.not_set': 'Non défini',
     'items.added_masculine': '{type} {name} ajouté.',
@@ -768,11 +778,17 @@ const fr: Record<TranslationKey, string> = {
     'activity.property_deleted': 'A supprimé la propriété {name}',
     'activity.item_types_reordered': 'A réordonné les types d’items',
     'activity.item_created_masculine': 'A ajouté un {name}',
+    'activity.item_created_masculine_vowel': 'A ajouté un {name}',
     'activity.item_created_feminine': 'A ajouté une {name}',
+    'activity.item_created_feminine_vowel': 'A ajouté une {name}',
     'activity.item_updated_masculine': 'A modifié un {name}',
+    'activity.item_updated_masculine_vowel': 'A modifié un {name}',
     'activity.item_updated_feminine': 'A modifié une {name}',
+    'activity.item_updated_feminine_vowel': 'A modifié une {name}',
     'activity.item_deleted_masculine': 'A supprimé un {name}',
+    'activity.item_deleted_masculine_vowel': 'A supprimé un {name}',
     'activity.item_deleted_feminine': 'A supprimé une {name}',
+    'activity.item_deleted_feminine_vowel': 'A supprimé une {name}',
     'activity.settings_updated': 'A modifié les paramètres',
     'activity.signed_in_code': 'Connexion avec un code',
     'activity.signed_in_google': 'Connexion avec Google',
@@ -835,6 +851,8 @@ const translations: Record<Locale, Record<TranslationKey, string>> = { en, fr };
 
 export type Translate = {
     (key: TranslationKey, replacements?: Record<string, string | number>): string;
+    /** The language it translates into, for text that agrees with a name, like “an album”. */
+    locale: Locale;
     /** Like `t`, but placeholders may be elements, such as `{ command: <code>…</code> }`. */
     rich: (key: TranslationKey, replacements: Record<string, ReactNode>) => ReactNode;
     /**
@@ -869,6 +887,8 @@ export function translator(locale: Locale): Translate {
         template(locale, key).replace(/\{(\w+)\}/g, (match, name: string) =>
             name in replacements ? String(replacements[name]) : match,
         );
+
+    t.locale = locale;
 
     t.rich = (key: TranslationKey, replacements: Record<string, ReactNode>) =>
         template(locale, key)
