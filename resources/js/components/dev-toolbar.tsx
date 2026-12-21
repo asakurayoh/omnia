@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
+import { AboveModals } from '@/components/above-modals';
 import {
     AlertDialog,
     AlertDialogClose,
@@ -137,94 +138,101 @@ function DevToolbar() {
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={
-                        <Button
-                            size="icon"
-                            className="fixed bottom-4 left-4 z-40 rounded-full bg-amber-500 text-white shadow-lg hover:bg-amber-600"
-                            aria-label={t('dev_toolbar.open')}
-                        />
-                    }
-                >
-                    <WrenchIcon />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" className="w-64">
-                    <DropdownMenuLabel>{t('dev_toolbar.title')}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        {!devToolbar.installed && (
-                            <DropdownMenuItem onSelect={() => router.post('/_dev/setup-token')}>
-                                <KeyRoundIcon />
-                                {t('dev_toolbar.new_setup_token')}
-                            </DropdownMenuItem>
-                        )}
-                        {onCodePage && (
-                            <DropdownMenuItem onSelect={() => router.post('/_dev/login-code')}>
-                                <MailIcon />
-                                {t('dev_toolbar.login_code')}
-                            </DropdownMenuItem>
-                        )}
-                        <SignInAs users={devToolbar.users} />
-                        <DropdownMenuItem render={<Link href="/_dev/mail" />}>
-                            <InboxIcon />
-                            {t('dev_toolbar.emails')}
-                        </DropdownMenuItem>
-                        {devToolbar.google ? (
-                            <DropdownMenuItem onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}>
-                                <ShieldOffIcon />
-                                {t('dev_toolbar.remove_google')}
-                            </DropdownMenuItem>
-                        ) : (
-                            <DropdownMenuItem onSelect={() => router.put('/_dev/google', {}, { preserveScroll: true })}>
-                                <ShieldCheckIcon />
-                                {t('dev_toolbar.fake_google')}
-                            </DropdownMenuItem>
-                        )}
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>{t('dev_toolbar.language')}</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup
-                        value={locale}
-                        onValueChange={(value) =>
-                            router.put('/_dev/locale', { locale: value }, { preserveScroll: true })
+            <AboveModals>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                size="icon"
+                                className="fixed bottom-4 left-4 rounded-full bg-amber-500 text-white shadow-lg hover:bg-amber-600"
+                                aria-label={t('dev_toolbar.open')}
+                            />
                         }
                     >
-                        {(Object.keys(locales) as Locale[]).map((option) => (
-                            <DropdownMenuRadioItem key={option} value={option} lang={option}>
-                                {locales[option]}
-                            </DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup
-                        value={theme}
-                        onValueChange={(value) => {
-                            setTheme(value as Theme);
-                            applyTheme(value as Theme);
-                        }}
-                    >
-                        {themes.map((option) => (
-                            <DropdownMenuRadioItem key={option} value={option}>
-                                {t(`dev_toolbar.theme_${option}`)}
-                            </DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                    <DropdownMenuSeparator />
-                    {(Object.keys(destructiveShortcuts) as (keyof typeof destructiveShortcuts)[]).map((name) => {
-                        const { icon: Icon, label } = destructiveShortcuts[name];
-
-                        return (
-                            <DropdownMenuItem key={name} onSelect={() => setConfirming(name)} destructive>
-                                <Icon />
-                                {t(label)}
+                        <WrenchIcon />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="top" align="start" className="w-64">
+                        <DropdownMenuLabel>{t('dev_toolbar.title')}</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                            {!devToolbar.installed && (
+                                <DropdownMenuItem onSelect={() => router.post('/_dev/setup-token')}>
+                                    <KeyRoundIcon />
+                                    {t('dev_toolbar.new_setup_token')}
+                                </DropdownMenuItem>
+                            )}
+                            {onCodePage && (
+                                <DropdownMenuItem onSelect={() => router.post('/_dev/login-code')}>
+                                    <MailIcon />
+                                    {t('dev_toolbar.login_code')}
+                                </DropdownMenuItem>
+                            )}
+                            <SignInAs users={devToolbar.users} />
+                            <DropdownMenuItem render={<Link href="/_dev/mail" />}>
+                                <InboxIcon />
+                                {t('dev_toolbar.emails')}
                             </DropdownMenuItem>
-                        );
-                    })}
-                </DropdownMenuContent>
-            </DropdownMenu>
+                            {devToolbar.google ? (
+                                <DropdownMenuItem
+                                    onSelect={() => router.delete('/_dev/google', { preserveScroll: true })}
+                                >
+                                    <ShieldOffIcon />
+                                    {t('dev_toolbar.remove_google')}
+                                </DropdownMenuItem>
+                            ) : (
+                                <DropdownMenuItem
+                                    onSelect={() => router.put('/_dev/google', {}, { preserveScroll: true })}
+                                >
+                                    <ShieldCheckIcon />
+                                    {t('dev_toolbar.fake_google')}
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>{t('dev_toolbar.language')}</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup
+                            value={locale}
+                            onValueChange={(value) =>
+                                router.put('/_dev/locale', { locale: value }, { preserveScroll: true })
+                            }
+                        >
+                            {(Object.keys(locales) as Locale[]).map((option) => (
+                                <DropdownMenuRadioItem key={option} value={option} lang={option}>
+                                    {locales[option]}
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>{t('dev_toolbar.theme')}</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup
+                            value={theme}
+                            onValueChange={(value) => {
+                                setTheme(value as Theme);
+                                applyTheme(value as Theme);
+                            }}
+                        >
+                            {themes.map((option) => (
+                                <DropdownMenuRadioItem key={option} value={option}>
+                                    {t(`dev_toolbar.theme_${option}`)}
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                        {(Object.keys(destructiveShortcuts) as (keyof typeof destructiveShortcuts)[]).map((name) => {
+                            const { icon: Icon, label } = destructiveShortcuts[name];
 
+                            return (
+                                <DropdownMenuItem key={name} onSelect={() => setConfirming(name)} destructive>
+                                    <Icon />
+                                    {t(label)}
+                                </DropdownMenuItem>
+                            );
+                        })}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </AboveModals>
+
+            {/* Outside `AboveModals`: in it, a press on a dialog's backdrop would no longer close the dialog. */}
             <AlertDialog
                 open={confirming !== null}
                 onOpenChange={(open, details) => {
