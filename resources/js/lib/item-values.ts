@@ -1,14 +1,14 @@
 import type { Translate, TranslationKey } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
-import type { Item, ItemValue, Property } from '@/types';
+import type { ItemValue, Property } from '@/types';
 
 /**
- * The value of each field as the item form holds it: the text typed, even for a number, and `yes`, `no` or `null`
- * (not set) for a yes/no.
+ * The value of each field as the form of an item or an entity holds it: the text typed, even for a number,
+ * and `yes`, `no` or `null` (not set) for a yes/no.
  */
 export type Draft = Record<string, string | null>;
 
-export function draftOf(properties: Property[], values: Item['values']): Draft {
+export function draftOf(properties: Property[], values: Record<string, ItemValue>): Draft {
     return Object.fromEntries(
         properties.map(({ id, kind }) => {
             const value = values[id];

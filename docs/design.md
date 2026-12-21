@@ -6,22 +6,32 @@ rule is decided, add it here.
 
 ## Phones
 
-The header's menu, the [table cells](#tables) and the [help's inline code](#reading-pages) switch to their phone layout
-below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a computer. Dialog buttons switch at
-`sm` (640 px), as their own rules say.
+The [table cells](#tables) and the [help's inline code](#reading-pages) switch to their phone layout below Tailwind's
+`md` breakpoint (768 px), so from a tablet up they stay as on a computer. The [application's header](#the-header)
+switches at `lg` (1024 px), and dialog buttons at `sm` (640 px), as their own rules say.
 
 - **No page scrolls sideways from 360 px wide,** in English or in French, whatever the user's permissions. Content
   wider than the screen scrolls inside its own box, like a table, whose `Table` holds its own scroll container.
-- **The application's header folds its links into a menu on a phone,** in `AppLayout`
-  (`resources/js/layouts/app-layout.tsx`). The header then holds a menu button at the left of the application's name,
-  and the avatar menu at the right; the button opens the links in a `Sheet` from the left, titled with the
-  application's name. From `md` up, the links sit in the header between the name and the avatar menu, and the menu
-  button is gone. Both take their links from `mainLinks` (`resources/js/lib/navigation.ts`): add a new link there, with
-  the permission that shows it, and never to one of them alone.
-- **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string); in the
-  menu, its link is in bold on a muted background. Choosing a link closes the menu, even the current page's.
 - **A sheet's close button is translated:** pass `closeLabel` to `SheetContent`, like `nav.close_menu`, since its
   default is the English “Close”.
+
+## The header
+
+The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the application's name, always
+whole, the links and the avatar menu.
+
+- **Below `lg` (1024 px), the links fold into a menu:** in French, with every permission, a narrower header would
+  squeeze the application's name. The header then holds a menu button at the left of the name, which opens the links in
+  a `Sheet` from the left, titled with the application's name. From `lg` up, the links sit between the name and the
+  avatar menu, and the menu button is gone. Both take their links from `mainLinks` (`resources/js/lib/navigation.ts`):
+  add a new link there, with the permission that shows it, and never to one of them alone.
+- **Links that users define are grouped in one menu,** not one link each, since their number has no limit: the
+  **Entities** menu lists the entity types (`entityLinks`). In the header, it is a `DropdownMenu` opened by a ghost
+  button with a chevron, among the links; in the phone's menu, a heading in muted text with its links indented under it,
+  then a separator. With nothing to list, it doesn't show.
+- **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). In the
+  phone's menu, its link is in bold on a muted background; in the header's dropdown, in bold. Choosing a link closes the
+  menu, even the current page's.
 
 ## Fields
 
@@ -69,8 +79,8 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
 ## Dialogs
 
 - **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it. The
-  one exception is the [refusal dialog](#feedback): its backdrop is lighter and not blurred, so the dialog it opens over
-  stays readable.
+  exceptions are the [refusal dialog](#feedback) and the [duplicate dialog](#feedback): their backdrop is lighter and
+  not blurred (`lightBackdrop`, in `resources/js/lib/utils.ts`), so the dialog they open over stays readable.
 - **Every dialog has the same frame,** except the confirmations: the header (title, then description) with a line
   under it; the body, which alone scrolls on a short screen; the buttons in a footer with a line above it. The title
   and the buttons always stay in view. Build every dialog with `FormDialogContent`, `FormDialogBody` and
@@ -154,15 +164,15 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   without a border. A list nobody creates from, like the activity log, has no button, unless filters hide everything:
   it then says so and offers to clear them.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
-  button in the page header. It doesn't move when the list is reordered. A list in newest-first order, like **My
-  collection**, is the exception: a new item goes at the top, so the dashed box would sit at the wrong end, and a button
-  in the page header, at the right of the title, adds instead (`flex flex-wrap items-end justify-between gap-4` around
-  the `h1` and the button).
+  button in the page header. It doesn't move when the list is reordered. A list with an order of its own is the
+  exception, newest first like **My collection** or alphabetical like the entities: a new item doesn't go at the end,
+  where the dashed box would sit, so a button in the page header, at the right of the title, adds instead
+  (`flex flex-wrap items-end justify-between gap-4` around the `h1` and the button).
 - **Pagination** goes under the list, in its column: **Previous** and **Next**, with “Page 2 of 5” between them
   (`Pagination`, in `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page. The page
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
-  default, which suits a table; a list of cards, like **My collection**, passes `preserveScroll={false}`, so the new page
-  shows from its top.
+  default, which suits the activity log; a page read from its top, like **My collection** or the entities, passes
+  `preserveScroll={false}`.
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
@@ -184,10 +194,17 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`). On a phone,
   short cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the
   room they need.
+- **A table whose rows have actions** puts them in a last column, at the right: a small ghost button with its icon, like
+  **Edit**, then the delete button, a muted bin icon, on a phone too. The column's header is for screen readers only
+  (`sr-only`). The first column takes the rest of the width; it shows a title in medium weight with its subtitle in
+  muted text (`CardHeading` with `inRow`), and breaks a long word (`wrap-anywhere`) rather than push the actions out.
+  Such a list sits in a column of reading width, like the entities: `w-full max-w-prose` around the title, its button,
+  the table and the page links.
 - **Filters** are selects above the table, with a label and an “All …” choice first. They apply at once, without a
   button, and stay in the address (`router.get` with `preserveState` and `replace`), so a filtered page can be
   bookmarked.
-- **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position.
+- **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
+  from its top, like the entities.
 - **Nothing to show:** the [empty state](#lists) of a list.
 
 ## Feedback
@@ -207,6 +224,11 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   closes it and changes nothing. It is for an action refused because of what is saved, like deleting a property that
   items use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows under its
   field.
+- **A likely duplicate asks first,** in an alert dialog over the form (`DuplicateDialog`, in
+  `resources/js/components/entities/duplicate-dialog.tsx`), when what is saved may be right all the same, like a second
+  author with the same name. Its title names what exists, like “Frank Herbert already exists”; **Cancel** goes back to
+  the form as it was filled in, and **Add anyway**, or **Save anyway**, saves. A value that can't be accepted, like a
+  taken slug, is an error under its field instead.
 - **A notice about a list in a dialog** shows in an `Alert` right after the list, not in a toast: the default variant
   with an info icon for a notice about what saving will do, like removing a property from the item header too; the
   default variant with a warning icon for a possible problem that doesn't block saving, like a last item header
@@ -242,4 +264,4 @@ Pages that show text to read rather than a form, like the help.
 - **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like
   Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see [the Layout
   step](item-types.md#the-layout-step)); a new example goes in the demo data first. Those of an entity type describe
-  Dune's author instead, and aren't in the demo data, which has entity types but no entities.
+  Dune's author, Frank Herbert, instead.

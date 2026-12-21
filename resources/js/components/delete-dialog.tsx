@@ -1,4 +1,3 @@
-import { itemTitle } from '@/components/items/item-title';
 import {
     AlertDialog,
     AlertDialogClose,
@@ -11,19 +10,20 @@ import {
 import { Button } from '@/components/ui/button';
 import { useRetained } from '@/hooks/use-retained';
 import { useTranslation } from '@/lib/i18n';
-import type { Item, ItemType } from '@/types';
 
-export type DeleteItemTarget = { item: Item; itemType: ItemType };
-
-/** Asks before deleting an item from the collection. */
-export function DeleteItemDialog({
+/** Asks before deleting `target`; open while there is one. */
+export function DeleteDialog<T>({
     target,
+    title,
+    description,
     onOpenChange,
     onConfirm,
 }: {
-    target: DeleteItemTarget | null;
+    target: T | null;
+    title: (target: T) => string;
+    description: (target: T) => string;
     onOpenChange: (open: boolean) => void;
-    onConfirm: (target: DeleteItemTarget) => void;
+    onConfirm: (target: T) => void;
 }) {
     const t = useTranslation();
     const shown = useRetained(target);
@@ -39,10 +39,8 @@ export function DeleteItemDialog({
             {shown && (
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {t('items.delete_title', { name: itemTitle(shown.itemType, shown.item.values, t) })}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>{t('items.delete_description')}</AlertDialogDescription>
+                        <AlertDialogTitle>{title(shown)}</AlertDialogTitle>
+                        <AlertDialogDescription>{description(shown)}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogClose render={<Button type="button" variant="outline" />}>

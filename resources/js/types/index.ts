@@ -34,7 +34,11 @@ export type SharedProps = {
     auth: { user: User | null };
     status: string | null;
     devToolbar: DevToolbar | null;
+    /** The entity types, in the administrators' order, for the Entities menu; empty for visitors. */
+    entityMenu: EntityMenuEntry[];
 };
+
+export type EntityMenuEntry = Pick<TypeName, 'plural' | 'slug'>;
 
 /** The sections of the help index, from `build.rs`. */
 export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
@@ -98,15 +102,26 @@ export type EntityType = TypeName & {
     properties: Property[];
     header: TypeHeader;
     layout: string[] | null;
+    /** How many entities have this type; only the Entity types page sends it. */
+    entities_count?: number;
 };
 
-/** A value of an item: text, a whole number, or yes/no. An empty value is left out. */
+/** A value of an item or an entity: text, a whole number, or yes/no. An empty value is left out. */
 export type ItemValue = string | number | boolean;
 
 /** An item of the collection; its values are keyed by property id. */
 export type Item = {
     id: string;
     item_type_id: string;
+    values: Record<string, ItemValue>;
+    created_at: string;
+    updated_at: string;
+};
+
+/** An entity, shared by every user; its values are keyed by property id. */
+export type Entity = {
+    id: string;
+    entity_type_id: string;
     values: Record<string, ItemValue>;
     created_at: string;
     updated_at: string;
@@ -122,7 +137,7 @@ export type Paginator<T> = {
     next_page_url: string | null;
 };
 
-export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items' | 'entity_types';
+export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items' | 'entity_types' | 'entities';
 
 /** Values before (`old`) and after (`attributes`) a change; the server sends `[]` when there are none. */
 export type ActivityChanges = {

@@ -12,4 +12,7 @@ export function bodyContainer(): HTMLElement | undefined {
     return typeof document === 'undefined' ? undefined : document.body;
 }
 
+/** The backdrop of an alert dialog over a form: light and without blur, so the form stays readable. */
+export const lightBackdrop = 'bg-black/30 backdrop-blur-none';
+
 export { cn } from 'cn';

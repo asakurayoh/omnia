@@ -1,6 +1,7 @@
 pub mod activity_log;
 pub mod dev;
 pub mod email_changes;
+pub mod entities;
 pub mod entity_types;
 pub mod google_credentials;
 pub mod google_sign_in;

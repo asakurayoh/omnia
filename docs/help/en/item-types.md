@@ -6,9 +6,9 @@ permission: manage item types
 
 # Manage item types
 
-Item types are managed from **Item types**, in the application’s header (on a phone, under its menu button, at the
-left). Each type shows as a card with its name and its number of properties. To learn what types and properties are for,
-see [Item types, properties and items](concepts.md).
+Item types are managed from **Item types**, in the application’s header (on a phone or a tablet, under its menu button,
+at the left). Each type shows as a card with its name and its number of properties. To learn what types and properties
+are for, see [Item types, properties and items](concepts.md).
 
 ## Create an item type
 

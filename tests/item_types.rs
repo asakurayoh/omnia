@@ -1,4 +1,4 @@
-use app::models::{Gender, HeaderEntry, Item, ItemType, ItemTypeProperty, ItemValues, LogName, PropertyKind, User};
+use app::models::{Gender, HeaderEntry, Item, ItemType, ItemTypeProperty, LogName, PropertyKind, PropertyValues, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -48,7 +48,7 @@ async fn item_with_values(
     item_type: &ItemType,
     properties: &[&ItemTypeProperty],
 ) -> laravel::Result<Item> {
-    let values: ItemValues = properties
+    let values: PropertyValues = properties
         .iter()
         .map(|property| (property.id, json!("value")))
         .collect();

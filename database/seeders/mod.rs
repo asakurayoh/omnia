@@ -4,8 +4,8 @@ use laravel::db::seeder;
 use laravel::model::create;
 use serde_json::{Value, json};
 
-use crate::actions::{activity_log, entity_types, item_types, items};
-use crate::models::{Author, Gender, ItemType, User};
+use crate::actions::{activity_log, entities, entity_types, item_types, items};
+use crate::models::{Author, EntityType, Gender, ItemType, TypeProperty, User};
 
 /// The demo administrator's address.
 pub const DEMO_EMAIL: &str = "demo@example.com";
@@ -20,7 +20,7 @@ pub async fn database() -> laravel::Result<()> {
 
 /// The demo data, which installs the application: an administrator to sign in as, with two item types, books and
 /// records, each with a card layout, a few items of each in their collection, and two entity types, authors and
-/// publishers. The dev toolbar's shortcut fills the application with it too.
+/// publishers, with two entities each. The dev toolbar's shortcut fills the application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -97,7 +97,7 @@ pub async fn demo_data() -> laravel::Result<User> {
     )
     .await?;
 
-    entity_type(
+    let authors = entity_type(
         ("Author", "Authors", "authors"),
         json!([
             { "label": "Name", "slug": "name", "kind": "text", "required": true },
@@ -112,7 +112,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         &["birth-year", "biography"],
     )
     .await?;
-    entity_type(
+    let publishers = entity_type(
         ("Publisher", "Publishers", "publishers"),
         json!([
             { "label": "Name", "slug": "name", "kind": "text", "required": true },
@@ -124,6 +124,51 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [] },
         ]),
         &["country"],
+    )
+    .await?;
+
+    entity(
+        &authors,
+        &[
+            ("name", json!("Frank Herbert")),
+            ("nationality", json!("American")),
+            ("birth-year", json!(1920)),
+            (
+                "biography",
+                json!("American science fiction writer, best known for Dune and its sequels."),
+            ),
+        ],
+    )
+    .await?;
+    entity(
+        &authors,
+        &[
+            ("name", json!("Isaac Asimov")),
+            ("nationality", json!("American")),
+            ("birth-year", json!(1920)),
+            (
+                "biography",
+                json!("American writer and biochemist, best known for the Foundation series."),
+            ),
+        ],
+    )
+    .await?;
+    entity(
+        &publishers,
+        &[
+            ("name", json!("Chilton Books")),
+            ("city", json!("Philadelphia")),
+            ("country", json!("United States")),
+        ],
+    )
+    .await?;
+    entity(
+        &publishers,
+        &[
+            ("name", json!("Gnome Press")),
+            ("city", json!("New York")),
+            ("country", json!("United States")),
+        ],
     )
     .await?;
 
@@ -166,8 +211,8 @@ async fn entity_type(
     properties: Value,
     templates: Value,
     layout: &[&str],
-) -> laravel::Result<()> {
-    entity_types::create(
+) -> laravel::Result<EntityType> {
+    let mut entity_type = entity_types::create(
         singular.to_owned(),
         plural.to_owned(),
         Gender::Masculine,
@@ -177,21 +222,32 @@ async fn entity_type(
         Some(layout.iter().map(|&slug| slug.to_owned()).collect()),
     )
     .await?;
+    entity_type.load(EntityType::properties).await?;
 
-    Ok(())
+    Ok(entity_type)
 }
 
 /// An item of `item_type` in the user's collection, with its values by property slug.
 async fn item(user: &User, item_type: &ItemType, values: &[(&str, Value)]) -> laravel::Result<()> {
-    let fields: HashMap<String, Value> = item_type
-        .properties
-        .iter()
-        .filter_map(|property| {
-            let (_, value) = values.iter().find(|(slug, _)| *slug == property.slug)?;
-            Some((property.id.to_string(), value.clone()))
-        })
-        .collect();
-    items::create(user, item_type.id, fields).await?;
+    items::create(user, item_type.id, fields(&item_type.properties, values)).await?;
 
     Ok(())
+}
+
+/// An entity of `entity_type`, with its values by property slug.
+async fn entity(entity_type: &EntityType, values: &[(&str, Value)]) -> laravel::Result<()> {
+    entities::create(entity_type.id, fields(&entity_type.properties, values), false).await?;
+
+    Ok(())
+}
+
+/// The `values`, by property slug, as a form sends them: by property id.
+fn fields(properties: &[impl TypeProperty], values: &[(&str, Value)]) -> HashMap<String, Value> {
+    properties
+        .iter()
+        .filter_map(|property| {
+            let (_, value) = values.iter().find(|(slug, _)| *slug == property.slug())?;
+            Some((property.id().to_string(), value.clone()))
+        })
+        .collect()
 }

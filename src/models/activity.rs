@@ -24,6 +24,7 @@ pub enum LogName {
     ItemTypes,
     EntityTypes,
     Items,
+    Entities,
 }
 
 impl LogName {
@@ -44,6 +45,7 @@ impl LogName {
             Self::ItemTypes => "item_types",
             Self::EntityTypes => "entity_types",
             Self::Items => "items",
+            Self::Entities => "entities",
         }
     }
 }

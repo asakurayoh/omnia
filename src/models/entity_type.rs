@@ -1,7 +1,6 @@
-use std::collections::HashSet;
-
 use laravel::auth::policy;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model, update};
+use laravel::db::Builder;
+use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
@@ -9,7 +8,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    EntityTypeLayout, EntityTypeProperty, Gender, Header, LogName, PropertyChanges, PropertyFields, User, permissions,
+    Entity, EntityTypeLayout, EntityTypeProperty, Gender, Header, LogName, PropertyChanges, PropertyFields, User,
+    permissions,
 };
 
 /// A kind of entity, the people, companies or places that items refer to, like authors or publishers, defined by an
@@ -29,17 +29,24 @@ pub struct EntityType {
 
     #[has_many]
     pub properties: HasMany<EntityTypeProperty>,
+    #[has_many]
+    pub entities: HasMany<Entity>,
 }
 
 impl EntityType {
     /// Every entity type in the administrator's order, with its properties in theirs.
     pub async fn ordered() -> laravel::Result<Vec<Self>> {
-        Self::query()
-            .with(Self::properties.query(|properties| properties.order_by(EntityTypeProperty::position)))
-            .order_by(Self::position)
-            .order_by(Self::id)
-            .get()
-            .await
+        Self::in_order().with(Self::properties_in_order()).get().await
+    }
+
+    /// Every entity type in the administrator's order.
+    pub fn in_order() -> Builder<Self> {
+        Self::query().order_by(Self::position).order_by(Self::id)
+    }
+
+    /// The type's properties in their order, to load with it.
+    pub fn properties_in_order() -> impl IntoEager<Self> {
+        Self::properties.query(|properties| properties.order_by(EntityTypeProperty::position))
     }
 
     /// The position after the last type, where a new one goes.
@@ -59,17 +66,19 @@ impl EntityType {
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
-    /// without adds a property, and properties left out are deleted. The header drops the properties deleted or no
-    /// longer fit for it, unless that leaves a template without a title, and the layout drops the properties deleted;
-    /// a new property isn't placed. Run it in a transaction, as `actions::entity_types` does: a field that fails
-    /// returns the validation error after earlier fields were written. New properties take their ids from `new_ids`,
-    /// in their order, then fresh ones.
+    /// without adds a property, and properties left out are deleted. A property that an entity has a value for can't be
+    /// deleted nor change kind. The header drops the properties deleted or no longer fit for it, unless that leaves a
+    /// template without a title, and the layout drops the properties deleted; a new property isn't placed. A header that
+    /// changes gives the entities their new titles. Run it in a transaction, as `actions::entity_types` does: a field
+    /// that fails returns the validation error after earlier fields were written. New properties take their ids from
+    /// `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
     ) -> laravel::Result<()> {
-        let changes = PropertyChanges::between(self.properties().get().await?, fields, &HashSet::new())?;
+        let used = Entity::counts_by_property(Some(self.id)).await?.into_keys().collect();
+        let changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
 
         // One by one rather than in one query, so that the activity log records each deletion...
         for property in changes.removed {
@@ -116,6 +125,9 @@ impl EntityType {
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;
         }
+        if header_changed {
+            Entity::refresh_titles(self).await?;
+        }
 
         Ok(())
     }
@@ -145,9 +157,14 @@ impl ActivityModel for EntityType {
             .log_only(["singular", "plural", "gender", "slug", "header", "layout"])
     }
 
-    // The log shows the name the type had then, even once it's renamed or deleted.
+    // The log shows the name the type had then, even once it's renamed or deleted, and the number of entities deleted
+    // with it, which `actions::entity_types::delete` counts. Reading a count that wasn't loaded panics, but a loaded one
+    // serializes as `entities_count`.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         activity.properties.insert("name".into(), self.plural.clone().into());
+        if let Some(entities) = serde_json::to_value(self)?.get("entities_count") {
+            activity.properties.insert("entities".into(), entities.clone());
+        }
 
         Ok(())
     }

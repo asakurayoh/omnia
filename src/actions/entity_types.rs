@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::actions::activity_log::Entry;
 use crate::models::{
-    EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, LogName, PropertyFields, is_reordered,
-    named, named_fields,
+    Entity, EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, LogName, PropertyFields,
+    is_reordered, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -56,6 +56,7 @@ pub async fn create(
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
 pub async fn replace_properties(entity_type: &mut EntityType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        lock(entity_type).await?;
         let before = property_order(entity_type).await?;
         entity_type.save_properties(properties, []).await?;
         let after = property_order(entity_type).await?;
@@ -73,12 +74,14 @@ pub async fn replace_properties(entity_type: &mut EntityType, properties: Vec<Pr
     .await
 }
 
-/// Replace the type's header, whose properties are named by slug.
+/// Replace the type's header, whose properties are named by slug, and give its entities the titles it makes.
 pub async fn replace_header(entity_type: &mut EntityType, header: HeaderFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        lock(entity_type).await?;
         let properties = entity_type.properties().get().await?;
         let header = header.resolve(&named(&properties))?;
         update!(entity_type { header }).await?;
+        Entity::refresh_titles(entity_type).await?;
 
         Ok(())
     })
@@ -97,10 +100,13 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
     .await
 }
 
-/// Delete the type and its properties. The properties go one by one, before the type, so that the activity log records
-/// each rather than the database deleting them along with the type.
-pub async fn delete(entity_type: EntityType) -> laravel::Result<()> {
+/// Delete the type, its properties and its entities. The properties go one by one, before the type, so that the activity
+/// log records each rather than the database deleting them along with the type. The entities go with the type, by the
+/// foreign key: the type's entry gives their number, rather than an entry each.
+pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        lock(&mut entity_type).await?;
+        entity_type.load_count(EntityType::entities).await?;
         let properties = entity_type.properties().order_by(EntityTypeProperty::position);
         for property in properties.get().await? {
             property.delete().await?;
@@ -110,6 +116,17 @@ pub async fn delete(entity_type: EntityType) -> laravel::Result<()> {
         Ok(())
     })
     .await
+}
+
+/// Read the type again and keep the writes to its entities waiting until the end of the transaction, so that none gets a
+/// title from the old header, a value for a property being deleted, nor is left out of the count of a deleted type.
+async fn lock(entity_type: &mut EntityType) -> laravel::Result<()> {
+    *entity_type = EntityType::query()
+        .lock_for_update()
+        .find_or_fail(entity_type.id)
+        .await?;
+
+    Ok(())
 }
 
 /// The ids of the type's properties, in their order.

@@ -7,11 +7,12 @@ permission: manage entity types
 # Manage entity types
 
 Entity types describe the people, companies or places your items refer to, like authors or publishers. Manage them from
-**Entity types**, in the application’s header (on a phone, under its menu button, at the left). Each type shows as a
-card with its name and its number of properties. To learn what types and properties are for, see
-[Item types, properties and items](concepts.md#entity-types).
+**Entity types**, in the application’s header (on a phone or a tablet, under its menu button, at the left). Each type
+shows as a card with its name and its number of properties. To learn what types and properties are for, see [Item types,
+properties and items](concepts.md#entity-types-and-entities).
 
-You define the types only for now: Omnia has no page yet to add the entities themselves.
+Each type has its own page, in the header’s **Entities** menu, where every user adds and edits its entities: see
+[Add and edit entities](entities.md).
 
 ## Create an entity type
 
@@ -21,8 +22,8 @@ You define the types only for now: Omnia has no page yet to add the entities the
      French rules disagree, it offers both.
    - **Gender in French**, so French text agrees with the name, like « Nouvel auteur ».
    - **Slug**, which follows the plural until you change it. It is lowercase letters and digits, in words joined by
-     single hyphens, like `comic-artists`. It is unique among entity types, and becomes the address of the type’s page,
-     like `/entities/authors`, once Omnia has these pages.
+     single hyphens, like `comic-artists`. It is unique among entity types, and makes the address of the type’s page,
+     like `/entities/authors`.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
@@ -92,10 +93,13 @@ the others sit beside theirs. Select **Preview**, at the right of **Card**, to s
 ## Change an entity type
 
 On the type’s card, **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the
-slug yourself if needed.
+slug yourself if needed. A new slug changes the address of the type’s page: links to the old one stop working.
 
 The card’s **Configure** menu opens **Properties**, **Header** and **Layout**, each in its own dialog. Nothing changes
 until you select **Save**, which stays disabled until you change something.
+
+A property that entities have a value for can’t be deleted, nor change type: a small dialog says how many use it. You
+can still rename it.
 
 When you delete a property that the header uses, or change its type to **Long text** or **Yes/No**, which can’t be in a
 title or a subtitle:
@@ -107,10 +111,13 @@ title or a subtitle:
 
 A property you delete leaves the card too. A property you rename, or whose type you change, stays on the card.
 
+Changing the header renames the type’s entities at once, and their list follows the new alphabetical order.
+
 ## Reorder the entity types
 
-Drag a card by its grip to move it. The new order is saved at once.
+Drag a card by its grip to move it. The new order is saved at once. The **Entities** menu follows it.
 
 ## Delete an entity type
 
-Select the card’s delete button (the bin), then **Delete**. Its properties are deleted too. This can’t be undone.
+Select the card’s delete button (the bin), then **Delete**. Its properties and its entities are deleted
+too, for every user: the confirmation says how many entities go. This can’t be undone.

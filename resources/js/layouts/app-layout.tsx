@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { ChevronDownIcon, CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -15,10 +15,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
-import { isCurrentPage, mainLinks } from '@/lib/navigation';
+import { entityLinks, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
 function initials(name: string): string {
@@ -54,15 +56,79 @@ function ThemeChoices({ theme }: { theme: Theme }) {
     );
 }
 
+type HeaderLink = { href: string; label: string; current: boolean };
+
+function HeaderButton({ link: { href, label, current } }: { link: HeaderLink }) {
+    return (
+        <Button variant="ghost" size="sm" render={<Link href={href} aria-current={current ? 'page' : undefined} />}>
+            {label}
+        </Button>
+    );
+}
+
+/** The header's menu of the entity types. */
+function EntitiesMenu({ entities }: { entities: HeaderLink[] }) {
+    const t = useTranslation();
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="data-open:bg-accent" />}>
+                {t('nav.entities')}
+                <ChevronDownIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-w-72 min-w-48">
+                {entities.map(({ href, label, current }) => (
+                    <DropdownMenuItem
+                        key={href}
+                        render={<Link href={href} aria-current={current ? 'page' : undefined} />}
+                        className="wrap-anywhere aria-[current=page]:font-semibold"
+                    >
+                        {label}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+/** A link of the phone menu, which closes it. */
+function SheetLink({
+    link: { href, label, current },
+    onOpen,
+    indented,
+}: {
+    link: HeaderLink;
+    onOpen: () => void;
+    indented?: boolean;
+}) {
+    return (
+        <Button
+            variant="ghost"
+            className={cn(
+                'aria-[current=page]:bg-muted h-auto min-h-11 justify-start px-4 text-left text-base wrap-anywhere whitespace-normal aria-[current=page]:font-semibold',
+                indented && 'pl-8',
+            )}
+            render={<Link href={href} aria-current={current ? 'page' : undefined} onClick={onOpen} />}
+        >
+            {label}
+        </Button>
+    );
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
     const {
-        props: { appName, auth },
+        props: { appName, auth, entityMenu },
         url,
     } = usePage<SharedProps>();
     const t = useTranslation();
     const user = auth.user;
-    const links = mainLinks(user).map((link) => ({ ...link, current: isCurrentPage(url, link.href) }));
+    const marked = (link: Omit<HeaderLink, 'current'>) => ({ ...link, current: isCurrentPage(url, link.href) });
+    // The Entities menu goes after the first link, My collection.
+    const [collection, ...links] = mainLinks(user).map(({ href, label }) => marked({ href, label: t(label) }));
+    const entities = entityLinks(entityMenu).map(marked);
     const [menuOpen, setMenuOpen] = useState(false);
+    const closeMenu = () => setMenuOpen(false);
+    const entitiesId = useId();
 
     return (
         <div className="flex min-h-svh flex-col">
@@ -70,7 +136,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
                     <Sheet side="left" open={menuOpen} onOpenChange={setMenuOpen}>
                         <SheetTrigger
-                            render={<Button variant="ghost" size="icon" className="-ml-2.5 md:hidden" />}
+                            render={<Button variant="ghost" size="icon" className="-ml-2.5 lg:hidden" />}
                             aria-label={t('nav.menu')}
                         >
                             <MenuIcon />
@@ -79,22 +145,28 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                             <SheetHeader className="h-14 justify-center border-b px-6">
                                 <SheetTitle>{appName}</SheetTitle>
                             </SheetHeader>
-                            <nav className="flex flex-col gap-1 px-2">
-                                {links.map(({ href, label, current }) => (
-                                    <Button
-                                        key={href}
-                                        variant="ghost"
-                                        className="aria-[current=page]:bg-muted h-11 justify-start px-4 text-base aria-[current=page]:font-semibold"
-                                        render={
-                                            <Link
-                                                href={href}
-                                                aria-current={current ? 'page' : undefined}
-                                                onClick={() => setMenuOpen(false)}
-                                            />
-                                        }
-                                    >
-                                        {t(label)}
-                                    </Button>
+                            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
+                                <SheetLink link={collection} onOpen={closeMenu} />
+                                {entities.length > 0 && (
+                                    <>
+                                        <div role="group" aria-labelledby={entitiesId} className="flex flex-col gap-1">
+                                            <span
+                                                id={entitiesId}
+                                                className="text-muted-foreground px-4 pt-3 pb-1 text-sm font-medium"
+                                            >
+                                                {t('nav.entities')}
+                                            </span>
+                                            {entities.map((link) => (
+                                                <SheetLink key={link.href} link={link} onOpen={closeMenu} indented />
+                                            ))}
+                                        </div>
+                                        <div className="px-4 py-2">
+                                            <Separator />
+                                        </div>
+                                    </>
+                                )}
+                                {links.map((link) => (
+                                    <SheetLink key={link.href} link={link} onOpen={closeMenu} />
                                 ))}
                             </nav>
                         </SheetContent>
@@ -102,16 +174,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/" className="min-w-0 truncate font-semibold">
                         {appName}
                     </Link>
-                    <nav className="hidden flex-1 items-center gap-1 md:flex">
-                        {links.map(({ href, label, current }) => (
-                            <Button
-                                key={href}
-                                variant="ghost"
-                                size="sm"
-                                render={<Link href={href} aria-current={current ? 'page' : undefined} />}
-                            >
-                                {t(label)}
-                            </Button>
+                    <nav className="hidden flex-1 items-center gap-1 lg:flex">
+                        <HeaderButton link={collection} />
+                        {entities.length > 0 && <EntitiesMenu entities={entities} />}
+                        {links.map((link) => (
+                            <HeaderButton key={link.href} link={link} />
                         ))}
                     </nav>
                     {user && (

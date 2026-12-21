@@ -5,8 +5,10 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::{InvalidInput, invalid};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-use crate::models::{NamedProperty, TypeProperty};
+use crate::models::values::{is_empty, is_space};
+use crate::models::{NamedProperty, PropertyValues, TypeProperty};
 
 /// How the items, or the entities, of a type present themselves: the first template whose properties all have a value
 /// gives their title and subtitle. Properties are named by id, which stays the same when they're renamed.
@@ -40,7 +42,21 @@ pub struct HeaderEntry {
     pub suffix: String,
 }
 
+/// The most characters of a title, so that it fits in an index whatever its characters: PostgreSQL refuses an index
+/// entry over 2,704 bytes.
+const TITLE_LENGTH: usize = 500;
+
 impl Header {
+    /// The title of an item or an entity with these `values`, from the first template whose properties all have one, or
+    /// `None` when it's untitled. The page renders it with the same rules, in `resources/js/lib/item-header.ts`, but
+    /// whole; both are tested against `tests/fixtures/header-titles.json`.
+    pub fn title(&self, values: &PropertyValues) -> Option<String> {
+        let template = self.templates.iter().find(|template| template.is_usable(values))?;
+        let title = join(&template.title, values);
+
+        Some(title.chars().take(TITLE_LENGTH).collect())
+    }
+
     /// Remove from every template the entries that aren't of one of `properties` that fits a header, then merge the
     /// templates this made identical into the first of them. Returns whether anything was removed. Refuses, with an
     /// error on `properties`, to leave a template without a title.
@@ -76,6 +92,36 @@ impl Header {
 
         Ok(removed)
     }
+}
+
+impl HeaderTemplate {
+    fn is_usable(&self, values: &PropertyValues) -> bool {
+        !self.title.is_empty()
+            && self
+                .title
+                .iter()
+                .chain(&self.subtitle)
+                .all(|entry| values.get(&entry.property).is_some_and(|value| !is_empty(value)))
+    }
+}
+
+/// The entries' values with their prefixes and suffixes, joined by a single space, unless the joint already has one.
+fn join(entries: &[HeaderEntry], values: &PropertyValues) -> String {
+    let mut text = String::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let value = match values.get(&entry.property) {
+            Some(Value::String(value)) => value.clone(),
+            Some(value) => value.to_string(),
+            None => String::new(),
+        };
+        let part = format!("{}{value}{}", entry.prefix, entry.suffix);
+        if index > 0 && !text.ends_with(is_space) && !part.starts_with(is_space) {
+            text.push(' ');
+        }
+        text.push_str(&part);
+    }
+
+    text
 }
 
 /// A header as a form sends it, naming its properties by slug, since the properties of a new type have no id yet.

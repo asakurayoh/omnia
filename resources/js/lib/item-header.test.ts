@@ -20,6 +20,8 @@ import {
 } from '@/lib/item-header';
 import type { HeaderEntry, HeaderTemplate } from '@/types';
 
+import titleCases from '../../../tests/fixtures/header-titles.json';
+
 const books: HeaderProperty[] = [
     { key: 'title', label: 'Title', kind: 'text', required: true },
     { key: 'author', label: 'Author', kind: 'text', required: false },
@@ -107,6 +109,18 @@ describe('renderHeader', () => {
 
     it('never uses a template without a title', () => {
         expect(renderHeader([template([], [entry('author')]), template([entry('title')])], dune)?.template).toBe(1);
+    });
+});
+
+// `tests/header_titles.rs` runs the same cases against `Header::title`, which orders the entities.
+describe('the titles the server renders too', () => {
+    type Entry = { property: string; prefix?: string; suffix?: string };
+    const entries = (zone: Entry[]) => zone.map(({ property, prefix, suffix }) => entry(property, prefix, suffix));
+
+    it.each(titleCases)('$case', ({ templates, values, title }) => {
+        const header = templates.map((shape) => template(entries(shape.title), entries(shape.subtitle)));
+
+        expect(renderHeader(header, values)?.title ?? null).toBe(title);
     });
 });
 

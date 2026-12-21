@@ -1,0 +1,91 @@
+[
+    {
+        "case": "the first template whose properties all have a value",
+        "templates": [
+            { "title": [{ "property": "name" }, { "property": "number" }], "subtitle": [] },
+            { "title": [{ "property": "name" }], "subtitle": [] }
+        ],
+        "values": { "name": "Frank Herbert", "number": 1920 },
+        "title": "Frank Herbert 1920"
+    },
+    {
+        "case": "a missing value in the title moves on to the next template",
+        "templates": [
+            { "title": [{ "property": "name" }, { "property": "number" }], "subtitle": [] },
+            { "title": [{ "property": "name" }], "subtitle": [] }
+        ],
+        "values": { "name": "Frank Herbert" },
+        "title": "Frank Herbert"
+    },
+    {
+        "case": "a missing value in the subtitle moves on too",
+        "templates": [
+            { "title": [{ "property": "alias" }], "subtitle": [{ "property": "number" }] },
+            { "title": [{ "property": "name" }], "subtitle": [] }
+        ],
+        "values": { "name": "Frank Herbert", "alias": "Franklin" },
+        "title": "Frank Herbert"
+    },
+    {
+        "case": "untitled when no template is usable",
+        "templates": [{ "title": [{ "property": "name" }], "subtitle": [] }],
+        "values": { "number": 1920 },
+        "title": null
+    },
+    { "case": "untitled without templates", "templates": [], "values": { "name": "Frank Herbert" }, "title": null },
+    {
+        "case": "a template without a title is never usable",
+        "templates": [{ "title": [], "subtitle": [{ "property": "name" }] }],
+        "values": { "name": "Frank Herbert" },
+        "title": null
+    },
+    {
+        "case": "a text of nothing but spaces is empty",
+        "templates": [{ "title": [{ "property": "name" }], "subtitle": [] }],
+        "values": { "name": " \t\u00a0\ufeff" },
+        "title": null
+    },
+    {
+        "case": "zero is a value",
+        "templates": [{ "title": [{ "property": "number" }], "subtitle": [] }],
+        "values": { "number": 0 },
+        "title": "0"
+    },
+    {
+        "case": "a negative number",
+        "templates": [{ "title": [{ "property": "number" }], "subtitle": [] }],
+        "values": { "number": -44 },
+        "title": "-44"
+    },
+    {
+        "case": "affixes go around the value",
+        "templates": [
+            {
+                "title": [{ "property": "name" }, { "property": "number", "prefix": "(", "suffix": ")" }],
+                "subtitle": []
+            }
+        ],
+        "values": { "name": "Émile Zola", "number": 1840 },
+        "title": "Émile Zola (1840)"
+    },
+    {
+        "case": "no second space after a suffix that ends with one",
+        "templates": [{ "title": [{ "property": "name", "suffix": ", " }, { "property": "alias" }], "subtitle": [] }],
+        "values": { "name": "Herbert", "alias": "Frank" },
+        "title": "Herbert, Frank"
+    },
+    {
+        "case": "no second space before a prefix that starts with one",
+        "templates": [
+            { "title": [{ "property": "name" }, { "property": "number", "prefix": "\u00a0· " }], "subtitle": [] }
+        ],
+        "values": { "name": "Frank Herbert", "number": 1920 },
+        "title": "Frank Herbert\u00a0· 1920"
+    },
+    {
+        "case": "nothing added nor removed at the ends",
+        "templates": [{ "title": [{ "property": "name", "prefix": " <", "suffix": "> " }], "subtitle": [] }],
+        "values": { "name": "Frank" },
+        "title": " <Frank> "
+    }
+]

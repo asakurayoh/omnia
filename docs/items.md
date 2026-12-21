@@ -14,7 +14,7 @@ to them in the [activity log](activity-log.md).
 | `id` | A ULID, like an item type's |
 | `user_id` | Its owner. Cascades on delete; not sent to the page |
 | `item_type_id` | Its type, which never changes. Cascades on delete: deleting a type deletes its items, every user's (see [what item types do with items](#what-item-types-do-with-items)) |
-| `values` | JSONB, required: the values, keyed by **property id** (`ItemValues`) |
+| `values` | JSONB, required: the values, keyed by **property id** (`PropertyValues`, in `src/models/values.rs`) |
 | `created_at`, `updated_at` | Timestamps. The list sorts by `created_at`, then `id`, descending (`Item::of`); `(user_id, created_at)` is indexed |
 
 `values` is keyed by property id, like the type's [header](item-types.md#header), so renaming a property, or its slug,
@@ -54,8 +54,8 @@ The handlers stay lean; `src/actions/items.rs` loads the type with its propertie
 
 ## Validation
 
-`Item::resolve_values` checks `values` against the properties of the item's type, and drops the empty ones. Errors
-are keyed `values.<property id>`, so the form shows each under its field:
+`resolve_values` (`src/models/values.rs`), shared with [entities](entities.md), checks `values` against the properties
+of the type, and drops the empty ones. Errors are keyed `values.<property id>`, so the form shows each under its field:
 
 | Refused | Key |
 | --- | --- |
@@ -77,7 +77,7 @@ and its check in `PropertyKind::check` when it is introduced, as it states wheth
 (`PropertyKind::fits_header`): add its row here and to the help's table of fields,
 [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
-The item form checks two of these before sending, so that their errors show together (`draftErrors`, in
+The form checks two of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`): a required field left empty, and a number that isn't whole, text a number input
 can't read included. Its limit is 2^53 − 1 (`Number.isSafeInteger`), stricter than the server's 64 bits. The server
 checks everything again.
@@ -85,7 +85,8 @@ checks everything again.
 ## The page
 
 `resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog
-to choose a type when there are several, the list and its dialogs; the item form and the card live in
+to choose a type when there are several, the list and its dialogs; the item form is `ValuesDialog`
+(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), and the card lives in
 `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is newest
 first, so adding is a button in the page header rather than a dashed box after the last item, and the links between
 pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the items of

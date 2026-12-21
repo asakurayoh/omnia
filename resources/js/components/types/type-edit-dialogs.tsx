@@ -81,7 +81,7 @@ function NameForm({ type, onSaved }: { type: ManagedType; onSaved: () => void })
 
 /**
  * Step 2 of the wizard, alone, to change the properties of a type. `valueCounts` gives, by property id, how many items
- * have a value for it.
+ * or entities have a value for it.
  */
 export function EditPropertiesDialog({
     type,

@@ -9,7 +9,7 @@ use spatie_permission::Role;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::config::proxies::Proxies;
 use crate::http::middleware::{HandleInertiaRequests, remember_dev_toolbar_choice};
-use crate::models::{EntityType, EntityTypeProperty, Item, ItemType, ItemTypeProperty, Setting, User};
+use crate::models::{Entity, EntityType, EntityTypeProperty, Item, ItemType, ItemTypeProperty, Setting, User};
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
 
@@ -47,6 +47,7 @@ pub fn configure() -> ApplicationBuilder {
             providers.add(spatie_activitylog::service_provider());
         })
         .with_events(|events, _| {
+            spatie_activitylog::observe::<Entity>(events);
             spatie_activitylog::observe::<EntityType>(events);
             spatie_activitylog::observe::<EntityTypeProperty>(events);
             spatie_activitylog::observe::<Item>(events);

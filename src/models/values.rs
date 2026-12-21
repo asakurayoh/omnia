@@ -1,0 +1,107 @@
+//! The values of items and of entities, by property: what a form may send, and what the activity log keeps of their
+//! type.
+
+use std::collections::{BTreeMap, HashMap};
+
+use laravel::db;
+use laravel::str::Ulid;
+use laravel::validation::InvalidInput;
+use serde_json::{Map, Value};
+use spatie_activitylog::ActivityDraft;
+
+use crate::models::{Gender, TypeProperty};
+
+/// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
+pub type PropertyValues = BTreeMap<Ulid, Value>;
+
+/// The values a form sent, keyed by property id, checked against the type's `properties`: each must be one of them and
+/// valid for its kind, and the required ones must have a value. Empty values are dropped. Errors are keyed
+/// `values.<property id>`, so they show under their field.
+pub fn resolve_values(
+    properties: &[impl TypeProperty],
+    mut fields: HashMap<String, Value>,
+) -> laravel::Result<PropertyValues> {
+    let mut errors = InvalidInput::new();
+    let mut values = PropertyValues::new();
+
+    for property in properties {
+        let field = format!("values.{}", property.id());
+        match fields.remove(&property.id().to_string()) {
+            Some(value) if !is_empty(&value) => match property.kind().check(&value) {
+                Ok(()) => {
+                    values.insert(property.id(), value);
+                }
+                Err(message) => {
+                    errors.add(field, message);
+                }
+            },
+            _ if property.required() => {
+                errors.add(field, "errors.required");
+            }
+            _ => {}
+        }
+    }
+
+    for key in fields.into_keys() {
+        errors.add(format!("values.{key}"), "errors.invalid");
+    }
+
+    if !errors.is_empty() {
+        return Err(errors.into());
+    }
+
+    Ok(values)
+}
+
+/// Only `null` and a text of nothing but spaces are empty, as in `resources/js/lib/item-header.ts`.
+pub(super) fn is_empty(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::String(text) => text.chars().all(is_space),
+        _ => false,
+    }
+}
+
+/// What JavaScript's `trim` and `\s` take for a space, so that the server and the page agree.
+pub(super) fn is_space(character: char) -> bool {
+    character == '\u{feff}' || (character.is_whitespace() && character != '\u{85}')
+}
+
+/// Rows of a property id, `key`, and its number of values, `count`, by property id.
+pub(super) fn counts(rows: Vec<db::Row>) -> laravel::Result<HashMap<Ulid, u64>> {
+    let mut counts = HashMap::with_capacity(rows.len());
+    for row in rows {
+        let key: String = row.try_get("key")?;
+        let count: i64 = row.try_get("count")?;
+        if let Ok(property) = key.parse() {
+            counts.insert(property, count.unsigned_abs());
+        }
+    }
+
+    Ok(counts)
+}
+
+/// Keep in an entry of the activity log the type of its item or entity and the labels of its properties as they were,
+/// so it still reads once they're renamed or gone. `id_key` is where the page looks for the type's id.
+pub(super) fn log_type(
+    activity: &mut ActivityDraft,
+    (id_key, id): (&str, Ulid),
+    singular: &str,
+    gender: Gender,
+    properties: Option<&[impl TypeProperty]>,
+) -> spatie_activitylog::Result<()> {
+    activity.properties.insert(id_key.into(), id.to_string().into());
+    activity.properties.insert("singular".into(), singular.into());
+    activity
+        .properties
+        .insert("gender".into(), serde_json::to_value(gender)?);
+    if let Some(properties) = properties {
+        let labels: Map<String, Value> = properties
+            .iter()
+            .map(|property| (property.id().to_string(), property.label().into()))
+            .collect();
+        activity.properties.insert("labels".into(), labels.into());
+    }
+
+    Ok(())
+}

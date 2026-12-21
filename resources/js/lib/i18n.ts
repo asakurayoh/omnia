@@ -18,6 +18,7 @@ const en = {
     'common.help': 'More information',
     'common.step': 'Step {step} of {total} – {name}',
     'common.add': 'Add',
+    'common.actions': 'Actions',
     'common.edit': 'Edit',
     'common.delete': 'Delete',
     'common.previous': 'Previous',
@@ -54,7 +55,7 @@ const en = {
         'This change would leave a header template without a title. Add another property to its title in Header first.',
     'errors.email_taken': 'Another account already uses this address.',
     'errors.account_changed': 'Your account changed in the meantime. Reload the page and try again.',
-    'errors.property_in_use': 'Items have a value for a property you deleted or whose type you changed.',
+    'errors.property_in_use': 'A property you deleted, or whose type you changed, already has values.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -90,6 +91,7 @@ const en = {
     'code.other_email': 'Use another email',
 
     'nav.collection': 'My collection',
+    'nav.entities': 'Entities',
     'nav.settings': 'Settings',
     'nav.item_types': 'Item types',
     'nav.entity_types': 'Entity types',
@@ -169,6 +171,25 @@ const en = {
     'items.delete_title': 'Delete {name}?',
     'items.delete_description': 'It will be removed from your collection. This can’t be undone.',
 
+    'entities.add_masculine': 'Add a {name}',
+    'entities.add_masculine_vowel': 'Add an {name}',
+    'entities.add_feminine': 'Add a {name}',
+    'entities.add_feminine_vowel': 'Add an {name}',
+    'entities.empty_title_masculine': 'No {plural} yet',
+    'entities.empty_title_feminine': 'No {plural} yet',
+    'entities.empty_description_masculine': '{Plural} are shared: everyone sees the ones you add.',
+    'entities.empty_description_feminine': '{Plural} are shared: everyone sees the ones you add.',
+    'entities.delete_description': 'It will be removed for everyone. This can’t be undone.',
+    'entities.duplicate_title': '{name} already exists',
+    'entities.duplicate_exists_masculine': 'There is already a {name} with this name.',
+    'entities.duplicate_exists_masculine_vowel': 'There is already an {name} with this name.',
+    'entities.duplicate_exists_feminine': 'There is already a {name} with this name.',
+    'entities.duplicate_exists_feminine_vowel': 'There is already an {name} with this name.',
+    'entities.duplicate_add': 'If it’s a different one, you can add this one too.',
+    'entities.duplicate_save': 'If it’s a different one, you can save this one too.',
+    'entities.add_anyway': 'Add anyway',
+    'entities.save_anyway': 'Save anyway',
+
     'item_types.title': 'Item types',
     'item_types.description': 'The kinds of items you manage, with their names and properties.',
     'item_types.new': 'New item type',
@@ -185,12 +206,6 @@ const en = {
     'item_types.deleted': 'Item type {name} deleted.',
     'item_types.slug_description': 'Unique among item types.',
     'item_types.delete_title': 'Delete the {name} item type?',
-    'item_types.delete_description_item_masculine':
-        'Its properties and its only {items} will be deleted too. This can’t be undone.',
-    'item_types.delete_description_item_feminine':
-        'Its properties and its only {items} will be deleted too. This can’t be undone.',
-    'item_types.delete_description_items':
-        'Its properties and its {count} {items} will be deleted too. This can’t be undone.',
     'item_types.header_description':
         'The header names each item: it shows at the top of the item’s page, and in lists and pickers.',
     'item_types.header_untitled_hint':
@@ -249,6 +264,12 @@ const en = {
     'types.header_saved': 'Header of {name} saved.',
     'types.layout_saved': 'Layout of {name} saved.',
     'types.delete_description': 'Its properties will be deleted too. This can’t be undone.',
+    'types.delete_description_one_masculine':
+        'Its properties and its only {name} will be deleted too. This can’t be undone.',
+    'types.delete_description_one_feminine':
+        'Its properties and its only {name} will be deleted too. This can’t be undone.',
+    'types.delete_description_other':
+        'Its properties and its {count} {name} will be deleted too. This can’t be undone.',
     'types.create': 'Create',
     'types.singular': 'Singular name',
     'types.plural': 'Plural name',
@@ -383,7 +404,7 @@ const en = {
     'settings.google_turned_off': 'Google sign-in disabled.',
     'activity.title': 'Activity log',
     'activity.description':
-        'Who did what in the application: sign-ins, users and their emails, settings, item types, items and entity types. Kept for a year.',
+        'Who did what in the application: sign-ins, users and their emails, settings, item types, items, entity types and entities. Kept for a year.',
     'activity.filter_log': 'Log',
     'activity.all_logs': 'All logs',
     'activity.log_security': 'Security',
@@ -417,7 +438,7 @@ const en = {
     'activity.anonymous': 'No user',
     'activity.empty_title': 'No activity yet',
     'activity.empty_description':
-        'Sign-ins and changes to users, settings, item types, items and entity types will show here.',
+        'Sign-ins and changes to users, settings, item types, items, entity types and entities will show here.',
     'activity.no_match_title': 'No matching activity',
     'activity.no_match_description': 'No activity matches these filters.',
     'activity.clear_filters': 'Clear the filters',
@@ -452,6 +473,7 @@ const en = {
     'activity.of_item_type': 'Item type: {name}',
     'activity.of_entity_type': 'Entity type: {name}',
     'activity.items_deleted': 'Items deleted with it: {count}',
+    'activity.entities_deleted': 'Entities deleted with it: {count}',
     'activity.reason_code_invalid': 'Wrong or expired code',
     'activity.reason_google_domain': 'Not an account of the Workspace domain',
     'activity.reason_google_unknown': 'No user has this Google address',
@@ -519,6 +541,7 @@ const fr: Record<TranslationKey, string> = {
     'common.help': 'Plus d’information',
     'common.step': 'Étape {step} de {total} – {name}',
     'common.add': 'Ajouter',
+    'common.actions': 'Actions',
     'common.edit': 'Modifier',
     'common.delete': 'Supprimer',
     'common.previous': 'Précédent',
@@ -556,7 +579,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
     'errors.account_changed': 'Votre compte a changé entre-temps. Rechargez la page et réessayez.',
     'errors.property_in_use':
-        'Des items ont une valeur pour une propriété que vous avez supprimée ou dont vous avez changé le type.',
+        'Une propriété que vous avez supprimée, ou dont vous avez changé le type, a déjà des valeurs.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -592,6 +615,7 @@ const fr: Record<TranslationKey, string> = {
     'code.other_email': 'Utiliser un autre courriel',
 
     'nav.collection': 'Ma collection',
+    'nav.entities': 'Entités',
     'nav.settings': 'Paramètres',
     'nav.item_types': 'Types d’items',
     'nav.entity_types': 'Types d’entités',
@@ -675,6 +699,25 @@ const fr: Record<TranslationKey, string> = {
     'items.delete_title': 'Supprimer {name}?',
     'items.delete_description': 'Cet item sera retiré de votre collection. Cette action est irréversible.',
 
+    'entities.add_masculine': 'Ajouter un {name}',
+    'entities.add_masculine_vowel': 'Ajouter un {name}',
+    'entities.add_feminine': 'Ajouter une {name}',
+    'entities.add_feminine_vowel': 'Ajouter une {name}',
+    'entities.empty_title_masculine': 'Aucun {singular} pour l’instant',
+    'entities.empty_title_feminine': 'Aucune {singular} pour l’instant',
+    'entities.empty_description_masculine': 'Les {plural} sont partagés : tout le monde voit ceux que vous ajoutez.',
+    'entities.empty_description_feminine': 'Les {plural} sont partagées : tout le monde voit celles que vous ajoutez.',
+    'entities.delete_description': 'Cette entité sera retirée pour tout le monde. Cette action est irréversible.',
+    'entities.duplicate_title': '{name} existe déjà',
+    'entities.duplicate_exists_masculine': 'Il y a déjà un {name} de ce nom.',
+    'entities.duplicate_exists_masculine_vowel': 'Il y a déjà un {name} de ce nom.',
+    'entities.duplicate_exists_feminine': 'Il y a déjà une {name} de ce nom.',
+    'entities.duplicate_exists_feminine_vowel': 'Il y a déjà une {name} de ce nom.',
+    'entities.duplicate_add': 'S’il ne s’agit pas d’un doublon, vous pouvez quand même l’ajouter.',
+    'entities.duplicate_save': 'S’il ne s’agit pas d’un doublon, vous pouvez quand même l’enregistrer.',
+    'entities.add_anyway': 'Ajouter quand même',
+    'entities.save_anyway': 'Enregistrer quand même',
+
     'item_types.title': 'Types d’items',
     'item_types.description': 'Les sortes d’items que vous gérez, avec leurs noms et leurs propriétés.',
     'item_types.new': 'Nouveau type d’item',
@@ -691,12 +734,6 @@ const fr: Record<TranslationKey, string> = {
     'item_types.deleted': 'Type d’item {name} supprimé.',
     'item_types.slug_description': 'Unique parmi les types d’items.',
     'item_types.delete_title': 'Supprimer le type d’item {name}?',
-    'item_types.delete_description_item_masculine':
-        'Ses propriétés et son seul {items} seront aussi supprimés. Cette action est irréversible.',
-    'item_types.delete_description_item_feminine':
-        'Ses propriétés et sa seule {items} seront aussi supprimées. Cette action est irréversible.',
-    'item_types.delete_description_items':
-        'Ses propriétés seront aussi supprimées, ainsi que ses {count} {items}. Cette action est irréversible.',
     'item_types.header_description':
         'L’en-tête nomme chaque item : il s’affiche en haut de sa fiche, ainsi que dans les listes et les sélecteurs.',
     'item_types.header_untitled_hint':
@@ -755,6 +792,12 @@ const fr: Record<TranslationKey, string> = {
     'types.header_saved': 'En-tête de {name} enregistré.',
     'types.layout_saved': 'Disposition de {name} enregistrée.',
     'types.delete_description': 'Ses propriétés seront aussi supprimées. Cette action est irréversible.',
+    'types.delete_description_one_masculine':
+        'Ses propriétés et son seul {name} seront aussi supprimés. Cette action est irréversible.',
+    'types.delete_description_one_feminine':
+        'Ses propriétés et sa seule {name} seront aussi supprimées. Cette action est irréversible.',
+    'types.delete_description_other':
+        'Ses propriétés seront aussi supprimées, ainsi que ses {count} {name}. Cette action est irréversible.',
     'types.create': 'Créer',
     'types.singular': 'Nom au singulier',
     'types.plural': 'Nom au pluriel',
@@ -893,7 +936,7 @@ const fr: Record<TranslationKey, string> = {
     'settings.google_turned_off': 'Connexion Google désactivée.',
     'activity.title': 'Journal d’activité',
     'activity.description':
-        'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres, types d’items, items et types d’entités. Conservé un an.',
+        'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres, types d’items, items, types d’entités et entités. Conservé un an.',
     'activity.filter_log': 'Journal',
     'activity.all_logs': 'Tous les journaux',
     'activity.log_security': 'Sécurité',
@@ -927,7 +970,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.anonymous': 'Aucun utilisateur',
     'activity.empty_title': 'Aucune activité pour l’instant',
     'activity.empty_description':
-        'Les connexions et les modifications des utilisateurs, des paramètres, des types d’items, des items et des types d’entités s’afficheront ici.',
+        'Les connexions et les modifications des utilisateurs, des paramètres, des types d’items, des items, des types d’entités et des entités s’afficheront ici.',
     'activity.no_match_title': 'Aucune activité correspondante',
     'activity.no_match_description': 'Aucune activité ne correspond à ces filtres.',
     'activity.clear_filters': 'Effacer les filtres',
@@ -962,6 +1005,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.of_item_type': 'Type d’item : {name}',
     'activity.of_entity_type': 'Type d’entité : {name}',
     'activity.items_deleted': 'Items supprimés avec lui : {count}',
+    'activity.entities_deleted': 'Entités supprimées avec lui : {count}',
     'activity.reason_code_invalid': 'Code erroné ou expiré',
     'activity.reason_google_domain': 'Compte hors du domaine Workspace',
     'activity.reason_google_unknown': 'Aucun utilisateur n’a cette adresse Google',

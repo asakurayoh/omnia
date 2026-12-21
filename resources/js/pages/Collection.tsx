@@ -2,17 +2,19 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { LibraryIcon, PlusIcon, ShapesIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
-import { DeleteItemDialog, type DeleteItemTarget } from '@/components/items/delete-item-dialog';
 import { ItemCard } from '@/components/items/item-card';
-import { ItemDialog, type ItemDialogTarget } from '@/components/items/item-dialog';
-import { toastItem } from '@/components/items/item-title';
+import { itemTitle, toastItem } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
+import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
 import type { Item, ItemType, Paginator, SharedProps } from '@/types';
+
+type DeleteTarget = { item: Item; itemType: ItemType };
 
 type Props = {
     /** Every item type, in the administrator's order, with its properties and header. */
@@ -27,11 +29,11 @@ export default function Collection({ itemTypes, items }: Props) {
     const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;
     const types = new Map(itemTypes.map((itemType) => [itemType.id, itemType]));
     const [choosing, setChoosing] = useState(false);
-    const [editing, setEditing] = useState<ItemDialogTarget | null>(null);
-    const [deleting, setDeleting] = useState<DeleteItemTarget | null>(null);
+    const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
+    const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
 
     // With a single type, there is nothing to choose.
-    const add = () => (itemTypes.length === 1 ? setEditing({ itemType: itemTypes[0] }) : setChoosing(true));
+    const add = () => (itemTypes.length === 1 ? setEditing({ type: itemTypes[0] }) : setChoosing(true));
 
     const addButton = (
         <Button onClick={add}>
@@ -40,7 +42,7 @@ export default function Collection({ itemTypes, items }: Props) {
         </Button>
     );
 
-    const remove = ({ item, itemType }: DeleteItemTarget) =>
+    const remove = ({ item, itemType }: DeleteTarget) =>
         router.delete(`/items/${item.id}`, {
             preserveScroll: true,
             onSuccess: () => toastItem('deleted', itemType, item.values, t),
@@ -93,7 +95,7 @@ export default function Collection({ itemTypes, items }: Props) {
                                     key={item.id}
                                     item={item}
                                     itemType={itemType}
-                                    onEdit={() => setEditing({ itemType, item })}
+                                    onEdit={() => setEditing({ type: itemType, record: item })}
                                     onDelete={() => setDeleting({ itemType, item })}
                                 />
                             );
@@ -108,16 +110,19 @@ export default function Collection({ itemTypes, items }: Props) {
                 onOpenChange={setChoosing}
                 onPick={(itemType) => {
                     setChoosing(false);
-                    setEditing({ itemType });
+                    setEditing({ type: itemType });
                 }}
             />
-            <ItemDialog
+            <ValuesDialog
+                family="items"
                 target={editing}
                 onOpenChange={(open) => !open && setEditing(null)}
                 onSaved={() => setEditing(null)}
             />
-            <DeleteItemDialog
+            <DeleteDialog
                 target={deleting}
+                title={({ item, itemType }) => t('items.delete_title', { name: itemTitle(itemType, item.values, t) })}
+                description={() => t('items.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}
             />

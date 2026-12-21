@@ -26,12 +26,20 @@ impl TypeProperty for ItemTypeProperty {
         self.id
     }
 
+    fn label(&self) -> &str {
+        &self.label
+    }
+
     fn slug(&self) -> &str {
         &self.slug
     }
 
     fn kind(&self) -> PropertyKind {
         self.kind
+    }
+
+    fn required(&self) -> bool {
+        self.required
     }
 }
 

@@ -6,7 +6,7 @@ use super::dev_toolbar::CHOICE;
 use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
-use crate::models::{Setting, User};
+use crate::models::{EntityType, Setting, User};
 
 pub struct HandleInertiaRequests;
 
@@ -15,6 +15,11 @@ impl inertia::Middleware for HandleInertiaRequests {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
+        let entity_menu = if user.is_some() {
+            entity_menu().await?
+        } else {
+            Vec::new()
+        };
         let user = match user {
             Some(user) => Some(user_props(user).await?),
             None => None,
@@ -24,6 +29,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             appName => laravel::config().app.name.clone(),
             locale => settings.locale,
             auth => json!({ "user": user }),
+            entityMenu => entity_menu,
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             devToolbar => dev_toolbar,
         })
@@ -45,6 +51,17 @@ async fn user_props(user: User) -> laravel::Result<Value> {
         "theme": user.theme,
         "permissions": permissions,
     }))
+}
+
+/// What the Entities menu lists: the entity types, in the administrators' order. It isn't named `entityTypes`, a prop of
+/// some pages, which would replace it there.
+async fn entity_menu() -> laravel::Result<Vec<Value>> {
+    Ok(EntityType::in_order()
+        .get()
+        .await?
+        .iter()
+        .map(|entity_type| json!({ "plural": entity_type.plural, "slug": entity_type.slug }))
+        .collect())
 }
 
 /// What the dev toolbar needs, only where it's enabled: elsewhere its routes don't exist, and it stays hidden.

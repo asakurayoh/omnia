@@ -39,7 +39,7 @@ author, whether you have read it. Required properties always have a value; the o
 **collection** is all your items, and other users don’t see it. You add, edit and delete them under **My collection**,
 as [Manage your collection](my-collection.md) explains.
 
-## Entity types
+## Entity types and entities
 
 An **entity type** describes what your items refer to, rather than what you own: people, companies or places, like
 authors or publishers. An **entity** is one of them, like Frank Herbert.
@@ -48,11 +48,13 @@ An entity type works like an item type: it has names, a gender in French, a slug
 the title and the subtitle of its entities, like an author’s name with their nationality below. Its layout is simpler: a
 single list of the properties an entity’s card shows under the header, like a birth year then a biography.
 
-For now, Omnia holds the entity types only: you can’t add entities yet, nor link an item to one.
+Entities are shared, unlike items: one Frank Herbert serves everyone. Every user adds and edits them, and only
+administrators delete them, as [Add and edit entities](entities.md) explains. For now, you can’t link an item to an
+entity.
 
 ## Who defines what
 
 Administrators create item types and entity types, with their properties, under **Item types** and **Entity types**, in
-the application’s header (on a phone, under its menu button, at the left); their help pages **Manage item types** and
-**Manage entity types** explain how. The account created when Omnia is set up is an administrator with every permission:
-it manages item types, entity types and settings, and reads the activity log.
+the application’s header (on a phone or a tablet, under its menu button, at the left); their help pages **Manage item
+types** and **Manage entity types** explain how. The account created when Omnia is set up is an administrator with every
+permission: it manages item types, entity types and settings, and reads the activity log.

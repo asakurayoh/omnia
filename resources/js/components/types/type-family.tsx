@@ -14,8 +14,9 @@ export type ManagedType = TypeName & {
     properties: Property[];
     header: TypeHeader;
     layout: Areas | null;
-    /** How many items have this type, for an item type. */
+    /** How many items have this type, for an item type; how many entities, for an entity type. */
     items_count?: number;
+    entities_count?: number;
 };
 
 /** What a card of the Layout step's preview shows. */

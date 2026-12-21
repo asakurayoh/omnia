@@ -17,7 +17,7 @@ import { useTranslation } from '@/lib/i18n';
 type Props = {
     family: TypeFamily;
     types: ManagedType[];
-    /** How many items have a value for each property, by property id; properties without any are left out. */
+    /** How many items or entities have a value for each property, by property id; properties without any are left out. */
     valueCounts?: Record<string, number>;
 };
 

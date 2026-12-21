@@ -3,15 +3,21 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::entity_types;
-use crate::models::{EntityType, EntityTypePolicy, Gender, HeaderFields, PropertyFields, Slug, User};
+use crate::models::{Entity, EntityType, EntityTypePolicy, Gender, HeaderFields, PropertyFields, Slug, User};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(EntityTypePolicy::manage, ()).await?;
 
+    let mut entity_types = EntityType::ordered().await?;
+    entity_types.load_count(EntityType::entities).await?;
+
     Ok(inertia::render(
         "EntityTypes/Index",
-        props! { entityTypes => EntityType::ordered().await? },
+        props! {
+            entityTypes => entity_types,
+            propertyEntityCounts => Entity::counts_by_property(None).await?,
+        },
     ))
 }
 

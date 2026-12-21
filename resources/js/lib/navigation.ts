@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@/lib/i18n';
-import type { Permission, User } from '@/types';
+import type { EntityMenuEntry, Permission, User } from '@/types';
 
 export type NavLink = { href: string; label: TranslationKey };
 
@@ -16,6 +16,11 @@ export function mainLinks(user: User | null): NavLink[] {
     return links
         .filter(({ permission }) => !permission || user?.permissions.includes(permission))
         .map(({ href, label }) => ({ href, label }));
+}
+
+/** The links of the Entities menu: the page of each entity type, under its plural name. */
+export function entityLinks(menu: EntityMenuEntry[]): { href: string; label: string }[] {
+    return menu.map(({ plural, slug }) => ({ href: `/entities/${slug}`, label: plural }));
 }
 
 /** Whether `href` is the page at `url`, or a page under it; the query string, like the activity log's filters, doesn't count. */

@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useRetained } from '@/hooks/use-retained';
 import { useTranslation } from '@/lib/i18n';
-import { bodyContainer } from '@/lib/utils';
+import { bodyContainer, lightBackdrop } from '@/lib/utils';
 
 /** What was refused, as the title, and why, as the description. */
 export type Refusal = { title: string; description: string };
@@ -30,8 +30,7 @@ export function RefusalDialog({ refusal, onClose }: { refusal: Refusal | null; o
             container={bodyContainer()}
         >
             {shown && (
-                // A light backdrop without blur, so the dialog below, where the action was refused, stays readable.
-                <AlertDialogContent backdropClassName="bg-black/30 backdrop-blur-none">
+                <AlertDialogContent backdropClassName={lightBackdrop}>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{shown.title}</AlertDialogTitle>
                         <AlertDialogDescription>{shown.description}</AlertDialogDescription>
