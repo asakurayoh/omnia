@@ -1,7 +1,8 @@
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
+import { Form } from '@/components/form';
 import { FieldHelp } from '@/components/field-help';
 import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { CardContent } from '@/components/ui/card';
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { useClearChangedErrors } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { AuthCard, AuthShell } from '@/layouts/auth-layout';
 import { type Locale, type Translate, translator } from '@/lib/i18n';
@@ -28,6 +30,11 @@ export default function Create({ completedEmail }: Props) {
     const [administrator, setAdministrator] = useState<Administrator>({ name: '', email: '' });
     const [step, setStep] = useState<Step>(completedEmail ? 'done' : 'language');
     const t = translator(locale);
+    // The token's error hides once the token changes, until the next answer from the server.
+    const [tokenChanged, setTokenChanged] = useState(false);
+    const tokenError = tokenChanged ? undefined : errors.token;
+    useClearChangedErrors({ token }, { token: tokenError }, () => setTokenChanged(true));
+    useEffect(() => router.on('finish', () => setTokenChanged(false)), []);
 
     // The token is checked on "Continue", and again on the final submit: there, a wrong one sends the user back.
     useEffect(() => {
@@ -53,7 +60,7 @@ export default function Create({ completedEmail }: Props) {
                     onLocaleChange={setLocale}
                     token={token}
                     onTokenChange={setToken}
-                    tokenError={errors.token}
+                    tokenError={tokenError}
                     onContinue={() => setStep('administrator')}
                 />
             )}

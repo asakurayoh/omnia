@@ -1,8 +1,9 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { CopyIcon, ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
 import { toast } from '@ui-sdk/react/toast';
 import { useState } from 'react';
 
+import { Form } from '@/components/form';
 import { LanguageToggle } from '@/components/language-toggle';
 import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';

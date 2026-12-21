@@ -40,6 +40,18 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   follow to fill the field, like where to find the Google client secret.
 - **Errors** show under their field (`FieldError`, with `data-invalid` on the `Field` and `aria-invalid` on the
   control).
+- **Changing a field clears its error at once,** its message and its red state; the other fields keep theirs until
+  they change too, or until the next submit. An error keyed under a field, like `values.<id>` or
+  `header.templates.<i>.title`, clears with it; an error about a whole list, like `properties`, clears when the list
+  changes. Before sending, a form runs all the checks it can at once, so that their errors show together, like a
+  missing title and a year that isn't a whole number in the item form. How forms get it:
+  - `useForm` from `@/hooks/use-form`, never Inertia's own, clears the errors of the fields whose value changed;
+  - `Form` from `@/components/form`, never Inertia's own, clears the error keyed by the `name` of the input that
+    changed;
+  - a form kept in local state, like the property dialog, and the page's own errors, like the setup token's, call
+    `useClearChangedErrors` over their values;
+  - a list that shows the errors of its entries as its own, like the property list, clears them all when it changes
+    (`clearPropertiesErrors`, in `resources/js/lib/property-errors.ts`).
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.

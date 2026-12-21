@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { propertiesErrors } from '@/lib/property-errors';
+import { propertiesErrorFields, propertiesErrors } from '@/lib/property-errors';
 
 describe('propertiesErrors', () => {
     it('sends a refusal to the dialog', () => {
@@ -32,5 +32,17 @@ describe('propertiesErrors', () => {
             error: undefined,
             refusal: undefined,
         });
+    });
+});
+
+describe('propertiesErrorFields', () => {
+    it('gives every error about the properties, the list’s and its entries’', () => {
+        expect(
+            propertiesErrorFields({
+                properties: 'errors.properties_required',
+                'properties.1.slug': 'errors.slug_taken',
+                singular: 'errors.required',
+            }),
+        ).toEqual(['properties', 'properties.1.slug']);
     });
 });

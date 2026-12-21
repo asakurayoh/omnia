@@ -1,7 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { CheckIcon, RotateCwIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Form } from '@/components/form';
 import { type Honeypot, HoneypotFields } from '@/components/honeypot-fields';
 import { Button } from '@/components/ui/button';
 import { CardContent, CardFooter } from '@/components/ui/card';

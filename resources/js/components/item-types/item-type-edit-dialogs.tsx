@@ -1,4 +1,3 @@
-import { useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import {
@@ -13,10 +12,12 @@ import { ItemTypeNameFields } from '@/components/item-types/item-type-name-field
 import { PropertyList, propertyDrafts, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
+import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { defaultTemplates } from '@/lib/item-header';
+import { clearPropertiesErrors } from '@/lib/property-errors';
 import type { ItemType } from '@/types';
 
 type DialogProps = {
@@ -143,7 +144,7 @@ function PropertiesForm({
                     properties={form.data.properties}
                     onChange={(properties) => {
                         form.setData('properties', properties);
-                        form.clearErrors();
+                        clearPropertiesErrors(form);
                     }}
                     errors={form.errors}
                     onRefusalSeen={() => form.clearErrors()}
@@ -219,10 +220,7 @@ function HeaderForm({ itemType, onSaved }: { itemType: ItemType; onSaved: () => 
             <FormDialogBody>
                 <HeaderEditor
                     value={form.data.header}
-                    onChange={(header) => {
-                        form.setData('header', header);
-                        form.clearErrors();
-                    }}
+                    onChange={(header) => form.setData('header', header)}
                     properties={properties}
                     singular={itemType.singular}
                     errors={form.errors}

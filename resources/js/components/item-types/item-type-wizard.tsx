@@ -1,4 +1,3 @@
-import { useForm } from '@inertiajs/react';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -14,9 +13,11 @@ import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type
 import { PropertyList, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
+import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { pruneTemplates } from '@/lib/item-header';
+import { clearPropertiesErrors, propertiesErrorFields } from '@/lib/property-errors';
 import type { ItemTypeName, PropertyDraft } from '@/types';
 
 type Props = {
@@ -116,7 +117,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             onError: (errors) => {
                 const fields = Object.keys(errors);
                 if (nameFields.some((field) => fields.includes(field))) setStep(0);
-                else if (fields.some((field) => field === 'properties' || field.startsWith('properties.'))) setStep(1);
+                else if (propertiesErrorFields(errors).length > 0) setStep(1);
                 shake();
             },
         });
@@ -143,7 +144,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                             properties={form.data.properties}
                             onChange={(properties) => {
                                 form.setData('properties', properties);
-                                form.clearErrors();
+                                clearPropertiesErrors(form);
                             }}
                             errors={form.errors}
                             onRefusalSeen={() => form.clearErrors()}
@@ -152,10 +153,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                     {step === 2 && form.data.header && (
                         <HeaderEditor
                             value={form.data.header}
-                            onChange={(header) => {
-                                form.setData('header', header);
-                                form.clearErrors();
-                            }}
+                            onChange={(header) => form.setData('header', header)}
                             properties={form.data.properties}
                             singular={form.data.singular}
                             errors={form.errors}

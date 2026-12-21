@@ -1,4 +1,3 @@
-import { useForm } from '@inertiajs/react';
 import { toast } from '@ui-sdk/react/toast';
 import type { FormEvent } from 'react';
 
@@ -10,45 +9,17 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
+import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
-import type { Item, ItemType, ItemValue, Property } from '@/types';
+import { draftErrors, draftOf, valuesOf } from '@/lib/item-values';
+import type { Item, ItemType, Property } from '@/types';
 
 /** The type of the item to add, or the item to edit with its type. */
 export type ItemDialogTarget = { itemType: ItemType; item?: Item };
 
-/**
- * The value of each field as the form holds it: the text typed, even for a number, and `yes`, `no` or `null` (not set)
- * for a yes/no.
- */
-type Draft = Record<string, string | null>;
-
 type Choice = 'unset' | 'yes' | 'no';
-
-function draftOf(properties: Property[], values: Item['values']): Draft {
-    return Object.fromEntries(
-        properties.map(({ id, kind }) => {
-            const value = values[id];
-            if (kind === 'boolean') return [id, value === true ? 'yes' : value === false ? 'no' : null];
-
-            return [id, value === undefined ? '' : String(value)];
-        }),
-    );
-}
-
-/** The values as the server takes them: `null` when empty, numbers as numbers, yes/no as booleans. */
-function valuesOf(properties: Property[], draft: Draft): Record<string, ItemValue | null> {
-    return Object.fromEntries(
-        properties.map(({ id, kind }) => {
-            const text = draft[id];
-            if (kind === 'boolean') return [id, text === 'yes' ? true : text === 'no' ? false : null];
-            if (!text?.trim()) return [id, null];
-
-            return [id, kind === 'number' ? Number(text) : text];
-        }),
-    );
-}
 
 /** The form of an item, one field per property of its type: adds an item, or edits one. */
 export function ItemDialog({
@@ -99,19 +70,14 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
 
         // A number input reports text it can't read as empty, with `badInput`.
         const fields = event.currentTarget.elements;
-        const notWhole = properties.filter(({ id, kind }) => {
-            if (kind !== 'number') return false;
-            const text = form.data.values[id]?.trim() ?? '';
+        const errors = draftErrors(properties, form.data.values, (id) => {
             const input = fields.namedItem(id);
 
-            return (
-                (input instanceof HTMLInputElement && input.validity.badInput) ||
-                (text !== '' && !Number.isSafeInteger(Number(text)))
-            );
+            return input instanceof HTMLInputElement && input.validity.badInput;
         });
-        if (notWhole.length > 0) {
+        if (Object.keys(errors).length > 0) {
             form.clearErrors();
-            form.setError(Object.fromEntries(notWhole.map(({ id }) => [`values.${id}`, 'errors.whole_number'])));
+            form.setError(errors);
             shake();
             return;
         }
@@ -171,6 +137,7 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
                                     id={fieldId}
                                     value={form.data.values[property.id] ?? null}
                                     onChange={(value) => setValue(property.id, value)}
+                                    onEdit={() => error && form.clearErrors(`values.${property.id}`)}
                                     invalid={!!error}
                                 />
                                 <FieldError className="@md/field-group:col-start-2">{error}</FieldError>
@@ -200,12 +167,15 @@ function PropertyControl({
     id,
     value,
     onChange,
+    onEdit,
     invalid,
 }: {
     property: Property;
     id: string;
     value: string | null;
     onChange: (value: string | null) => void;
+    /** Called on every edit, even one that leaves the value as it was. */
+    onEdit: () => void;
     invalid: boolean;
 }) {
     const t = useTranslation();
@@ -230,6 +200,8 @@ function PropertyControl({
                     step="1"
                     value={value ?? ''}
                     onChange={(event) => onChange(event.target.value)}
+                    // Text a number input can't read stays empty as it grows, so editing it changes no value.
+                    onInput={onEdit}
                     aria-invalid={invalid}
                 />
             );

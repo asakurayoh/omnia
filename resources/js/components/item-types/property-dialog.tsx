@@ -11,6 +11,7 @@ import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useClearChangedErrors } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { slug } from '@/lib/slug';
@@ -91,6 +92,9 @@ function PropertyForm({
     const [required, setRequired] = useState(property?.required ?? false);
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
+    useClearChangedErrors({ label, slug: slugText }, errors, (fields) =>
+        setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field)))),
+    );
     const unchanged =
         !!property &&
         label.trim() === property.label &&
