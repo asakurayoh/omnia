@@ -65,9 +65,11 @@ Omnia puts a space between the values of a zone, like “Frank Herbert 1965”.
 
 ### Add a prefix or a suffix
 
-Select a property in a zone, then fill in its **Prefix**, its **Suffix**, or both: `(` and `)` around a year, `Vol. `
-before a volume number, or `,` after an author. They show only with the value, and only in that zone of that template:
-the same property can have others elsewhere. Each holds up to 20 characters, spaces included.
+On a property in a zone, select its prefix and suffix button, the sliders icon before its × (**Prefix and suffix of
+Year** for Year), then fill in its **Prefix**, its **Suffix**, or both: `(` and `)` around a year, `Vol. ` before a
+volume number, or `,` after an author. They show only with the value, and only in that zone of that template: the same
+property can have others elsewhere. Each holds up to 20 characters, spaces included. The property shows them around
+its name, each space as ␣.
 
 Omnia already separates the values with a space; put any other punctuation in the prefixes and suffixes. A prefix that
 starts with a space, or a suffix that ends with one, replaces that space rather than adding another.

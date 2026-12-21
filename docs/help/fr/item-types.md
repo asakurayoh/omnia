@@ -66,10 +66,11 @@ Omnia met une espace entre les valeurs d’une zone, comme « Frank Herbert 1965
 
 ### Ajouter un préfixe ou un suffixe
 
-Sélectionnez une propriété dans une zone, puis remplissez son **Préfixe**, son **Suffixe**, ou les deux : `(` et `)`
+Sur une propriété d’une zone, sélectionnez son bouton de préfixe et de suffixe, l’icône à curseurs avant son ×
+(**Préfixe et suffixe de Année** pour Année), puis remplissez son **Préfixe**, son **Suffixe**, ou les deux : `(` et `)`
 autour d’une année, `Vol. ` devant un numéro de volume, ou `,` après un auteur. Ils s’affichent seulement avec la
 valeur, et seulement dans cette zone de ce gabarit : la même propriété peut en avoir d’autres ailleurs. Chacun contient
-au plus 20 caractères, espaces compris.
+au plus 20 caractères, espaces compris. La propriété les affiche autour de son nom, chaque espace en ␣.
 
 Omnia sépare déjà les valeurs par une espace; mettez toute autre ponctuation dans les préfixes et les suffixes. Un
 préfixe qui commence par une espace, ou un suffixe qui se termine par une espace, remplace cette espace au lieu d’en
