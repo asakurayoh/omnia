@@ -1,7 +1,8 @@
-import { AlignLeftIcon, HashIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
+import { AlignLeftIcon, HashIcon, LinkIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { useTypeFamily } from '@/components/types/type-family';
 import { isSlug } from '@/components/types/type-name-fields';
 import { FieldHelp } from '@/components/field-help';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
@@ -28,6 +29,7 @@ export const propertyKinds: { kind: PropertyKind; icon: LucideIcon; label: Trans
     },
     { kind: 'number', icon: HashIcon, label: 'properties.kind_number', hint: 'properties.kind_number_hint' },
     { kind: 'boolean', icon: ToggleRightIcon, label: 'properties.kind_boolean', hint: 'properties.kind_boolean_hint' },
+    { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
 ];
 
 /** The kind's option, its icon and its label. */
@@ -70,7 +72,7 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
     );
 }
 
-type Errors = Partial<Record<'label' | 'slug', TranslationKey>>;
+type Errors = Partial<Record<'label' | 'slug' | 'entity_type_id', TranslationKey>>;
 
 function PropertyForm({
     property,
@@ -84,23 +86,36 @@ function PropertyForm({
     onSubmit: (property: PropertyDraft) => void;
 }) {
     const t = useTranslation();
+    const { links } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const [label, setLabel] = useState(property?.label ?? '');
     const [slugText, setSlugText] = useState(property?.slug ?? '');
     const [slugEdited, setSlugEdited] = useState(!!property);
     const [kind, setKind] = useState<PropertyKind>(property?.kind ?? 'text');
     const [required, setRequired] = useState(property?.required ?? false);
+    const [entityType, setEntityType] = useState(property?.entity_type_id ?? null);
+    const [multiple, setMultiple] = useState(property?.multiple ?? false);
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
-    useClearChangedErrors({ label, slug: slugText }, errors, (fields) =>
+    useClearChangedErrors({ label, slug: slugText, entity_type_id: entityType }, errors, (fields) =>
         setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field)))),
     );
+    const isEntity = kind === 'entity';
+    // Only item types have properties that link to entities.
+    const kinds = propertyKinds.filter((option) => option.kind !== 'entity' || links);
+    const entityTypes = links?.entityTypes ?? [];
+    const linkFields = links && {
+        entity_type_id: isEntity ? entityType : null,
+        multiple: isEntity && multiple,
+    };
     const unchanged =
         !!property &&
         label.trim() === property.label &&
         slugText === property.slug &&
         kind === property.kind &&
-        required === property.required;
+        required === property.required &&
+        (linkFields?.entity_type_id ?? null) === (property.entity_type_id ?? null) &&
+        (linkFields?.multiple ?? false) === (property.multiple ?? false);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -113,6 +128,8 @@ function PropertyForm({
         else if (!isSlug(slugText)) found.slug = 'errors.slug_format';
         else if (takenSlugs.includes(slugText)) found.slug = 'errors.slug_taken';
 
+        if (isEntity && !entityType) found.entity_type_id = 'errors.required';
+
         const submitted = {
             id: property?.id,
             key: property?.key ?? crypto.randomUUID(),
@@ -120,6 +137,7 @@ function PropertyForm({
             slug: slugText,
             kind,
             required,
+            ...linkFields,
         };
         setErrors(found);
         if (Object.keys(found).length > 0) {
@@ -182,22 +200,64 @@ function PropertyForm({
                                 onValueChange={(value) => {
                                     if (value) setKind(value);
                                 }}
-                                items={propertyKinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
+                                items={kinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
                             >
                                 <SelectTrigger aria-labelledby="property-kind" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {propertyKinds.map(({ kind: value, icon: Icon, label: kindLabel, hint }) => (
-                                        <SelectItem key={value} value={value}>
-                                            <Icon />
-                                            <span>{t(kindLabel)}</span>
-                                            <span className="text-muted-foreground text-xs">{t(hint)}</span>
-                                        </SelectItem>
-                                    ))}
+                                    {kinds.map(({ kind: value, icon: Icon, label: kindLabel, hint }) => {
+                                        const impossible = value === 'entity' && entityTypes.length === 0;
+
+                                        return (
+                                            <SelectItem key={value} value={value} disabled={impossible}>
+                                                <Icon />
+                                                <span>{t(kindLabel)}</span>
+                                                <span className="text-muted-foreground text-xs">
+                                                    {t(impossible ? 'properties.kind_entity_none_hint' : hint)}
+                                                </span>
+                                            </SelectItem>
+                                        );
+                                    })}
                                 </SelectContent>
                             </Select>
                         </Field>
+                        {isEntity && (
+                            <>
+                                <Field data-invalid={!!errors.entity_type_id}>
+                                    <FieldLabel id="property-entity-type">{t('properties.entity_type')}</FieldLabel>
+                                    <Select<string>
+                                        value={entityType}
+                                        onValueChange={setEntityType}
+                                        items={entityTypes.map(({ id, plural }) => ({ value: id, label: plural }))}
+                                    >
+                                        <SelectTrigger
+                                            aria-labelledby="property-entity-type"
+                                            aria-invalid={!!errors.entity_type_id}
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder={t('properties.entity_type_placeholder')} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {entityTypes.map(({ id, plural }) => (
+                                                <SelectItem key={id} value={id}>
+                                                    {plural}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FieldError>{errors.entity_type_id && t(errors.entity_type_id)}</FieldError>
+                                </Field>
+                                <Field orientation="horizontal">
+                                    <Checkbox
+                                        id="property-multiple"
+                                        checked={multiple}
+                                        onCheckedChange={(checked) => setMultiple(checked === true)}
+                                    />
+                                    <FieldLabel htmlFor="property-multiple">{t('properties.multiple')}</FieldLabel>
+                                </Field>
+                            </>
+                        )}
                         <Field orientation="horizontal">
                             <Checkbox
                                 id="property-required"

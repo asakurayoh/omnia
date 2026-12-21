@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::entity_types;
-use crate::models::{Entity, EntityType, EntityTypePolicy, Gender, HeaderFields, PropertyFields, Slug, User};
+use crate::models::{Entity, EntityType, EntityTypePolicy, Gender, HeaderFields, ItemType, PropertyFields, Slug, User};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -17,6 +17,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         props! {
             entityTypes => entity_types,
             propertyEntityCounts => Entity::counts_by_property(None).await?,
+            linkedItemTypes => ItemType::names_by_entity_type().await?,
         },
     ))
 }

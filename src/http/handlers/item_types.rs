@@ -3,7 +3,9 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::item_types;
-use crate::models::{Gender, HeaderFields, Item, ItemType, ItemTypePolicy, LayoutFields, PropertyFields, Slug, User};
+use crate::models::{
+    EntityType, Gender, HeaderFields, Item, ItemType, ItemTypePolicy, LayoutFields, PropertyFields, Slug, User,
+};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -17,6 +19,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         props! {
             itemTypes => item_types,
             propertyItemCounts => Item::counts_by_property(None).await?,
+            severalValuesItemCounts => Item::counts_with_several(None).await?,
+            entityTypes => EntityType::in_order().get().await?,
         },
     ))
 }

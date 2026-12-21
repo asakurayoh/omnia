@@ -249,7 +249,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         item_types.iter().all(|item_type| item_type.layout.is_some()),
         "every demo type has a card layout"
     );
-    assert_eq!(Item::of(demo).await?.total(), 3);
+    assert_eq!(Item::of(demo).await?.total(), 4);
     let entity_types = EntityType::ordered().await?;
     let names: Vec<_> = entity_types
         .iter()
@@ -264,7 +264,17 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     let titles: Vec<_> = entities.iter().filter_map(|entity| entity.title.as_deref()).collect();
     assert_eq!(
         titles,
-        ["Chilton Books", "Frank Herbert", "Gnome Press", "Isaac Asimov"]
+        [
+            "Chilton Books",
+            "Élisabeth Vonarburg",
+            "Frank Herbert",
+            "Gnome Press",
+            "Gollancz",
+            "Isaac Asimov",
+            "Neil Gaiman",
+            "Terry Pratchett",
+            "Ursula K. Le Guin",
+        ]
     );
 
     Ok(())

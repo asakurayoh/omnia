@@ -29,4 +29,4 @@ pub use property::{
 };
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{Theme, User, UserFactory};
-pub use values::{PropertyValues, resolve_values};
+pub use values::{PropertyValues, linked_ids, resolve_values};

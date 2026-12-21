@@ -121,3 +121,8 @@ Drag a card by its grip to move it. The new order is saved at once. The **Entiti
 
 Select the card’s delete button (the bin), then **Delete**. Its properties and its entities are deleted
 too, for every user: the confirmation says how many entities go. This can’t be undone.
+
+If a property of an item type links to the entity type, Omnia refuses: a small dialog names the item types. Select
+**OK**. To delete the type all the same, someone who manages item types must first delete these properties, or change
+their **Type** or their **Entity type**, which is possible only once no item, in anyone’s collection, has a value for
+them.

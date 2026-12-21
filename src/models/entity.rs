@@ -10,9 +10,12 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{EntityType, LogName, PropertyValues, User, permissions, values};
+use crate::models::{EntityType, Item, LogName, PropertyValues, User, permissions, values};
 
 const PER_PAGE: u64 = 30;
+
+/// The most entities offered at once for a property of an item.
+const OPTIONS: u64 = 20;
 
 /// One person, company or place that items refer to, like the author Frank Herbert, with a value for some of its type's
 /// properties. Entities belong to nobody: every user sees the same ones.
@@ -41,6 +44,58 @@ impl Entity {
             .order_by(Self::id)
             .paginate(PER_PAGE)
             .await
+    }
+
+    /// The first entities of the type whose title has `search` in it, ignoring case and accents, in alphabetical order;
+    /// the first of them all without a search.
+    pub async fn options(entity_type: &EntityType, search: &str) -> laravel::Result<Vec<Self>> {
+        let search = search
+            .trim()
+            .replace('\\', r"\\")
+            .replace('%', r"\%")
+            .replace('_', r"\_");
+        let pattern = format!("%{search}%");
+        let matches = (!search.is_empty()).then(|| db::raw!("title COLLATE ignore_case_accents LIKE {pattern}"));
+
+        Self::query()
+            .filter(Self::entity_type_id.eq(entity_type.id))
+            .filter(matches)
+            .order_by(Self::title)
+            .order_by(Self::id)
+            .limit(OPTIONS)
+            .get()
+            .await
+    }
+
+    /// The title of each entity that `items` link to, by id; `None` for an untitled one.
+    pub async fn titles(items: &[Item]) -> laravel::Result<HashMap<Ulid, Option<String>>> {
+        let ids: Vec<Ulid> = items.iter().flat_map(Item::entity_ids).collect();
+
+        Ok(Self::query()
+            .filter(Self::id.is_in(&ids))
+            .get()
+            .await?
+            .into_iter()
+            .map(|entity| (entity.id, entity.title))
+            .collect())
+    }
+
+    /// The type of each of the entities `ids` that exist, by id. Until the end of the transaction, none of them can be
+    /// deleted, though they can still be edited.
+    pub async fn hold(ids: &[Ulid]) -> laravel::Result<HashMap<Ulid, Ulid>> {
+        if ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+
+        let ids: Vec<String> = ids.iter().map(Ulid::to_string).collect();
+        let rows =
+            db::query!("SELECT id, entity_type_id FROM entities WHERE id IN ({...ids}) ORDER BY id FOR KEY SHARE")
+                .select()
+                .await?;
+
+        rows.iter()
+            .map(|row| Ok((row.try_get("id")?, row.try_get("entity_type_id")?)))
+            .collect()
     }
 
     /// The page of `Entity::of` that holds the entity.

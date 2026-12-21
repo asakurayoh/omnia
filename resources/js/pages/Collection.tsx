@@ -10,21 +10,29 @@ import { ItemTypePicker } from '@/components/items/item-type-picker';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import AppLayout from '@/layouts/app-layout';
+import type { EntityTitles } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
-import type { Item, ItemType, Paginator, SharedProps } from '@/types';
+import type { EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
 
 type Props = {
     /** Every item type, in the administrator's order, with its properties and header. */
     itemTypes: ItemType[];
+    /** Every entity type, with its properties and header. */
+    entityTypes: EntityType[];
     /** A page of the user's items, newest first. */
     items: Paginator<Item>;
+    /** The titles of the entities of `items`. */
+    entityTitles: EntityTitles;
 };
 
-export default function Collection({ itemTypes, items }: Props) {
+export default function Collection({ itemTypes, entityTypes, items, entityTitles }: Props) {
     const t = useTranslation();
+    const links = useEntityLinks(entityTypes, entityTitles);
+    const valuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
     const { auth } = usePage<SharedProps>().props;
     const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;
     const types = new Map(itemTypes.map((itemType) => [itemType.id, itemType]));
@@ -45,7 +53,7 @@ export default function Collection({ itemTypes, items }: Props) {
     const remove = ({ item, itemType }: DeleteTarget) =>
         router.delete(`/items/${item.id}`, {
             preserveScroll: true,
-            onSuccess: () => toastItem('deleted', itemType, item.values, t),
+            onSuccess: () => toastItem('deleted', itemType, valuesOf(item, itemType), t),
         });
 
     return (
@@ -93,7 +101,7 @@ export default function Collection({ itemTypes, items }: Props) {
                             return (
                                 <ItemCard
                                     key={item.id}
-                                    item={item}
+                                    values={valuesOf(item, itemType)}
                                     itemType={itemType}
                                     onEdit={() => setEditing({ type: itemType, record: item })}
                                     onDelete={() => setDeleting({ itemType, item })}
@@ -113,15 +121,19 @@ export default function Collection({ itemTypes, items }: Props) {
                     setEditing({ type: itemType });
                 }}
             />
-            <ValuesDialog
-                family="items"
-                target={editing}
-                onOpenChange={(open) => !open && setEditing(null)}
-                onSaved={() => setEditing(null)}
-            />
+            <EntityLinksContext value={links}>
+                <ValuesDialog
+                    family="items"
+                    target={editing}
+                    onOpenChange={(open) => !open && setEditing(null)}
+                    onSaved={() => setEditing(null)}
+                />
+            </EntityLinksContext>
             <DeleteDialog
                 target={deleting}
-                title={({ item, itemType }) => t('items.delete_title', { name: itemTitle(itemType, item.values, t) })}
+                title={({ item, itemType }) =>
+                    t('items.delete_title', { name: itemTitle(itemType, valuesOf(item, itemType), t) })
+                }
                 description={() => t('items.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}

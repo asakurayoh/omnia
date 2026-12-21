@@ -21,7 +21,8 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
      en mots reliés par un seul trait d’union, comme `bandes-dessinees`, et il est unique parmi les types d’items.
 3. Sélectionnez **Propriétés →**. Si le slug est déjà utilisé, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type**
-   et si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
+   et si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Une **Entité**, comme l’auteur d’un livre, demande
+   aussi son **Type d’entité** et si elle accepte **Plusieurs valeurs**. Les champs sont décrits dans
    [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
@@ -61,9 +62,9 @@ gabarit ne peut servir, l’item affiche « Livre sans titre ».
 Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 
 - Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en
-  une. Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte** et **Nombre**
-  (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque chacune n’y figure
-  qu’une fois. Quand il n’en reste aucune, le bouton est désactivé.
+  une. Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte**,
+  **Nombre** et **Entité** (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque
+  chacune n’y figure qu’une fois. Quand il n’en reste aucune, le bouton est désactivé.
 - Le titre exige au moins une propriété. Le sous-titre peut rester vide.
 - Pour retirer une propriété, sélectionnez son ×. Pour les réordonner, glissez-les par leur poignée.
 - Pour déplacer une propriété vers l’autre zone du même gabarit, glissez-la par sa poignée jusque dans cette zone.
@@ -116,7 +117,8 @@ tant que vous restez sur l’en-tête.
 ### Quand aucune propriété ne peut servir de titre
 
 Si le type n’a que des propriétés **Texte long** et **Oui/Non**, l’étape n’a aucun gabarit, et les items affichent
-« Livre sans titre ». Ajoutez une propriété **Texte** ou **Nombre** au type pour donner un titre à ses items.
+« Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre** ou **Entité** au type pour donner un titre à ses
+items.
 
 ## Configurer la disposition de la carte
 
@@ -194,7 +196,7 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
 
 Renommer une propriété, ou changer son slug, ne change pas l’en-tête.
 
-### Supprimer une propriété utilisée par des items
+### Supprimer ou modifier une propriété utilisée par des items
 
 Tant qu’au moins un item, dans la collection de n’importe qui, a une valeur pour une propriété, Omnia refuse de
 supprimer la propriété ou de changer son type, puisque ces valeurs seraient perdues. Une petite boîte de dialogue
@@ -202,6 +204,10 @@ indique pourquoi, avec le nombre d’items, comme « La propriété Auteur ne pe
 une valeur pour elle. » Elle s’ouvre par-dessus la boîte de dialogue **Propriétés** quand vous supprimez la propriété,
 et par-dessus celle de la propriété quand vous enregistrez un nouveau type. Sélectionnez **OK** pour la fermer : rien
 ne change. Vous pouvez toujours renommer la propriété, ou changer son slug : les items gardent leurs valeurs.
+
+Il en va de même pour le **Type d’entité** d’une propriété **Entité**. Vous pouvez décocher **Plusieurs valeurs** tant
+qu’aucun item n’en a plus d’une; sinon, la boîte de dialogue indique combien en ont, comme « 3 livres en ont
+plusieurs. »
 
 Si quelqu’un donne une valeur à la propriété dans un item pendant que votre boîte de dialogue **Propriétés** est
 ouverte, l’enregistrement est refusé dans le même genre de boîte de dialogue, intitulée « Les propriétés ne peuvent pas

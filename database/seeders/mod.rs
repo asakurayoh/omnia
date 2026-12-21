@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use laravel::db::seeder;
 use laravel::model::create;
+use laravel::str::Ulid;
 use serde_json::{Value, json};
 
 use crate::actions::{activity_log, entities, entity_types, item_types, items};
@@ -18,9 +19,10 @@ pub async fn database() -> laravel::Result<()> {
     Ok(())
 }
 
-/// The demo data, which installs the application: an administrator to sign in as, with two item types, books and
-/// records, each with a card layout, a few items of each in their collection, and two entity types, authors and
-/// publishers, with two entities each. The dev toolbar's shortcut fills the application with it too.
+/// The demo data, which installs the application: an administrator to sign in as, with two entity types, authors and
+/// publishers, and their entities, and two item types, books and records, each with a card layout and a few items in
+/// their collection. Books link to their authors and to their publisher. The dev toolbar's shortcut fills the
+/// application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -28,13 +30,101 @@ pub async fn demo_data() -> laravel::Result<User> {
     })
     .await?;
 
+    let authors = entity_type(
+        ("Author", "Authors", "authors"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "Nationality", "slug": "nationality", "kind": "text", "required": false },
+            { "label": "Birth year", "slug": "birth-year", "kind": "number", "required": false },
+            { "label": "Biography", "slug": "biography", "kind": "long_text", "required": false },
+        ]),
+        json!([
+            { "title": [entry("name")], "subtitle": [entry("nationality")] },
+            { "title": [entry("name")], "subtitle": [] },
+        ]),
+        &["birth-year", "biography"],
+    )
+    .await?;
+    let publishers = entity_type(
+        ("Publisher", "Publishers", "publishers"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "City", "slug": "city", "kind": "text", "required": false },
+            { "label": "Country", "slug": "country", "kind": "text", "required": false },
+        ]),
+        json!([
+            { "title": [entry("name")], "subtitle": [entry("city")] },
+            { "title": [entry("name")], "subtitle": [] },
+        ]),
+        &["country"],
+    )
+    .await?;
+
+    let frank_herbert = author(
+        &authors,
+        "Frank Herbert",
+        "American",
+        1920,
+        "American science fiction writer, best known for Dune and its sequels.",
+    )
+    .await?;
+    author(
+        &authors,
+        "Isaac Asimov",
+        "American",
+        1920,
+        "American writer and biochemist, best known for the Foundation series.",
+    )
+    .await?;
+    let terry_pratchett = author(
+        &authors,
+        "Terry Pratchett",
+        "British",
+        1948,
+        "British humorist, best known for the Discworld novels.",
+    )
+    .await?;
+    let neil_gaiman = author(
+        &authors,
+        "Neil Gaiman",
+        "British",
+        1960,
+        "British author of novels and comic books, like American Gods and The Sandman.",
+    )
+    .await?;
+    author(
+        &authors,
+        "Ursula K. Le Guin",
+        "American",
+        1929,
+        "American author, best known for the Earthsea books.",
+    )
+    .await?;
+    author(
+        &authors,
+        "Élisabeth Vonarburg",
+        "Canadian",
+        1947,
+        "Quebec science fiction writer, best known for the Tyranaël series.",
+    )
+    .await?;
+    let chilton_books = publisher(&publishers, "Chilton Books", "Philadelphia", "United States").await?;
+    publisher(&publishers, "Gnome Press", "New York", "United States").await?;
+    let gollancz = publisher(&publishers, "Gollancz", "London", "United Kingdom").await?;
+
     let books = item_type(
         ("Book", "Books", Gender::Masculine, "books"),
         json!([
             { "label": "Title", "slug": "title", "kind": "text", "required": true },
-            { "label": "Author", "slug": "author", "kind": "text", "required": false },
+            {
+                "label": "Author", "slug": "author", "kind": "entity", "required": false,
+                "entity_type_id": authors.id, "multiple": true,
+            },
             { "label": "Year", "slug": "year", "kind": "number", "required": false },
-            { "label": "Publisher", "slug": "publisher", "kind": "text", "required": false },
+            {
+                "label": "Publisher", "slug": "publisher", "kind": "entity", "required": false,
+                "entity_type_id": publishers.id,
+            },
             { "label": "Summary", "slug": "summary", "kind": "long_text", "required": false },
             { "label": "Read", "slug": "read", "kind": "boolean", "required": false },
         ]),
@@ -70,9 +160,9 @@ pub async fn demo_data() -> laravel::Result<User> {
         &books,
         &[
             ("title", json!("Dune")),
-            ("author", json!("Frank Herbert")),
+            ("author", json!([frank_herbert])),
             ("year", json!(1965)),
-            ("publisher", json!("Chilton Books")),
+            ("publisher", json!([chilton_books])),
             (
                 "summary",
                 json!(
@@ -86,6 +176,17 @@ pub async fn demo_data() -> laravel::Result<User> {
     item(&demo, &books, &[("title", json!("Foundation")), ("year", json!(1951))]).await?;
     item(
         &demo,
+        &books,
+        &[
+            ("title", json!("Good Omens")),
+            ("author", json!([terry_pratchett, neil_gaiman])),
+            ("year", json!(1990)),
+            ("publisher", json!([gollancz])),
+        ],
+    )
+    .await?;
+    item(
+        &demo,
         &records,
         &[
             ("title", json!("Kind of Blue")),
@@ -93,81 +194,6 @@ pub async fn demo_data() -> laravel::Result<User> {
             ("year", json!(1959)),
             ("label", json!("Columbia")),
             ("speed", json!(33)),
-        ],
-    )
-    .await?;
-
-    let authors = entity_type(
-        ("Author", "Authors", "authors"),
-        json!([
-            { "label": "Name", "slug": "name", "kind": "text", "required": true },
-            { "label": "Nationality", "slug": "nationality", "kind": "text", "required": false },
-            { "label": "Birth year", "slug": "birth-year", "kind": "number", "required": false },
-            { "label": "Biography", "slug": "biography", "kind": "long_text", "required": false },
-        ]),
-        json!([
-            { "title": [entry("name")], "subtitle": [entry("nationality")] },
-            { "title": [entry("name")], "subtitle": [] },
-        ]),
-        &["birth-year", "biography"],
-    )
-    .await?;
-    let publishers = entity_type(
-        ("Publisher", "Publishers", "publishers"),
-        json!([
-            { "label": "Name", "slug": "name", "kind": "text", "required": true },
-            { "label": "City", "slug": "city", "kind": "text", "required": false },
-            { "label": "Country", "slug": "country", "kind": "text", "required": false },
-        ]),
-        json!([
-            { "title": [entry("name")], "subtitle": [entry("city")] },
-            { "title": [entry("name")], "subtitle": [] },
-        ]),
-        &["country"],
-    )
-    .await?;
-
-    entity(
-        &authors,
-        &[
-            ("name", json!("Frank Herbert")),
-            ("nationality", json!("American")),
-            ("birth-year", json!(1920)),
-            (
-                "biography",
-                json!("American science fiction writer, best known for Dune and its sequels."),
-            ),
-        ],
-    )
-    .await?;
-    entity(
-        &authors,
-        &[
-            ("name", json!("Isaac Asimov")),
-            ("nationality", json!("American")),
-            ("birth-year", json!(1920)),
-            (
-                "biography",
-                json!("American writer and biochemist, best known for the Foundation series."),
-            ),
-        ],
-    )
-    .await?;
-    entity(
-        &publishers,
-        &[
-            ("name", json!("Chilton Books")),
-            ("city", json!("Philadelphia")),
-            ("country", json!("United States")),
-        ],
-    )
-    .await?;
-    entity(
-        &publishers,
-        &[
-            ("name", json!("Gnome Press")),
-            ("city", json!("New York")),
-            ("country", json!("United States")),
         ],
     )
     .await?;
@@ -234,11 +260,42 @@ async fn item(user: &User, item_type: &ItemType, values: &[(&str, Value)]) -> la
     Ok(())
 }
 
-/// An entity of `entity_type`, with its values by property slug.
-async fn entity(entity_type: &EntityType, values: &[(&str, Value)]) -> laravel::Result<()> {
-    entities::create(entity_type.id, fields(&entity_type.properties, values), false).await?;
+async fn author(
+    authors: &EntityType,
+    name: &str,
+    nationality: &str,
+    birth_year: i32,
+    biography: &str,
+) -> laravel::Result<Ulid> {
+    entity(
+        authors,
+        &[
+            ("name", json!(name)),
+            ("nationality", json!(nationality)),
+            ("birth-year", json!(birth_year)),
+            ("biography", json!(biography)),
+        ],
+    )
+    .await
+}
 
-    Ok(())
+async fn publisher(publishers: &EntityType, name: &str, city: &str, country: &str) -> laravel::Result<Ulid> {
+    entity(
+        publishers,
+        &[
+            ("name", json!(name)),
+            ("city", json!(city)),
+            ("country", json!(country)),
+        ],
+    )
+    .await
+}
+
+/// The id of a new entity of `entity_type`, with its values by property slug.
+async fn entity(entity_type: &EntityType, values: &[(&str, Value)]) -> laravel::Result<Ulid> {
+    let entity = entities::create(entity_type.id, fields(&entity_type.properties, values), false).await?;
+
+    Ok(entity.id)
 }
 
 /// The `values`, by property slug, as a form sends them: by property id.

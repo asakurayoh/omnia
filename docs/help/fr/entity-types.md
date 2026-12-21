@@ -130,3 +130,8 @@ Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregis
 Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Supprimer**. Ses propriétés et ses
 entités sont aussi supprimées, pour tous les utilisateurs : la confirmation indique combien d’entités partent avec lui.
 C’est irréversible.
+
+Si une propriété d’un type d’item mène au type d’entité, Omnia refuse : une petite boîte de dialogue nomme les types
+d’items. Sélectionnez **OK**. Pour supprimer quand même le type, une personne qui gère les types d’items doit d’abord
+supprimer ces propriétés, ou changer leur **Type** ou leur **Type d’entité**, ce qui n’est possible qu’une fois
+qu’aucun item, dans la collection de n’importe qui, n’a de valeur pour elles.

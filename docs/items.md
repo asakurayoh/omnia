@@ -24,9 +24,11 @@ changes nothing:
 { "01J…": "Dune", "01J…": 1965, "01J…": true }
 ```
 
-An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are values, as in
-`hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a text and a
-long text a string.
+An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are
+values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a
+text and a long text a string. Links to entities are a list of ids, even for a single one, in the order they were
+chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. A GIN index on `values` finds the items that
+link to an entity.
 
 ## Routes
 
@@ -40,7 +42,12 @@ long text a string.
 `collection::show` renders `Collection` with `items`, a page of 30 of the user's items, newest first (`Item::of`, a
 paginator), and `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every
 signed-in user gets the types, not only those with `manage item types`: they need them to add items. Without `page`, it
-is the first page; a page past the last one redirects to the last one.
+is the first page; a page past the last one redirects to the last one. For the [links to entities](#links-to-entities),
+it also gets:
+
+- `entityTypes`, the entity types with their properties and header;
+- `entityTitles`, the title of each entity that the items of the page link to, by id (`Entity::titles`), `null` for an
+  untitled one.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values` only, and replaces them all: a value left out is removed. Another user's item answers
@@ -50,7 +57,8 @@ Adding redirects to `/`, the first page, where the new item is. Editing and dele
 was on (`Redirect::back`); when deleting its only item makes that page disappear, `collection::show` then leads to the
 last one.
 
-The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values and writes.
+The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values and writes, in one
+transaction.
 
 ## Validation
 
@@ -71,16 +79,55 @@ of the type, and drops the empty ones. Errors are keyed `values.<property id>`, 
 | `long_text` | A textarea; line breaks are kept | Any string, no length limit | — |
 | `number` | `type="number"`, `step="1"` | A JSON whole number that fits a 64-bit integer | A decimal, or a whole number beyond 64 bits (`errors.whole_number`); a number sent as a string (`errors.invalid`) |
 | `boolean` | **Not set** / **Yes** / **No**; only **Yes** / **No** when required | `true` or `false` | Anything else (`errors.invalid`) |
+| `entity` | A [combobox](#the-field) and a **+** button | A list of ids of entities of the property's type, each once, and a single one without **Several values** | Anything else (`errors.invalid`) |
 
-Any other type of value, like a number for a text, is `errors.invalid`. A new property kind states its form field
-and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a title
-(`PropertyKind::fits_header`): add its row here and to the help's table of fields,
+Any other type of value, like a number for a text, is `errors.invalid`. The rule of `entity` needs the property and the
+entities that exist, so it isn't in `PropertyKind::check` but in `actions::items` (`check_links`). A new property kind
+states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a
+title (`PropertyKind::fits_header`): add its row here and to the help's table of fields,
 [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
 The form checks two of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`): a required field left empty, and a number that isn't whole, text a number input
 can't read included. Its limit is 2^53 − 1 (`Number.isSafeInteger`), stricter than the server's 64 bits. The server
 checks everything again.
+
+## Links to entities
+
+A property of the [`entity` kind](item-types.md#properties-that-link-to-entities) links an item to
+[entities](entities.md), like a book to its authors. The item holds their ids, and pages show their titles, so renaming
+an entity changes it on every item.
+
+### No broken links
+
+JSON has no foreign key, so locks on the entity's row keep a link from pointing to nothing:
+
+- **Saving an item** reads its entities with `FOR KEY SHARE` (`Entity::hold`), in the transaction that writes it. An
+  entity already deleted is `errors.invalid`; the others can't be deleted until the item is saved, but can be edited.
+- **Deleting an entity** locks its row for update, then counts the items that link to it, and is
+  [refused](entities.md#deleting-an-entity) when there are any.
+
+So whichever comes second sees what the first did. Both also apply to other users' items: the counts cover everyone's
+items, and never say whose they are.
+
+### The field
+
+`EntityField` (`resources/js/components/items/entity-field.tsx`) is a [combobox](design.md#fields) of the entities of
+the property's type, each with its title and its subtitle. With **Several values**, those chosen show as chips, in the
+order they were added; otherwise the field holds one, with a button to clear it.
+
+- **The list** comes from `GET /entities/{slug}/options` each time it opens: the first 20 entities (see
+  [entities](entities.md#routes)).
+- **The search** is always active, however few entities the type has: typing searches all of them on the server, with
+  the same route. The list says when nothing matches the text (`entities.no_match`) and, without a text, when the
+  type is empty (`entities.none`).
+- **The + button** opens the form of a new entity over the item's, the same `ValuesDialog` as the entities' page,
+  [duplicates](entities.md#duplicates) included. The text left in the search fills in the first text property of the
+  entity type's title (`titleTextProperty`). The form is sent with `useJsonForm`, without an Inertia visit, so the
+  item's form keeps what was typed. The new entity is then chosen, and the search finds it at once.
+
+`useEntityLinks` (`resources/js/hooks/use-entity-links.ts`) holds what the page knows of the entities: the titles the
+server sent, and those of the entities chosen or added since. `EntityLinksContext` gives it to the fields.
 
 ## The page
 
@@ -105,6 +152,10 @@ phone, stacks its areas: left, then right, then wide. `ItemCardContent`, in `ite
 collection** and for the Layout step's preview alike; `cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each
 area shows, with its Vitest tests in `item-layout.test.ts`.
 
+Titles, cards and messages show the entities by their titles: `named`, from `useEntityLinks`, turns the ids of an item
+into text before `renderHeader` and the card see them, with commas between several, and “Untitled author” for an entity
+without a title.
+
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).
 
@@ -118,24 +169,26 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 | `item_type_id` | The item's type |
 | `singular`, `gender` | The type's singular name, for “Added a book”, and its gender, which picks the French article: « A ajouté une figurine » |
 | `labels` | Every property's label, by property id, to name the changed values |
+| `entities` | The `title` of each entity the item links to, or linked to before the change, with the `singular` name of its type, by entity id |
 
-`Item::before_activity_logged` reads them from the item's type, so each write loads it first, with its properties. A
-created model comes back without its relations: `actions::items::create` creates the item `without_logging`, loads
-its type, then records the `created` entry itself (`ActivityLog::record_event`). `update` and `delete` load the type
-before writing, and their entries come from the model events.
+`Item::before_activity_logged` reads all but `entities` from the item's type, so each write loads it first, with its
+properties. The titles of the entities take a query, which that function can't make: `actions::items` writes the item
+`without_logging`, and records the entry itself, with the titles (`record`, through `ActivityLog::record_event`).
 
 The [activity log](activity-log.md) page shows them as “Added a book”, “Edited a book”, with each changed value as
-“Label: old → new”, and “Deleted a book”; the article agrees with the name, as in “Added an album” (see
-[agreeing with a type's name](localization.md#agreeing-with-a-types-name)).
+“Label: old → new”, like “Author: — → Frank Herbert”, and “Deleted a book”; the article agrees with the name, as in
+“Added an album” (see [agreeing with a type's name](localization.md#agreeing-with-a-types-name)).
 
 ## What item types do with items
 
 - **Deleting an item type deletes its items,** every user's, in the same transaction, through the foreign key's
   cascade. Its confirmation says how many: “Its properties and its 12 books will be deleted too.” The type's
   `deleted` entry in the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)).
-- **A property that items use can't be deleted, nor change kind,** while any item, of any user, has a value for it.
-  Renaming it stays allowed, since `values` holds its id.
+- **A property that items use can't be deleted, nor change kind or entity type,** while any item, of any user, has a
+  value for it, nor lose **Several values** while an item has several. Renaming it stays allowed, since `values` holds
+  its id.
 
 For these messages, `GET /item-types` sends each type's `items_count`, and `propertyItemCounts`, the number of items
-holding a value for each property (`Item::counts_by_property`). [Item types](item-types.md#when-items-use-a-property)
+holding a value for each property (`Item::counts_by_property`), and `severalValuesItemCounts`, the number of those with
+several entities. [Item types](item-types.md#when-items-use-a-property)
 gives the details.

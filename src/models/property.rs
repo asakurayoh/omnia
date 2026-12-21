@@ -17,20 +17,23 @@ pub enum PropertyKind {
     LongText,
     Number,
     Boolean,
+    /// Links to entities of a type, by id. Only item types have properties of this kind.
+    Entity,
 }
 
 impl PropertyKind {
     /// Whether a property of this kind may be in a type's header, in a title or a subtitle. A new kind decides it.
     pub fn fits_header(self) -> bool {
         match self {
-            Self::Text | Self::Number => true,
+            Self::Text | Self::Number | Self::Entity => true,
             Self::LongText | Self::Boolean => false,
         }
     }
 
     /// Whether `value`, not empty, fits a property of this kind; the error is a translation key. A text holds at most
-    /// 255 characters, a long text has no limit, a number is a whole number, and a yes/no is `true` or `false`. A
-    /// new kind decides its own.
+    /// 255 characters, a long text has no limit, a number is a whole number, and a yes/no is `true` or `false`. Links
+    /// to entities depend on their property and on the entities that exist: `actions::items` checks them. A new kind
+    /// decides its own.
     pub fn check(self, value: &Value) -> Result<(), &'static str> {
         match (self, value) {
             (Self::Text, Value::String(text)) if text.chars().count() > TEXT_LENGTH => Err("errors.too_long"),
@@ -38,7 +41,7 @@ impl PropertyKind {
             (Self::Number, Value::Number(number)) if number.is_i64() => Ok(()),
             (Self::Number, Value::Number(_)) => Err("errors.whole_number"),
             (Self::Boolean, Value::Bool(_)) => Ok(()),
-            (Self::Text | Self::LongText | Self::Number | Self::Boolean, _) => Err("errors.invalid"),
+            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Entity, _) => Err("errors.invalid"),
         }
     }
 }
@@ -92,6 +95,12 @@ pub struct PropertyFields {
     pub kind: PropertyKind,
     #[serde(default)]
     pub required: bool,
+    /// The type of the entities it links to, for `PropertyKind::Entity` only.
+    #[validate(invalid = "errors.invalid")]
+    pub entity_type_id: Option<Ulid>,
+    /// Whether an item may link to several entities, for `PropertyKind::Entity` only.
+    #[serde(default)]
+    pub multiple: bool,
 }
 
 /// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that

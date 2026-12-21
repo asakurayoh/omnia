@@ -29,7 +29,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 | `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders |
-| `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged | `Item` model events; `actions::items::create` for `created` |
+| `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged | `actions::items` |
 | `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged | `Entity` model events; `actions::entities::create` for `created` |
 
 Each entry has:
@@ -55,10 +55,11 @@ Each entry has:
   exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`). An
   item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of
   its properties by id, so it reads “Added a book” and names the changed values once the type or its properties are
-  renamed or gone (see [items](items.md#activity-log)). Sign-in, refused sign-in and sign-out entries keep the `ip`, and
-  a refused sign-in the `email` that was tried and the `reason`: `code_invalid`, `google_domain` or `google_unknown`.
-  Email change entries are about their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced
-  email also says whether its Google account was unlinked (`google_unlinked`).
+  renamed or gone (see [items](items.md#activity-log)). An item entry also keeps the titles of its `entities`, as they
+  were. Sign-in, refused sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried
+  and the `reason`: `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with
+  the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was
+  unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -89,10 +90,11 @@ Some things are never recorded:
 The **Activity** link sits after **Settings** in the application's header, for those with the permission.
 
 The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
-date, the author and a sentence about what happened, with the changed values and the other properties under it. Two
-selects above the table filter by log (`?log=security`) and by author: the other authors first (`?author=console`),
-then the users (`?author=<id>`). They apply at once and stay in the address and in the page links. An unknown log or
-author in the address is ignored.
+date, the author and a sentence about what happened, with the changed values and the other properties under it. A
+property that [links to entities](item-types.md#properties-that-link-to-entities), once added or deleted, also shows its
+entity type and **Several values**. Two selects above the table filter by log (`?log=security`) and by author: the other
+authors first (`?author=console`), then the users (`?author=<id>`). They apply at once and stay in the address and in
+the page links. An unknown log or author in the address is ignored.
 
 The server sends events and properties, never sentences: the page words them in the application's language
 (`activity.*` keys in `resources/js/lib/i18n.ts`, built in
@@ -105,7 +107,8 @@ The server sends events and properties, never sentences: the page words them in 
   Fill `properties.name` in `before_activity_logged`, or whatever names the subject once it's gone. Then register the
   model with `spatie_activitylog::observe` in `src/app.rs`. When the entry needs a relation, load it before the
   write; a created model comes back without its relations, so create it in `spatie_activitylog::without_logging`, load
-  them, and record its `created` entry with `ActivityLog::record_event`, as `actions::items::create` does.
+  them, and record its `created` entry with `ActivityLog::record_event`, as `actions::entities::create` does. When every
+  entry needs a query, record them all this way, as `actions::items` does.
 - **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
   (`by`), its subject (`about`, or `about_key` without loading it), its changes (`changes`) and its properties
   (`with`). A write that can't load its model, like turning Google off when no key decrypts the secret, records, with

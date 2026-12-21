@@ -3,25 +3,34 @@ use std::collections::HashMap;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use laravel::str::Ulid;
+use laravel::validation::ValidRequest;
 use serde_json::Value;
 
 use crate::actions::entities;
-use crate::models::{Entity, EntityPolicy, EntityType, User};
+use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, User};
 use crate::support::pagination;
 
-/// A page of a type's entities, for every signed-in user, in alphabetical order.
-pub async fn index(mut entity_type: EntityType) -> laravel::Result<Response> {
+/// A page of a type's entities, for every signed-in user, in alphabetical order. Those who can delete them also get how
+/// many items use each, which refuses the deletion.
+pub async fn index(Authenticated(user): Authenticated<User>, mut entity_type: EntityType) -> laravel::Result<Response> {
     let entities = Entity::of(&entity_type).await?;
     if let Some(last_page) = pagination::past_the_end(&entities) {
         return Ok(last_page.into_response());
     }
     entity_type.load(EntityType::properties_in_order()).await?;
+    let item_counts = if user.can(EntityTypePolicy::manage, ()).await? {
+        let ids: Vec<Ulid> = entities.items().iter().map(|entity| entity.id).collect();
+        Item::counts_by_entity(&ids).await?
+    } else {
+        HashMap::new()
+    };
 
     Ok(inertia::render(
         "Entities/Index",
         props! {
             entityType => entity_type,
             entities,
+            itemCounts => item_counts,
         },
     )
     .into_response())
@@ -40,15 +49,21 @@ pub struct StoreEntity {
     accept_duplicate: bool,
 }
 
-/// Then the list opens on the page that holds the new entity.
-pub async fn store(Valid(form): Valid<StoreEntity>) -> laravel::Result<Redirect> {
+/// Then the list opens on the page that holds the new entity. An item's form, which adds one without leaving, asks for
+/// JSON and gets the entity.
+pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response> {
+    let (form, request) = input.into_parts();
     let entity = entities::create(form.entity_type_id, form.values, form.accept_duplicate).await?;
+    if request.wants_json() {
+        return Ok(Json(entity).into_response());
+    }
 
     let path = format!("/entities/{}", entity.entity_type.slug);
     Ok(Redirect::to(match entity.page().await? {
         1 => path,
         page => format!("{path}?page={page}"),
-    }))
+    })
+    .into_response())
 }
 
 #[laravel::input]

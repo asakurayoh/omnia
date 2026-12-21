@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { draftErrors } from '@/lib/item-values';
+import { draftErrors, draftOf, valuesOf } from '@/lib/item-values';
 import type { Property } from '@/types';
 
 const property = (id: string, kind: Property['kind'], required = false): Property => ({
@@ -12,6 +12,25 @@ const property = (id: string, kind: Property['kind'], required = false): Propert
 });
 
 const book = [property('title', 'text', true), property('year', 'number'), property('read', 'boolean', true)];
+
+describe('the draft of a property that links to entities', () => {
+    const properties = [property('title', 'text'), property('author', 'entity', true)];
+
+    it('is a list, empty without a value, and keeps its order', () => {
+        expect(draftOf(properties, {})).toEqual({ title: '', author: [] });
+
+        const draft = draftOf(properties, { title: 'Good Omens', author: ['terry', 'neil'] });
+        expect(draft).toEqual({ title: 'Good Omens', author: ['terry', 'neil'] });
+        expect(valuesOf(properties, draft)).toEqual({ title: 'Good Omens', author: ['terry', 'neil'] });
+    });
+
+    it('has no value once empty, which a required property refuses', () => {
+        const draft = { title: '', author: [] };
+
+        expect(valuesOf(properties, draft)).toEqual({ title: null, author: null });
+        expect(draftErrors(properties, draft, () => false)).toEqual({ 'values.author': 'errors.required' });
+    });
+});
 
 describe('draftErrors', () => {
     it('finds every error at once, keyed like the server', () => {

@@ -37,9 +37,35 @@ Each field depends on the type of its property:
 | **Text** | A line | Up to 255 characters |
 | **Long text** | A box for paragraphs | Any length. Line breaks are kept |
 | **Number** | A number | A whole number, like `1965`: no decimals |
+| **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
 When a value is refused, the reason shows under its field.
+
+## Choose an author, a publisher or another entity
+
+Some fields link the item to [entities](entities.md), like the authors of a book. Everyone shares them, so you choose
+them from a list rather than type them.
+
+1. Select the field: its list opens, in alphabetical order. A detail in grey, like “American”, tells two people with the
+   same name apart.
+2. To search, type part of the name. Capitals and accents make no difference: “elisa” finds “Élisabeth Vonarburg”. The
+   list shows 20 at most: when yours isn’t there, type more of its name.
+3. Select the one you want. If the field takes several, choose the others the same way; they keep the order in which you
+   add them.
+
+To remove one, select its ×. In a field that takes only one, choosing another replaces it.
+
+With the keyboard, move through the list with the up and down arrow keys, press Enter to choose, and Escape to close the
+list.
+
+### Add one that is missing
+
+1. Select the **+** button, at the right of the field. If you typed a name in the search, it’s already filled in.
+2. Fill in the form, then select **Add**. If the name already exists, Omnia asks before adding another.
+
+The new entity is chosen in your item, and everyone can now use it. **Cancel** goes back to your item. Either way, the
+item’s form keeps what you filled in.
 
 ## Read your collection
 
@@ -52,6 +78,9 @@ Items show newest first, one card each. A card shows:
 - under them, the properties its item type places on the card, each with its label: two columns side by side, like
   “Publisher: Chilton Books” and “Read: Yes”, then longer values across the card, like a summary, the label above.
   Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
+
+An author or a publisher that is an entity shows by its current name: when someone renames it, your cards follow.
+Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”.
 
 Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
 types**. A type whose layout places nothing shows only the title and subtitle.

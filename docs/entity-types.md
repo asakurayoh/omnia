@@ -12,7 +12,10 @@ What users add to a type, on its own page, is in [Entities](entities.md).
 [list](#card-layout). Its `slug` is unique among entity types only, so an item type may have the same one.
 
 `entity_type_properties` (`app::models::EntityTypeProperty`) has the columns of `item_type_properties`, with
-`entity_type_id` instead of `item_type_id`, and the same deferrable unique constraint, on `(entity_type_id, slug)`.
+`entity_type_id` instead of `item_type_id`, and the same deferrable unique constraint, on `(entity_type_id, slug)`. It
+has neither the columns nor the kind of the [properties that link to
+entities](item-types.md#properties-that-link-to-entities): `EntityType::save_properties` refuses the `entity` kind
+(`errors.invalid` on `properties.{i}.kind`).
 
 The tables are separate from the item types' because the two will grow apart. What doesn't depend on the table is
 shared:
@@ -31,7 +34,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`) and the number of entities that use each property (`propertyEntityCounts`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`) and the names of the item types that link to each type (`linkedItemTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -45,6 +48,14 @@ They behave like the item types' ([creating](item-types.md#creating-a-type), [ed
 transaction. Entities count where items do: a property they have a value for
 [can't be deleted nor change kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how
 many go with the type. A change of the header also gives the entities their new [titles](entities.md#the-title).
+
+## Deleting a type
+
+A type that a property of an item type links to can't be deleted, whether items use the property or not:
+`actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). The page refuses it first, in
+a [refusal dialog](design.md#feedback) that names the item types from `linkedItemTypes`: “The Authors entity type can’t
+be deleted”, then “A property of the item type Books links to it.” Otherwise, deleting works as for an [item
+type](item-types.md#deleting-a-type).
 
 ## Card layout
 
@@ -86,6 +97,7 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `emptyLayout`, `layoutField` | A layout with nothing placed, and the layout as the server takes it |
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
+| `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities in each property. Without it, the property dialog doesn't offer the kind |
 
 In these components, a layout is always named areas (`Areas`, in `resources/js/lib/item-layout.ts`). An entity type has
 one, `list`: `resources/js/pages/EntityTypes/Index.tsx` wraps the server's list into it, and `layoutField` unwraps it.

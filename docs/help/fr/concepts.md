@@ -24,7 +24,7 @@ Chaque type d’item a aussi un **slug** : un nom court en lettres minuscules, c
 
 Les **propriétés** d’un type d’item sont les champs qui décrivent un item de ce type. Des livres peuvent avoir un
 auteur, un nombre de pages et le fait d’avoir été lus; des disques, un artiste et une vitesse. Chaque propriété a un
-libellé, un slug et un type (texte, texte long, nombre ou oui/non), et peut être obligatoire.
+libellé, un slug et un type (texte, texte long, nombre, oui/non ou entité), et peut être obligatoire.
 
 Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
 champs, dans le même ordre.
@@ -54,7 +54,13 @@ année de naissance, puis une biographie.
 
 Contrairement aux items, les entités sont partagées : un seul Frank Herbert sert à tout le monde. Tous les utilisateurs
 en ajoutent et les modifient, et seuls les administrateurs les suppriment, comme l’explique
-[Ajouter et modifier des entités](entities.md). Pour l’instant, on ne peut pas lier un item à une entité.
+[Ajouter et modifier des entités](entities.md).
+
+### Lier des items à des entités
+
+Une propriété d’un type d’item peut contenir un texte ou mener à des entités. Un auteur saisi comme texte est retapé
+pour chaque livre, avec sa propre orthographe. Avec une entité, tout le monde choisit le même Frank Herbert, et le
+renommer change son nom sur tous les livres. Le texte convient à ce que les items ne partagent pas, comme une référence.
 
 ## Qui définit quoi
 

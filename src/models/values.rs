@@ -15,11 +15,12 @@ use crate::models::{Gender, TypeProperty};
 pub type PropertyValues = BTreeMap<Ulid, Value>;
 
 /// The values a form sent, keyed by property id, checked against the type's `properties`: each must be one of them and
-/// valid for its kind, and the required ones must have a value. Empty values are dropped. Errors are keyed
-/// `values.<property id>`, so they show under their field.
-pub fn resolve_values(
-    properties: &[impl TypeProperty],
+/// pass `check`, whose error is a translation key, and the required ones must have a value. Empty values are dropped.
+/// Errors are keyed `values.<property id>`, so they show under their field.
+pub fn resolve_values<P: TypeProperty>(
+    properties: &[P],
     mut fields: HashMap<String, Value>,
+    check: impl Fn(&P, &Value) -> Result<(), &'static str>,
 ) -> laravel::Result<PropertyValues> {
     let mut errors = InvalidInput::new();
     let mut values = PropertyValues::new();
@@ -27,7 +28,7 @@ pub fn resolve_values(
     for property in properties {
         let field = format!("values.{}", property.id());
         match fields.remove(&property.id().to_string()) {
-            Some(value) if !is_empty(&value) => match property.kind().check(&value) {
+            Some(value) if !is_empty(&value) => match check(property, &value) {
                 Ok(()) => {
                     values.insert(property.id(), value);
                 }
@@ -53,13 +54,28 @@ pub fn resolve_values(
     Ok(values)
 }
 
-/// Only `null` and a text of nothing but spaces are empty, as in `resources/js/lib/item-header.ts`.
+/// Only `null`, a text of nothing but spaces and a list without entities are empty, as in
+/// `resources/js/lib/item-header.ts`.
 pub(super) fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
         Value::String(text) => text.chars().all(is_space),
+        Value::Array(list) => list.is_empty(),
         _ => false,
     }
+}
+
+/// The entities that a value links to, in their order, or `None` when it isn't a list of ids written as the application
+/// writes them.
+pub fn linked_ids(value: &Value) -> Option<Vec<Ulid>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|id| {
+            let text = id.as_str()?;
+            text.parse().ok().filter(|id: &Ulid| id.to_string() == text)
+        })
+        .collect()
 }
 
 /// What JavaScript's `trim` and `\s` take for a space, so that the server and the page agree.

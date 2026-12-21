@@ -12,7 +12,7 @@ use laravel::validation::invalid;
 use serde_json::Value;
 use spatie_activitylog::{ActivityLog, without_logging};
 
-use crate::models::{Entity, EntityType, resolve_values};
+use crate::models::{Entity, EntityType, EntityTypeProperty, Item, PropertyValues, TypeProperty, resolve_values};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
 /// refused (see [`refuse_duplicate`]).
@@ -25,7 +25,7 @@ pub async fn create(
         let Some(entity_type) = locked_type(entity_type_id).await? else {
             invalid!("entity_type_id" => "errors.invalid");
         };
-        let values = resolve_values(&entity_type.properties, fields)?;
+        let values = checked_values(&entity_type.properties, fields)?;
         let title = entity_type.header.title(&values);
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
@@ -61,7 +61,7 @@ pub async fn update(
         // Read again once locked: a change of the header may just have given it another title.
         *entity = Entity::find_or_fail(entity.id).await?;
         load_type(entity).await?;
-        let values = resolve_values(&entity.entity_type.properties, fields)?;
+        let values = checked_values(&entity.entity_type.properties, fields)?;
         let title = entity.entity_type.header.title(&values);
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
@@ -73,9 +73,26 @@ pub async fn update(
     .await
 }
 
-pub async fn delete(mut entity: Entity) -> laravel::Result<()> {
-    load_type(&mut entity).await?;
-    entity.delete().await
+/// Delete the entity, unless an item of any user links to it. The lock keeps the items being saved with it waiting, and
+/// waits for them: see `Entity::hold`.
+pub async fn delete(entity: Entity) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        let mut entity = Entity::query().lock_for_update().find_or_fail(entity.id).await?;
+        if !Item::counts_by_entity(&[entity.id]).await?.is_empty() {
+            invalid!("entity" => "errors.entity_in_use");
+        }
+
+        load_type(&mut entity).await?;
+        entity.delete().await
+    })
+    .await
+}
+
+fn checked_values(
+    properties: &[EntityTypeProperty],
+    fields: HashMap<String, Value>,
+) -> laravel::Result<PropertyValues> {
+    resolve_values(properties, fields, |property, value| property.kind().check(value))
 }
 
 /// Refuse a title that another entity of the type already has, with that entity's title as the error on `duplicate`, so

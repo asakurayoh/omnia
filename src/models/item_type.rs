@@ -1,14 +1,18 @@
+use std::collections::{HashMap, HashSet};
+
 use laravel::auth::policy;
 use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields, User, permissions,
+    EntityType, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields, PropertyKind,
+    User, permissions,
 };
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
@@ -71,19 +75,40 @@ impl ItemType {
         Ok(())
     }
 
+    /// The names of the item types with a property that links to each entity type, by entity type id, in the
+    /// administrator's order.
+    pub async fn names_by_entity_type() -> laravel::Result<HashMap<Ulid, Vec<String>>> {
+        let mut names: HashMap<Ulid, Vec<String>> = HashMap::new();
+        for item_type in Self::ordered().await? {
+            let linked: HashSet<Ulid> = item_type
+                .properties
+                .iter()
+                .filter_map(|property| property.entity_type_id)
+                .collect();
+            for entity_type in linked {
+                names.entry(entity_type).or_default().push(item_type.plural.clone());
+            }
+        }
+
+        Ok(names)
+    }
+
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
-    /// deleted nor change kind. The header drops the properties deleted or no longer fit for it, unless that leaves a
-    /// template without a title, and the layout drops the properties deleted; a new property is in no area. Run it in a
-    /// transaction, as `actions::item_types` does: a field that fails returns the validation error after earlier fields
-    /// were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. The
+    /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
+    /// the layout drops the properties deleted; a new property is in no area. Run it in a transaction, as
+    /// `actions::item_types` does: a field that fails returns the validation error after earlier fields were written.
+    /// New properties take their ids from `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
-        fields: Vec<PropertyFields>,
+        mut fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
     ) -> laravel::Result<()> {
+        check_entity_types(&mut fields).await?;
         let used = Item::counts_by_property(Some(self.id)).await?.into_keys().collect();
         let changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
+        self.check_links(&changes, &used).await?;
 
         // One by one rather than in one query, so that the activity log records each deletion...
         for property in changes.removed {
@@ -99,6 +124,8 @@ impl ItemType {
                         slug: field.slug,
                         kind: field.kind,
                         required: field.required,
+                        entity_type_id: field.entity_type_id,
+                        multiple: field.multiple,
                         position,
                     })
                     .await?;
@@ -110,6 +137,8 @@ impl ItemType {
                         slug: field.slug,
                         kind: field.kind,
                         required: field.required,
+                        entity_type_id: field.entity_type_id,
+                        multiple: field.multiple,
                         position,
                     })
                     .await?;
@@ -118,6 +147,27 @@ impl ItemType {
         }
 
         self.forget_properties_gone().await
+    }
+
+    /// Refuse the changes that would break the links items have: another entity type for a property in `used`, or a
+    /// single value for one that links an item to several entities.
+    async fn check_links(
+        &self,
+        changes: &PropertyChanges<ItemTypeProperty>,
+        used: &HashSet<Ulid>,
+    ) -> laravel::Result<()> {
+        let with_several = Item::counts_with_several(Some(self.id)).await?;
+        for (index, (field, property)) in changes.saved.iter().enumerate() {
+            let Some(property) = property else { continue };
+            if field.entity_type_id != property.entity_type_id && used.contains(&property.id) {
+                invalid!(format!("properties.{index}.entity_type_id") => "errors.property_in_use");
+            }
+            if !field.multiple && with_several.contains_key(&property.id) {
+                invalid!(format!("properties.{index}.multiple") => "errors.property_has_several");
+            }
+        }
+
+        Ok(())
     }
 
     /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
@@ -133,6 +183,38 @@ impl ItemType {
 
         Ok(())
     }
+}
+
+/// Each property that links to entities needs a type that exists, which can't be deleted until the end of the
+/// transaction. The others have neither a type nor several values.
+async fn check_entity_types(fields: &mut [PropertyFields]) -> laravel::Result<()> {
+    let ids: Vec<Ulid> = fields.iter().filter_map(|field| field.entity_type_id).collect();
+    let existing: HashSet<Ulid> = EntityType::query()
+        .filter(EntityType::id.is_in(&ids))
+        .order_by(EntityType::id)
+        .shared_lock()
+        .get()
+        .await?
+        .into_iter()
+        .map(|entity_type| entity_type.id)
+        .collect();
+
+    for (index, field) in fields.iter_mut().enumerate() {
+        if field.kind != PropertyKind::Entity {
+            field.entity_type_id = None;
+            field.multiple = false;
+            continue;
+        }
+        match field.entity_type_id {
+            None => invalid!(format!("properties.{index}.entity_type_id") => "errors.required"),
+            Some(id) if !existing.contains(&id) => {
+                invalid!(format!("properties.{index}.entity_type_id") => "errors.invalid")
+            }
+            Some(_) => {}
+        }
+    }
+
+    Ok(())
 }
 
 #[factory(ItemType)]

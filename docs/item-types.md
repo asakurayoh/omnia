@@ -33,8 +33,10 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `id`, `item_type_id` | ULIDs, like the type's |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
-| `kind` | `text`, `long_text`, `number` or `boolean` (`PropertyKind`) |
+| `kind` | `text`, `long_text`, `number`, `boolean` or `entity` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
+| `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
+| `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `position` | The order of the properties within their type |
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
@@ -59,11 +61,12 @@ least two. Its actions are **Edit**, for the definition, a **Configure** menu wi
 which asks first. A last box, **New item type**, adds one; with no type yet, an empty state invites to create the first
 one.
 
-Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets
-`propertyItemCounts`: for each property that items use, the number of items, every user's, that have a value for it
+Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets `propertyItemCounts`:
+for each property that items use, the number of items, every user's, that have a value for it
 (`Item::counts_by_property`, which counts the keys of `items.values`). A property without one is left out. The
-confirmation of a deletion and the Properties dialog word their messages with them (see
-[when items use a property](#when-items-use-a-property)).
+confirmation of a deletion and the Properties dialog word their messages with them (see [when items use a
+property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
+entities in each property (`Item::counts_with_several`), and `entityTypes`, which the property dialog offers.
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -89,7 +92,7 @@ Each change shows a toast, except reordering: the cards move at once, before the
    [Precognition](https://laravel.com/rust/docs/0.x/validation#precognition) (`POST /item-types` is
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
-   and the list reorders by dragging.
+   and the list reorders by dragging. [Entity](#properties-that-link-to-entities) properties have two more fields.
 3. **Header**: the [templates](#header) and the subtitle position, prefilled with the
    [default](#default-and-generate-fallbacks), so the step works without a change. Its button to the next step checks
    that each template has a title.
@@ -117,6 +120,23 @@ stays where it was: a deleted property leaves it, and a new one is available (`k
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
 When the two disagree, both are offered, the application's language first.
+
+## Properties that link to entities
+
+A property of the `entity` kind links the items of its type to [entities](entities.md), like a book to its authors. The
+property dialog then asks for its **Entity type** and whether it takes **Several values**. Without any entity type, the
+kind is disabled in the list, and its hint says to create one first. An [item](items.md#links-to-entities) holds the ids
+of its entities.
+
+`ItemType::save_properties` checks these properties, at creation as in the Properties dialog:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| No entity type | `properties.{i}.entity_type_id` | `errors.required` |
+| An entity type that doesn't exist | The same | `errors.invalid` |
+
+For the other kinds, it ignores `entity_type_id` and `multiple`, and stores `NULL` and `false`. Entity types don't have
+this kind: their requests refuse it, and their dialog doesn't offer it (see [entity types](entity-types.md#data)).
 
 ## Editing a type
 
@@ -146,13 +166,19 @@ write:
 | --- | --- | --- |
 | Deleting the property | `properties` | `errors.property_in_use` |
 | Changing its kind | `properties.{i}.kind` | `errors.property_in_use` |
+| Changing its entity type | `properties.{i}.entity_type_id` | `errors.property_in_use` |
+
+Unchecking **Several values** is refused only while an item has several entities in the property, with
+`errors.property_has_several` on `properties.{i}.multiple`. So that no item gets such a value in the meantime,
+`item_types::replace_properties` locks the type's row, which saving an item takes a shared lock on.
 
 The Properties dialog refuses them first, in a [refusal dialog](design.md#feedback), with the number of items from
 `propertyItemCounts`: “Author can’t be deleted” or “The type of Year can’t change”, then “12 books have a value for
-it.”. When the server refuses all the same, because items got a value since the dialog opened, the refusal dialog is
-titled “The properties can’t be saved”, with the server's message as its description (`propertiesErrors`, in
-`resources/js/lib/property-errors.ts`, tells these refusals from the errors that show under the list). Renaming a
-property, label or slug, stays allowed, since items hold its id.
+it.”. For **Several values**, the number comes from `severalValuesItemCounts`: “Author can’t be limited to a single
+value”, then “3 books have several.”. When the server refuses all the same, because items got a value since the dialog
+opened, the refusal dialog is titled “The properties can’t be saved”, with the server's message as its description
+(`propertiesErrors`, in `resources/js/lib/property-errors.ts`, tells these refusals from the errors that show under the
+list). Renaming a property, label or slug, stays allowed, since items hold its id.
 
 ## Deleting a type
 
@@ -208,6 +234,7 @@ Only short values fit a title or a subtitle:
 | --- | --- |
 | `text` | yes |
 | `number` | yes |
+| `entity` | yes: the titles of the entities, separated by commas |
 | `long_text` | no (too long) |
 | `boolean` | no |
 
@@ -249,6 +276,8 @@ these rules also goes in `Header::title` (see [the title of an entity](entities.
   has a value, so a template made only of required ones is always usable.
 - **Zones.** A zone renders its entries in order, each as prefix, value, suffix. A rendered template has no empty
   value, so an affix never shows without its value.
+- **Entities.** `renderHeader` knows nothing of links: the page turns the ids into titles first, as text (`withTitles`,
+  in `resources/js/lib/entity-links.ts`), so several entities make one value, like “Terry Pratchett, Neil Gaiman”.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the
@@ -292,9 +321,9 @@ their title entries and their subtitle entries are the same, in the same order, 
 and the suffix.
 
 The default, which step 3 opens on, is one template whose title is the first required `text` property, otherwise the
-first `text`, otherwise the first `number`, without affixes or subtitle, followed by its generated fallbacks if any.
-Its subtitle position is `below`. With no eligible property, it has no template, and items show “Untitled
-{singular}”.
+first `text`, otherwise the first `number`, otherwise the first `entity`, without affixes or subtitle, followed by its
+generated fallbacks if any. Its subtitle position is `below`. With no eligible property, it has no template, and items
+show “Untitled {singular}”.
 
 When the last template has an optional property, some items may use no template: the step warns about it.
 
@@ -399,7 +428,7 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 (`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`). The examples, for both
 previews, the header's and the layout's, come from `sampleValues`, with `itemExamples`
 (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the nth example of that kind, after the demo
-data's Dune, with Chilton Books for a publisher, Dune's summary for a long text and Yes for a yes/no.
+data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary for a long text and Yes for a yes/no.
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

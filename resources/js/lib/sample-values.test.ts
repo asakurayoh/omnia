@@ -11,9 +11,9 @@ describe('sampleValues', () => {
             sampleValues(
                 [
                     property('title', 'text'),
-                    property('author', 'text'),
+                    property('author', 'entity'),
                     property('year', 'number'),
-                    property('publisher', 'text'),
+                    property('publisher', 'entity'),
                     property('summary', 'long_text'),
                     property('read', 'boolean'),
                 ],

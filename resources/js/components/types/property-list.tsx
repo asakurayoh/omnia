@@ -63,7 +63,7 @@ type Props = {
 /** Step 2 of the wizard: the properties of the type, added in a dialog and reordered by dragging. */
 export function PropertyList({ properties, onChange, errors, onRefusalSeen, saved, valueCounts = {} }: Props) {
     const t = useTranslation();
-    const { texts } = useTypeFamily();
+    const { texts, links } = useTypeFamily();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
     const [refused, setRefused] = useState<Refusal | null>(null);
@@ -76,16 +76,26 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
 
-    /** How many items or entities have a value for the property, if any does: they keep it as it is. */
-    const usedBy = (property: PropertyDraft): string | undefined => {
-        const count = (property.id && valueCounts[property.id]) || 0;
+    const countSentence = (
+        key: 'properties.used' | 'properties.multiple_used',
+        counts: Record<string, number>,
+        property: PropertyDraft,
+    ): string | undefined => {
+        const count = (property.id && counts[property.id]) || 0;
         if (!saved || count === 0) return;
 
-        return t(`properties.used_${count === 1 ? 'one' : 'other'}`, {
+        return t(`${key}_${count === 1 ? 'one' : 'other'}`, {
             count,
             items: lowercaseName(count === 1 ? saved.singular : saved.plural),
         });
     };
+
+    /** How many items or entities have a value for the property, if any does: they keep it as it is. */
+    const usedBy = (property: PropertyDraft) => countSentence('properties.used', valueCounts, property);
+
+    /** How many items have several entities for the property, if any does. */
+    const severalIn = (property: PropertyDraft) =>
+        countSentence('properties.multiple_used', links?.severalValuesCounts ?? {}, property);
 
     /** The templates whose whole title the property is, if removing it would leave any without a title. */
     const wholeTitleOf = (property: PropertyDraft): string | undefined => {
@@ -107,10 +117,19 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
         onChange(properties.filter(({ key }) => key !== property.key));
     };
 
-    const refuseKind = (property: PropertyDraft): Refusal | undefined => {
-        const savedKind = saved?.properties.find(({ id }) => id === property.id)?.kind;
-        const used = savedKind && savedKind !== property.kind ? usedBy(property) : undefined;
-        if (used) return { title: t('properties.kind_used_title', { name: property.label }), description: used };
+    const refuse = (property: PropertyDraft): Refusal | undefined => {
+        const before = saved?.properties.find(({ id }) => id === property.id);
+        const used = before && usedBy(property);
+        if (used && before.kind !== property.kind) {
+            return { title: t('properties.kind_used_title', { name: property.label }), description: used };
+        }
+        if (used && before.entity_type_id !== property.entity_type_id) {
+            return { title: t('properties.entity_type_used_title', { name: property.label }), description: used };
+        }
+        const several = before && !property.multiple && severalIn(property);
+        if (several) {
+            return { title: t('properties.multiple_used_title', { name: property.label }), description: several };
+        }
 
         const wholeTitle = fitsHeader(property.kind) ? undefined : wholeTitleOf(property);
         if (!wholeTitle) return;
@@ -222,7 +241,7 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
                 onOpenChange={setOpen}
                 property={editing}
                 takenSlugs={properties.filter(({ key }) => key !== editing?.key).map(({ slug }) => slug)}
-                refuse={saved ? refuseKind : undefined}
+                refuse={saved ? refuse : undefined}
                 onSubmit={save}
             />
         </div>

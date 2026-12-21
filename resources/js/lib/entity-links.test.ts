@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { entityHeading, entityName, titleTextProperty, withTitles } from '@/lib/entity-links';
+import { translator } from '@/lib/i18n';
+import { renderHeader } from '@/lib/item-header';
+import type { EntityType, HeaderEntry, Property } from '@/types';
+
+const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
+    id,
+    label: id,
+    slug: id,
+    kind,
+    required: false,
+    entity_type_id: entityType ?? null,
+    multiple: true,
+});
+
+const entry = (id: string, prefix = '', suffix = ''): HeaderEntry => ({ property: id, prefix, suffix });
+
+const author: EntityType = {
+    id: 'authors',
+    singular: 'Author',
+    plural: 'Authors',
+    gender: 'masculine',
+    slug: 'authors',
+    properties: [property('born', 'number'), property('name', 'text'), property('country', 'text')],
+    header: {
+        subtitle_position: 'below',
+        templates: [
+            { title: [entry('born'), entry('name')], subtitle: [entry('country')] },
+            { title: [entry('name')], subtitle: [] },
+        ],
+    },
+    layout: null,
+};
+
+const t = translator('en');
+
+describe('withTitles', () => {
+    const book = [property('title', 'text'), property('author', 'entity', 'authors'), property('year', 'number')];
+    const titles: Record<string, string | null> = { terry: 'Terry Pratchett', neil: 'Neil Gaiman', nobody: null };
+    const named = (values: Parameters<typeof withTitles>[1]) =>
+        withTitles(book, values, (id) => entityName(author, titles[id], t));
+
+    it('separates several entities by commas, in their order, and leaves the other values', () => {
+        expect(named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 })).toEqual({
+            title: 'Good Omens',
+            author: 'Terry Pratchett, Neil Gaiman',
+            year: 1990,
+        });
+    });
+
+    it('names an untitled entity by its type', () => {
+        expect(named({ author: ['nobody'] })).toEqual({ author: 'Untitled author' });
+    });
+
+    it('feeds the header of the item, which falls back without any entity', () => {
+        const templates = [
+            { title: [entry('title')], subtitle: [entry('author'), entry('year', '(', ')')] },
+            { title: [entry('title')], subtitle: [] },
+        ];
+
+        expect(renderHeader(templates, named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 }))).toEqual({
+            template: 0,
+            title: 'Good Omens',
+            subtitle: 'Terry Pratchett, Neil Gaiman (1990)',
+        });
+        expect(renderHeader(templates, named({ title: 'Foundation', year: 1951 }))?.template).toBe(1);
+    });
+});
+
+describe('entityHeading', () => {
+    const entity = (values: Record<string, string | number>) => ({
+        id: 'frank',
+        entity_type_id: 'authors',
+        values,
+        created_at: '',
+        updated_at: '',
+    });
+
+    it('gives the title and the subtitle, or no title when no template is usable', () => {
+        expect(entityHeading(author, entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }))).toEqual({
+            title: '1920 Frank Herbert',
+            subtitle: 'USA',
+        });
+        expect(entityHeading(author, entity({ country: 'USA' }))).toEqual({ title: null, subtitle: '' });
+    });
+});
+
+describe('titleTextProperty', () => {
+    it('finds the first text of the titles, whatever comes before it', () => {
+        expect(titleTextProperty(author)).toBe('name');
+    });
+
+    it('finds none in titles without text', () => {
+        const header = { ...author.header, templates: [{ title: [entry('born')], subtitle: [entry('name')] }] };
+
+        expect(titleTextProperty({ ...author, header })).toBeUndefined();
+    });
+});
