@@ -72,6 +72,11 @@ and its check in `PropertyKind::check` when it is introduced, as it states wheth
 (`PropertyKind::fits_header`): add its row here and to the help's table of fields,
 [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
+The item form checks two of these before sending, so that their errors show together (`draftErrors`, in
+`resources/js/lib/item-values.ts`): a required field left empty, and a number that isn't whole, text a number input
+can't read included. Its limit is 2^53 − 1 (`Number.isSafeInteger`), stricter than the server's 64 bits. The server
+checks everything again.
+
 ## The page
 
 `resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog

@@ -1,6 +1,7 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { MailIcon } from 'lucide-react';
 
+import { Form } from '@/components/form';
 import { FieldHelp } from '@/components/field-help';
 import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';

@@ -1,6 +1,7 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { MailCheckIcon, MailXIcon, ShieldAlertIcon } from 'lucide-react';
 
+import { Form } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';

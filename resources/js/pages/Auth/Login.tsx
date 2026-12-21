@@ -1,6 +1,7 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { InfoIcon, MailIcon } from 'lucide-react';
 
+import { Form } from '@/components/form';
 import { GoogleIcon } from '@/components/google-icon';
 import { type Honeypot, HoneypotFields } from '@/components/honeypot-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
