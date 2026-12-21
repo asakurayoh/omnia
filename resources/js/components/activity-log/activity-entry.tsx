@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
+import { entityName } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
 import { themes } from '@/lib/theme';
@@ -19,6 +20,8 @@ const fieldLabels: Record<string, TranslationKey> = {
     label: 'properties.label',
     kind: 'properties.kind',
     required: 'properties.required',
+    entity_type_id: 'properties.entity_type',
+    multiple: 'properties.multiple',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
     google_domain: 'settings.domain',
@@ -123,6 +126,17 @@ export function describe(entry: ActivityEntry, t: Translate): ReactNode {
     });
 }
 
+/** The title an entity had when the entry was recorded, or “Untitled author”. */
+function entityTitle(entity: unknown, t: Translate): string {
+    const { title, singular } = record(entity);
+
+    return entityName(
+        { singular: typeof singular === 'string' ? singular : '' },
+        typeof title === 'string' ? title : null,
+        t,
+    );
+}
+
 /** The names of the types that exist, by id, to tell which one a property belongs to. */
 export type TypeNames = { itemTypes: Map<string, string>; entityTypes: Map<string, string> };
 
@@ -143,6 +157,12 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         }
         if (field === 'locale' && typeof raw === 'string' && raw in locales) {
             return locales[raw as Locale];
+        }
+        if (field === 'entity_type_id' && typeof raw === 'string') {
+            return entityTypes.get(raw) ?? t('activity.deleted_entity_type');
+        }
+        if (Array.isArray(raw)) {
+            return raw.map((id) => entityTitle(record(props.entities)[String(id)], t)).join(', ');
         }
         const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
         const label = valueLabels[field]?.[text];
@@ -170,7 +190,8 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                 const ids = new Set([...Object.keys(labels), ...Object.keys(before), ...Object.keys(after)]);
 
                 for (const id of ids) {
-                    if (before[id] === after[id]) continue;
+                    // The server compares too, but a list of entities is another one each time.
+                    if (JSON.stringify(before[id]) === JSON.stringify(after[id])) continue;
                     lines.push(
                         t('activity.change', {
                             field: typeof labels[id] === 'string' ? labels[id] : id,
@@ -188,6 +209,16 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                     old: value(field, old[field]),
                     new: value(field, attributes[field]),
                 }),
+            );
+        }
+    }
+
+    // What a property that links to entities was, once added or deleted.
+    const property = isCreation ? attributes : isDeletion ? old : {};
+    if (property.kind === 'entity') {
+        for (const field of ['entity_type_id', 'multiple']) {
+            lines.push(
+                t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );
         }
     }

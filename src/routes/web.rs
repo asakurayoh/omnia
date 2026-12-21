@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, email_confirmations, email_reversions, entities, entity_type_headers,
+    activity_log, collection, email_confirmations, email_reversions, entities, entity_options, entity_type_headers,
     entity_type_layouts, entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions,
     google_settings, help_pages, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
     item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
@@ -83,6 +83,7 @@ pub fn routes(route: &mut Router) {
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);
             route.get("/entities/{entity_type:slug}", entities::index);
+            route.get("/entities/{entity_type:slug}/options", entity_options::index);
             route.post("/entities", entities::store);
             route.put("/entities/{entity}", entities::update);
             route.delete("/entities/{entity}", entities::destroy);

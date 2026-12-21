@@ -21,8 +21,9 @@ are for, see [Item types, properties and items](concepts.md).
      single hyphens, like `comic-books`, and unique among item types.
 3. Select **Properties →**. If the slug is already used, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
-   **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
-   properties by their grip to order them.
+   **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
+   it takes **Several values**. The fields are described in [Property types](property-kinds.md). Drag the properties by
+   their grip to order them.
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -60,9 +61,9 @@ template can be used, the item shows “Untitled book”.
 Each template has two zones, **Title** and **Subtitle**.
 
 - To add a property to a zone, select **Add a property** in that zone, then choose one. The menu lists only the
-  properties the zone can still take: **Text** and **Number** properties (see [Property types](property-kinds.md))
-  that the template doesn’t use yet, since each one appears once per template. When none is left, the button is
-  disabled.
+  properties the zone can still take: **Text**, **Number** and **Entity** properties (see [Property
+  types](property-kinds.md)) that the template doesn’t use yet, since each one appears once per template. When none is
+  left, the button is disabled.
 - The title needs at least one property. The subtitle may stay empty.
 - To remove a property, select its ×. To reorder them, drag them by their grip.
 - To move a property to the other zone of the same template, drag it by its grip into that zone. Dropped on a property,
@@ -112,7 +113,7 @@ you stay on the header.
 ### When no property can be the title
 
 If the type has only **Long text** and **Yes/No** properties, the step has no template and items show “Untitled book”.
-Add a **Text** or **Number** property to the type to give its items a title.
+Add a **Text**, **Number** or **Entity** property to the type to give its items a title.
 
 ## Set up the card layout
 
@@ -184,13 +185,16 @@ in a title or a subtitle:
 
 Renaming a property, or changing its slug, doesn’t change the header.
 
-### Delete a property that items use
+### Delete or change a property that items use
 
 While at least one item, in anyone’s collection, has a value for a property, Omnia refuses to delete the property or
 to change its type, since those values would be lost. A small dialog says why, with the number of items, like
 “Author can’t be deleted” and “12 books have a value for it.” It opens over the **Properties** dialog when you delete
 the property, and over the property’s dialog when you save a new type. Select **OK** to close it: nothing changes. You
 can still rename the property, or change its slug: the items keep their values.
+
+The same goes for the **Entity type** of an **Entity** property. You can uncheck its **Several values** as long as no
+item has more than one; otherwise, the dialog says how many do, like “3 books have several.”
 
 If someone gives an item a value for the property while your **Properties** dialog is open, saving is refused in the
 same kind of dialog, titled “The properties can’t be saved”. Select **OK**, then **Cancel**, and open **Properties**

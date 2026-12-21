@@ -13,7 +13,7 @@ page waits for the administrator.
 
 - A Linux server with systemd, a domain name, and HTTPS through a reverse proxy, such as Caddy or nginx, or through
   your host’s load balancer.
-- PostgreSQL, with an empty database for Omnia.
+- PostgreSQL 18 or later, with an empty database for Omnia.
 - An account at [Resend](https://resend.com) to send emails, with your domain verified (see
   [Set up email delivery](email.md)). Without it, Omnia works with Google sign-in only, set up from the server (see
   [Turn on Google sign-in](google.md#from-the-server)).
@@ -170,7 +170,8 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
 
 ## Update Omnia
 
-1. [Back up](backup.md) the database and the `.env` file.
+1. [Back up](backup.md) the database and the `.env` file. Omnia needs PostgreSQL 18 or later: if yours is older,
+   upgrade it first.
 2. Build the new version, as in step 1.
 3. Stop Omnia, since its program can’t be replaced while it runs:
    `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.

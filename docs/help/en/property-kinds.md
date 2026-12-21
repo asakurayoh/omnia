@@ -10,13 +10,18 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 
 | Type | What it holds | Example | Title and subtitle |
 | --- | --- | --- | --- |
-| **Text** | A short line | An author, a publisher, a reference | Yes |
+| **Text** | A short line | A title, a reference, a serial number | Yes |
 | **Long text** | Paragraphs | A description, notes | No, too long |
 | **Number** | A whole number | A number of pages, a year | Yes |
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
+| **Entity** | A link to one or several shared entities. For item types only | The authors of a book, its publisher | Yes |
 
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
 **Header** of its type.
+
+An **Entity** in a title or a subtitle shows the entity’s own title. Several are separated by commas, like “Terry
+Pratchett, Neil Gaiman”. To choose between a **Text** and an **Entity**, see [Item types, properties and
+items](concepts.md#link-items-to-entities).
 
 ## Other fields of a property
 
@@ -24,6 +29,8 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | --- | --- |
 | **Label** | The name of the property, as users see it |
 | **Slug** | Identifies the property: lowercase letters and digits, in words joined by single hyphens, like `first-edition`. Unique within its type; two types may both have an `author` property. It follows the label until you change it |
+| **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. Until an administrator creates an entity type, **Entity** can’t be chosen |
+| **Several values** | For an **Entity** only: whether an item can link to several, like a book with two authors. Otherwise, it links to one |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
 
 ## In the form

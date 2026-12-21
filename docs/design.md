@@ -58,13 +58,24 @@ whole, the links and the avatar menu.
   `header.templates.<i>.title`, clears with it; an error about a whole list, like `properties`, clears when the list
   changes. Before sending, a form runs all the checks it can at once, so that their errors show together, like a
   missing title and a year that isn't a whole number in the item form. How forms get it:
-  - `useForm` from `@/hooks/use-form`, never Inertia's own, clears the errors of the fields whose value changed;
+  - `useForm` from `@/hooks/use-form`, never Inertia's own, clears the errors of the fields whose value changed, and so
+    does `useJsonForm`, for a form sent without leaving the page, like the one that adds an entity from an item's form;
   - `Form` from `@/components/form`, never Inertia's own, clears the error keyed by the `name` of the input that
     changed;
   - a form kept in local state, like the property dialog, and the page's own errors, like the setup token's, call
     `useClearChangedErrors` over their values;
   - a list that shows the errors of its entries as its own, like the property list, clears them all when it changes
     (`clearPropertiesErrors`, in `resources/js/lib/property-errors.ts`).
+- **A choice among records that every user adds, or of several values, is a `Combobox`**
+  (`resources/js/components/ui/combobox.tsx`, shadcn's adapted to `@ui-sdk/react`), like the entities of an item. A
+  dropdown of anything else, like kinds, the types that administrators define or a filter, stays a `Select`. Don't run
+  `shadcn add combobox`: it adds other libraries and overwrites `button.tsx`, `input.tsx` and `textarea.tsx`. Its rules:
+  - several values show as chips, each with its button to remove it; a single one has a button to clear it;
+  - typing always searches, however few choices there are: a field that looks searchable never ignores what is typed;
+  - it says when it is loading, when nothing matches and when the list can't be loaded;
+  - what tells two choices apart, like a nationality, follows the name in muted text;
+  - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
+    “Add an author”. What it adds is then chosen.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
@@ -221,9 +232,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A refused action opens a refusal dialog** at once, over the dialog it was refused in (`RefusalDialog`, in
   `resources/js/components/refusal-dialog.tsx`), not a message in the page. Its title says what was refused, like
   “Author can’t be deleted”; its description says why, like “1 book has a value for it.”; its only button, **OK**,
-  closes it and changes nothing. It is for an action refused because of what is saved, like deleting a property that
-  items use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows under its
-  field.
+  closes it and changes nothing. It is for an action refused because of what is saved, like deleting a property or an
+  entity that items use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows
+  under its field.
 - **A likely duplicate asks first,** in an alert dialog over the form (`DuplicateDialog`, in
   `resources/js/components/entities/duplicate-dialog.tsx`), when what is saved may be right all the same, like a second
   author with the same name. Its title names what exists, like “Frank Herbert already exists”; **Cancel** goes back to

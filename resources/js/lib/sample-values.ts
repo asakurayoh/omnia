@@ -14,6 +14,7 @@ export const itemExamples: Examples = {
     ],
     number: ['1965', '3', '412', '12', '7', '24'],
     boolean: [true],
+    entity: ['Frank Herbert', 'Chilton Books'],
 };
 
 /** The examples of an entity: Dune's author, with the properties of the demo data's Authors first. */
@@ -22,6 +23,8 @@ export const entityExamples: Examples = {
     long_text: ['American science fiction writer, best known for Dune and its sequels.'],
     number: ['1920', '1986', '6', '23', '3', '12'],
     boolean: [true],
+    // Entity types have no such property.
+    entity: [],
 };
 
 /** Fixed example values, by property key: the nth property of a kind gets the nth example of that kind. */

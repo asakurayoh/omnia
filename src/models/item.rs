@@ -9,7 +9,7 @@ use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{ItemType, LogName, PropertyValues, User, values};
+use crate::models::{ItemType, LogName, PropertyValues, User, linked_ids, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -39,6 +39,50 @@ impl Item {
             .order_by(Self::id.desc())
             .paginate(PER_PAGE)
             .await
+    }
+
+    /// The ids of the entities the item links to, through any of its properties.
+    pub fn entity_ids(&self) -> impl Iterator<Item = Ulid> {
+        self.values.values().filter_map(linked_ids).flatten()
+    }
+
+    /// How many items, of every user, link to each of `entities`, by entity id; only entities with items are there.
+    pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, u64>> {
+        if entities.is_empty() {
+            return Ok(HashMap::new());
+        }
+
+        let entities: Vec<String> = entities.iter().map(Ulid::to_string).collect();
+        let rows = db::query!(
+            r#"SELECT entities.id AS key, COUNT(DISTINCT items.id) AS count
+               FROM entities
+               JOIN item_type_properties AS properties ON properties.entity_type_id = entities.entity_type_id
+               JOIN items ON items.item_type_id = properties.item_type_id
+                   AND items."values" @> jsonb_build_object(properties.id, jsonb_build_array(entities.id))
+               WHERE entities.id IN ({...entities})
+               GROUP BY entities.id"#
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
+    }
+
+    /// How many items, of every user, link to several entities through each property, by property id; only properties
+    /// with such items are there. Of one type's properties when `item_type` is given.
+    pub async fn counts_with_several(item_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+        let item_type = item_type.map(|id| id.to_string());
+        let rows = db::query!(
+            r#"SELECT key, COUNT(*) AS count
+               FROM items CROSS JOIN LATERAL jsonb_each(items."values") AS entry (key, value)
+               WHERE ({item_type}::text IS NULL OR items.item_type_id = {item_type})
+                   AND CASE jsonb_typeof(value) WHEN 'array' THEN jsonb_array_length(value) > 1 ELSE FALSE END
+               GROUP BY key"#
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
     }
 
     /// How many items, of every user, have a value for each property, by property id; only properties with values
@@ -76,7 +120,7 @@ impl ActivityModel for Item {
         LogName::Items.options().log_only(["values"])
     }
 
-    // `actions::items` loads the type with its properties before every write.
+    // `actions::items` loads the type with its properties before every write, and adds the titles of the entities.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         let Some(item_type) = self.item_type.try_loaded() else {
             return Ok(());

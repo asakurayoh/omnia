@@ -56,6 +56,9 @@ pub async fn create(
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
 pub async fn replace_properties(item_type: &mut ItemType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
+        *item_type = ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
+
         let before = property_order(item_type).await?;
         item_type.save_properties(properties, []).await?;
         let after = property_order(item_type).await?;

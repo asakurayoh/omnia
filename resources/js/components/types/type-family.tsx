@@ -6,7 +6,7 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
 import { type Areas, emptyLayout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { Property, TypeHeader, TypeName } from '@/types';
+import type { EntityType, Property, TypeHeader, TypeName } from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout as named areas. */
 export type ManagedType = TypeName & {
@@ -28,6 +28,12 @@ type CardContent = {
     values: Values;
 };
 
+export type PropertyLinks = {
+    entityTypes: Pick<EntityType, 'id' | 'plural'>[];
+    /** How many items have several entities for each property, by property id; properties without any are left out. */
+    severalValuesCounts: Record<string, number>;
+};
+
 /** What sets item types and entity types apart in the components they share. */
 export type TypeFamily = {
     /** Where the texts that name an item or an entity are in the dictionaries. */
@@ -46,6 +52,8 @@ export type TypeFamily = {
     layoutField: (layout: Areas) => Areas | string[];
     examples: Examples;
     card: (content: CardContent) => ReactNode;
+    /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
+    links?: PropertyLinks;
 };
 
 export const itemTypes: TypeFamily = {

@@ -42,9 +42,10 @@ function template(title: HeaderEntry[], subtitle: HeaderEntry[] = []): HeaderTem
 const dune = { title: 'Dune', author: 'Frank Herbert', year: 1965, series: 'Dune', volume: 3 };
 
 describe('fitsHeader', () => {
-    it('accepts text and numbers only', () => {
+    it('accepts text, numbers and entities only', () => {
         expect(fitsHeader('text')).toBe(true);
         expect(fitsHeader('number')).toBe(true);
+        expect(fitsHeader('entity')).toBe(true);
         expect(fitsHeader('long_text')).toBe(false);
         expect(fitsHeader('boolean')).toBe(false);
     });
@@ -184,6 +185,9 @@ describe('defaultTemplates', () => {
     it('falls back to the first text, then the first number', () => {
         expect(defaultTemplates(books.slice(1))).toEqual([template([entry('author')])]);
         expect(defaultTemplates(books.filter(({ kind }) => kind !== 'text'))).toEqual([template([entry('year')])]);
+        expect(defaultTemplates([{ key: 'publisher', label: 'Publisher', kind: 'entity', required: true }])).toEqual([
+            template([entry('publisher')]),
+        ]);
     });
 
     it('has no template when nothing can be a title', () => {

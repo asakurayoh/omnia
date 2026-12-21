@@ -19,7 +19,8 @@ export type Zone = 'title' | 'subtitle';
 
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
- * values, as on the server (`is_empty` in `src/models/values.rs`).
+ * values, as on the server (`is_empty` in `src/models/values.rs`). The entities of an item are in their text form: see
+ * `withTitles` in `entity-links.ts`.
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 
@@ -27,7 +28,7 @@ export type Rendered = { template: number; title: string; subtitle: string };
 
 /** Whether a property of this kind can be in a title or a subtitle. */
 export function fitsHeader(kind: PropertyKind): boolean {
-    return kind === 'text' || kind === 'number';
+    return kind === 'text' || kind === 'number' || kind === 'entity';
 }
 
 export function entriesOf(template: HeaderTemplate): HeaderEntry[] {
@@ -195,12 +196,16 @@ export function insertFallbacks<T extends HeaderTemplate>(
     return [...templates.slice(0, index + 1), ...fallbacks.map(wrap), ...templates.slice(index + 1)];
 }
 
-/** The property a new header uses as its title: the first required text, else the first text, else the first number. */
+/**
+ * The property a new header uses as its title: the first required text, else the first text, else the first number, else
+ * the first entity.
+ */
 export function defaultTitleProperty(properties: HeaderProperty[]): HeaderProperty | undefined {
     return (
         properties.find((property) => property.kind === 'text' && property.required) ??
         properties.find((property) => property.kind === 'text') ??
-        properties.find((property) => property.kind === 'number')
+        properties.find((property) => property.kind === 'number') ??
+        properties.find((property) => property.kind === 'entity')
     );
 }
 

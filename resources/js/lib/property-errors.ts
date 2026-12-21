@@ -2,7 +2,11 @@ import { fieldsUnder } from '@/lib/field-errors';
 import type { TranslationKey } from '@/lib/i18n';
 
 /** The server's errors that refuse a change of the properties because of what is saved, not because of a value. */
-const refusals = ['errors.property_in_use', 'errors.header_title_emptied'] as const satisfies TranslationKey[];
+const refusals = [
+    'errors.property_in_use',
+    'errors.property_has_several',
+    'errors.header_title_emptied',
+] as const satisfies TranslationKey[];
 
 type RefusalKey = (typeof refusals)[number];
 

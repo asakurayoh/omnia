@@ -15,6 +15,11 @@ pub struct ItemTypeProperty {
     pub slug: String,
     pub kind: PropertyKind,
     pub required: bool,
+    /// The type of the entities it links to, only for `PropertyKind::Entity`.
+    pub entity_type_id: Option<Ulid>,
+    /// Whether an item may link to several entities.
+    #[default]
+    pub multiple: bool,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -47,7 +52,7 @@ impl ActivityModel for ItemTypeProperty {
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::ItemTypes
             .options()
-            .log_only(["label", "slug", "kind", "required"])
+            .log_only(["label", "slug", "kind", "required", "entity_type_id", "multiple"])
     }
 
     // The log names the property even once it's gone, and its type while the type exists.

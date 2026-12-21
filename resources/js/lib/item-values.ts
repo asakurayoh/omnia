@@ -4,14 +4,17 @@ import type { ItemValue, Property } from '@/types';
 
 /**
  * The value of each field as the form of an item or an entity holds it: the text typed, even for a number,
- * and `yes`, `no` or `null` (not set) for a yes/no.
+ * `yes`, `no` or `null` (not set) for a yes/no, and the ids of the entities it links to, in their order.
  */
-export type Draft = Record<string, string | null>;
+export type Draft = Record<string, DraftValue>;
 
-export function draftOf(properties: Property[], values: Record<string, ItemValue>): Draft {
+export type DraftValue = string | string[] | null;
+
+export function draftOf(properties: Property[], values: Record<string, ItemValue | string[]>): Draft {
     return Object.fromEntries(
         properties.map(({ id, kind }) => {
             const value = values[id];
+            if (kind === 'entity') return [id, Array.isArray(value) ? value : []];
             if (kind === 'boolean') return [id, value === true ? 'yes' : value === false ? 'no' : null];
 
             return [id, value === undefined ? '' : String(value)];
@@ -19,11 +22,12 @@ export function draftOf(properties: Property[], values: Record<string, ItemValue
     );
 }
 
-/** The values as the server takes them: `null` when empty, numbers as numbers, yes/no as booleans. */
-export function valuesOf(properties: Property[], draft: Draft): Record<string, ItemValue | null> {
+/** The values as the server takes them: `null` when empty, numbers as numbers, yes/no as booleans, entities as lists. */
+export function valuesOf(properties: Property[], draft: Draft): Record<string, ItemValue | string[] | null> {
     return Object.fromEntries(
         properties.map(({ id, kind }) => {
             const text = draft[id];
+            if (Array.isArray(text)) return [id, text.length > 0 ? text : null];
             if (kind === 'boolean') return [id, text === 'yes' ? true : text === 'no' ? false : null];
             if (!text?.trim()) return [id, null];
 

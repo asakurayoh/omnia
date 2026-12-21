@@ -31,6 +31,9 @@ puts it last.
 A message confirms it, like “Author **Frank Herbert** added.”, and the list opens on the page that holds the new entity.
 Everyone sees it.
 
+You can also add one while you fill in an item that needs it: see [Add one that is
+missing](my-collection.md#add-one-that-is-missing).
+
 ## When the name already exists
 
 If the list already has an entity with the same name, Omnia asks before it adds another. Capitals, accents and extra
@@ -46,11 +49,14 @@ Omnia also asks when you edit an entity and give it a name that another one has;
 1. On its row, select **Edit**.
 2. Change the values, then select **Save**.
 
-The change shows for everyone.
+The change shows for everyone, on every item that uses the entity too.
 
 ## Delete an entity
 
 Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then
 **Delete**: the entity is removed for everyone. This can’t be undone.
+
+An entity that items use can’t be deleted. A small dialog says how many use it, like “6 items use it.”, counting
+everyone’s collections. Select **OK**: nothing changes. The entity can be deleted once no item uses it anymore.
 
 If you don’t have the button, ask an administrator.

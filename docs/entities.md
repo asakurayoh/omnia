@@ -5,7 +5,7 @@ some of the properties of its [entity type](entity-types.md). Unlike [items](ite
 signed-in user sees the same ones, adds some and edits any of them on their type's page, `/entities/{slug}`. Only users
 with the `manage entity types` [permission](permissions.md) delete them.
 
-Items don't link to entities yet.
+Items link to entities through the properties of their type: see [links to entities](items.md#links-to-entities).
 
 ## Data
 
@@ -26,17 +26,25 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | Action | Route | Handler |
 | --- | --- | --- |
 | The page of a type | `GET /entities/{entity_type:slug}` | `entities::index` |
+| The entities to choose from in an item's form | `GET /entities/{entity_type:slug}/options` | `entity_options::index` |
 | Add an entity | `POST /entities` | `entities::store` |
 | Replace its values | `PUT /entities/{entity}` | `entities::update` |
 | Delete it | `DELETE /entities/{entity}` | `entities::destroy` |
 
 - **The page** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a paginator of
-  30 (`Entity::of`). An unknown slug answers `404`; a `?page=` past the last one redirects to the last one.
+  30 (`Entity::of`). With `manage entity types`, it also gets `itemCounts`, the number of items that use each entity of
+  the page (`Item::counts_by_entity`), empty for the others. An unknown slug answers `404`; a `?page=` past the last one
+  redirects to the last one.
+- **The options** answer JSON, for every signed-in user: the first 20 entities by title, or the first 20 whose title
+  contains `?search=`, ignoring case and accents (`Entity::options`). Its `LIKE` with `ignore_case_accents` needs
+  PostgreSQL 18.
 - **Adding** takes `entity_type_id` and `values`, and redirects to the page of the list that holds the new entity
-  (`Entity::page`). An unknown type is refused on `entity_type_id` (`errors.invalid`).
+  (`Entity::page`). An unknown type is refused on `entity_type_id` (`errors.invalid`). A request that asks for JSON, as
+  an item's form does, gets the entity instead of the redirect.
 - **Editing** takes `values` only, and replaces them all.
 - **Editing and deleting** redirect back to the page they came from, which leads to the last one if it's gone.
-- **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`).
+- **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity that items use is
+  [refused](#deleting-an-entity).
 
 The values are checked like an item's, by the same `resolve_values`: see [validation](items.md#validation). Adding and
 editing also ask about [duplicates](#duplicates). The writes go through `src/actions/entities.rs`.
@@ -75,6 +83,14 @@ Case, accents and extra spaces don't count: “emile  zola” is a duplicate of 
 with `ignore_case_accents`, an ICU collation that the migration of the table creates. The subtitle doesn't count, an
 untitled entity is never a duplicate, and editing asks only when the title changes.
 
+## Deleting an entity
+
+An entity that an item of any user links to can't be deleted: `actions::entities::delete` refuses it on `entity`
+(`errors.entity_in_use`), in a transaction that [keeps links whole](items.md#no-broken-links). The page refuses it
+first, from `itemCounts`, in a [refusal dialog](design.md#feedback): “Frank Herbert can’t be deleted”, then “6 items use
+it.” The number counts everyone's items, and the dialog doesn't say whose they are. When the server refuses all the
+same, because an item got the entity since the page loaded, the dialog gives its message.
+
 ## The page
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
@@ -97,5 +113,6 @@ change of the type's header, which gives the entities new titles, is an entry of
 ## What entity types do with entities
 
 As for [item types](items.md#what-item-types-do-with-items), deleting a type deletes its entities, after a confirmation
-that counts them, and a property that entities have a value for can't be deleted nor change kind. `GET /entity-types`
-sends each type's `entities_count`, and `propertyEntityCounts` (`Entity::counts_by_property`).
+that counts them, unless a property of an item type [links to it](entity-types.md#deleting-a-type), and a property that
+entities have a value for can't be deleted nor change kind. `GET /entity-types` sends each type's `entities_count`, and
+`propertyEntityCounts` (`Entity::counts_by_property`).

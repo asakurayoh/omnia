@@ -1,4 +1,4 @@
-import { useForm as useInertiaForm } from '@inertiajs/react';
+import { useForm as useInertiaForm, useHttp } from '@inertiajs/react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { changedFields } from '@/lib/field-errors';
@@ -35,3 +35,16 @@ export const useForm = ((...args: Parameters<typeof useInertiaForm>) => {
 
     return form;
 }) as typeof useInertiaForm;
+
+/**
+ * `useForm` for a form sent without leaving the page nor reloading it: the server answers in JSON, which `onSuccess`
+ * receives.
+ */
+export const useJsonForm = ((...args: Parameters<typeof useHttp>) => {
+    const form = useHttp(...args);
+    useClearChangedErrors(form.data, form.errors, (fields) =>
+        form.clearErrors(...(fields as (keyof typeof form.errors)[])),
+    );
+
+    return form;
+}) as typeof useHttp;

@@ -40,9 +40,36 @@ Chaque champ dépend du type de sa propriété :
 | **Texte** | Une ligne | Jusqu’à 255 caractères |
 | **Texte long** | Une zone pour des paragraphes | Toute longueur. Les sauts de ligne sont conservés |
 | **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
+| **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
 Quand une valeur est refusée, la raison s’affiche sous son champ.
+
+## Choisir un auteur, un éditeur ou une autre entité
+
+Certains champs lient l’item à des [entités](entities.md), comme les auteurs d’un livre. Tout le monde les partage :
+vous les choisissez donc dans une liste, plutôt que de les taper.
+
+1. Sélectionnez le champ : sa liste s’ouvre, en ordre alphabétique. Une précision en gris, comme « Américain »,
+   distingue deux personnes du même nom.
+2. Pour chercher, tapez une partie du nom. Les majuscules et les accents ne comptent pas : « elisa » trouve « Élisabeth
+   Vonarburg ». La liste en montre 20 au plus : si la vôtre n’y est pas, tapez une plus grande partie de son nom.
+3. Sélectionnez l’entité voulue. Si le champ en accepte plusieurs, choisissez les autres de la même façon; elles gardent
+   l’ordre dans lequel vous les ajoutez.
+
+Pour en retirer une, sélectionnez son ×. Dans un champ qui n’en accepte qu’une, en choisir une autre la remplace.
+
+Au clavier, parcourez la liste avec les flèches haut et bas, appuyez sur Entrée pour choisir, et sur Échap pour fermer
+la liste.
+
+### Ajouter une entité qui manque
+
+1. Sélectionnez le bouton **+**, à droite du champ. Si vous avez tapé un nom dans la recherche, il est déjà rempli.
+2. Remplissez le formulaire, puis sélectionnez **Ajouter**. Si le nom existe déjà, Omnia demande une confirmation avant
+   d’en ajouter une autre.
+
+La nouvelle entité est choisie dans votre item, et tout le monde peut maintenant l’utiliser. **Annuler** revient à votre
+item. Dans les deux cas, le formulaire de l’item garde ce que vous y avez rempli.
 
 ## Consulter sa collection
 
@@ -56,6 +83,9 @@ Les items s’affichent du plus récent au plus ancien, une carte chacun. Une ca
   côte, comme « Éditeur : Chilton Books » et « Lu : Oui », puis les valeurs plus longues en pleine largeur, comme un
   résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur
   un téléphone, les colonnes s’empilent.
+
+Un auteur ou un éditeur qui est une entité s’affiche sous son nom actuel : quand quelqu’un le renomme, vos cartes
+suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ».
 
 Les propriétés qu’affiche une carte, et leur emplacement, forment la disposition de la carte du type d’item, que les
 administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et

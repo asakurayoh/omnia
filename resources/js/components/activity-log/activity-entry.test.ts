@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { details } from '@/components/activity-log/activity-entry';
+import { translator } from '@/lib/i18n';
+import type { ActivityEntry } from '@/types';
+
+const t = translator('en');
+const names = { itemTypes: new Map([['books', 'Books']]), entityTypes: new Map([['authors', 'Authors']]) };
+
+const entry = (fields: Partial<ActivityEntry>): ActivityEntry => ({
+    id: 1,
+    log: 'items',
+    event: 'updated',
+    subject_type: 'item',
+    changes: {},
+    properties: {},
+    causer_type: null,
+    causer_id: null,
+    created_at: '',
+    ...fields,
+});
+
+describe('details', () => {
+    it('names the entities of an item as they were, without the lists that did not change', () => {
+        const changed = entry({
+            changes: {
+                old: { values: { publisher: ['chilton'] } },
+                attributes: { values: { publisher: ['chilton'], author: ['terry', 'nobody'] } },
+            },
+            properties: {
+                labels: { author: 'Author', publisher: 'Publisher' },
+                entities: {
+                    terry: { title: 'Terry Pratchett', singular: 'Author' },
+                    nobody: { title: null, singular: 'Author' },
+                },
+            },
+        });
+
+        expect(details(changed, t, names)).toEqual(['Author: — → Terry Pratchett, Untitled author']);
+    });
+
+    it('gives the entity type and Several values of a property that links to entities', () => {
+        const property = (fields: Partial<ActivityEntry>) =>
+            entry({
+                log: 'item_types',
+                subject_type: 'item_type_property',
+                properties: { item_type_id: 'books' },
+                ...fields,
+            });
+        const attributes = { kind: 'entity', entity_type_id: 'authors', multiple: true };
+
+        expect(details(property({ event: 'created', changes: { attributes } }), t, names)).toEqual([
+            'Entity type: Authors',
+            'Several values: Yes',
+            'Item type: Books',
+        ]);
+        expect(
+            details(
+                property({
+                    changes: { old: { entity_type_id: 'gone' }, attributes: { entity_type_id: 'authors' } },
+                }),
+                t,
+                names,
+            ),
+        ).toEqual(['Entity type: a deleted type → Authors', 'Item type: Books']);
+    });
+});

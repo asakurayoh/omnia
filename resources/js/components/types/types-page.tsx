@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { DeleteTypeDialog } from '@/components/types/delete-type-dialog';
 import {
     EditHeaderDialog,
@@ -19,10 +20,12 @@ type Props = {
     types: ManagedType[];
     /** How many items or entities have a value for each property, by property id; properties without any are left out. */
     valueCounts?: Record<string, number>;
+    /** The names of the item types that link to each entity type, by its id: it can't be deleted. */
+    linkedItemTypes?: Record<string, string[]>;
 };
 
 /** The page of the item types, or of the entity types: their cards, and the dialogs that create and edit them. */
-export function TypesPage({ family, types, valueCounts }: Props) {
+export function TypesPage({ family, types, valueCounts, linkedItemTypes = {} }: Props) {
     const t = useTranslation();
     const { path, texts } = family;
     // Dragging shows the new order at once, before the server has saved it.
@@ -34,11 +37,33 @@ export function TypesPage({ family, types, valueCounts }: Props) {
     const [editingHeader, setEditingHeader] = useState<ManagedType | null>(null);
     const [editingLayout, setEditingLayout] = useState<ManagedType | null>(null);
     const [deleting, setDeleting] = useState<ManagedType | null>(null);
+    const [undeletable, setUndeletable] = useState<ManagedType | null>(null);
 
     if (types !== received) {
         setReceived(types);
         setOrdered(types);
     }
+
+    const isLinked = ({ id }: ManagedType) => (linkedItemTypes[id] ?? []).length > 0;
+
+    const refusalOf = ({ id, plural }: ManagedType): Refusal => {
+        const names = linkedItemTypes[id] ?? [];
+
+        return {
+            title: t('entity_types.delete_refused_title', { name: plural }),
+            description:
+                names.length > 0
+                    ? t(`entity_types.used_${names.length === 1 ? 'one' : 'other'}`, { names: t.list(names) })
+                    : t('errors.entity_type_in_use'),
+        };
+    };
+
+    const remove = (type: ManagedType) =>
+        router.delete(`${path}/${type.id}`, {
+            preserveScroll: true,
+            // An item type may have linked to it since the page loaded.
+            onError: () => setUndeletable(type),
+        });
 
     const reorder = (changed: ManagedType[]) => {
         setOrdered(changed);
@@ -66,7 +91,7 @@ export function TypesPage({ family, types, valueCounts }: Props) {
                         onEditProperties={setEditingProperties}
                         onEditHeader={setEditingHeader}
                         onEditLayout={setEditingLayout}
-                        onDelete={setDeleting}
+                        onDelete={(type) => (isLinked(type) ? setUndeletable(type) : setDeleting(type))}
                     />
                 )}
                 <TypeWizard open={creating} onOpenChange={setCreating} onCreated={() => setCreating(false)} />
@@ -94,8 +119,9 @@ export function TypesPage({ family, types, valueCounts }: Props) {
                 <DeleteTypeDialog
                     type={deleting}
                     onOpenChange={(open) => !open && setDeleting(null)}
-                    onConfirm={(type) => router.delete(`${path}/${type.id}`, { preserveScroll: true })}
+                    onConfirm={remove}
                 />
+                <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
             </AppLayout>
         </TypeFamilyProvider>
     );

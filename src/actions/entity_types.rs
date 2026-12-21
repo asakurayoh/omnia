@@ -3,12 +3,13 @@
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Ulid};
+use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::activity_log::Entry;
 use crate::models::{
-    Entity, EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, LogName, PropertyFields,
-    is_reordered, named, named_fields,
+    Entity, EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, ItemTypeProperty, LogName,
+    PropertyFields, is_reordered, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -100,12 +101,18 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
     .await
 }
 
-/// Delete the type, its properties and its entities. The properties go one by one, before the type, so that the activity
-/// log records each rather than the database deleting them along with the type. The entities go with the type, by the
-/// foreign key: the type's entry gives their number, rather than an entry each.
+/// Delete the type, its properties and its entities, unless a property of an item type links to them. The properties go
+/// one by one, before the type, so that the activity log records each rather than the database deleting them along with
+/// the type. The entities go with the type, by the foreign key: the type's entry gives their number, rather than an
+/// entry each.
 pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         lock(&mut entity_type).await?;
+        let links = ItemTypeProperty::query().filter(ItemTypeProperty::entity_type_id.eq(entity_type.id));
+        if links.exists().await? {
+            invalid!("entity_type" => "errors.entity_type_in_use");
+        }
+
         entity_type.load_count(EntityType::entities).await?;
         let properties = entity_type.properties().order_by(EntityTypeProperty::position);
         for property in properties.get().await? {

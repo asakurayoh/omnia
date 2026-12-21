@@ -9,16 +9,17 @@ import type { Values } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
 import { shownValue } from '@/lib/item-values';
 import { cn } from '@/lib/utils';
-import type { Item, TypeHeader, ItemLayout, ItemType } from '@/types';
+import type { TypeHeader, ItemLayout, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
-    item,
+    values,
     itemType,
     onEdit,
     onDelete,
 }: {
-    item: Item;
+    /** Its values, with the names of its entities. */
+    values: Values;
     itemType: ItemType;
     onEdit: () => void;
     onDelete: () => void;
@@ -33,7 +34,7 @@ export function ItemCard({
                     header={itemType.header}
                     layout={itemType.layout}
                     labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
-                    values={item.values}
+                    values={values}
                 />
                 <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
                     <Button variant="ghost" size="sm" onClick={onEdit}>

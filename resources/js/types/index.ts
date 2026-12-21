@@ -45,7 +45,7 @@ export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
 
 export type Gender = 'masculine' | 'feminine';
 
-export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean';
+export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'entity';
 
 export type Property = {
     id: string;
@@ -53,6 +53,10 @@ export type Property = {
     slug: string;
     kind: PropertyKind;
     required: boolean;
+    /** The type of the entities an `entity` property links to; only item types have such properties. */
+    entity_type_id?: string | null;
+    /** Whether an item may link to several entities through it. */
+    multiple?: boolean;
 };
 
 /** A property in a form: `id` is missing until it is saved, and `key` tells the rows apart. */
@@ -109,11 +113,11 @@ export type EntityType = TypeName & {
 /** A value of an item or an entity: text, a whole number, or yes/no. An empty value is left out. */
 export type ItemValue = string | number | boolean;
 
-/** An item of the collection; its values are keyed by property id. */
+/** An item of the collection; its values are keyed by property id. An `entity` property lists the ids of its entities. */
 export type Item = {
     id: string;
     item_type_id: string;
-    values: Record<string, ItemValue>;
+    values: Record<string, ItemValue | string[]>;
     created_at: string;
     updated_at: string;
 };

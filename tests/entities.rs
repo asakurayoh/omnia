@@ -194,10 +194,13 @@ async fn any_user_adds_an_entity_and_lands_on_its_page(app: Application) -> lara
     let user = User::factory().create().await?;
     let (authors, properties) = authors().await?;
     let add = |name: &str| {
-        app.post("/entities").acting_as(&user).json(json!({
-            "entity_type_id": authors.id,
-            "values": values_of(&properties, &[json!(name), json!("  "), json!(0)]),
-        }))
+        app.post("/entities")
+            .acting_as(&user)
+            .json(json!({
+                "entity_type_id": authors.id,
+                "values": values_of(&properties, &[json!(name), json!("  "), json!(0)]),
+            }))
+            .header("Accept", "text/html")
     };
 
     add("Frank Herbert").await.assert_redirect_to("/entities/authors");
@@ -321,11 +324,14 @@ async fn a_title_that_already_exists_is_saved_only_once_accepted(app: Applicatio
     let (publishers, others) = entity_type(("Publisher", "Publishers", "publishers"), 1).await?;
     named(&authors, &properties, &["Émile Zola"]).await?;
     let add = |entity_type: &EntityType, properties: &[EntityTypeProperty], name: &str, accept: bool| {
-        app.post("/entities").acting_as(&user).json(json!({
-            "entity_type_id": entity_type.id,
-            "values": values_of(properties, &[json!(name), json!("French")]),
-            "accept_duplicate": accept,
-        }))
+        app.post("/entities")
+            .acting_as(&user)
+            .json(json!({
+                "entity_type_id": entity_type.id,
+                "values": values_of(properties, &[json!(name), json!("French")]),
+                "accept_duplicate": accept,
+            }))
+            .header("Accept", "text/html")
     };
 
     for name in ["Émile Zola", "emile  zola", "EMILE\u{a0} ZOLA"] {
@@ -397,6 +403,7 @@ async fn untitled_entities_are_never_duplicates(app: Application) -> laravel::Re
                 "entity_type_id": authors.id,
                 "values": values_of(&properties, &[Value::Null, json!("French")]),
             }))
+            .header("Accept", "text/html")
             .await
             .assert_redirect_to("/entities/authors");
     }
@@ -593,6 +600,7 @@ async fn adding_editing_and_deleting_an_entity_are_logged(app: Application) -> l
     app.post("/entities")
         .acting_as(&admin)
         .json(json!({ "entity_type_id": authors.id, "values": { &name: "Frank" } }))
+        .header("Accept", "text/html")
         .await
         .assert_redirect_to("/entities/authors");
     let path = format!("/entities/{}", Entity::query().first_or_fail().await?.id);

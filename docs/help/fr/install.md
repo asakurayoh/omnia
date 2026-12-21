@@ -13,7 +13,7 @@ sa page de configuration attend l’administrateur.
 
 - Un serveur Linux avec systemd, un nom de domaine et un accès en HTTPS assuré par un proxy inverse, comme Caddy ou
   nginx, ou par l’équilibreur de charge de votre hébergeur.
-- PostgreSQL, avec une base de données vide pour Omnia.
+- PostgreSQL 18 ou plus récent, avec une base de données vide pour Omnia.
 - Un compte chez [Resend](https://resend.com) pour envoyer les courriels, avec votre domaine vérifié (voir
   [Configurer l’envoi de courriels](email.md)). Sans lui, Omnia fonctionne avec la connexion Google seulement,
   configurée depuis le serveur (voir [Activer la connexion Google](google.md#depuis-le-serveur)).
@@ -177,7 +177,8 @@ Ouvrez l’adresse d’Omnia : la page de configuration s’affiche. Pour créer
 
 ## Mettre Omnia à jour
 
-1. [Sauvegardez](backup.md) la base de données et le fichier `.env`.
+1. [Sauvegardez](backup.md) la base de données et le fichier `.env`. Omnia exige PostgreSQL 18 ou plus récent : si le
+   vôtre est plus ancien, mettez-le d’abord à niveau.
 2. Compilez la nouvelle version, comme à l’étape 1.
 3. Arrêtez Omnia, puisque son programme ne peut pas être remplacé pendant qu’il tourne :
    `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.

@@ -33,6 +33,9 @@ faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
 Un message le confirme, comme « Auteur **Frank Herbert** ajouté. », et la liste s’ouvre à la page où se trouve la
 nouvelle entité. Tout le monde la voit.
 
+Vous pouvez aussi en ajouter une pendant que vous remplissez un item qui en a besoin : voir [Ajouter une entité qui
+manque](my-collection.md#ajouter-une-entité-qui-manque).
+
 ## Quand le nom existe déjà
 
 Si la liste contient déjà une entité du même nom, Omnia demande une confirmation avant d’en ajouter une autre. Les
@@ -50,11 +53,15 @@ Omnia le demande aussi quand vous modifiez une entité et lui donnez le nom d’
 1. Sur sa ligne, sélectionnez **Modifier**.
 2. Changez les valeurs, puis sélectionnez **Enregistrer**.
 
-Tout le monde voit le changement.
+Tout le monde voit le changement, y compris sur tous les items qui utilisent l’entité.
 
 ## Supprimer une entité
 
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne.
 Sélectionnez-le, puis **Supprimer** : l’entité est retirée pour tout le monde. C’est irréversible.
+
+Une entité que des items utilisent ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme
+« 6 items l’utilisent. », dans les collections de tout le monde. Sélectionnez **OK** : rien ne change. L’entité pourra
+être supprimée quand plus aucun item ne l’utilisera.
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.
