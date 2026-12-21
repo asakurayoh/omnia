@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CircleHelpIcon, LogOutIcon, UserIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,10 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { useTranslation } from '@/lib/i18n';
+import { isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { SharedProps } from '@/types';
 
 function initials(name: string): string {
@@ -26,41 +28,69 @@ function initials(name: string): string {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-    const { appName, auth } = usePage<SharedProps>().props;
+    const {
+        props: { appName, auth },
+        url,
+    } = usePage<SharedProps>();
     const t = useTranslation();
     const user = auth.user;
+    const links = mainLinks(user).map((link) => ({ ...link, current: isCurrentPage(url, link.href) }));
+    const [menuOpen, setMenuOpen] = useState(false);
 
     return (
         <div className="flex min-h-svh flex-col">
             <header className="border-b">
                 <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
-                    <Link href="/" className="font-semibold">
+                    <Sheet side="left" open={menuOpen} onOpenChange={setMenuOpen}>
+                        <SheetTrigger
+                            render={<Button variant="ghost" size="icon" className="-ml-2.5 md:hidden" />}
+                            aria-label={t('nav.menu')}
+                        >
+                            <MenuIcon />
+                        </SheetTrigger>
+                        <SheetContent closeLabel={t('nav.close_menu')}>
+                            <SheetHeader className="h-14 justify-center border-b px-6">
+                                <SheetTitle>{appName}</SheetTitle>
+                            </SheetHeader>
+                            <nav className="flex flex-col gap-1 px-2">
+                                {links.map(({ href, label, current }) => (
+                                    <Button
+                                        key={href}
+                                        variant="ghost"
+                                        className="aria-[current=page]:bg-muted h-11 justify-start px-4 text-base aria-[current=page]:font-semibold"
+                                        render={
+                                            <Link
+                                                href={href}
+                                                aria-current={current ? 'page' : undefined}
+                                                onClick={() => setMenuOpen(false)}
+                                            />
+                                        }
+                                    >
+                                        {t(label)}
+                                    </Button>
+                                ))}
+                            </nav>
+                        </SheetContent>
+                    </Sheet>
+                    <Link href="/" className="min-w-0 truncate font-semibold">
                         {appName}
                     </Link>
-                    <nav className="flex flex-1 items-center gap-1">
-                        <Button variant="ghost" size="sm" render={<Link href="/" />}>
-                            {t('nav.collection')}
-                        </Button>
-                        {user?.permissions.includes('manage item types') && (
-                            <Button variant="ghost" size="sm" render={<Link href="/item-types" />}>
-                                {t('nav.item_types')}
+                    <nav className="hidden flex-1 items-center gap-1 md:flex">
+                        {links.map(({ href, label, current }) => (
+                            <Button
+                                key={href}
+                                variant="ghost"
+                                size="sm"
+                                render={<Link href={href} aria-current={current ? 'page' : undefined} />}
+                            >
+                                {t(label)}
                             </Button>
-                        )}
-                        {user?.permissions.includes('manage settings') && (
-                            <Button variant="ghost" size="sm" render={<Link href="/settings" />}>
-                                {t('nav.settings')}
-                            </Button>
-                        )}
-                        {user?.permissions.includes('view activity log') && (
-                            <Button variant="ghost" size="sm" render={<Link href="/activity-log" />}>
-                                {t('nav.activity')}
-                            </Button>
-                        )}
+                        ))}
                     </nav>
                     {user && (
                         <DropdownMenu>
                             <DropdownMenuTrigger
-                                render={<Button variant="ghost" size="icon" className="rounded-full" />}
+                                render={<Button variant="ghost" size="icon" className="ml-auto rounded-full" />}
                             >
                                 <Avatar>
                                     <AvatarFallback>{initials(user.name)}</AvatarFallback>

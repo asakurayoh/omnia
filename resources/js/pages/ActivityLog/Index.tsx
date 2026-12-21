@@ -110,10 +110,10 @@ export default function Index({ entries, filters, users, itemTypes }: Props) {
                         <TableBody>
                             {entries.data.map((entry) => (
                                 <TableRow key={entry.id}>
-                                    <TableCell className="text-muted-foreground align-top">
+                                    <TableCell className="text-muted-foreground align-top whitespace-normal md:whitespace-nowrap">
                                         {dates.format(new Date(entry.created_at))}
                                     </TableCell>
-                                    <TableCell className="align-top">
+                                    <TableCell className="align-top whitespace-normal md:whitespace-nowrap">
                                         {entry.causer_type === 'user' && entry.causer_id ? (
                                             (names.get(entry.causer_id) ?? entry.causer_id)
                                         ) : (

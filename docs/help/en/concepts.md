@@ -40,6 +40,6 @@ as [Manage your collection](my-collection.md) explains.
 
 ## Who defines what
 
-Administrators create item types and their properties under **Item types**, in the application’s header; their help
-page **Manage item types** explains how. The account created when Omnia is set up is an administrator with every
-permission: it manages item types and settings, and reads the activity log.
+Administrators create item types and their properties under **Item types**, in the application’s header (on a phone,
+under its menu button, at the left); their help page **Manage item types** explains how. The account created when Omnia
+is set up is an administrator with every permission: it manages item types and settings, and reads the activity log.

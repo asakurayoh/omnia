@@ -7,8 +7,8 @@ permission: view activity log
 # Journal d’activité
 
 Le journal d’activité montre qui a fait quoi dans Omnia : connexions, utilisateurs et leurs adresses courriel,
-paramètres, types d’items et items. Ouvrez-le depuis **Activité**, dans l’en-tête de l’application. Les entrées sont
-conservées un an.
+paramètres, types d’items et items. Ouvrez-le depuis **Activité**, dans l’en-tête de l’application (sur un téléphone,
+sous son bouton de menu, à gauche). Les entrées sont conservées un an.
 
 ## Le consulter
 

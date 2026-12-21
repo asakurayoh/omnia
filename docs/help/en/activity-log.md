@@ -6,8 +6,9 @@ permission: view activity log
 
 # Activity log
 
-The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings, item types and
-items. Open it from **Activity**, in the application’s header. Entries are kept for a year.
+The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings, item types and items.
+Open it from **Activity**, in the application’s header (on a phone, under its menu button, at the left). Entries are
+kept for a year.
 
 ## Reading it
 

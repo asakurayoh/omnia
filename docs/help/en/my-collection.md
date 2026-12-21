@@ -5,11 +5,11 @@ order: 5
 
 # Manage your collection
 
-Your collection is all your items: the books, records or anything else you collect, each described by the properties
-of its item type. Open it from **My collection**, in the application’s header; it’s also the page you land on when
-you sign in. Other users don’t see your collection and can’t change it; administrators who read the activity log
-see what you add, edit and delete. To learn what item types and properties are, see
-[Item types, properties and items](concepts.md).
+Your collection is all your items: the books, records or anything else you collect, each described by the properties of
+its item type. Open it from **My collection**, in the application’s header (on a phone, under its menu button, at the
+left); it’s also the page you land on when you sign in. Other users don’t see your collection and can’t change it;
+administrators who read the activity log see what you add, edit and delete. To learn what item types and properties are,
+see [Item types, properties and items](concepts.md).
 
 ## Before your first item
 
