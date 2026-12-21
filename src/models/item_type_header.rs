@@ -86,10 +86,8 @@ pub struct HeaderFields {
 #[laravel::input]
 pub struct TemplateFields {
     #[serde(default)]
-    #[validate(max_items(20).message("errors.invalid"))]
     pub title: Vec<EntryFields>,
     #[serde(default)]
-    #[validate(max_items(20).message("errors.invalid"))]
     pub subtitle: Vec<EntryFields>,
 }
 

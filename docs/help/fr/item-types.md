@@ -57,10 +57,14 @@ Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 - Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en
   une. Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte** et **Nombre**
   (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque chacune n’y figure
-  qu’une fois. Quand il n’en reste aucune, ou quand la zone contient 20 propriétés, le bouton est
-  désactivé.
-- Le titre exige au moins une propriété. Le sous-titre peut rester vide. Chaque zone contient au plus 20 propriétés.
+  qu’une fois. Quand il n’en reste aucune, le bouton est désactivé.
+- Le titre exige au moins une propriété. Le sous-titre peut rester vide.
 - Pour retirer une propriété, sélectionnez son ×. Pour les réordonner, glissez-les par leur poignée.
+- Pour déplacer une propriété vers l’autre zone du même gabarit, glissez-la par sa poignée jusque dans cette zone.
+  Lâchée sur une propriété, elle prend sa place parmi elles; lâchée sur l’espace libre de la zone, ou dans une zone
+  vide, elle va à la fin. Le contour de la zone devient plein pendant que la propriété s’y trouve. La propriété garde
+  son préfixe et son suffixe. Lâchée hors de son gabarit, elle revient à sa place. Un gabarit d’une seule propriété n’a
+  rien à déplacer : sa poignée est alors grisée.
 
 Omnia met une espace entre les valeurs d’une zone, comme « Frank Herbert 1965 ».
 

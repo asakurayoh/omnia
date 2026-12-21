@@ -7,9 +7,8 @@ import type { HeaderEntry, HeaderTemplate, PropertyKind } from '@/types';
  * item pages. Properties are referenced by a key that the caller chooses (an id, a slug, or a row's key in a form).
  */
 
-/** The server's caps: templates in a header, entries in a zone, characters in a prefix or a suffix. */
+/** The server's caps: templates in a header, characters in a prefix or a suffix. */
 export const maxTemplates = 100;
-export const maxEntries = 20;
 export const maxAffix = 20;
 
 export type HeaderProperty = { key: string; label: string; kind: PropertyKind; required: boolean };
@@ -43,6 +42,13 @@ export function addableProperties(template: HeaderTemplate, properties: HeaderPr
     const used = new Set(usedProperties([template]));
 
     return properties.filter(({ key, kind }) => fitsHeader(kind) && !used.has(key));
+}
+
+/** The zone a dragged property has moved into since `before`, when it left the other one; none otherwise. */
+export function zoneEntered(before: HeaderTemplate, now: HeaderTemplate, property: string): Zone | undefined {
+    const holds = (template: HeaderTemplate, zone: Zone) => template[zone].some((entry) => entry.property === property);
+
+    return (['title', 'subtitle'] as const).find((zone) => holds(now, zone) && !holds(before, zone));
 }
 
 /** Two entries get a space between them, unless the joint already has one. */

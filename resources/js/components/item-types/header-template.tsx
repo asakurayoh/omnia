@@ -1,7 +1,7 @@
-import { DragDropProvider } from '@dnd-kit/react';
+import { DragDropProvider, useDroppable } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { CopyIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
 
 import type { TemplateDraft } from '@/components/item-types/header-editor';
 import { DragHandle } from '@/components/item-types/drag-handle';
@@ -25,19 +25,23 @@ import {
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import {
     addableProperties,
+    entriesOf,
     type HeaderProperty,
     maxAffix,
-    maxEntries,
     needsSpace,
     optionalEntries,
     renderZone,
     type Zone,
+    zoneEntered,
 } from '@/lib/item-header';
-import { reorder } from '@/lib/reorder';
+import { keepsDrop, regroup } from '@/lib/reorder';
 import { cn } from '@/lib/utils';
 import type { HeaderEntry } from '@/types';
 
 const zoneLabels: Record<Zone, TranslationKey> = { title: 'header.title', subtitle: 'header.subtitle' };
+
+/** Below the chips' own targets, so a zone's droppable only catches a drop where no chip is. */
+const belowChips = 1;
 
 const chipButton =
     'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-1.5 outline-none focus-visible:ring-[3px]';
@@ -77,12 +81,23 @@ export function HeaderTemplateCard({
 }: Props) {
     const t = useTranslation();
     const { ref, handleRef, isDragging } = useSortable({ id: template.key, index, disabled: !sortable });
+    const card = useRef<HTMLLIElement | null>(null);
+    const cardRef = useCallback(
+        (element: HTMLLIElement | null) => {
+            ref(element);
+            card.current = element;
+        },
+        [ref],
+    );
+    const [drag, setDrag] = useState<{ before: TemplateDraft; property: string } | null>(null);
     const zones: Zone[] = above ? ['subtitle', 'title'] : ['title', 'subtitle'];
     const error = errors.title ?? Object.values(errors)[0];
+    const entered = drag ? zoneEntered(drag.before, template, drag.property) : undefined;
+    const chipId = (entry: HeaderEntry) => `${template.key}-${entry.property}`;
 
     return (
         <li
-            ref={ref}
+            ref={cardRef}
             className={cn('bg-card rounded-xl border', isDragging && 'relative z-10 shadow-lg')}
             aria-label={t('header.template', { n: index + 1 })}
         >
@@ -122,24 +137,49 @@ export function HeaderTemplateCard({
                     <Trash2Icon />
                 </Button>
             </div>
-            <div className="flex flex-col gap-1.5 p-2 sm:p-2.5">
-                {zones.map((zone) => (
-                    <div key={zone} className="grid gap-1.5 sm:grid-cols-[6rem_1fr] sm:items-center">
-                        <span id={`${template.key}-${zone}`} className="text-sm font-medium">
-                            {t(zoneLabels[zone])}
-                        </span>
-                        <ZoneEditor
-                            template={template}
-                            zone={zone}
-                            properties={properties}
-                            samples={samples}
-                            errors={errors}
-                            onChange={(entries) => onChange({ ...template, [zone]: entries })}
-                        />
-                    </div>
-                ))}
-                <FieldError>{t.message(error)}</FieldError>
-            </div>
+            <DragDropProvider
+                onDragStart={(event) => {
+                    const entry = entriesOf(template).find((entry) => chipId(entry) === event.operation.source?.id);
+                    if (entry) setDrag({ before: template, property: entry.property });
+                }}
+                onDragOver={(event) =>
+                    onChange({
+                        ...template,
+                        ...regroup({ title: template.title, subtitle: template.subtitle }, chipId, event),
+                    })
+                }
+                onDragEnd={(event) => {
+                    const box = card.current?.getBoundingClientRect();
+                    const drop = {
+                        canceled: event.canceled,
+                        keyboard: event.operation.activatorEvent instanceof window.KeyboardEvent,
+                        point: event.operation.position.current,
+                    };
+                    if (drag && box && !keepsDrop(drop, box)) onChange(drag.before);
+                    setDrag(null);
+                }}
+            >
+                <div className="flex flex-col gap-1.5 p-2 sm:p-2.5">
+                    {zones.map((zone) => (
+                        <div key={zone} className="grid gap-1.5 sm:grid-cols-[6rem_1fr] sm:items-center">
+                            <span id={`${template.key}-${zone}`} className="text-sm font-medium">
+                                {t(zoneLabels[zone])}
+                            </span>
+                            <ZoneEditor
+                                template={template}
+                                zone={zone}
+                                chipId={chipId}
+                                entered={entered === zone}
+                                properties={properties}
+                                samples={samples}
+                                errors={errors}
+                                onChange={(entries) => onChange({ ...template, [zone]: entries })}
+                            />
+                        </div>
+                    ))}
+                    <FieldError>{t.message(error)}</FieldError>
+                </div>
+            </DragDropProvider>
         </li>
     );
 }
@@ -147,6 +187,8 @@ export function HeaderTemplateCard({
 function ZoneEditor({
     template,
     zone,
+    chipId,
+    entered,
     properties,
     samples,
     errors,
@@ -154,60 +196,56 @@ function ZoneEditor({
 }: {
     template: TemplateDraft;
     zone: Zone;
+    chipId: (entry: HeaderEntry) => string;
+    /** Whether a chip dragged from the other zone is in it. */
+    entered: boolean;
     properties: HeaderProperty[];
     samples: Record<string, string>;
     errors: Record<string, string>;
     onChange: (entries: HeaderEntry[]) => void;
 }) {
     const entries = template[zone];
-    const chipId = (entry: HeaderEntry) => `${template.key}-${zone}-${entry.property}`;
+    const { ref } = useDroppable({ id: zone, collisionPriority: belowChips });
 
     return (
         <div
+            ref={ref}
             role="group"
             aria-labelledby={`${template.key}-${zone}`}
             className={cn(
                 'flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-0.5',
                 zone === 'title' && errors.title && 'border-destructive',
+                entered && 'border-primary border-solid',
             )}
         >
             {entries.length > 0 && (
-                <DragDropProvider
-                    onDragEnd={(event) => {
-                        if (!event.canceled) onChange(reorder(entries, chipId, event));
-                    }}
-                >
-                    <ul className="contents">
-                        {entries.map((entry, index) => (
-                            <EntryChip
-                                key={entry.property}
-                                id={chipId(entry)}
-                                entry={entry}
-                                index={index}
-                                zone={zone}
-                                spaced={index > 0 && needsSpace(`x${entries[index - 1].suffix}`, `${entry.prefix}x`)}
-                                sortable={entries.length > 1}
-                                property={properties.find(({ key }) => key === entry.property)}
-                                example={renderZone(entries, samples)}
-                                errors={{
-                                    prefix: errors[`${zone}.${index}.prefix`],
-                                    suffix: errors[`${zone}.${index}.suffix`],
-                                    property: errors[`${zone}.${index}.property`],
-                                }}
-                                onChange={(changed) =>
-                                    onChange(
-                                        entries.map((existing, position) => (position === index ? changed : existing)),
-                                    )
-                                }
-                                onRemove={() => onChange(entries.filter((_, position) => position !== index))}
-                            />
-                        ))}
-                    </ul>
-                </DragDropProvider>
+                <ul className="contents">
+                    {entries.map((entry, index) => (
+                        <EntryChip
+                            key={entry.property}
+                            id={chipId(entry)}
+                            entry={entry}
+                            index={index}
+                            zone={zone}
+                            spaced={index > 0 && needsSpace(`x${entries[index - 1].suffix}`, `${entry.prefix}x`)}
+                            sortable={entriesOf(template).length > 1}
+                            property={properties.find(({ key }) => key === entry.property)}
+                            example={renderZone(entries, samples)}
+                            errors={{
+                                prefix: errors[`${zone}.${index}.prefix`],
+                                suffix: errors[`${zone}.${index}.suffix`],
+                                property: errors[`${zone}.${index}.property`],
+                            }}
+                            onChange={(changed) =>
+                                onChange(entries.map((existing, position) => (position === index ? changed : existing)))
+                            }
+                            onRemove={() => onChange(entries.filter((_, position) => position !== index))}
+                        />
+                    ))}
+                </ul>
             )}
             <AddPropertyMenu
                 template={template}
-                zone={zone}
                 properties={properties}
                 onAdd={(property) => onChange([...entries, { property, prefix: '', suffix: '' }])}
             />
@@ -245,7 +283,7 @@ function EntryChip({
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const [chip, setChip] = useState<HTMLDivElement | null>(null);
-    const { ref, handleRef, isDragging } = useSortable({ id, index, disabled: !sortable });
+    const { ref, handleRef, isDragging } = useSortable({ id, index, group: zone, disabled: !sortable });
     const label = property?.label ?? entry.property;
     const invalid = Object.values(errors).some(Boolean);
 
@@ -342,12 +380,10 @@ function Affix({ text }: { text: string }) {
 /** The properties a zone can add, by name; with none left, its button is disabled. */
 function AddPropertyMenu({
     template,
-    zone,
     properties,
     onAdd,
 }: {
     template: TemplateDraft;
-    zone: Zone;
     properties: HeaderProperty[];
     onAdd: (property: string) => void;
 }) {
@@ -363,7 +399,7 @@ function AddPropertyMenu({
                         variant="ghost"
                         size="sm"
                         className="text-muted-foreground h-6.5 px-2 has-[>svg]:px-2"
-                        disabled={available.length === 0 || template[zone].length >= maxEntries}
+                        disabled={available.length === 0}
                     />
                 }
             >
