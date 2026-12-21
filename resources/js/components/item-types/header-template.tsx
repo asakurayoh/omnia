@@ -1,6 +1,6 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { CopyIcon, PlusIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
+import { CopyIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 
 import type { TemplateDraft } from '@/components/item-types/header-editor';
@@ -38,6 +38,9 @@ import { cn } from '@/lib/utils';
 import type { HeaderEntry } from '@/types';
 
 const zoneLabels: Record<Zone, TranslationKey> = { title: 'header.title', subtitle: 'header.subtitle' };
+
+const chipButton =
+    'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-1.5 outline-none focus-visible:ring-[3px]';
 
 type Props = {
     template: TemplateDraft;
@@ -241,6 +244,7 @@ function EntryChip({
 }) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
+    const [chip, setChip] = useState<HTMLDivElement | null>(null);
     const { ref, handleRef, isDragging } = useSortable({ id, index, disabled: !sortable });
     const label = property?.label ?? entry.property;
     const invalid = Object.values(errors).some(Boolean);
@@ -260,6 +264,7 @@ function EntryChip({
                 </span>
             )}
             <div
+                ref={setChip}
                 className={cn(
                     'bg-card flex h-6.5 items-center rounded-md border shadow-xs',
                     isDragging && 'shadow-lg',
@@ -267,16 +272,20 @@ function EntryChip({
                 )}
             >
                 <DragHandle ref={handleRef} disabled={!sortable} className="p-1" />
+                <span className="flex items-center gap-1.5 px-1 text-sm font-medium">
+                    {entry.prefix && <Affix text={entry.prefix} />}
+                    <span className="max-w-40 truncate">{label}</span>
+                    {entry.suffix && <Affix text={entry.suffix} />}
+                </span>
                 <Popover open={open} onOpenChange={setOpen}>
                     <PopoverTrigger
-                        className="focus-visible:ring-ring/50 hover:bg-accent flex h-full items-center gap-1.5 rounded-sm px-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
+                        aria-label={t('header.affixes', { name: label })}
                         aria-invalid={invalid}
+                        className={chipButton}
                     >
-                        {entry.prefix && <Affix text={entry.prefix} />}
-                        <span className="max-w-40 truncate">{label}</span>
-                        {entry.suffix && <Affix text={entry.suffix} />}
+                        <SlidersHorizontalIcon className="size-3.5" />
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-80 gap-4 p-4">
+                    <PopoverContent anchor={chip} align="start" className="w-80 gap-4 p-4">
                         <PopoverHeader>
                             <PopoverTitle>
                                 {t(zone === 'title' ? 'header.in_title' : 'header.in_subtitle', { name: label })}
@@ -312,7 +321,7 @@ function EntryChip({
                     type="button"
                     aria-label={t('header.remove', { name: label })}
                     onClick={onRemove}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-1.5 outline-none focus-visible:ring-[3px]"
+                    className={chipButton}
                 >
                     <XIcon className="size-3.5" />
                 </button>
