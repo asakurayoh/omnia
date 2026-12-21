@@ -34,8 +34,8 @@ drops it; when no template is left, the suggested header comes back.
 ## Set up the header
 
 The header names each item: it chooses which properties make the item’s title and subtitle, shown at the top of its
-page, and in lists and pickers. The step and the **Header** dialog open with a reminder of this. The header is a list of
-**templates**: Omnia uses the first one whose properties all have a value, so the next ones take over for items with
+page, and in lists and pickers. The step and the **Header** dialog recall it under their title. The header is a list
+of **templates**: Omnia uses the first one whose properties all have a value, so the next ones take over for items with
 missing values. You set it up in the last step of [creating a type](#create-an-item-type), or later with the **Header**
 button of its card.
 
@@ -54,8 +54,10 @@ template can be used, the item shows “Untitled book”.
 
 Each template has two zones, **Title** and **Subtitle**.
 
-- To add a property to a zone, select **Add a property** in that zone, then choose one. Only **Text** and **Number**
-  properties can be chosen (see [Property types](property-kinds.md)), each once per template.
+- To add a property to a zone, select **Add a property** in that zone, then choose one. The menu lists only the
+  properties the zone can still take: **Text** and **Number** properties (see [Property types](property-kinds.md))
+  that the template doesn’t use yet, since each one appears once per template. When none is left, or when the zone
+  holds 20 properties, the button is disabled.
 - The title needs at least one property. The subtitle may stay empty. Each zone holds up to 20 properties.
 - To remove a property, select its ×. To reorder them, drag them by their grip.
 
@@ -90,8 +92,10 @@ fallbacks, or end the list with a template made only of required properties.
 
 ### Check the header in the preview
 
-**Preview** shows an item with example values, and which template it uses, like “Using template 1”. To see which
-template takes over when a value is missing, check the property under **Simulate empty**.
+Select **Preview**, at the right of **Templates**: it shows an item with example values, and which template it uses,
+like “Using template 1”. To see which template takes over when a value is missing, check the property under
+**Simulate empty**. Select **Close** to return to the templates: the properties you checked stay checked as long as
+you stay on the header.
 
 ### When no property can be the title
 

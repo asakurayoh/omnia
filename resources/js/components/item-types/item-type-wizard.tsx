@@ -72,6 +72,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         { title: t('item_types.header_title'), name: t('item_types.header') },
     ];
     const last = step === steps.length - 1;
+    const stepLine = t('common.step', { step: step + 1, total: steps.length, name: steps[step].title });
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -126,8 +127,18 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     return (
         <FormDialogContent
             wide
+            extraWide={step === 2}
             title={t('item_types.new')}
-            description={t('common.step', { step: step + 1, total: steps.length, name: steps[step].title })}
+            description={
+                step === 2 ? (
+                    <>
+                        <span className="block">{stepLine}</span>
+                        <span className="block">{t('header.description')}</span>
+                    </>
+                ) : (
+                    stepLine
+                )
+            }
         >
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
                 <FormDialogBody>

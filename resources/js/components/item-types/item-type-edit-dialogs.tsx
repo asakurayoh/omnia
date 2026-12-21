@@ -174,9 +174,9 @@ export function EditHeaderDialog({ itemType, onOpenChange, onSaved }: DialogProp
         <Dialog open={!!itemType} onOpenChange={onOpenChange}>
             {shown && (
                 <FormDialogContent
-                    wide
+                    extraWide
                     title={t('item_types.header_of', { name: shown.plural })}
-                    description={t('item_types.header_title')}
+                    description={t('header.description')}
                 >
                     <HeaderForm key={shown.id} itemType={shown} onSaved={onSaved} />
                 </FormDialogContent>

@@ -74,13 +74,15 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   `FormDialogFooter` (`resources/js/components/form-dialog.tsx`), which apply the frame, and never copy its classes.
   A form wraps both the body and the footer, with `flex min-h-0 flex-1 flex-col`, so its primary action stays a
   submit button. A dialog without buttons, like the dev toolbar's value dialog, has no footer; a choice, like the item
-  type picker, has only **Cancel** in its footer.
+  type picker, has only **Cancel** in its footer. A badge about the whole dialog, like the template the header preview
+  uses, sits beside the title (`badge`).
 - **The frame is compact:** the header `pl-5 py-3`, with `pr-10` so a long title stays clear of the close button, the
   body `px-5 py-4` with `gap-4` between its parts, the footer `px-5 py-2.5`. On a phone, the side margins narrow to 12
   px: `pl-3` for the header, `px-3` for the body and the footer.
-- **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form; `narrow`
-  (`sm:max-w-sm`) for a small choice like the item type picker, whose list keeps its own `p-3`; `className` for
-  another width, like `sm:max-w-xl` for the Google sign-in dialog.
+- **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form; `extraWide`
+  (`sm:max-w-4xl`) for the header dialogs, whose templates need the room, and for the wizard's Header step only;
+  `narrow` (`sm:max-w-sm`) for a small choice like the item type picker, whose list keeps its own `p-3`; `className`
+  for another width, like `sm:max-w-xl` for the Google sign-in dialog. Each stays one column.
 - **A confirmation** (`AlertDialogContent`) is small and doesn't scroll: no lines, `p-5` around its content and
   `gap-4` between its parts.
 - **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
@@ -113,8 +115,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the next step with Precognition (`form.validate({ only: [...] })`), so the error shows on its own step.
 - Editing later opens one step alone, as an edit dialog. Its title names the step and what it edits, like “Definition
   of Books”; its description is the step's title, without the step number.
-- A step whose purpose isn't obvious from its name opens with one sentence saying what it is for, in muted small text
-  (`text-muted-foreground text-sm`) above its content, like **Header**. The step's edit dialog shows it too.
+- A step whose purpose isn't obvious from its name says what it is for in one sentence, in the dialog's description,
+  so it stays in view: on a second line under the step in the wizard, and instead of the step's title in its edit
+  dialog, like **Header**.
 - Escape and a click outside don't close it (`dismissible={false}`), so the steps already filled aren't lost; its
   close button and **Cancel** still do.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+    addableProperties,
     copyIndices,
     defaultTemplates,
     type HeaderProperty,
@@ -296,6 +297,30 @@ describe('usedProperties', () => {
         expect(
             usedProperties([template([entry('title')], [entry('author')]), template([entry('title'), entry('year')])]),
         ).toEqual(['title', 'author', 'year']);
+    });
+});
+
+describe('addableProperties', () => {
+    it('lists the text and number properties the template doesn’t use, in order', () => {
+        expect(addableProperties(template([entry('title')]), books).map(({ key }) => key)).toEqual([
+            'author',
+            'year',
+            'publisher',
+        ]);
+    });
+
+    it('leaves out a property in either zone', () => {
+        expect(
+            addableProperties(template([entry('title')], [entry('author'), entry('year')]), books).map(
+                ({ key }) => key,
+            ),
+        ).toEqual(['publisher']);
+    });
+
+    it('is empty once every eligible property is used', () => {
+        expect(
+            addableProperties(template([entry('title'), entry('publisher')], [entry('author'), entry('year')]), books),
+        ).toEqual([]);
     });
 });
 

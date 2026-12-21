@@ -214,9 +214,9 @@ because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix` from `TrimS
 
 ### Rendering
 
-`resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the preview of the
-**Header** step and the item cards of **My collection** (see [items](items.md#the-page)), so they always agree. Its
-Vitest unit tests run with `ddev npm test`.
+`resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the header preview and
+the item cards of **My collection** (see [items](items.md#the-page)), so they always agree. Its Vitest unit tests run
+with `ddev npm test`.
 
 - **Selection.** Templates are tried in order. A template is usable only when every property in its title and its
   subtitle has a value; the first usable one is rendered. When none is, the item shows “Untitled {singular}”
@@ -241,9 +241,15 @@ Vitest unit tests run with `ddev npm test`.
 
 - **Position.** The subtitle shows below the title, or above it with `subtitle_position: "above"`.
 
-The step opens on a sentence saying what the header is for (`header.description`), in the wizard and the edit
-dialog alike. The preview renders a sample item, with a fixed example value for each kind, and names the template it
-uses. Its **Simulate empty** checkboxes empty optional properties, to show the fallbacks at work.
+The dialog's description says what the header is for (`header.description`), under the step in the wizard and alone
+in the edit dialog. **Preview**, at the right of **Templates**, opens the preview in a dialog over the editor
+(`header-preview.tsx`): it renders a sample item, with a fixed example value for each kind, and names the template it
+uses. Its **Simulate empty** checkboxes empty optional properties, to show the fallbacks at work; the editor keeps
+what they empty, so reopening the preview shows the same case.
+
+A zone's **Add a property** menu lists, by name, only what the zone can add: the eligible properties the template
+doesn't use yet, in either zone (`addableProperties`). With none left, or with 20 entries in the zone
+(`maxEntries`), the button is disabled.
 
 ### Default and Generate fallbacks
 

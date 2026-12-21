@@ -38,6 +38,13 @@ export function usedProperties(templates: HeaderTemplate[]): string[] {
     return [...new Set(templates.flatMap((template) => entriesOf(template).map(({ property }) => property)))];
 }
 
+/** What the Add a property menu lists: the properties that fit a header and that the template doesn't use yet. */
+export function addableProperties(template: HeaderTemplate, properties: HeaderProperty[]): HeaderProperty[] {
+    const used = new Set(usedProperties([template]));
+
+    return properties.filter(({ key, kind }) => fitsHeader(kind) && !used.has(key));
+}
+
 /** Two entries get a space between them, unless the joint already has one. */
 export function needsSpace(before: string, after: string): boolean {
     return !/\s$/.test(before) && !/^\s/.test(after);

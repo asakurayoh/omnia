@@ -11,6 +11,7 @@ const en = {
     'common.continue': 'Continue',
     'common.back': 'Back',
     'common.cancel': 'Cancel',
+    'common.close': 'Close',
     'common.ok': 'OK',
     'common.optional': 'Optional',
     'common.help': 'More information',
@@ -243,6 +244,7 @@ const en = {
     'header.preview': 'Preview',
     'header.using_template': 'Using template {n}',
     'header.no_usable_template': 'No usable template',
+    'header.preview_description': 'Try the templates with some properties left empty.',
     'header.simulate_empty': 'Simulate empty:',
     'header.untitled': 'Untitled {singular}',
     'header.templates': 'Templates',
@@ -264,9 +266,6 @@ const en = {
     'header.suffix': 'Suffix',
     'header.example': 'Example:',
     'header.space': 'Space',
-    'header.too_long': 'Too long',
-    'header.not_eligible': 'Not eligible',
-    'header.in_template': 'In this template',
     'header.untitled_hint':
         'Some items may show “{untitled}”: the last template needs {properties}. Generate its fallbacks to cover them.',
     'header.no_title_property':
@@ -433,6 +432,7 @@ const fr: Record<TranslationKey, string> = {
     'common.continue': 'Continuer',
     'common.back': 'Retour',
     'common.cancel': 'Annuler',
+    'common.close': 'Fermer',
     'common.ok': 'OK',
     'common.optional': 'Facultatif',
     'common.help': 'Plus d’information',
@@ -670,6 +670,7 @@ const fr: Record<TranslationKey, string> = {
     'header.preview': 'Aperçu',
     'header.using_template': 'Gabarit {n} utilisé',
     'header.no_usable_template': 'Aucun gabarit utilisable',
+    'header.preview_description': 'Essayez les gabarits en laissant certaines propriétés vides.',
     'header.simulate_empty': 'Simuler vide :',
     'header.untitled': '{singular} sans titre',
     'header.templates': 'Gabarits',
@@ -691,9 +692,6 @@ const fr: Record<TranslationKey, string> = {
     'header.suffix': 'Suffixe',
     'header.example': 'Exemple :',
     'header.space': 'Espace',
-    'header.too_long': 'Trop long',
-    'header.not_eligible': 'Non admissible',
-    'header.in_template': 'Dans ce gabarit',
     'header.untitled_hint':
         'Certains items pourraient afficher « {untitled} » : le dernier gabarit exige {properties}. Générez ses replis pour les couvrir.',
     'header.no_title_property':
