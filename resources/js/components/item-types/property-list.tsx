@@ -1,10 +1,11 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
+import { InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DragHandle } from '@/components/item-types/drag-handle';
 import { kindOf, PropertyDialog } from '@/components/item-types/property-dialog';
+import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import {
     templatesUsing,
     propertiesLeavingHeader,
 } from '@/lib/item-header';
+import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
@@ -32,11 +34,6 @@ export function propertyFields(drafts: PropertyDraft[]): Omit<PropertyDraft, 'ke
     return drafts.map(({ key: _key, ...fields }) => fields);
 }
 
-/** The error to show under the list: about the list itself, or about the first property the server refused. */
-export function propertiesError(errors: Record<string, string | undefined>): string | undefined {
-    return errors.properties ?? Object.entries(errors).find(([field]) => field.startsWith('properties.'))?.[1];
-}
-
 /** “templates 1, 2 and 3”, with the key ending in `_one` or `_other`. */
 function templateNumbers(indices: number[], t: Translate): { count: 'one' | 'other'; templates: string } {
     return {
@@ -48,8 +45,10 @@ function templateNumbers(indices: number[], t: Translate): { count: 'one' | 'oth
 type Props = {
     properties: PropertyDraft[];
     onChange: (properties: PropertyDraft[]) => void;
-    /** A message from the server, or a translation key. */
-    error?: string;
+    /** The errors of the form, from the server or translation keys: a refusal opens a dialog, the rest shows under the list. */
+    errors: Record<string, string | undefined>;
+    /** Clears the errors once the user has closed the dialog of a refusal from the server. */
+    onRefusalSeen: () => void;
     /**
      * The type as saved, when editing it. Its header refuses a deletion or a kind change that would leave a template
      * without a title, and the list tells which templates its changes will touch.
@@ -60,73 +59,61 @@ type Props = {
 };
 
 /** Step 2 of the item type wizard: its properties, added in a dialog and reordered by dragging. */
-export function PropertyList({ properties, onChange, error, saved, itemCounts = {} }: Props) {
+export function PropertyList({ properties, onChange, errors, onRefusalSeen, saved, itemCounts = {} }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
-    const [refused, setRefused] = useState<{ key: string; message: string } | null>(null);
+    const [refused, setRefused] = useState<Refusal | null>(null);
+    const { error, refusal: serverRefusal } = propertiesErrors(errors);
     const templates = saved?.header.templates ?? [];
     const removed = saved ? propertiesLeavingHeader(templates, properties) : new Set<string>();
 
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
 
-    /** Why items keep the property as it is, with `key` ending in `_one` or `_other`, if any has a value for it. */
-    const usedBy = (property: PropertyDraft, key: 'delete_used' | 'kind_used'): string | undefined => {
+    /** How many items have a value for the property, if any does: they keep it as it is. */
+    const usedBy = (property: PropertyDraft): string | undefined => {
         const count = (property.id && itemCounts[property.id]) || 0;
         if (!saved || count === 0) return;
 
-        return t(`properties.${key}_${count === 1 ? 'one' : 'other'}`, {
-            name: property.label,
+        return t(`properties.used_${count === 1 ? 'one' : 'other'}`, {
             count,
             items: lowercaseName(count === 1 ? saved.singular : saved.plural),
         });
     };
 
-    const change = (changed: PropertyDraft[]) => {
-        setRefused(null);
-        onChange(changed);
-    };
-
-    const remove = (property: PropertyDraft) => {
-        const used = usedBy(property, 'delete_used');
-        if (used) {
-            setRefused({ key: property.key, message: used });
-            return;
-        }
-
-        const emptied = emptiedBy(property.key);
-        if (emptied.length === 0) {
-            change(properties.filter(({ key }) => key !== property.key));
-            return;
-        }
-
-        const { count, templates: numbers } = templateNumbers(emptied, t);
-        setRefused({
-            key: property.key,
-            message: t(`properties.delete_refused_${count}`, { name: property.label, templates: numbers }),
-        });
-    };
-
-    const refuseKind = (property: PropertyDraft): string | undefined => {
-        const savedKind = saved?.properties.find(({ id }) => id === property.id)?.kind;
-        if (savedKind && savedKind !== property.kind) {
-            const used = usedBy(property, 'kind_used');
-            if (used) return used;
-        }
-
-        if (fitsHeader(property.kind)) return;
-
+    /** The templates whose whole title the property is, if removing it would leave any without a title. */
+    const wholeTitleOf = (property: PropertyDraft): string | undefined => {
         const emptied = emptiedBy(property.key);
         if (emptied.length === 0) return;
 
         const { count, templates: numbers } = templateNumbers(emptied, t);
 
-        return t(`properties.kind_refused_${count}`, {
-            name: property.label,
-            kind: t(kindOf(property.kind).label),
-            templates: numbers,
-        });
+        return t(`properties.whole_title_${count}`, { templates: numbers });
+    };
+
+    const remove = (property: PropertyDraft) => {
+        const why = usedBy(property) ?? wholeTitleOf(property);
+        if (why) {
+            setRefused({ title: t('properties.delete_refused_title', { name: property.label }), description: why });
+            return;
+        }
+
+        onChange(properties.filter(({ key }) => key !== property.key));
+    };
+
+    const refuseKind = (property: PropertyDraft): Refusal | undefined => {
+        const savedKind = saved?.properties.find(({ id }) => id === property.id)?.kind;
+        const used = savedKind && savedKind !== property.kind ? usedBy(property) : undefined;
+        if (used) return { title: t('properties.kind_used_title', { name: property.label }), description: used };
+
+        const wholeTitle = fitsHeader(property.kind) ? undefined : wholeTitleOf(property);
+        if (!wholeTitle) return;
+
+        return {
+            title: t('properties.kind_refused_title', { name: property.label, kind: t(kindOf(property.kind).label) }),
+            description: wholeTitle,
+        };
     };
 
     const notices = (saved?.properties ?? []).flatMap((property) => {
@@ -149,7 +136,7 @@ export function PropertyList({ properties, onChange, error, saved, itemCounts = 
     };
 
     const save = (property: PropertyDraft) => {
-        change(
+        onChange(
             properties.some(({ key }) => key === property.key)
                 ? properties.map((existing) => (existing.key === property.key ? property : existing))
                 : [...properties, property],
@@ -176,7 +163,7 @@ export function PropertyList({ properties, onChange, error, saved, itemCounts = 
                 <>
                     <DragDropProvider
                         onDragEnd={(event) => {
-                            if (!event.canceled) change(reorder(properties, ({ key }) => key, event));
+                            if (!event.canceled) onChange(reorder(properties, ({ key }) => key, event));
                         }}
                     >
                         <ul className="divide-y rounded-xl border">
@@ -186,7 +173,6 @@ export function PropertyList({ properties, onChange, error, saved, itemCounts = 
                                     property={property}
                                     index={index}
                                     sortable={properties.length > 1}
-                                    refused={refused?.key === property.key}
                                     onEdit={() => edit(property)}
                                     onDelete={() => remove(property)}
                                 />
@@ -199,12 +185,6 @@ export function PropertyList({ properties, onChange, error, saved, itemCounts = 
                     </Button>
                 </>
             )}
-            {refused && (
-                <Alert variant="destructive">
-                    <TriangleAlertIcon />
-                    <AlertDescription>{refused.message}</AlertDescription>
-                </Alert>
-            )}
             {notices.length > 0 && (
                 <Alert>
                     <InfoIcon />
@@ -216,6 +196,18 @@ export function PropertyList({ properties, onChange, error, saved, itemCounts = 
                 </Alert>
             )}
             <FieldError>{t.message(error)}</FieldError>
+            <RefusalDialog
+                refusal={
+                    refused ??
+                    (serverRefusal
+                        ? { title: t('properties.save_refused_title'), description: t(serverRefusal) }
+                        : null)
+                }
+                onClose={() => {
+                    if (refused) setRefused(null);
+                    else onRefusalSeen();
+                }}
+            />
             <PropertyDialog
                 open={open}
                 onOpenChange={setOpen}
@@ -232,15 +224,12 @@ function PropertyRow({
     property,
     index,
     sortable,
-    refused,
     onEdit,
     onDelete,
 }: {
     property: PropertyDraft;
     index: number;
     sortable: boolean;
-    /** Its deletion was just refused. */
-    refused: boolean;
     onEdit: () => void;
     onDelete: () => void;
 }) {
@@ -276,10 +265,7 @@ function PropertyRow({
                 size="icon"
                 aria-label={t('common.delete')}
                 onClick={onDelete}
-                className={cn(
-                    'text-muted-foreground hover:text-destructive',
-                    refused && 'bg-destructive/10 text-destructive hover:bg-destructive/15',
-                )}
+                className="text-muted-foreground hover:text-destructive"
             >
                 <Trash2Icon />
             </Button>

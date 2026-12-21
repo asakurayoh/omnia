@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { propertiesErrors } from '@/lib/property-errors';
+
+describe('propertiesErrors', () => {
+    it('sends a refusal to the dialog', () => {
+        expect(propertiesErrors({ properties: 'errors.property_in_use' })).toEqual({
+            error: undefined,
+            refusal: 'errors.property_in_use',
+        });
+        expect(propertiesErrors({ 'properties.2.kind': 'errors.property_in_use' }).refusal).toBe(
+            'errors.property_in_use',
+        );
+        expect(propertiesErrors({ properties: 'errors.header_title_emptied' }).refusal).toBe(
+            'errors.header_title_emptied',
+        );
+    });
+
+    it('keeps other errors under the list, the list’s own first', () => {
+        expect(propertiesErrors({ 'properties.1.slug': 'errors.slug_taken' })).toEqual({
+            error: 'errors.slug_taken',
+            refusal: undefined,
+        });
+        expect(
+            propertiesErrors({ 'properties.1.slug': 'errors.slug_taken', properties: 'errors.properties_required' })
+                .error,
+        ).toBe('errors.properties_required');
+    });
+
+    it('ignores the errors of other fields', () => {
+        expect(propertiesErrors({ slug: 'errors.slug_taken', singular: 'errors.required' })).toEqual({
+            error: undefined,
+            refusal: undefined,
+        });
+    });
+});

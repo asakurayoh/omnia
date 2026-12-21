@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { isSlug } from '@/components/item-types/item-type-name-fields';
 import { FieldHelp } from '@/components/field-help';
+import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useShake } from '@/hooks/use-shake';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { slug } from '@/lib/slug';
+import { bodyContainer } from '@/lib/utils';
 import type { PropertyDraft, PropertyKind } from '@/types';
 
 export const propertyKinds: { kind: PropertyKind; icon: LucideIcon; label: TranslationKey; hint: TranslationKey }[] = [
@@ -39,8 +41,8 @@ type Props = {
     property: PropertyDraft | null;
     /** The slugs of the type's other properties. */
     takenSlugs: string[];
-    /** Why the property can't be saved as it is, if the header of its type prevents it. */
-    refuse?: (property: PropertyDraft) => string | undefined;
+    /** Why the property can't be saved as it is, if the header of its type or its items prevent it. */
+    refuse?: (property: PropertyDraft) => Refusal | undefined;
     onSubmit: (property: PropertyDraft) => void;
 };
 
@@ -50,11 +52,7 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
 
     return (
         // Rendered at the end of the body, so its form isn't nested in the item type's form.
-        <Dialog
-            open={open}
-            onOpenChange={onOpenChange}
-            container={typeof document === 'undefined' ? undefined : document.body}
-        >
+        <Dialog open={open} onOpenChange={onOpenChange} container={bodyContainer()}>
             <FormDialogContent title={property ? t('properties.edit_title') : t('properties.add_title')}>
                 <PropertyForm
                     key={property?.key ?? 'new'}
@@ -81,7 +79,7 @@ function PropertyForm({
 }: {
     property: PropertyDraft | null;
     takenSlugs: string[];
-    refuse?: (property: PropertyDraft) => string | undefined;
+    refuse?: (property: PropertyDraft) => Refusal | undefined;
     onSubmit: (property: PropertyDraft) => void;
 }) {
     const t = useTranslation();
@@ -92,7 +90,7 @@ function PropertyForm({
     const [kind, setKind] = useState<PropertyKind>(property?.kind ?? 'text');
     const [required, setRequired] = useState(property?.required ?? false);
     const [errors, setErrors] = useState<Errors>({});
-    const [kindRefusal, setKindRefusal] = useState<string>();
+    const [refusal, setRefusal] = useState<Refusal | null>(null);
     const unchanged =
         !!property &&
         label.trim() === property.label &&
@@ -119,13 +117,15 @@ function PropertyForm({
             kind,
             required,
         };
-        const refusal = refuse?.(submitted);
-
         setErrors(found);
-        setKindRefusal(refusal);
-
-        if (Object.keys(found).length > 0 || refusal) {
+        if (Object.keys(found).length > 0) {
             shake();
+            return;
+        }
+
+        const refused = refuse?.(submitted);
+        if (refused) {
+            setRefusal(refused);
             return;
         }
 
@@ -133,94 +133,90 @@ function PropertyForm({
     };
 
     return (
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <FormDialogBody>
-                <FieldGroup>
-                    <Field data-invalid={!!errors.label}>
-                        <FieldLabel htmlFor="property-label">{t('properties.label')}</FieldLabel>
-                        <Input
-                            id="property-label"
-                            value={label}
-                            onChange={(event) => {
-                                setLabel(event.target.value);
-                                if (!slugEdited) setSlugText(slug(event.target.value));
-                            }}
-                            autoComplete="off"
-                            autoFocus
-                            aria-invalid={!!errors.label}
-                        />
-                        <FieldError>{errors.label && t(errors.label)}</FieldError>
-                    </Field>
-                    <Field data-invalid={!!errors.slug}>
-                        <div className="flex items-center gap-1.5">
-                            <FieldLabel htmlFor="property-slug">{t('item_types.slug')}</FieldLabel>
-                            <FieldHelp label={t('common.help')}>{t('properties.slug_description')}</FieldHelp>
-                        </div>
-                        <Input
-                            id="property-slug"
-                            value={slugText}
-                            onChange={(event) => {
-                                setSlugText(event.target.value);
-                                setSlugEdited(event.target.value !== '');
-                            }}
-                            autoComplete="off"
-                            spellCheck={false}
-                            className="font-mono"
-                            aria-invalid={!!errors.slug}
-                        />
-                        <FieldError>{errors.slug && t(errors.slug)}</FieldError>
-                    </Field>
-                    <Field data-invalid={!!kindRefusal}>
-                        <FieldLabel id="property-kind">{t('properties.kind')}</FieldLabel>
-                        <Select<PropertyKind>
-                            value={kind}
-                            onValueChange={(value) => {
-                                if (!value) return;
-                                setKind(value);
-                                setKindRefusal(undefined);
-                            }}
-                            items={propertyKinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
-                        >
-                            <SelectTrigger
-                                aria-labelledby="property-kind"
-                                aria-invalid={!!kindRefusal}
-                                className="w-full"
+        <>
+            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+                <FormDialogBody>
+                    <FieldGroup>
+                        <Field data-invalid={!!errors.label}>
+                            <FieldLabel htmlFor="property-label">{t('properties.label')}</FieldLabel>
+                            <Input
+                                id="property-label"
+                                value={label}
+                                onChange={(event) => {
+                                    setLabel(event.target.value);
+                                    if (!slugEdited) setSlugText(slug(event.target.value));
+                                }}
+                                autoComplete="off"
+                                autoFocus
+                                aria-invalid={!!errors.label}
+                            />
+                            <FieldError>{errors.label && t(errors.label)}</FieldError>
+                        </Field>
+                        <Field data-invalid={!!errors.slug}>
+                            <div className="flex items-center gap-1.5">
+                                <FieldLabel htmlFor="property-slug">{t('item_types.slug')}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>{t('properties.slug_description')}</FieldHelp>
+                            </div>
+                            <Input
+                                id="property-slug"
+                                value={slugText}
+                                onChange={(event) => {
+                                    setSlugText(event.target.value);
+                                    setSlugEdited(event.target.value !== '');
+                                }}
+                                autoComplete="off"
+                                spellCheck={false}
+                                className="font-mono"
+                                aria-invalid={!!errors.slug}
+                            />
+                            <FieldError>{errors.slug && t(errors.slug)}</FieldError>
+                        </Field>
+                        <Field>
+                            <FieldLabel id="property-kind">{t('properties.kind')}</FieldLabel>
+                            <Select<PropertyKind>
+                                value={kind}
+                                onValueChange={(value) => {
+                                    if (value) setKind(value);
+                                }}
+                                items={propertyKinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
                             >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {propertyKinds.map(({ kind: value, icon: Icon, label: kindLabel, hint }) => (
-                                    <SelectItem key={value} value={value}>
-                                        <Icon />
-                                        <span>{t(kindLabel)}</span>
-                                        <span className="text-muted-foreground text-xs">{t(hint)}</span>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FieldError>{kindRefusal}</FieldError>
-                    </Field>
-                    <Field orientation="horizontal">
-                        <Checkbox
-                            id="property-required"
-                            checked={required}
-                            onCheckedChange={(checked) => setRequired(checked === true)}
-                        />
-                        <FieldLabel htmlFor="property-required">{t('properties.required')}</FieldLabel>
-                    </Field>
-                </FieldGroup>
-            </FormDialogBody>
-            <FormDialogFooter>
-                <Button
-                    type="submit"
-                    disabled={unchanged}
-                    className={shaking.className}
-                    onAnimationEnd={shaking.onAnimationEnd}
-                >
-                    {property ? t('common.save') : t('common.add')}
-                </Button>
-                <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </FormDialogFooter>
-        </form>
+                                <SelectTrigger aria-labelledby="property-kind" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {propertyKinds.map(({ kind: value, icon: Icon, label: kindLabel, hint }) => (
+                                        <SelectItem key={value} value={value}>
+                                            <Icon />
+                                            <span>{t(kindLabel)}</span>
+                                            <span className="text-muted-foreground text-xs">{t(hint)}</span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field orientation="horizontal">
+                            <Checkbox
+                                id="property-required"
+                                checked={required}
+                                onCheckedChange={(checked) => setRequired(checked === true)}
+                            />
+                            <FieldLabel htmlFor="property-required">{t('properties.required')}</FieldLabel>
+                        </Field>
+                    </FieldGroup>
+                </FormDialogBody>
+                <FormDialogFooter>
+                    <Button
+                        type="submit"
+                        disabled={unchanged}
+                        className={shaking.className}
+                        onAnimationEnd={shaking.onAnimationEnd}
+                    >
+                        {property ? t('common.save') : t('common.add')}
+                    </Button>
+                    <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
+                </FormDialogFooter>
+            </form>
+            <RefusalDialog refusal={refusal} onClose={() => setRefusal(null)} />
+        </>
     );
 }

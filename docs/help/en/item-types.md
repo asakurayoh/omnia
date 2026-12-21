@@ -114,8 +114,8 @@ On the type’s card:
 When you delete a property that the header uses, or change its type to **Long text** or **Yes/No**, which can’t be
 in a title or a subtitle:
 
-- If the property is the whole title of a template, Omnia refuses and names the templates. Add another property to
-  their titles in **Header** first, then delete it.
+- If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
+  **OK**, add another property to their titles in **Header**, then try again.
 - Otherwise, the dialog warns that saving also removes the property from the templates where it appears. Templates
   that become identical are merged into one.
 
@@ -124,9 +124,14 @@ Renaming a property, or changing its slug, doesn’t change the header.
 ### Delete a property that items use
 
 While at least one item, in anyone’s collection, has a value for a property, Omnia refuses to delete the property or
-to change its type, since those values would be lost. The **Properties** dialog says why, with the number of items,
-like “Author can’t be deleted: 12 books have a value for it.” or “The type of Year can’t change: 12 books have a value
-for it.” You can still rename the property, or change its slug: the items keep their values.
+to change its type, since those values would be lost. A small dialog says why, with the number of items, like
+“Author can’t be deleted” and “12 books have a value for it.” It opens over the **Properties** dialog when you delete
+the property, and over the property’s dialog when you save a new type. Select **OK** to close it: nothing changes. You
+can still rename the property, or change its slug: the items keep their values.
+
+If someone gives an item a value for the property while your **Properties** dialog is open, saving is refused in the
+same kind of dialog, titled “The properties can’t be saved”. Select **OK**, then **Cancel**, and open **Properties**
+again: it counts the items anew.
 
 ## Reorder the item types
 

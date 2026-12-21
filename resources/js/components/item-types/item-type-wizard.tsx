@@ -11,7 +11,7 @@ import {
     keyed,
 } from '@/components/item-types/header-editor';
 import { emptyName, ItemTypeNameFields } from '@/components/item-types/item-type-name-fields';
-import { propertiesError, PropertyList, propertyFields } from '@/components/item-types/property-list';
+import { PropertyList, propertyFields } from '@/components/item-types/property-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useShake } from '@/hooks/use-shake';
@@ -145,7 +145,8 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                                 form.setData('properties', properties);
                                 form.clearErrors();
                             }}
-                            error={propertiesError(form.errors)}
+                            errors={form.errors}
+                            onRefusalSeen={() => form.clearErrors()}
                         />
                     )}
                     {step === 2 && form.data.header && (

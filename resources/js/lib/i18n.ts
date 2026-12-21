@@ -11,6 +11,7 @@ const en = {
     'common.continue': 'Continue',
     'common.back': 'Back',
     'common.cancel': 'Cancel',
+    'common.ok': 'OK',
     'common.optional': 'Optional',
     'common.help': 'More information',
     'common.step': 'Step {step} of {total} – {name}',
@@ -50,7 +51,7 @@ const en = {
         'This change would leave a header template without a title. Add another property to its title in Header first.',
     'errors.email_taken': 'Another account already uses this address.',
     'errors.account_changed': 'Your account changed in the meantime. Reload the page and try again.',
-    'errors.property_in_use': 'Items have a value for this property.',
+    'errors.property_in_use': 'Items have a value for a property you deleted or whose type you changed.',
 
     'setup.title': 'Set up {app}',
     'setup.step': 'Step {step} of {total}',
@@ -217,18 +218,16 @@ const en = {
     'properties.kind_boolean': 'Yes/No',
     'properties.kind_boolean_hint': 'A choice between yes and no',
     'properties.required': 'Required',
-    'properties.delete_refused_one':
-        '{name} can’t be deleted: it’s the whole title of template {templates}. Add another property to its title in Header first.',
-    'properties.delete_refused_other':
-        '{name} can’t be deleted: it’s the whole title of templates {templates}. Add another property to their titles in Header first.',
-    'properties.kind_refused_one':
-        '{name} can’t become {kind}: it’s the whole title of template {templates}. Add another property to its title in Header first.',
-    'properties.kind_refused_other':
-        '{name} can’t become {kind}: it’s the whole title of templates {templates}. Add another property to their titles in Header first.',
-    'properties.delete_used_one': '{name} can’t be deleted: {count} {items} has a value for it.',
-    'properties.delete_used_other': '{name} can’t be deleted: {count} {items} have a value for it.',
-    'properties.kind_used_one': 'The type of {name} can’t change: {count} {items} has a value for it.',
-    'properties.kind_used_other': 'The type of {name} can’t change: {count} {items} have a value for it.',
+    'properties.delete_refused_title': '{name} can’t be deleted',
+    'properties.kind_refused_title': '{name} can’t become {kind}',
+    'properties.kind_used_title': 'The type of {name} can’t change',
+    'properties.save_refused_title': 'The properties can’t be saved',
+    'properties.whole_title_one':
+        'It’s the whole title of template {templates}. Add another property to its title in Header first.',
+    'properties.whole_title_other':
+        'It’s the whole title of templates {templates}. Add another property to their titles in Header first.',
+    'properties.used_one': '{count} {items} has a value for it.',
+    'properties.used_other': '{count} {items} have a value for it.',
     'properties.header_notice_one':
         '{name} is used in template {templates} of the header. Saving also removes it from there.',
     'properties.header_notice_other':
@@ -428,6 +427,7 @@ const fr: Record<TranslationKey, string> = {
     'common.continue': 'Continuer',
     'common.back': 'Retour',
     'common.cancel': 'Annuler',
+    'common.ok': 'OK',
     'common.optional': 'Facultatif',
     'common.help': 'Plus d’information',
     'common.step': 'Étape {step} de {total} – {name}',
@@ -467,7 +467,8 @@ const fr: Record<TranslationKey, string> = {
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
     'errors.email_taken': 'Un autre compte utilise déjà cette adresse.',
     'errors.account_changed': 'Votre compte a changé entre-temps. Rechargez la page et réessayez.',
-    'errors.property_in_use': 'Des items ont une valeur pour cette propriété.',
+    'errors.property_in_use':
+        'Des items ont une valeur pour une propriété que vous avez supprimée ou dont vous avez changé le type.',
 
     'setup.title': 'Configurer {app}',
     'setup.step': 'Étape {step} sur {total}',
@@ -638,22 +639,16 @@ const fr: Record<TranslationKey, string> = {
     'properties.kind_boolean': 'Oui/Non',
     'properties.kind_boolean_hint': 'Un choix entre oui et non',
     'properties.required': 'Obligatoire',
-    'properties.delete_refused_one':
-        'La propriété {name} ne peut pas être supprimée : elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
-    'properties.delete_refused_other':
-        'La propriété {name} ne peut pas être supprimée : elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
-    'properties.kind_refused_one':
-        'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
-    'properties.kind_refused_other':
-        'La propriété {name} ne peut pas devenir de type {kind} : elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
-    'properties.delete_used_one':
-        'La propriété {name} ne peut pas être supprimée : {count} {items} a une valeur pour elle.',
-    'properties.delete_used_other':
-        'La propriété {name} ne peut pas être supprimée : {count} {items} ont une valeur pour elle.',
-    'properties.kind_used_one':
-        'Le type de la propriété {name} ne peut pas changer : {count} {items} a une valeur pour elle.',
-    'properties.kind_used_other':
-        'Le type de la propriété {name} ne peut pas changer : {count} {items} ont une valeur pour elle.',
+    'properties.delete_refused_title': 'La propriété {name} ne peut pas être supprimée',
+    'properties.kind_refused_title': 'La propriété {name} ne peut pas devenir de type {kind}',
+    'properties.kind_used_title': 'Le type de la propriété {name} ne peut pas changer',
+    'properties.save_refused_title': 'Les propriétés ne peuvent pas être enregistrées',
+    'properties.whole_title_one':
+        'Elle forme à elle seule le titre du gabarit {templates}. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
+    'properties.whole_title_other':
+        'Elle forme à elle seule le titre des gabarits {templates}. Ajoutez d’abord une autre propriété à leur titre dans En-tête.',
+    'properties.used_one': '{count} {items} a une valeur pour elle.',
+    'properties.used_other': '{count} {items} ont une valeur pour elle.',
     'properties.header_notice_one':
         'La propriété {name} figure dans le gabarit {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
     'properties.header_notice_other':
