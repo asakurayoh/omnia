@@ -158,6 +158,11 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   collection**, is the exception: a new item goes at the top, so the dashed box would sit at the wrong end, and a button
   in the page header, at the right of the title, adds instead (`flex flex-wrap items-end justify-between gap-4` around
   the `h1` and the button).
+- **Pagination** goes under the list, in its column: **Previous** and **Next**, with “Page 2 of 5” between them
+  (`Pagination`, in `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page. The page
+  stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
+  default, which suits a table; a list of cards, like **My collection**, passes `preserveScroll={false}`, so the new page
+  shows from its top.
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
@@ -182,8 +187,7 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **Filters** are selects above the table, with a label and an “All …” choice first. They apply at once, without a
   button, and stay in the address (`router.get` with `preserveState` and `replace`), so a filtered page can be
   bookmarked.
-- **Pagination** goes under the table: **Previous** and **Next**, with “Page 2 of 5” between them (`Pagination`, in
-  `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page.
+- **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position.
 - **Nothing to show:** the [empty state](#lists) of a list.
 
 ## Feedback

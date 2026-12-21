@@ -25,7 +25,8 @@ select **Create an item type**; otherwise, ask an administrator to create one.
    order. A field marked **Optional** may stay empty; the others need a value.
 4. Select **Add**.
 
-A message confirms it, like “Book **Dune** added.”, and the item shows at the top of your collection.
+A message confirms it, like “Book **Dune** added.”, and the item shows at the top of your collection, on its
+first page.
 
 ## Fill in the fields
 
@@ -55,13 +56,16 @@ Items show newest first, one card each. A card shows:
 Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
 types**. A type whose layout places nothing shows only the title and subtitle.
 
+Your collection shows 30 items a page. When it has more, **Previous** and **Next**, under the last card, move between
+pages. The page is in the address, so you can reload or bookmark it.
+
 Sorting, filtering and searching your collection aren’t available.
 
 ## Edit an item
 
 1. On the item’s card, select **Edit**. The form opens, filled in, titled after the item, like “Edit Dune”.
 2. Change the values. **Save** becomes available once something has changed.
-3. Select **Save**.
+3. Select **Save**. You stay on the same page of your collection.
 
 An item keeps its type: to make a book a record, add a new item and delete the old one.
 
@@ -70,6 +74,7 @@ An item keeps its type: to make a book a record, add a new item and delete the o
 1. On the item’s card, select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection. This can’t be undone.
+The item is removed from your collection. This can’t be undone. You stay on the same page, or go to the last one if that
+was its only item.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.

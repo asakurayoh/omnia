@@ -249,7 +249,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         item_types.iter().all(|item_type| item_type.layout.is_some()),
         "every demo type has a card layout"
     );
-    assert_eq!(Item::of(demo).await?.len(), 3);
+    assert_eq!(Item::of(demo).await?.total(), 3);
 
     Ok(())
 }

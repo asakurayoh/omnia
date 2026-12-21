@@ -36,12 +36,12 @@ pub struct UpdateItem {
 pub async fn update(mut item: Item, Valid(form): Valid<UpdateItem>) -> laravel::Result<Redirect> {
     items::update(&mut item, form.values).await?;
 
-    Ok(Redirect::to("/"))
+    Ok(Redirect::back())
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
     user.authorize(ItemPolicy::manage, &item).await?;
     items::delete(item).await?;
 
-    Ok(Redirect::to("/"))
+    Ok(Redirect::back())
 }

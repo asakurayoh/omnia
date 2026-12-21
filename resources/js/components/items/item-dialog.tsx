@@ -84,7 +84,8 @@ function ItemForm({ itemType, item, onSaved }: ItemDialogTarget & { onSaved: () 
 
         const values = valuesOf(properties, form.data.values);
         const options = {
-            preserveScroll: true,
+            // A new item goes at the top of the first page, so adding one shows it.
+            preserveScroll: item ? true : ('errors' as const),
             onSuccess: () => {
                 toastItem(item ? 'saved' : 'added', itemType, values, t);
                 onSaved();

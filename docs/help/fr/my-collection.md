@@ -28,7 +28,8 @@ types d’items, sélectionnez **Créer un type d’item**; sinon, demandez à u
    valeur.
 4. Sélectionnez **Ajouter**.
 
-Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection.
+Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection, à la
+première page.
 
 ## Remplir les champs
 
@@ -60,6 +61,10 @@ Les propriétés qu’affiche une carte, et leur emplacement, forment la disposi
 administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et
 le sous-titre.
 
+Votre collection affiche 30 items par page. Quand elle en compte davantage, **Précédent** et **Suivant**, sous la
+dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous pouvez donc la recharger
+ou l’ajouter à vos favoris.
+
 Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
 
 ## Modifier un item
@@ -67,7 +72,7 @@ Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
 1. Sur la carte de l’item, sélectionnez **Modifier**. Le formulaire s’ouvre, rempli, avec le nom de l’item, comme
    « Modifier Dune ».
 2. Changez les valeurs. **Enregistrer** devient disponible dès qu’une valeur a changé.
-3. Sélectionnez **Enregistrer**.
+3. Sélectionnez **Enregistrer**. Vous restez à la même page de votre collection.
 
 Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
 
@@ -76,6 +81,7 @@ Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel it
 1. Sur la carte de l’item, sélectionnez le bouton de suppression (la corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection. C’est irréversible.
+L’item est retiré de votre collection. C’est irréversible. Vous restez à la même page, ou passez à la dernière si
+c’était son seul item.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
