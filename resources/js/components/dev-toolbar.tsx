@@ -19,6 +19,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { AboveModals } from '@/components/above-modals';
+import { FormDialogBody, FormDialogContent } from '@/components/form-dialog';
 import {
     AlertDialog,
     AlertDialogClose,
@@ -29,7 +30,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -46,6 +47,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Toaster } from '@/components/ui/sonner';
+import { useRetained } from '@/hooks/use-retained';
 import {
     type DevToolbarAction,
     devToolbarShortcut,
@@ -154,6 +156,7 @@ function DevToolbar() {
     const t = useTranslation();
     const [confirming, setConfirming] = useState<keyof typeof destructiveShortcuts | null>(null);
     const [revealed, setRevealed] = useState<Revealed | null>(null);
+    const shownRevealed = useRetained(revealed);
     const [theme, setTheme] = useState<Theme>(storedTheme);
     const enabled = devToolbar !== null;
     const visible =
@@ -340,17 +343,18 @@ function DevToolbar() {
             </AlertDialog>
 
             <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0">
-                    <DialogHeader className="border-b p-6">
-                        <DialogTitle>{t.message(revealed?.title)}</DialogTitle>
-                        {revealed?.message && <DialogDescription>{t.message(revealed.message)}</DialogDescription>}
-                    </DialogHeader>
-                    {revealed?.value && (
-                        <div className="min-h-0 overflow-y-auto p-6">
-                            <CopyableValue value={revealed.value} />
-                        </div>
-                    )}
-                </DialogContent>
+                {shownRevealed && (
+                    <FormDialogContent
+                        title={t.message(shownRevealed.title) ?? shownRevealed.title}
+                        description={shownRevealed.message && t.message(shownRevealed.message)}
+                    >
+                        {shownRevealed.value && (
+                            <FormDialogBody>
+                                <CopyableValue value={shownRevealed.value} />
+                            </FormDialogBody>
+                        )}
+                    </FormDialogContent>
+                )}
             </Dialog>
         </>
     );

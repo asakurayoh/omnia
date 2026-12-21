@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from 'lucide-react';
 
-import { FormDialogContent } from '@/components/form-dialog';
+import { FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ItemTypeInitial } from '@/components/item-types/item-type-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -39,9 +39,9 @@ export function ItemTypePicker({
                         </li>
                     ))}
                 </ul>
-                <div className="flex flex-col gap-2 px-6 pb-6 *:w-full sm:flex-row sm:items-center sm:*:w-auto">
+                <FormDialogFooter>
                     <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-                </div>
+                </FormDialogFooter>
             </FormDialogContent>
         </Dialog>
     );

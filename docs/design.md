@@ -68,12 +68,21 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
 - **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it. The
   one exception is the [refusal dialog](#feedback): its backdrop is lighter and not blurred, so the dialog it opens over
   stays readable.
-- **Frame:** the header (title, then description) is set apart by a bottom border. On a short screen only the body
-  scrolls, so the title and the buttons stay in view. A dialog that holds a form uses `FormDialogContent`,
-  `FormDialogBody` and `FormDialogFooter` (`resources/js/components/form-dialog.tsx`; `wide` for a wide form like the
-  item form, `narrow` for a small choice like the item type picker, whose footer has no top border), which apply it:
-  `DialogContent` gets `flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0`, the header `border-b p-6`, the body
-  `min-h-0 overflow-y-auto p-6`.
+- **Every dialog has the same frame,** except the confirmations: the header (title, then description) with a line
+  under it; the body, which alone scrolls on a short screen; the buttons in a footer with a line above it. The title
+  and the buttons always stay in view. Build every dialog with `FormDialogContent`, `FormDialogBody` and
+  `FormDialogFooter` (`resources/js/components/form-dialog.tsx`), which apply the frame, and never copy its classes.
+  A form wraps both the body and the footer, with `flex min-h-0 flex-1 flex-col`, so its primary action stays a
+  submit button. A dialog without buttons, like the dev toolbar's value dialog, has no footer; a choice, like the item
+  type picker, has only **Cancel** in its footer.
+- **The frame is compact:** the header `pl-5 py-3`, with `pr-10` so a long title stays clear of the close button, the
+  body `px-5 py-4` with `gap-4` between its parts, the footer `px-5 py-2.5`. On a phone, the side margins narrow to 12
+  px: `pl-3` for the header, `px-3` for the body and the footer.
+- **Width:** `sm:max-w-lg` by default; `wide` (`sm:max-w-2xl`) for a wide form like the item form; `narrow`
+  (`sm:max-w-sm`) for a small choice like the item type picker, whose list keeps its own `p-3`; `className` for
+  another width, like `sm:max-w-xl` for the Google sign-in dialog.
+- **A confirmation** (`AlertDialogContent`) is small and doesn't scroll: no lines, `p-5` around its content and
+  `gap-4` between its parts.
 - **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
   both hold a form, give the inner one `container={bodyContainer()}` (`resources/js/lib/utils.ts`, the page's body) to
   keep its form out of the outer one, and stop its submit event, which still bubbles up the React tree.
@@ -83,7 +92,7 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
 An edit dialog changes something in one go, like the Google settings dialog.
 
 - The primary action comes first, then **Cancel**, aligned left.
-- On a phone they stack at full width, primary on top: `flex flex-col gap-2 *:w-full sm:flex-row sm:*:w-auto`.
+- On a phone they stack at full width, primary on top. `FormDialogFooter` lays them out.
 - The primary action stays disabled until something differs from what the dialog opened on: `form.isDirty` with
   `useForm`, the `isDirty` slot prop with `<Form>`. Changing a value back disables it again. The exception is a
   dialog that opens on a generated default, like **Header** when the stored header has no template: saving the
@@ -98,8 +107,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - Buttons are named after the step they lead to. At the left: **Cancel** on the first step, then the previous step
   with an arrow (**← Definition**). At the right: the next step with an arrow (**Properties →**), or the final action
   like **Create** on the last step.
-- On a phone they stay side by side, each half of the width: `flex gap-2 *:flex-1 sm:*:flex-none`, with `sm:mr-auto`
-  on the left button.
+- On a phone they stay side by side, each half of the width: `FormDialogFooter steps` lays them out, with
+  `sm:mr-auto` on the left button.
 - Each step validates before moving on. A rule only the server knows, like a taken slug, is checked by the button to
   the next step with Precognition (`form.validate({ only: [...] })`), so the error shows on its own step.
 - Editing later opens one step alone, as an edit dialog. Its title names the step and what it edits, like “Definition
