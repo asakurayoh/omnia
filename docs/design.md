@@ -38,6 +38,9 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   Three exceptions stay visible, as a `FieldDescription`: the description of a settings row, which says what the whole
   setting does; the description of a form section (`FieldSet`/`FieldLegend`); and setup instructions the user must
   follow to fill the field, like where to find the Google client secret.
+- **A link button inside a sentence or a description is always underlined,** not only on hover, so it doesn't read as
+  plain text: `<Button variant="link" className="h-auto p-0 underline">`, like **How do I get these credentials?** in
+  the Google sign-in dialog. Inside a form, give it `type="button"` so it doesn't submit the form.
 - **Errors** show under their field (`FieldError`, with `data-invalid` on the `Field` and `aria-invalid` on the
   control).
 - **Changing a field clears its error at once,** its message and its red state; the other fields keep theirs until
@@ -83,9 +86,11 @@ below Tailwind's `md` breakpoint (768 px), so from a tablet up they stay as on a
   another width, like `sm:max-w-xl` for the Google sign-in dialog.
 - **A confirmation** (`AlertDialogContent`) is small and doesn't scroll: no lines, `p-5` around its content and
   `gap-4` between its parts.
-- **A dialog opened from another one** stacks over it (UI SDK nested dialogs). UI SDK renders a dialog in place, so when
-  both hold a form, give the inner one `container={bodyContainer()}` (`resources/js/lib/utils.ts`, the page's body) to
-  keep its form out of the outer one, and stop its submit event, which still bubbles up the React tree.
+- **A dialog opened from another one** stacks over it (UI SDK nested dialogs), and the outer one keeps what was typed
+  in it. UI SDK renders a dialog in place, inside the outer dialog's form and the text its trigger sits in, so give the
+  inner one `container={bodyContainer()}` (`resources/js/lib/utils.ts`, the page's body): its form stays out of the
+  outer one, and its text doesn't take the color of a muted description, like the Google sign-in dialog's steps. When
+  both hold a form, also stop the inner one's submit event, which still bubbles up the React tree.
 
 ### Buttons of an edit dialog
 

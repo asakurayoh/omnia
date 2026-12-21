@@ -14,8 +14,10 @@ to be an Omnia administrator.
 
 ## 1. Copy the redirect URI
 
-In Omnia, open **Settings**, then select **Configure** beside **Google sign-in**. Copy the **Authorized redirect
-URI**, like `https://omnia.example.com/auth/google/callback`. Keep the dialog open.
+In Omnia, open **Settings**, then select **Configure** beside **Google sign-in**. Under **Client credentials**,
+select **How do I get these credentials?**: the **Create the OAuth client** dialog opens over the first one, with the
+steps below. Copy the redirect URI of its step 5, like `https://omnia.example.com/auth/google/callback`. Leave both
+dialogs open while you work at Google.
 
 ## 2. Create the OAuth client at Google
 
@@ -36,7 +38,7 @@ URI**, like `https://omnia.example.com/auth/google/callback`. Keep the dialog op
 
 ## 3. Save it in Omnia
 
-1. Back in Omnia’s dialog, paste the **Client ID** and the **Client secret**.
+1. Back in Omnia, select **Done** to go back to the form, then paste the **Client ID** and the **Client secret**.
 2. To accept only the accounts of your Google Workspace organization, enter its domain, like `example.com`.
 3. Select **Save**.
 

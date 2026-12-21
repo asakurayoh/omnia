@@ -15,8 +15,11 @@ Il vous faut un compte Google qui peut créer des projets dans la
 
 ## 1. Copier l’URI de redirection
 
-Dans Omnia, ouvrez **Paramètres**, puis sélectionnez **Configurer** à côté de **Connexion Google**. Copiez l’**URI de
-redirection autorisé**, comme `https://omnia.example.com/auth/google/callback`. Laissez la boîte de dialogue ouverte.
+Dans Omnia, ouvrez **Paramètres**, puis sélectionnez **Configurer** à côté de **Connexion Google**. Sous
+**Identifiants du client**, sélectionnez **Comment obtenir ces identifiants?** : la boîte de dialogue **Créer le client
+OAuth** s’ouvre par-dessus la première, avec les étapes ci-dessous. Copiez l’URI de redirection de son étape 5, comme
+`https://omnia.example.com/auth/google/callback`. Laissez les deux boîtes de dialogue ouvertes pendant que vous
+travaillez chez Google.
 
 ## 2. Créer le client OAuth chez Google
 
@@ -40,7 +43,8 @@ La console Google Cloud s’affiche dans la langue de votre compte Google; les l
 
 ## 3. L’enregistrer dans Omnia
 
-1. De retour dans la boîte de dialogue d’Omnia, collez l’**ID client** et le **Code secret du client**.
+1. De retour dans Omnia, sélectionnez **Terminé** pour revenir au formulaire, puis collez l’**ID client** et le
+   **Code secret du client**.
 2. Pour n’accepter que les comptes de votre organisation Google Workspace, saisissez son domaine, comme `example.com`.
 3. Sélectionnez **Enregistrer**.
 

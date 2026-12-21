@@ -21,10 +21,13 @@ données d’Omnia : ils survivent donc aux mises à jour.
 
 | Champ | Description |
 | --- | --- |
-| **URI de redirection autorisé** | L’adresse à inscrire chez Google, avec un bouton **Copier**. Elle vient de l’adresse d’Omnia sur le serveur |
 | **ID client** | L’ID du client OAuth fourni par Google, qui se termine par `.apps.googleusercontent.com` |
 | **Code secret du client** | Son code secret, enregistré chiffré. Une fois enregistré, laissez-le vide pour le conserver |
 | **Domaine Google Workspace** | Facultatif. Seuls les comptes de ce domaine, comme `example.com`, peuvent se connecter avec Google |
+
+Sous **Identifiants du client**, **Comment obtenir ces identifiants?** ouvre, par-dessus le formulaire, les étapes pour
+créer le client OAuth dans la console Google Cloud. L’étape 5 affiche l’URI de redirection à inscrire chez Google, avec
+un bouton **Copier**; il vient de l’adresse d’Omnia sur le serveur.
 
 Omnia vérifie les identifiants auprès de Google avant de les enregistrer. **Désactiver** efface l’ID client, le code
 secret et le domaine; une confirmation est demandée avant.
