@@ -206,7 +206,7 @@ The server checks the header at creation and when it is replaced:
 | An unknown or ineligible property | `header.templates.{i}.{title\|subtitle}.{j}.property` | `errors.invalid` |
 | A property twice in one template, title and subtitle together (on the second one) | The same | `errors.header_property_twice` |
 | A prefix or a suffix over 20 characters | `….prefix`, `….suffix` | `errors.too_long` |
-| More than 100 templates, or more than 20 entries in a zone | `header.templates`, or the zone | `errors.invalid` |
+| More than 100 templates | `header.templates` | `errors.invalid` |
 
 A property may appear in several templates. A missing prefix or suffix is an empty one. Affixes keep their spaces
 because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix` from `TrimStrings` and
@@ -248,8 +248,17 @@ uses. Its **Simulate empty** checkboxes empty optional properties, to show the f
 what they empty, so reopening the preview shows the same case.
 
 A zone's **Add a property** menu lists, by name, only what the zone can add: the eligible properties the template
-doesn't use yet, in either zone (`addableProperties`). With none left, or with 20 entries in the zone
-(`maxEntries`), the button is disabled.
+doesn't use yet, in either zone (`addableProperties`). With none left, the button is disabled. A zone has no other
+limit: since a property appears once per template, it holds at most the type's eligible properties.
+
+An entry is dragged by its grip within its zone, or into the template's other zone, affixes included. Both zones of a
+template share one `DragDropProvider`, with the entries in a group per zone and each zone a droppable named after it,
+so an empty zone takes a drop too, and a drop on a zone's free space puts the entry at its end; `regroup`
+(`resources/js/lib/reorder.ts`) applies each move as the entry goes.
+While an entry is in the zone it didn't start in (`zoneEntered`), that zone's border turns solid. A move stays within
+its template: a pointer released outside the template's card, or a canceled drag, puts the template back as it was
+(`keepsDrop`). A keyboard drag only goes from one of the template's targets to another, so it is never put back
+unless canceled. The grip is greyed out only when the template has a single entry, both zones together.
 
 ### Default and Generate fallbacks
 

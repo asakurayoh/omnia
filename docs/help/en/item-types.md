@@ -56,10 +56,15 @@ Each template has two zones, **Title** and **Subtitle**.
 
 - To add a property to a zone, select **Add a property** in that zone, then choose one. The menu lists only the
   properties the zone can still take: **Text** and **Number** properties (see [Property types](property-kinds.md))
-  that the template doesn’t use yet, since each one appears once per template. When none is left, or when the zone
-  holds 20 properties, the button is disabled.
-- The title needs at least one property. The subtitle may stay empty. Each zone holds up to 20 properties.
+  that the template doesn’t use yet, since each one appears once per template. When none is left, the button is
+  disabled.
+- The title needs at least one property. The subtitle may stay empty.
 - To remove a property, select its ×. To reorder them, drag them by their grip.
+- To move a property to the other zone of the same template, drag it by its grip into that zone. Dropped on a property,
+  it takes its place among them; dropped on the zone’s free space, or into an empty zone, it goes at the end. The zone’s
+  outline turns solid while the property is in it. The property keeps its prefix and suffix. Dropped outside its
+  template, it goes back to where it was. A template with a single property has nothing to move, so its grip is greyed
+  out.
 
 Omnia puts a space between the values of a zone, like “Frank Herbert 1965”.
 

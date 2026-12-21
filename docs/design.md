@@ -148,8 +148,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   in the page header, at the right of the title, adds instead (`flex flex-wrap items-end justify-between gap-4` around
   the `h1` and the button).
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/item-types/drag-handle.tsx`) that you drag.
-  Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, the handle is
-  greyed out and doesn't drag. A new item goes at the end.
+  Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
+  linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
+  and Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows
+  a solid outline, and a drop outside their container puts everything back.
 
 ## Tables
 

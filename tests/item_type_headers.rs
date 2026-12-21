@@ -232,6 +232,38 @@ async fn a_property_appears_once_per_template(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
+async fn a_zone_holds_any_number_of_properties(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let notes = create!(ItemType::factory() { singular: "Note", plural: "Notes", slug: "notes" }).await?;
+    let slugs: Vec<String> = (1..=25).map(|n| format!("champ-{n}")).collect();
+    for (position, slug) in (0..).zip(&slugs) {
+        create!(notes.properties() {
+            label: slug.clone(),
+            slug: slug.clone(),
+            kind: PropertyKind::Text,
+            required: false,
+            position,
+        })
+        .await?;
+    }
+    let slugs: Vec<&str> = slugs.iter().map(String::as_str).collect();
+
+    app.put(format!("/item-types/{}/header", notes.id))
+        .acting_as(&admin)
+        .json(header(
+            json!([{ "title": zone(&slugs[..22]), "subtitle": zone(&slugs[22..]) }]),
+        ))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let saved = reloaded(&notes).await?;
+    assert_eq!(saved.templates[0].title.len(), 22);
+    assert_eq!(saved.templates[0].subtitle.len(), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_header_is_checked_field_by_field(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let books = books().await?;
@@ -277,12 +309,6 @@ async fn the_header_is_checked_field_by_field(app: Application) -> laravel::Resu
         .json(header(json!(vec![template; 101])))
         .await
         .assert_invalid_messages(&[("header.templates", "errors.invalid")]);
-
-    app.put(&path)
-        .acting_as(&admin)
-        .json(header(json!([{ "title": zone(&["titre"; 21]) }])))
-        .await
-        .assert_invalid_messages(&[("header.templates.0.title", "errors.invalid")]);
 
     app.put(&path)
         .acting_as(&admin)

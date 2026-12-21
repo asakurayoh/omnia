@@ -18,6 +18,7 @@ import {
     templatesMergedWithout,
     templatesTitledOnlyBy,
     templatesUsing,
+    zoneEntered,
 } from '@/lib/item-header';
 import type { HeaderEntry, HeaderTemplate } from '@/types';
 
@@ -321,6 +322,26 @@ describe('addableProperties', () => {
         expect(
             addableProperties(template([entry('title'), entry('publisher')], [entry('author'), entry('year')]), books),
         ).toEqual([]);
+    });
+});
+
+describe('zoneEntered', () => {
+    const before = template([entry('title')], [entry('author'), entry('year', '(', ')')]);
+
+    it('names the zone a dragged property moved into', () => {
+        expect(
+            zoneEntered(before, template([entry('title'), entry('author')], [entry('year', '(', ')')]), 'author'),
+        ).toBe('title');
+        expect(zoneEntered(before, template([], [entry('title'), entry('author'), entry('year')]), 'title')).toBe(
+            'subtitle',
+        );
+    });
+
+    it('is none while the property stays in its zone', () => {
+        expect(
+            zoneEntered(before, template([entry('title')], [entry('year'), entry('author')]), 'author'),
+        ).toBeUndefined();
+        expect(zoneEntered(before, before, 'title')).toBeUndefined();
     });
 });
 
