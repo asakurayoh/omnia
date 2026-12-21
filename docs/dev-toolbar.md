@@ -5,6 +5,10 @@ when `APP_ENV=local`: everywhere else its routes are not registered (they answer
 is `null`, so nothing is shown. What its shortcuts change is in the [activity log](activity-log.md), by
 **[Dev toolbar]**; signing in as a user is that user's sign-in.
 
+The button stays above every dialog, not blurred or dimmed by its backdrop, and works while one is open, for example
+to read the sign-in code email while testing a flow in a dialog. Its menu and the dialogs it opens (confirmations,
+values to copy) open over the dialog, and closing them goes back to it, with what was typed in it.
+
 ## Shortcuts
 
 | Shortcut | Shown | What it does |
@@ -74,6 +78,13 @@ builds it from made-up data through its real constructor. When you add an email,
 - Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
   `resources/js/pages/Dev/MailPreviews.tsx`.
 - Interface: `resources/js/components/dev-toolbar.tsx`, the default layout of every page (`resources/js/app.tsx`).
+  `AboveModals` (`resources/js/components/above-modals.tsx`) keeps the button and its menu above dialogs.
+
+`AboveModals` is the wrapper UI SDK documents for overlays from other code (“Overlays From Other Packages” in
+`@ui-sdk/react`'s `docs/popups.md`). It puts the button and its menu in the browser's top layer and binds them with
+`bindPersistentLayer`, so an open dialog neither covers them nor makes them inert, and pressing them doesn't close it.
+The toolbar's own dialogs stay outside it: they open after the page's dialog, so they stack over it anyway, and inside
+the wrapper a press on their backdrop would no longer close them.
 
 ## Tests
 
