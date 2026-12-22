@@ -25,6 +25,8 @@ entités : voir [Ajouter et modifier des entités](entities.md).
    - **Slug**, qui suit le pluriel tant que vous ne le changez pas. Il se compose de lettres minuscules et de chiffres,
      en mots reliés par un seul trait d’union, comme `maisons-edition`. Il est unique parmi les types d’entités, et
      forme l’adresse de la page du type, comme `/entities/auteurs`.
+   - **Permettre une image**, pour que chaque entité du type puisse en avoir une, comme le portrait d’un auteur ou le
+     logo d’un éditeur. L’option est désactivée au départ.
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
@@ -97,9 +99,13 @@ avec des valeurs d’exemple.
 
 ## Modifier un type d’entité
 
-Sur la carte du type, **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez
-le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers l’ancienne ne
+Sur la carte du type, **Modifier** ouvre sa définition : noms, genre, slug et image. Renommer un type garde son slug :
+changez le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers l’ancienne ne
 fonctionnent plus.
+
+Vous pouvez activer ou désactiver **Permettre une image** en tout temps. La désactiver supprime les images des entités
+du type. S’il y en a, Omnia indique d’abord combien : sélectionnez **Désactiver et supprimer** pour continuer, ou
+**Annuler** pour revenir au formulaire. Les images supprimées ne peuvent pas être récupérées.
 
 Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête** et **Disposition**, chacun dans sa boîte de
 dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant

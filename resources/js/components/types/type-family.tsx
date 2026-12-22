@@ -6,10 +6,10 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
 import { type Areas, emptyLayout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { EntityType, Property, TypeHeader, TypeName } from '@/types';
+import type { EntityType, Property, TypeDefinition, TypeHeader } from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout as named areas. */
-export type ManagedType = TypeName & {
+export type ManagedType = TypeDefinition & {
     id: string;
     properties: Property[];
     header: TypeHeader;
@@ -52,6 +52,8 @@ export type TypeFamily = {
     layoutField: (layout: Areas) => Areas | string[];
     examples: Examples;
     card: (content: CardContent) => ReactNode;
+    /** Whether each type says if what it describes can have an image; an item always can. */
+    imageOption: boolean;
     /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
     links?: PropertyLinks;
 };
@@ -76,6 +78,7 @@ export const itemTypes: TypeFamily = {
     emptyLayout,
     layoutField: (layout) => layout,
     examples: itemExamples,
+    imageOption: false,
     card: ({ singular, header, layout: { left, right, wide }, properties, values }) => (
         <ItemCardContent
             singular={singular}
@@ -98,6 +101,7 @@ export const entityTypes: TypeFamily = {
     emptyLayout: () => ({ list: [] }),
     layoutField: ({ list }) => list,
     examples: entityExamples,
+    imageOption: true,
     card: ({ layout: { list }, ...content }) => <EntityCardContent {...content} layout={list} />,
 };
 

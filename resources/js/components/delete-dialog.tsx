@@ -10,18 +10,26 @@ import {
 import { Button } from '@/components/ui/button';
 import { useRetained } from '@/hooks/use-retained';
 import { useTranslation } from '@/lib/i18n';
+import { bodyContainer } from '@/lib/utils';
 
-/** Asks before deleting `target`; open while there is one. */
+/**
+ * Asks before deleting `target`; open while there is one. `overForm` is for a dialog that a form opens: it is rendered
+ * at the end of the body, out of that form.
+ */
 export function DeleteDialog<T>({
     target,
     title,
     description,
+    confirmLabel,
+    overForm = false,
     onOpenChange,
     onConfirm,
 }: {
     target: T | null;
     title: (target: T) => string;
     description: (target: T) => string;
+    confirmLabel?: string;
+    overForm?: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: (target: T) => void;
 }) {
@@ -35,6 +43,7 @@ export function DeleteDialog<T>({
                 if (!open && target && details.returnValue === 'confirm') onConfirm(target);
                 onOpenChange(open);
             }}
+            container={overForm ? bodyContainer() : undefined}
         >
             {shown && (
                 <AlertDialogContent>
@@ -47,7 +56,7 @@ export function DeleteDialog<T>({
                             {t('common.cancel')}
                         </AlertDialogClose>
                         <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
-                            {t('common.delete')}
+                            {confirmLabel ?? t('common.delete')}
                         </AlertDialogClose>
                     </AlertDialogFooter>
                 </AlertDialogContent>

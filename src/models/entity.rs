@@ -6,11 +6,12 @@ use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::pagination::Paginator;
 use laravel::str::Ulid;
+use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{EntityType, Item, LogName, PropertyValues, User, permissions, values};
+use crate::models::{EntityType, Image, Item, LogName, PropertyValues, User, permissions, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -28,6 +29,9 @@ pub struct Entity {
     /// it's untitled. The page renders its own.
     #[serde(skip)]
     pub title: Option<String>,
+    /// Only when its type allows one.
+    #[serde(serialize_with = "Image::for_page")]
+    pub image: Option<Image>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -80,8 +84,8 @@ impl Entity {
             .collect())
     }
 
-    /// The type of each of the entities `ids` that exist, by id. Until the end of the transaction, none of them can be
-    /// deleted, though they can still be edited.
+    /// The type of each of the entities `ids` that exist, by id. None of them can be deleted, and an edit waits, until
+    /// the end of the transaction.
     pub async fn hold(ids: &[Ulid]) -> laravel::Result<HashMap<Ulid, Ulid>> {
         if ids.is_empty() {
             return Ok(HashMap::new());
@@ -153,6 +157,52 @@ impl Entity {
         Ok(())
     }
 
+    /// The entities with an image, with their type; read a page at a time.
+    pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
+        Self::query()
+            .with(Self::entity_type)
+            .filter(Self::image.is_not_null())
+            .lazy_by_id(100)
+    }
+
+    /// The images of the type's entities, which can't change until the end of the transaction.
+    pub async fn hold_images_of(entity_type: Ulid) -> laravel::Result<Vec<Image>> {
+        let entities = Self::query()
+            .filter(Self::entity_type_id.eq(entity_type))
+            .filter(Self::image.is_not_null())
+            .order_by(Self::id)
+            .lock_for_update()
+            .get()
+            .await?;
+
+        Ok(entities.into_iter().filter_map(|entity| entity.image).collect())
+    }
+
+    /// Take the image of each of the type's entities away. The activity log has their number, in the entry of the type,
+    /// not an entry for each.
+    pub async fn remove_images_of(entity_type: Ulid) -> laravel::Result<()> {
+        let entities = Self::query()
+            .filter(Self::entity_type_id.eq(entity_type))
+            .filter(Self::image.is_not_null());
+        update!(entities { image: None }).await?;
+
+        Ok(())
+    }
+
+    /// How many entities of each type have an image, by type id; only types with such entities are there.
+    pub async fn image_counts() -> laravel::Result<HashMap<Ulid, u64>> {
+        let rows = db::query!(
+            "SELECT entity_type_id AS key, COUNT(*) AS count
+             FROM entities
+             WHERE image IS NOT NULL
+             GROUP BY entity_type_id"
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
+    }
+
     /// How many entities have a value for each property, by property id; only properties with values are there. Of one
     /// type's properties when `entity_type` is given.
     pub async fn counts_by_property(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
@@ -194,10 +244,12 @@ impl EntityFactory {
 
 impl ActivityModel for Entity {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::Entities.options().log_only(["values"])
+        // A change of the image alone changes no value: `actions::entities` records it, and nothing when nothing
+        // changed.
+        LogName::Entities.options().log_only(["values"]).log_empty_changes()
     }
 
-    // `actions::entities` loads the type with its properties before every write.
+    // `actions::entities` loads the type with its properties before every write, and adds what happened to the image.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         let Some(entity_type) = self.entity_type.try_loaded() else {
             return Ok(());

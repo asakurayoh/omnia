@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FieldHelp } from '@/components/field-help';
 import { newItemTitle } from '@/components/items/item-title';
 import { useTypeFamily } from '@/components/types/type-family';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
@@ -10,7 +11,7 @@ import { type TranslationKey, translator, useTranslation } from '@/lib/i18n';
 import { pluralSuggestions } from '@/lib/plural';
 import { slug } from '@/lib/slug';
 import { cn } from '@/lib/utils';
-import type { Gender, TypeName } from '@/types';
+import type { Gender, TypeDefinition, TypeName } from '@/types';
 
 export const genders: { gender: Gender; label: TranslationKey }[] = [
     { gender: 'masculine', label: 'types.masculine' },
@@ -34,17 +35,20 @@ function genderExample(name: TypeName): string | null {
 }
 
 type Props = {
-    value: TypeName;
-    onChange: (value: TypeName) => void;
+    value: TypeDefinition;
+    onChange: (value: TypeDefinition) => void;
     errors: NameErrors;
     /** When creating, the plural follows the singular and the slug follows the plural, until either is edited. */
     autoFill: boolean;
 };
 
-/** Step 1 of the wizard: the names of the type, its gender in French and its slug. */
+/**
+ * Step 1 of the wizard: the names of the type, its gender in French and its slug, and whether the entities of an entity
+ * type can have an image.
+ */
 export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
     const t = useTranslation();
-    const { texts } = useTypeFamily();
+    const { texts, imageOption } = useTypeFamily();
     const suggestions = pluralSuggestions(value.singular, t.locale);
     const example = genderExample(value);
     // Coming back to this step, a plural or slug typed by hand stays as it is.
@@ -53,7 +57,7 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
     );
     const [slugEdited, setSlugEdited] = useState(!autoFill || (value.slug !== '' && value.slug !== slug(value.plural)));
 
-    const withPlural = (name: TypeName, plural: string): TypeName => ({
+    const withPlural = (name: TypeDefinition, plural: string): TypeDefinition => ({
         ...name,
         plural,
         slug: slugEdited ? name.slug : slug(plural),
@@ -162,6 +166,19 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
                 />
                 <FieldError>{t.message(errors.slug)}</FieldError>
             </Field>
+            {imageOption && (
+                <Field orientation="horizontal">
+                    <Checkbox
+                        id="allows-image"
+                        checked={value.allows_image ?? false}
+                        onCheckedChange={(checked) => onChange({ ...value, allows_image: checked === true })}
+                    />
+                    <div className="flex items-center gap-1.5">
+                        <FieldLabel htmlFor="allows-image">{t('entity_types.allows_image')}</FieldLabel>
+                        <FieldHelp label={t('common.help')}>{t('entity_types.allows_image_description')}</FieldHelp>
+                    </div>
+                </Field>
+            )}
         </FieldGroup>
     );
 }

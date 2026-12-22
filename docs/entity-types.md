@@ -9,7 +9,8 @@ What users add to a type, on its own page, is in [Entities](entities.md).
 ## Data
 
 `entity_types` (`app::models::EntityType`) has the [columns of `item_types`](item-types.md#data), but its `layout` is a
-[list](#card-layout). Its `slug` is unique among entity types only, so an item type may have the same one.
+[list](#card-layout), and it has one more, `allows_image`, `false` by default (see [allowing an
+image](#allowing-an-image)). Its `slug` is unique among entity types only, so an item type may have the same one.
 
 `entity_type_properties` (`app::models::EntityTypeProperty`) has the columns of `item_type_properties`, with
 `entity_type_id` instead of `item_type_id`, and the same deferrable unique constraint, on `(entity_type_id, slug)`. It
@@ -34,9 +35,9 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`) and the names of the item types that link to each type (`linkedItemTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number of entities of each type that have an image (`imageCounts`) and the names of the item types that link to each type (`linkedItemTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
-| Rename a type | `PUT /entity-types/{entity_type}` | `entity_types::update` |
+| Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
 | Replace its header | `PUT /entity-types/{entity_type}/header` | `entity_type_headers::update` |
 | Replace its card layout | `PUT /entity-types/{entity_type}/layout` | `entity_type_layouts::update` |
@@ -44,10 +45,31 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 | Reorder the types | `PUT /entity-types/order` | `entity_type_order::update` |
 
 They behave like the item types' ([creating](item-types.md#creating-a-type), [editing](item-types.md#editing-a-type),
-[header](item-types.md#header)), and all but the renaming go through `src/actions/entity_types.rs`, each in one
-transaction. Entities count where items do: a property they have a value for
-[can't be deleted nor change kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how
-many go with the type. A change of the header also gives the entities their new [titles](entities.md#the-title).
+[header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
+count where items do: a property they have a value for [can't be deleted nor change
+kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
+change of the header also gives the entities their new [titles](entities.md#the-title).
+
+## Allowing an image
+
+Each entity of a type can have an [image](images.md) once the type allows it: **Allow an image**, the last field of the
+**Definition** step, for entity types only. An item can always have one.
+
+`POST /entity-types` and `PUT /entity-types/{entity_type}` take `allows_image`. Left out, a new type doesn't allow it,
+and an edited one stays as it is.
+
+Turning it off deletes the images of the type's entities (`actions::entity_types::update`):
+
+1. When entities have one, the request is refused on `images`, whose message is their number rather than a translation
+   key, and nothing is saved.
+2. The page asks first, in `StopImagesDialog` (`resources/js/components/types/stop-images-dialog.tsx`): “Stop allowing
+   an image for Authors?”. It takes the number from `imageCounts`, or from the refusal when an image was added since the
+   page loaded. **Cancel** goes back to the form as it was.
+3. **Turn off and delete** sends the same request with `delete_images: true`. The option and `entities.image` change in
+   one transaction, then the files are deleted.
+
+The type's row is locked meanwhile, and saving an entity takes a shared lock on it: no image can slip in. The activity
+log has one entry, the type's, with the number of images (`images`), rather than one per entity.
 
 ## Deleting a type
 
@@ -97,6 +119,7 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `emptyLayout`, `layoutField` | A layout with nothing placed, and the layout as the server takes it |
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
+| `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
 | `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities in each property. Without it, the property dialog doesn't offer the kind |
 
 In these components, a layout is always named areas (`Areas`, in `resources/js/lib/item-layout.ts`). An entity type has
@@ -105,4 +128,5 @@ one, `list`: `resources/js/pages/EntityTypes/Index.tsx` wraps the server's list 
 ## Activity log
 
 Every change is in the `entity_types` log of the [activity log](activity-log.md), under its own filter, with the events
-of the item types' log. A deleted type's entry keeps the number of its entities deleted with it (`entities`).
+of the item types' log. A deleted type's entry keeps the number of its entities deleted with it (`entities`), and one
+that no longer allows an image, the number of images deleted (`images`).

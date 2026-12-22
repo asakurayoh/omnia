@@ -70,6 +70,9 @@ export type TypeName = {
     slug: string;
 };
 
+/** The whole step: an entity type also says whether its entities can have an image. */
+export type TypeDefinition = TypeName & { allows_image?: boolean };
+
 /** A property in a zone of a header template, with the text shown around its value. */
 export type HeaderEntry = { property: string; prefix: string; suffix: string };
 
@@ -106,6 +109,8 @@ export type EntityType = TypeName & {
     properties: Property[];
     header: TypeHeader;
     layout: string[] | null;
+    /** Whether its entities can have an image. */
+    allows_image: boolean;
     /** How many entities have this type; only the Entity types page sends it. */
     entities_count?: number;
 };
@@ -131,6 +136,8 @@ export type Entity = {
     id: string;
     entity_type_id: string;
     values: Record<string, ItemValue>;
+    /** Only when its type allows one. */
+    image: SavedImage | null;
     created_at: string;
     updated_at: string;
 };

@@ -1,8 +1,7 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::actions::entity_types;
+use crate::actions::entity_types::{self, Names};
 use crate::models::{Entity, EntityType, EntityTypePolicy, Gender, HeaderFields, ItemType, PropertyFields, Slug, User};
 use crate::support::toast;
 
@@ -17,6 +16,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         props! {
             entityTypes => entity_types,
             propertyEntityCounts => Entity::counts_by_property(None).await?,
+            imageCounts => Entity::image_counts().await?,
             linkedItemTypes => ItemType::names_by_entity_type().await?,
         },
     ))
@@ -40,6 +40,8 @@ pub struct StoreEntityType {
         unique(EntityType::slug).message("errors.slug_taken")
     )]
     slug: String,
+    #[serde(default)]
+    allows_image: bool,
     #[validate(
         required.message("errors.properties_required"),
         max_items(100).message("errors.invalid")
@@ -54,10 +56,13 @@ pub struct StoreEntityType {
 
 pub async fn store(Valid(form): Valid<StoreEntityType>) -> laravel::Result<Redirect> {
     let entity_type = entity_types::create(
-        form.singular,
-        form.plural,
-        form.gender,
-        form.slug,
+        Names {
+            singular: form.singular,
+            plural: form.plural,
+            gender: form.gender,
+            slug: form.slug,
+        },
+        form.allows_image,
         form.properties,
         form.header,
         form.layout,
@@ -85,16 +90,21 @@ pub struct UpdateEntityType {
         unique(EntityType::slug, ignore = route).message("errors.slug_taken")
     )]
     slug: String,
+    /// Left out, it stays as it is.
+    allows_image: Option<bool>,
+    /// Turn the image off even when entities have one, which deletes them.
+    #[serde(default)]
+    delete_images: bool,
 }
 
 pub async fn update(mut entity_type: EntityType, Valid(form): Valid<UpdateEntityType>) -> laravel::Result<Redirect> {
-    update!(entity_type {
+    let names = Names {
         singular: form.singular,
         plural: form.plural,
         gender: form.gender,
         slug: form.slug,
-    })
-    .await?;
+    };
+    entity_types::update(&mut entity_type, names, form.allows_image, form.delete_images).await?;
 
     toast::success_naming("entity_types.saved", &entity_type.plural)?;
 

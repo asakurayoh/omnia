@@ -10,8 +10,10 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
 use serde_json::Value;
-use spatie_activitylog::{ActivityLog, without_logging};
+use spatie_activitylog::without_logging;
 
+use crate::actions::activity_log;
+use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::models::{Entity, EntityType, EntityTypeProperty, Item, PropertyValues, TypeProperty, resolve_values};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
@@ -19,6 +21,7 @@ use crate::models::{Entity, EntityType, EntityTypeProperty, Item, PropertyValues
 pub async fn create(
     entity_type_id: Ulid,
     fields: HashMap<String, Value>,
+    image: ImageChange,
     accept_duplicate: bool,
 ) -> laravel::Result<Entity> {
     db::transaction(async move |_| {
@@ -26,10 +29,12 @@ pub async fn create(
             invalid!("entity_type_id" => "errors.invalid");
         };
         let values = checked_values(&entity_type.properties, fields)?;
+        refuse_image_not_allowed(&entity_type, &image)?;
         let title = entity_type.header.title(&values);
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
         }
+        let (image, image_event) = images::apply(image, None).await?;
 
         // The created entity comes back without its type, which the entry names: it's logged once loaded.
         let mut entity = without_logging(async {
@@ -37,38 +42,47 @@ pub async fn create(
                 entity_type_id: entity_type.id,
                 values,
                 title,
+                image,
             })
             .await
         })
         .await?;
         load_type(&mut entity).await?;
-        ActivityLog::default().record_event(&entity, "created", None).await?;
+        activity_log::record_event(&entity, "created", None, images::logged(image_event)).await?;
 
         Ok(entity)
     })
     .await
 }
 
-/// Replace the entity's values; its type never changes. Unless `accept_duplicate`, a new title that another one already
-/// has is refused (see [`refuse_duplicate`]).
+/// Replace the entity's values and apply `image` to its image; its type never changes. Unless `accept_duplicate`, a new
+/// title that another one already has is refused (see [`refuse_duplicate`]).
 pub async fn update(
     entity: &mut Entity,
     fields: HashMap<String, Value>,
+    image: ImageChange,
     accept_duplicate: bool,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         locked_type(entity.entity_type_id).await?;
-        // Read again once locked: a change of the header may just have given it another title.
-        *entity = Entity::find_or_fail(entity.id).await?;
+        // Read again once its type is locked: a change of the header may just have given it another title. Locked too,
+        // or two edits at once would each replace the same image, and leave the files of one behind.
+        *entity = Entity::query().lock_for_update().find_or_fail(entity.id).await?;
         load_type(entity).await?;
         let values = checked_values(&entity.entity_type.properties, fields)?;
+        refuse_image_not_allowed(&entity.entity_type, &image)?;
         let title = entity.entity_type.header.title(&values);
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
         }
-        update!(entity { values, title }).await?;
+        let (image, image_event) = images::apply(image, entity.image.clone()).await?;
 
-        Ok(())
+        let old = entity.clone();
+        without_logging(async { update!(entity { values, title, image }).await }).await?;
+        if entity.values == old.values && image_event.is_none() {
+            return Ok(());
+        }
+        activity_log::record_event(entity, "updated", Some(&old), images::logged(image_event)).await
     })
     .await
 }
@@ -83,7 +97,19 @@ pub async fn delete(entity: Entity) -> laravel::Result<()> {
         }
 
         load_type(&mut entity).await?;
+        images::delete_after_commit(entity.image.clone()).await?;
         entity.delete().await
+    })
+    .await
+}
+
+/// Make the reduced images of the entity's image again, under a lock that keeps its files in place, as
+/// `actions::items::regenerate_image` does.
+pub async fn regenerate_image(id: Ulid) -> laravel::Result<Regeneration> {
+    db::transaction(async move |_| {
+        let entity = Entity::query().shared_lock().find(id).await?;
+
+        images::regenerate(entity.and_then(|entity| entity.image)).await
     })
     .await
 }
@@ -93,6 +119,15 @@ fn checked_values(
     fields: HashMap<String, Value>,
 ) -> laravel::Result<PropertyValues> {
     resolve_values(properties, fields, |property, value| property.kind().check(value))
+}
+
+/// Refuse a new image for an entity whose type doesn't allow one.
+fn refuse_image_not_allowed(entity_type: &EntityType, image: &ImageChange) -> laravel::Result<()> {
+    if !entity_type.allows_image && matches!(image, ImageChange::Replace(_)) {
+        invalid!("image" => "errors.invalid");
+    }
+
+    Ok(())
 }
 
 /// Refuse a title that another entity of the type already has, with that entity's title as the error on `duplicate`, so
@@ -107,8 +142,8 @@ async fn refuse_duplicate(entity_type: Ulid, title: Option<&str>, except: Option
     Ok(())
 }
 
-/// The type with its properties, whose header can't change until the end of the transaction: the title would no longer
-/// be the one it gives.
+/// The type with its properties, which can't change until the end of the transaction: the title would no longer be the
+/// one its header gives, nor the image be allowed.
 async fn locked_type(id: Ulid) -> laravel::Result<Option<EntityType>> {
     EntityType::query()
         .with(EntityType::properties_in_order())

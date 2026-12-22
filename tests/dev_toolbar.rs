@@ -297,6 +297,17 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
             "Ursula K. Le Guin",
         ]
     );
+    let allowing: Vec<_> = entity_types
+        .iter()
+        .map(|entity_type| entity_type.allows_image)
+        .collect();
+    assert_eq!(allowing, [true, false], "authors can have an image, publishers can't");
+    let portraits: Vec<_> = entities
+        .iter()
+        .filter(|entity| entity.image.is_some())
+        .filter_map(|entity| entity.title.as_deref())
+        .collect();
+    assert_eq!(portraits, ["David Revoy"]);
 
     Ok(())
 }

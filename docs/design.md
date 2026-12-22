@@ -82,11 +82,12 @@ whole, the links and the avatar menu.
 - **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
   from the properties of its type. Fields stay one per row, never side by side. The switch follows the width of the
   `FieldGroup`, not of the screen, so a dialog on a phone keeps its labels above its fields: from `@md/field-group`
-  (28rem), the `Field` gets `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)]
-  @md/field-group:gap-x-4 @md/field-group:gap-y-2`, its `FieldLabel` `@md/field-group:pt-2` to line up with the
-  control's text, and its `FieldError` `@md/field-group:col-start-2` to sit under the control. A form with an
-  [image](#images), like the item form, is the exception: its labels stay above its fields, since the image takes the
-  width at the left.
+  (28rem), the `Field` gets
+  `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2`,
+  its `FieldLabel` `@md/field-group:pt-2` to line up with the control's text, and its `FieldError`
+  `@md/field-group:col-start-2` to sit under the control. A form with an [image](#images), like the item form or that of
+  an entity whose type allows one, is the exception: its labels stay above its fields, since the image takes the width
+  at the left.
 
 ## Images
 

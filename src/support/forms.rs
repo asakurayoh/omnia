@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use laravel::validation::invalid;
 use serde_json::Value;
 
-/// The `values` field of an item's form, by property id. A form with a file turns every field into text, so it sends
-/// them as JSON text instead, to keep numbers and yes/no what they are.
+/// The `values` field of the form of an item or an entity, by property id. A form with a file turns every field
+/// into text, so it sends them as JSON text instead, to keep numbers and yes/no what they are.
 pub fn values(field: Value) -> laravel::Result<HashMap<String, Value>> {
     let values = match field {
         Value::Null => Some(HashMap::new()),

@@ -56,17 +56,19 @@ Some behaviours to know:
 
 The demo data installs the application with one administrator, **Demo User** (`demo@example.com`), two item types,
 **Books** and **Records**, and two [entity types](entity-types.md), **Authors** and **Publishers**, each with a header
-and a card layout. There are nine [authors](entities.md) and four publishers. The administrator's collection has seven
-items, five books and two records. Three have a [cover](images.md#demo-data), under a free license: **Ada & Zangemann**,
-**Pepper&Carrot, Book 3** and **Open Goldberg Variations**; the others show the grey square. A book links to its
-authors, several if needed, and to its publisher: **Good Omens** has two authors, and **Foundation** none, so its card
-falls back to a shorter template. Books place Publisher in the left column, Read in the right one and Summary across the
-card; Records place Label at the left and Speed at the right; the other properties stay available. Foundation, with only
-a title and a year, shows nothing under its header. Authors show Nationality as the subtitle, with Birth year and
-Biography in the layout; Publishers show City as the subtitle, with Country in the layout. The previews' example values
-follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its author's. It lives in `demo_data`
-(`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the toolbar, `ddev
-laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to `demo_data`.
+and a card layout. There are nine [authors](entities.md) and four publishers. Authors [allow an
+image](entity-types.md#allowing-an-image), and **David Revoy** has a [portrait](images.md#demo-data); publishers don't.
+The administrator's collection has seven items, five books and two records. Three have a [cover](images.md#demo-data),
+under a free license: **Ada & Zangemann**, **Pepper&Carrot, Book 3** and **Open Goldberg Variations**; the others show
+the grey square. A book links to its authors, several if needed, and to its publisher: **Good Omens** has two authors,
+and **Foundation** none, so its card falls back to a shorter template. Books place Publisher in the left column, Read in
+the right one and Summary across the card; Records place Label at the left and Speed at the right; the other properties
+stay available. Foundation, with only a title and a year, shows nothing under its header. Authors show Nationality as
+the subtitle, with Birth year and Biography in the layout; Publishers show City as the subtitle, with Country in the
+layout. The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its
+author's. It lives in `demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder
+call: without the toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data
+to `demo_data`.
 
 The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
 After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item types

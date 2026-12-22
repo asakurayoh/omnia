@@ -25,6 +25,9 @@ pub struct EntityType {
     pub position: i32,
     pub header: Header,
     pub layout: Option<EntityTypeLayout>,
+    /// Whether its entities can have an image.
+    #[default]
+    pub allows_image: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -156,9 +159,15 @@ impl EntityTypeFactory {
 
 impl ActivityModel for EntityType {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::EntityTypes
-            .options()
-            .log_only(["singular", "plural", "gender", "slug", "header", "layout"])
+        LogName::EntityTypes.options().log_only([
+            "singular",
+            "plural",
+            "gender",
+            "slug",
+            "header",
+            "layout",
+            "allows_image",
+        ])
     }
 
     // The log shows the name the type had then, even once it's renamed or deleted, and the number of entities deleted

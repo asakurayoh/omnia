@@ -107,7 +107,8 @@ an entity changes it on every item.
 JSON has no foreign key, so locks on the entity's row keep a link from pointing to nothing:
 
 - **Saving an item** reads its entities with `FOR KEY SHARE` (`Entity::hold`), in the transaction that writes it. An
-  entity already deleted is `errors.invalid`; the others can't be deleted until the item is saved, but can be edited.
+  entity already deleted is `errors.invalid`; the others can't be deleted until the item is saved, and an edit waits
+  until then too.
 - **Deleting an entity** locks its row for update, then counts the items that link to it, and is
   [refused](entities.md#deleting-an-entity) when there are any.
 
@@ -137,11 +138,11 @@ server sent, and those of the entities chosen or added since. `EntityLinksContex
 
 `resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog to
 choose a type when there are several, the list and its dialogs; the item form is `ValuesDialog`
-(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), with an `ImageField` for items only,
-and the card lives in `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the
-list is newest first, so adding is a button in the page header rather than a dashed box after the last item, and the
-links between pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the
-items of every page.
+(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), with an `ImageField`, and the card
+lives in `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is
+newest first, so adding is a button in the page header rather than a dashed box after the last item, and the links
+between pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the items
+of every page.
 
 Each card shows the item's image at its left (`ItemImage`), or a grey square as wide when it has none, and everything
 else at its right, on a phone too. It renders its title and subtitle with `renderHeader` (see
@@ -182,8 +183,8 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 `Item::before_activity_logged` reads all but `image` and `entities` from the item's type, so each write loads it first,
 with its properties. The titles of the entities take a query, which that function can't make: `actions::items` writes
 the item `without_logging`, and records the entry itself, with the titles and the image's change (`record`, through
-`ActivityLog::record_event`). An edit of the image alone has an entry too, with no changed value (`log_empty_changes`);
-an edit that changes nothing has none.
+`actions::activity_log::record_event`). An edit of the image alone has an entry too, with no changed value
+(`log_empty_changes`); an edit that changes nothing has none.
 
 The [activity log](activity-log.md) page shows them as “Added a book”, “Edited a book”, with each changed value as
 “Label: old → new”, like “Author: — → Frank Herbert”, “Image: added”, “Image: replaced” or “Image: removed”, and

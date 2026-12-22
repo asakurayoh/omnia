@@ -5,6 +5,8 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail::MailFake;
 use laravel::model::update;
+use laravel::storage;
+use laravel::stream::TryStreamExt;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -160,4 +162,12 @@ pub async fn activities() -> laravel::Result<Vec<Activity>> {
 /// The newest entry of the activity log.
 pub async fn last_activity() -> laravel::Result<Activity> {
     Ok(activities().await?.pop().expect("an activity"))
+}
+
+/// The files of every image on the disk, which the test fakes, in order.
+pub async fn image_files() -> laravel::Result<Vec<String>> {
+    let mut files: Vec<String> = storage::all_files("images")?.try_collect().await?;
+    files.sort();
+
+    Ok(files)
 }

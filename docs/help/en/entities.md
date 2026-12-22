@@ -25,7 +25,8 @@ puts it last.
 1. Select the button that adds one, like **Add an author**. It is at the right of the page’s title, or in the middle of
    the page when the list is empty.
 2. Fill in the form. It has one field per property of the type; a field marked **Optional** may stay empty. The fields
-   are those of an item: see [Fill in the fields](my-collection.md#fill-in-the-fields).
+   are those of an item: see [Fill in the fields](my-collection.md#fill-in-the-fields). When the administrators allow it
+   for the type, the form also has a place for [an image](#add-an-image).
 3. Select **Add**.
 
 A message confirms it, like “Author **Frank Herbert** added.”, and the list opens on the page that holds the new entity.
@@ -33,6 +34,14 @@ Everyone sees it.
 
 You can also add one while you fill in an item that needs it: see [Add one that is
 missing](my-collection.md#add-one-that-is-missing).
+
+## Add an image
+
+An entity can have one image, like an author’s portrait, when its type allows it. The form then has the same place for
+it as an item’s, which works the same way: see [Add an image](my-collection.md#add-an-image).
+
+Unlike an item’s, an entity’s image is shared: everyone can see it, replace it or remove it. It shows only in the
+entity’s form, not in the list nor on the items that use the entity.
 
 ## When the name already exists
 
@@ -47,14 +56,14 @@ Omnia also asks when you edit an entity and give it a name that another one has;
 ## Edit an entity
 
 1. On its row, select **Edit**.
-2. Change the values, then select **Save**.
+2. Change the values or the [image](#add-an-image), then select **Save**.
 
 The change shows for everyone, on every item that uses the entity too.
 
 ## Delete an entity
 
-Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then
-**Delete**: the entity is removed for everyone. This can’t be undone.
+Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then **Delete**:
+the entity is removed for everyone, with its image. This can’t be undone.
 
 An entity that items use can’t be deleted. A small dialog says how many use it, like “6 items use it.”, counting
 everyone’s collections. Select **OK**: nothing changes. The entity can be deleted once no item uses it anymore.

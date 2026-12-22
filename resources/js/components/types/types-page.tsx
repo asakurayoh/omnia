@@ -22,10 +22,12 @@ type Props = {
     valueCounts?: Record<string, number>;
     /** The names of the item types that link to each entity type, by its id: it can't be deleted. */
     linkedItemTypes?: Record<string, string[]>;
+    /** How many entities of each entity type have an image, by its id; types without any are left out. */
+    imageCounts?: Record<string, number>;
 };
 
 /** The page of the item types, or of the entity types: their cards, and the dialogs that create and edit them. */
-export function TypesPage({ family, types, valueCounts, linkedItemTypes = {} }: Props) {
+export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, imageCounts = {} }: Props) {
     const t = useTranslation();
     const { path, texts } = family;
     // Dragging shows the new order at once, before the server has saved it.
@@ -97,6 +99,7 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {} }: 
                 <TypeWizard open={creating} onOpenChange={setCreating} onCreated={() => setCreating(false)} />
                 <EditNameDialog
                     type={renaming}
+                    imageCount={renaming ? imageCounts[renaming.id] : undefined}
                     onOpenChange={(open) => !open && setRenaming(null)}
                     onSaved={() => setRenaming(null)}
                 />

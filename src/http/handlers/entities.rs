@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use laravel::str::Ulid;
@@ -7,8 +8,9 @@ use laravel::validation::ValidRequest;
 use serde_json::Value;
 
 use crate::actions::entities;
+use crate::actions::images::ImageChange;
 use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, User};
-use crate::support::pagination;
+use crate::support::{forms, pagination};
 
 /// A page of a type's entities, for every signed-in user, in alphabetical order. Those who can delete them also get how
 /// many items use each, which refuses the deletion.
@@ -42,8 +44,11 @@ pub async fn index(Authenticated(user): Authenticated<User>, mut entity_type: En
 pub struct StoreEntity {
     #[validate(required.message("errors.required"), invalid = "errors.invalid")]
     entity_type_id: Ulid,
+    /// An object, or the same as JSON text along with a file.
     #[serde(default)]
-    values: HashMap<String, Value>,
+    values: Value,
+    #[validate(invalid = "errors.image_type")]
+    image: Option<UploadedFile>,
     /// Add it even when another one has the same title.
     #[serde(default)]
     accept_duplicate: bool,
@@ -53,7 +58,14 @@ pub struct StoreEntity {
 /// JSON and gets the entity.
 pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
-    let entity = entities::create(form.entity_type_id, form.values, form.accept_duplicate).await?;
+    let image = ImageChange::from_form(form.image, false).await?;
+    let entity = entities::create(
+        form.entity_type_id,
+        forms::values(form.values)?,
+        image,
+        form.accept_duplicate,
+    )
+    .await?;
     if request.wants_json() {
         return Ok(Json(entity).into_response());
     }
@@ -69,15 +81,22 @@ pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateEntity {
+    /// An object, or the same as JSON text along with a file.
     #[serde(default)]
-    values: HashMap<String, Value>,
+    values: Value,
+    /// Without it nor `remove_image`, the entity keeps its image; with both, the file wins.
+    #[validate(invalid = "errors.image_type")]
+    image: Option<UploadedFile>,
+    #[serde(default)]
+    remove_image: bool,
     /// Save it even when another one has the same title.
     #[serde(default)]
     accept_duplicate: bool,
 }
 
 pub async fn update(mut entity: Entity, Valid(form): Valid<UpdateEntity>) -> laravel::Result<Redirect> {
-    entities::update(&mut entity, form.values, form.accept_duplicate).await?;
+    let image = ImageChange::from_form(form.image, form.remove_image).await?;
+    entities::update(&mut entity, forms::values(form.values)?, image, form.accept_duplicate).await?;
 
     Ok(Redirect::back())
 }

@@ -32,6 +32,7 @@ const author: EntityType = {
         ],
     },
     layout: null,
+    allows_image: false,
 };
 
 const t = translator('en');
@@ -74,6 +75,7 @@ describe('entityHeading', () => {
         id: 'frank',
         entity_type_id: 'authors',
         values,
+        image: null,
         created_at: '',
         updated_at: '',
     });

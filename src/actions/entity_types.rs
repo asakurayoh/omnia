@@ -4,21 +4,29 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Ulid};
 use laravel::validation::invalid;
-use serde_json::json;
+use serde_json::{Map, json};
+use spatie_activitylog::without_logging;
 
-use crate::actions::activity_log::Entry;
+use crate::actions::activity_log::{self, Entry};
+use crate::actions::images;
 use crate::models::{
     Entity, EntityType, EntityTypeLayout, EntityTypeProperty, Gender, HeaderFields, ItemTypeProperty, LogName,
     PropertyFields, is_reordered, named, named_fields,
 };
 
+/// What the first step of the wizard names a type with.
+pub struct Names {
+    pub singular: String,
+    pub plural: String,
+    pub gender: Gender,
+    pub slug: String,
+}
+
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
 /// show nothing under their header.
 pub async fn create(
-    singular: String,
-    plural: String,
-    gender: Gender,
-    slug: String,
+    names: Names,
+    allows_image: bool,
     properties: Vec<PropertyFields>,
     header: HeaderFields,
     layout: Option<Vec<String>>,
@@ -37,10 +45,11 @@ pub async fn create(
             None => None,
         };
         let mut entity_type = create!(EntityType {
-            singular,
-            plural,
-            gender,
-            slug,
+            singular: names.singular,
+            plural: names.plural,
+            gender: names.gender,
+            slug: names.slug,
+            allows_image,
             position,
             header,
             layout,
@@ -49,6 +58,53 @@ pub async fn create(
         entity_type.save_properties(properties, ids).await?;
 
         Ok(entity_type)
+    })
+    .await
+}
+
+/// Rename the type, and allow its entities an image or not; `None` leaves that as it is. No longer allowing it deletes
+/// their images, which the type's entry counts. When there are some, it's refused unless `delete_images`, with their
+/// number as the error on `images`, so that the page asks before sending it again.
+pub async fn update(
+    entity_type: &mut EntityType,
+    names: Names,
+    allows_image: Option<bool>,
+    delete_images: bool,
+) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        // No entity gets an image from here on.
+        lock(entity_type).await?;
+        let allows_image = allows_image.unwrap_or(entity_type.allows_image);
+        let images = if allows_image {
+            Vec::new()
+        } else {
+            Entity::hold_images_of(entity_type.id).await?
+        };
+        if !images.is_empty() && !delete_images {
+            invalid!("images" => images.len().to_string());
+        }
+
+        let old = entity_type.clone();
+        without_logging(async {
+            update!(entity_type {
+                singular: names.singular,
+                plural: names.plural,
+                gender: names.gender,
+                slug: names.slug,
+                allows_image,
+            })
+            .await
+        })
+        .await?;
+
+        let mut logged = Map::new();
+        if !images.is_empty() {
+            Entity::remove_images_of(entity_type.id).await?;
+            logged.insert("images".into(), images.len().into());
+        }
+        activity_log::record_event(entity_type, "updated", Some(&old), logged).await?;
+
+        images::delete_after_commit(images).await
     })
     .await
 }
@@ -104,7 +160,7 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
 /// Delete the type, its properties and its entities, unless a property of an item type links to them. The properties go
 /// one by one, before the type, so that the activity log records each rather than the database deleting them along with
 /// the type. The entities go with the type, by the foreign key: the type's entry gives their number, rather than an
-/// entry each.
+/// entry each, and the files of their images are deleted once it's committed.
 pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         lock(&mut entity_type).await?;
@@ -113,6 +169,7 @@ pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
             invalid!("entity_type" => "errors.entity_type_in_use");
         }
 
+        let images = Entity::hold_images_of(entity_type.id).await?;
         entity_type.load_count(EntityType::entities).await?;
         let properties = entity_type.properties().order_by(EntityTypeProperty::position);
         for property in properties.get().await? {
@@ -120,13 +177,14 @@ pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
         }
         entity_type.delete().await?;
 
-        Ok(())
+        images::delete_after_commit(images).await
     })
     .await
 }
 
 /// Read the type again and keep the writes to its entities waiting until the end of the transaction, so that none gets a
-/// title from the old header, a value for a property being deleted, nor is left out of the count of a deleted type.
+/// title from the old header, a value for a property being deleted, an image no longer allowed, nor is left out of the
+/// count of a deleted type.
 async fn lock(entity_type: &mut EntityType) -> laravel::Result<()> {
     *entity_type = EntityType::query()
         .lock_for_update()

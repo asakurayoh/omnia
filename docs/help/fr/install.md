@@ -89,11 +89,11 @@ sudo chmod 600 /opt/omnia/.env
 
 1. Créez les tables : `sudo -u omnia ./omnia migrate --force`. Ne lancez jamais `./omnia db:seed` : la commande
    remplit Omnia de données de démonstration et d’un administrateur de démonstration, sans passer par la configuration.
-2. Dirigez votre proxy inverse vers `127.0.0.1:8000`. Dans `TRUSTED_PROXIES`, gardez `127.0.0.1` si le proxy tourne
-   sur le même serveur, ou inscrivez son adresse. Sans elle, tous les visiteurs semblent venir du proxy, et les limites
-   de tentatives de connexion s’appliquent à tout le monde à la fois. Si le proxy tourne sur une autre machine,
-   définissez aussi `SERVER_HOST=0.0.0.0`. Avec nginx, ajoutez `client_max_body_size 12m;` au bloc `server` d’Omnia :
-   par défaut, il refuse les formulaires de plus de 1 Mo, et les images des items peuvent peser 10 Mo.
+2. Dirigez votre proxy inverse vers `127.0.0.1:8000`. Dans `TRUSTED_PROXIES`, gardez `127.0.0.1` si le proxy tourne sur
+   le même serveur, ou inscrivez son adresse. Sans elle, tous les visiteurs semblent venir du proxy, et les limites de
+   tentatives de connexion s’appliquent à tout le monde à la fois. Si le proxy tourne sur une autre machine, définissez
+   aussi `SERVER_HOST=0.0.0.0`. Avec nginx, ajoutez `client_max_body_size 12m;` au bloc `server` d’Omnia : par défaut,
+   il refuse les formulaires de plus de 1 Mo, et les images des items et des entités peuvent peser 10 Mo.
 3. Démarrez le serveur Web : `sudo -u omnia ./omnia`. Ouvrez l’adresse d’Omnia : la page de configuration
    s’affiche. Arrêtez le serveur avec Ctrl+C.
 

@@ -83,14 +83,14 @@ pub(super) fn is_space(character: char) -> bool {
     character == '\u{feff}' || (character.is_whitespace() && character != '\u{85}')
 }
 
-/// Rows of a property id, `key`, and its number of values, `count`, by property id.
+/// Rows of an id, `key`, and its `count`, by id.
 pub(super) fn counts(rows: Vec<db::Row>) -> laravel::Result<HashMap<Ulid, u64>> {
     let mut counts = HashMap::with_capacity(rows.len());
     for row in rows {
         let key: String = row.try_get("key")?;
         let count: i64 = row.try_get("count")?;
-        if let Ok(property) = key.parse() {
-            counts.insert(property, count.unsigned_abs());
+        if let Ok(id) = key.parse() {
+            counts.insert(id, count.unsigned_abs());
         }
     }
 
