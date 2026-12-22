@@ -55,6 +55,9 @@ sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --d
 Run it as often as the database’s backup, after it. The folder exists once an item has had an image. The originals may
 hold the place where a photo was taken: protect this copy as well as the database’s.
 
+Only the originals are needed: Omnia can make the reduced images, `128.webp`, `256.webp` and `384.webp`, again. To leave
+them out, add `--exclude=128.webp --exclude=256.webp --exclude=384.webp` before `images`.
+
 ## Back up the .env file
 
 Copy `.env` from Omnia’s folder, and copy it again after each change. It holds `APP_KEY`, the database password and
@@ -98,5 +101,8 @@ If you lost `APP_KEY`, see [Get back into Omnia](recover-access.md#the-encryptio
 
 5. Update the tables: `sudo -u omnia ./omnia migrate --force`. When the program is newer than the backup, it brings
    the tables up to date; otherwise, it changes nothing.
-6. Start Omnia: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. On a new server, first create its
+6. If the copy of the images holds only the originals, make the reduced images again:
+   `sudo -u omnia ./omnia images:regenerate`. It names the items whose original is missing or can’t be
+   read.
+7. Start Omnia: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. On a new server, first create its
    units, as in [Run it as services](install.md#5-run-it-as-services).

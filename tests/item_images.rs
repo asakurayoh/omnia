@@ -1,9 +1,9 @@
 use std::io::Cursor;
 
-use app::actions::images::{self, ImageChange};
-use app::actions::item_types;
+use app::actions::images::{self, ImageChange, Regeneration};
+use app::actions::{item_types, items};
 use app::models::{Image, Item, ItemType, ItemTypeProperty, PropertyKind, User};
-use app::testing::last_activity;
+use app::testing::{activities, last_activity};
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use laravel::http::client::Attachment;
 use laravel::model::create;
@@ -106,6 +106,17 @@ fn values(item: &Item) -> laravel::Result<Value> {
 
 fn image_of(item: &Item) -> &Image {
     item.image.as_ref().expect("an image")
+}
+
+/// An item with an image, saved without a form.
+async fn with_image(contents: Vec<u8>) -> laravel::Result<Item> {
+    let (image, _) = images::apply(ImageChange::Replace(contents), None).await?;
+
+    create!(Item::factory() { image }).await
+}
+
+fn path_to(item: &Item, file: &str) -> String {
+    format!("images/{}/{file}", image_of(item).id)
 }
 
 async fn files() -> laravel::Result<Vec<String>> {
@@ -419,6 +430,129 @@ async fn only_the_owner_gets_the_reduced_images_of_an_item(app: Application) -> 
     ] {
         app.get(missing).acting_as(&user).await.assert_not_found();
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    // Over the 8 MB that `storage::get` reads.
+    let mut heavy = picture(800, 1200, ImageFormat::Jpeg);
+    heavy.resize(9 * 1024 * 1024, 0);
+    let webp = picture(300, 300, ImageFormat::WebP);
+    let lost = with_image(heavy.clone()).await?;
+    let narrower = with_image(webp.clone()).await?;
+    Item::factory().create().await?;
+    let made = files().await?;
+    let rows = serde_json::to_value(Item::query().order_by(Item::id).get().await?)?;
+    let entries = activities().await?.len();
+
+    for width in images::WIDTHS {
+        storage::delete(&path_to(&lost, &format!("{width}.webp"))).await?;
+    }
+    // As if the widths had been 64, 128 and 256.
+    storage::delete(&path_to(&narrower, "384.webp")).await?;
+    storage::put(&path_to(&narrower, "64.webp"), "a width no longer used").await?;
+    storage::put(&path_to(&narrower, "128.webp"), "an older quality").await?;
+
+    app.command("images:regenerate")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("2 images regenerated.");
+
+    assert_eq!(files().await?, made);
+    for (item, width, size) in [(&lost, 384, (384, 576)), (&narrower, 128, (128, 128))] {
+        let reduced = storage::get(&path_to(item, &format!("{width}.webp"))).await?;
+        let reduced = image::load_from_memory(&reduced).expect("a readable image");
+        assert_eq!((reduced.width(), reduced.height()), size);
+    }
+    let original = storage::get_with_limit(&path_to(&lost, "original.jpg"), 10 * 1024 * 1024).await?;
+    assert!(original == heavy, "the original changed");
+    disk.assert_contents(&path_to(&narrower, "original.webp"), webp).await;
+    assert_eq!(
+        serde_json::to_value(Item::query().order_by(Item::id).get().await?)?,
+        rows
+    );
+    assert_eq!(activities().await?.len(), entries);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_images_regenerate_command_reports_the_originals_it_cannot_use(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let missing = with_image(picture(300, 300, ImageFormat::Png)).await?;
+    let damaged = with_image(picture(300, 300, ImageFormat::Png)).await?;
+    let whole = with_image(picture(300, 300, ImageFormat::Png)).await?;
+    storage::delete(&path_to(&missing, "original.png")).await?;
+    storage::put(&path_to(&damaged, "original.png"), cut(ImageFormat::Png)).await?;
+    for item in [&missing, &damaged, &whole] {
+        storage::put(&path_to(item, "128.webp"), "as it was").await?;
+    }
+
+    app.command("images:regenerate")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains(&format!("Item {} (", missing.id))
+        .assert_error_output_contains(&format!("is missing, {}", path_to(&missing, "original.png")))
+        .assert_error_output_contains(&format!("Item {} (", damaged.id))
+        .assert_error_output_contains(&format!("can't be read, {}", path_to(&damaged, "original.png")))
+        .assert_error_output_contains("1 image regenerated, 2 failed.");
+
+    for item in [&missing, &damaged] {
+        disk.assert_contents(&path_to(item, "128.webp"), "as it was").await;
+    }
+    let remade = storage::get(&path_to(&whole, "128.webp")).await?;
+    assert!(image::load_from_memory(&remade).is_ok());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_images_regenerate_command_succeeds_without_images(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    Item::factory().create().await?;
+
+    app.command("images:regenerate")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("There is no image to regenerate.");
+
+    Ok(())
+}
+
+/// What the command does with an item it read before the change.
+#[laravel::test]
+async fn an_image_replaced_or_removed_meanwhile_is_no_failure_and_stays_deleted(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let item = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    let path = format!("/items/{}", item.id);
+
+    app.put(&path)
+        .acting_as(&user)
+        .form([("values", values(&item)?.to_string())])
+        .attach("image", Attachment::fake_image("cover.png", 200, 200))
+        .await
+        .assert_redirect_to("/");
+    let replaced = files().await?;
+    assert_eq!(items::regenerate_image(item.id).await?, Regeneration::Done);
+    assert_eq!(files().await?, replaced);
+
+    app.put(&path)
+        .acting_as(&user)
+        .json(json!({ "values": values(&item)?, "remove_image": true }))
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(items::regenerate_image(item.id).await?, Regeneration::NoImage);
+    assert!(files().await?.is_empty());
+
+    app.delete(&path).acting_as(&user).await.assert_redirect_to("/");
+    assert_eq!(items::regenerate_image(item.id).await?, Regeneration::NoImage);
+    assert!(files().await?.is_empty());
 
     Ok(())
 }

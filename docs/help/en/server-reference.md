@@ -23,6 +23,7 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 | `google:disable --force` | The same, without confirmation |
 | `user:email <current> <new>` | Gives the account using the current address the new one, after a confirmation, for someone who lost their email and can’t sign in anymore. Unlinks its Google account and signs it out everywhere. See [Get back into Omnia](recover-access.md#someone-lost-their-email-or-google-account) |
 | `user:email <current> <new> --force` | The same, without confirmation |
+| `images:regenerate` | Makes again, from the originals, the reduced images that the pages show, for instance after [restoring a backup](backup.md#restore) without them. It can run while Omnia is in use |
 | `migrate --force` | Updates the database’s tables, after installing or updating Omnia |
 | `key:generate --show` | Prints a new encryption key, for `APP_KEY` |
 | `queue:work` | Runs the queue worker, which sends the emails |
@@ -32,7 +33,8 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 
 `google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation
 was declined. `setup:token` ends with status `1` once the administrator exists, or when it can’t read the token, which
-`--regenerate` fixes.
+`--regenerate` fixes. `images:regenerate` ends with status `1` when an original is missing or can’t be read: it names the
+item and the file, keeps the reduced images that item had, and goes on with the others.
 
 Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
 development only.

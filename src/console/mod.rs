@@ -1,5 +1,6 @@
 mod google_configure;
 mod google_disable;
+mod images_regenerate;
 mod setup_token;
 mod user_email;
 

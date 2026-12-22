@@ -5,7 +5,8 @@ use laravel::str::Ulid;
 use crate::actions::images;
 use crate::models::{Item, ItemPolicy, User};
 
-/// A reduced image of the item. Its address never gives another image, so a browser keeps it for good.
+/// A reduced image of the item. Browsers keep it for good: another image has another address, and so do the same images
+/// made otherwise, through the version that the pages add.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     item: Item,

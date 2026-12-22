@@ -9,6 +9,12 @@ const maxPixels = 64_000_000;
 /** The widths of the reduced images the server makes. */
 const widths = [128, 256, 384];
 
+/**
+ * In the address of each reduced image, which browsers keep for a year. Raise it when the server makes them otherwise,
+ * at other widths, in another format or quality, so that browsers load the new ones; see `docs/images.md`.
+ */
+const version = 1;
+
 /** An image as an `<img>` takes it, `width` and `height` being those of the original. */
 export type ShownImage = { src: string; srcSet?: string; sizes?: string; width: number; height: number };
 
@@ -18,7 +24,7 @@ export type ShownImage = { src: string; srcSet?: string; sizes?: string; width: 
  */
 export function savedImage(path: string, { id, width, height }: SavedImage): ShownImage {
     const reduced = widths.filter((_, index) => index === 0 || widths[index - 1] < width);
-    const address = (reducedWidth: number) => `${path}/images/${id}/${reducedWidth}`;
+    const address = (reducedWidth: number) => `${path}/images/${id}/${reducedWidth}?v=${version}`;
 
     return {
         src: address(reduced[reduced.length - 1]),

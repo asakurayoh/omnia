@@ -11,7 +11,7 @@ use laravel::validation::invalid;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::{ActivityLog, ActivityModel, ModelSnapshot, without_logging};
 
-use crate::actions::images::{self, ImageChange};
+use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::models::{
     Entity, Item, ItemType, ItemTypeProperty, PropertyKind, PropertyValues, User, linked_ids, resolve_values,
 };
@@ -74,6 +74,17 @@ pub async fn delete(item: Item) -> laravel::Result<()> {
         record(&item, "deleted", None, None).await?;
         images::delete_after_commit(item.image.clone()).await?;
         without_logging(item.delete()).await
+    })
+    .await
+}
+
+/// Make the reduced images of the item's image again. Reads the image under a lock that keeps an edit or a deletion of
+/// the item waiting: it's the one the item has now, and its files stay until they're made.
+pub async fn regenerate_image(id: Ulid) -> laravel::Result<Regeneration> {
+    db::transaction(async move |_| {
+        let item = Item::query().shared_lock().find(id).await?;
+
+        images::regenerate(item.and_then(|item| item.image)).await
     })
     .await
 }

@@ -31,8 +31,8 @@ describe('refusalOf', () => {
 describe('savedImage', () => {
     it('offers the reduced widths', () => {
         expect(savedImage('/items/1', { id: 'a', width: 800, height: 1200 })).toMatchObject({
-            src: '/items/1/images/a/384',
-            srcSet: '/items/1/images/a/128 128w, /items/1/images/a/256 256w, /items/1/images/a/384 384w',
+            src: '/items/1/images/a/384?v=1',
+            srcSet: '/items/1/images/a/128?v=1 128w, /items/1/images/a/256?v=1 256w, /items/1/images/a/384?v=1 384w',
             width: 800,
             height: 1200,
         });
@@ -41,9 +41,9 @@ describe('savedImage', () => {
     it('gives a narrow image its real width, once', () => {
         const { src, srcSet } = savedImage('/items/1', { id: 'a', width: 200, height: 100 });
 
-        expect(src).toBe('/items/1/images/a/256');
-        expect(srcSet).toBe('/items/1/images/a/128 128w, /items/1/images/a/256 200w');
-        expect(savedImage('/items/1', { id: 'a', width: 60, height: 60 }).srcSet).toBe('/items/1/images/a/128 60w');
+        expect(src).toBe('/items/1/images/a/256?v=1');
+        expect(srcSet).toBe('/items/1/images/a/128?v=1 128w, /items/1/images/a/256?v=1 200w');
+        expect(savedImage('/items/1', { id: 'a', width: 60, height: 60 }).srcSet).toBe('/items/1/images/a/128?v=1 60w');
     });
 });
 

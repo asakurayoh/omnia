@@ -24,6 +24,7 @@ s’affichent en anglais.
 | `google:disable --force` | La même chose, sans confirmation |
 | `user:email <actuelle> <nouvelle>` | Donne la nouvelle adresse au compte qui utilise l’adresse actuelle, après une confirmation, pour une personne qui a perdu son courriel et ne peut plus se connecter. Délie son compte Google et le déconnecte partout. Voir [Reprendre l’accès à Omnia](recover-access.md#une-personne-a-perdu-son-courriel-ou-son-compte-google) |
 | `user:email <actuelle> <nouvelle> --force` | La même chose, sans confirmation |
+| `images:regenerate` | Refait les images réduites que les pages affichent, à partir des originaux, par exemple après avoir [restauré une sauvegarde](backup.md#restaurer) qui ne les contient pas. Peut s’exécuter pendant qu’Omnia est utilisé |
 | `migrate --force` | Met à jour les tables de la base de données, après une installation ou une mise à jour |
 | `key:generate --show` | Affiche une nouvelle clé de chiffrement, pour `APP_KEY` |
 | `queue:work` | Lance le processus de file d’attente, qui envoie les courriels |
@@ -33,7 +34,9 @@ s’affichent en anglais.
 
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
 que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou
-quand elle ne peut pas lire le jeton, ce que `--regenerate` corrige.
+quand elle ne peut pas lire le jeton, ce que `--regenerate` corrige. `images:regenerate` se termine avec le statut `1`
+quand un original est absent ou illisible : elle nomme l’item et le fichier, garde les images réduites que cet item
+avait, et continue avec les autres.
 
 Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
 administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.

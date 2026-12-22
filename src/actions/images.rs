@@ -8,13 +8,15 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use laravel::db::{self, TransactionOutcome};
 use laravel::http::UploadedFile;
 use laravel::str;
+use laravel::stream::TryStreamExt;
 use laravel::validation::invalid;
 use laravel::{storage, task};
 use webp::Encoder;
 
 use crate::models::Image;
 
-/// The widths of the reduced images: a card's 128 px and 88 px, on screens of density 1, 2 and 3.
+/// The widths of the reduced images: a card's 128 px and 88 px, on screens of density 1, 2 and 3. A change of these, of
+/// the quality or of the format goes with the steps of `docs/images.md`, or browsers keep the images they have.
 pub const WIDTHS: [u32; 3] = [128, 256, 384];
 
 const FOLDER: &str = "images";
@@ -29,6 +31,17 @@ pub enum ImageChange {
     Remove,
     /// With the contents of a new file.
     Replace(Vec<u8>),
+}
+
+/// What came of making the reduced images of an image again. When its original, whose path is given, can't be used,
+/// they stay as they were.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Regeneration {
+    Done,
+    /// It was removed in the meantime.
+    NoImage,
+    MissingOriginal(String),
+    UnreadableOriginal(String),
 }
 
 impl ImageChange {
@@ -98,6 +111,10 @@ fn folder(image: &Image) -> String {
     format!("{FOLDER}/{}", image.id)
 }
 
+fn original_path(image: &Image) -> String {
+    format!("{}/original.{}", folder(image), image.extension)
+}
+
 async fn delete(folder: &str) {
     if let Err(error) = storage::delete_directory(folder).await {
         tracing::error!(%error, folder, "The files of an image couldn't be deleted");
@@ -114,11 +131,7 @@ async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
         invalid!("image" => "errors.image_size");
     }
 
-    let (contents, reduced) = task::spawn_blocking(move || {
-        let reduced = reduce(&contents, format);
-        (contents, reduced)
-    })
-    .await?;
+    let (contents, reduced) = reduce_in_background(contents, format).await?;
     let Some(reduced) = reduced else {
         invalid!("image" => "errors.image_unreadable");
     };
@@ -131,12 +144,79 @@ async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
     };
     let folder = folder(&image);
     delete_on_rollback(folder.clone())?;
-    storage::put(&format!("{folder}/original.{extension}"), contents).await?;
+    storage::put(&original_path(&image), contents).await?;
+    put_reduced(&folder, reduced).await?;
+
+    Ok(image)
+}
+
+/// Make the reduced images of `image` again from its original, and delete those of the widths that are no longer in
+/// [`WIDTHS`]. The caller holds a lock on the image's row until this ends: its files are deleted only after a change of
+/// the row, so a folder being deleted never comes back.
+pub async fn regenerate(image: Option<Image>) -> laravel::Result<Regeneration> {
+    let Some(image) = image else {
+        return Ok(Regeneration::NoImage);
+    };
+    let original = original_path(&image);
+
+    let contents = match storage::get_with_limit(&original, MAX_BYTES as u64).await {
+        Ok(contents) => contents,
+        Err(error) if error.is::<storage::NotFound>() => return Ok(Regeneration::MissingOriginal(original)),
+        Err(error) => {
+            tracing::error!(%error, original, "The original of an image couldn't be read");
+            return Ok(Regeneration::UnreadableOriginal(original));
+        }
+    };
+    let reduced = match ImageFormat::from_extension(&image.extension) {
+        Some(format) => reduce_in_background(contents, format).await?.1,
+        None => None,
+    };
+    let Some(reduced) = reduced else {
+        return Ok(Regeneration::UnreadableOriginal(original));
+    };
+
+    let folder = folder(&image);
+    put_reduced(&folder, reduced).await?;
+    delete_other_widths(&folder).await?;
+
+    Ok(Regeneration::Done)
+}
+
+async fn reduce_in_background<T>(contents: T, format: ImageFormat) -> laravel::Result<(T, Option<Reduced>)>
+where
+    T: AsRef<[u8]> + Send + 'static,
+{
+    Ok(task::spawn_blocking(move || {
+        let reduced = reduce(contents.as_ref(), format);
+        (contents, reduced)
+    })
+    .await?)
+}
+
+/// Each file replaces the one before it whole: `storage::put` writes beside it, then moves it into place.
+async fn put_reduced(folder: &str, reduced: Reduced) -> laravel::Result<()> {
     for (width, webp) in WIDTHS.into_iter().zip(reduced.files) {
         storage::put(&format!("{folder}/{width}.webp"), webp).await?;
     }
 
-    Ok(image)
+    Ok(())
+}
+
+/// The original can be a WebP too: only a width names a reduced image.
+async fn delete_other_widths(folder: &str) -> laravel::Result<()> {
+    let files: Vec<String> = storage::files(folder)?.try_collect().await?;
+
+    for file in files {
+        let width = file
+            .rsplit('/')
+            .next()
+            .and_then(|name| name.strip_suffix(".webp")?.parse::<u32>().ok());
+        if width.is_some_and(|width| !WIDTHS.contains(&width)) {
+            storage::delete(&file).await?;
+        }
+    }
+
+    Ok(())
 }
 
 fn extension(format: ImageFormat) -> Option<&'static str> {

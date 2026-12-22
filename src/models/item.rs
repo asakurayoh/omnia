@@ -6,6 +6,7 @@ use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::pagination::Paginator;
 use laravel::str::Ulid;
+use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
@@ -52,6 +53,15 @@ impl Item {
             .await?;
 
         Ok(images.into_iter().flatten().collect())
+    }
+
+    /// The items with an image, every user's, with their type and their user; read a page at a time.
+    pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
+        Self::query()
+            .with(Self::item_type)
+            .with(Self::user)
+            .filter(Self::image.is_not_null())
+            .lazy_by_id(100)
     }
 
     /// The ids of the entities the item links to, through any of its properties.
