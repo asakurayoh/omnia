@@ -63,6 +63,10 @@ qu’au moment de sélectionner **Ajouter** ou **Enregistrer** : choisissez-en u
 Pour changer d’image, glissez-en une autre dessus, ou sélectionnez **Remplacer l’image** (les deux flèches). Pour
 l’enlever, sélectionnez **Retirer l’image** (la corbeille). **Annuler** laisse l’item comme il était.
 
+Quand vous remplacez ou retirez l’image qu’un item avait déjà, vous pouvez la retrouver avant d’enregistrer :
+sélectionnez **Remettre l’image précédente** (la flèche courbée). Cela fonctionne même après plusieurs remplacements, et
+les autres champs gardent ce que vous avez écrit.
+
 Vous seul pouvez voir les images de vos items. Omnia garde le fichier tel que vous l’avez envoyé, avec ce qu’il peut
 contenir, comme le lieu où une photo a été prise, mais n’affiche que des copies plus petites, sans ces renseignements.
 

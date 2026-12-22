@@ -167,8 +167,9 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     // Given a function, Inertia keeps the chosen file itself rather than a copy.
     const setValue = (id: string, value: DraftValue) =>
         form.setData((data) => ({ ...data, values: { ...data.values, [id]: value } }));
-    const setImage = (file: File | null) => {
-        form.setData((data) => ({ ...data, image: file, remove_image: !file && !!image }));
+    /** With neither a file nor `remove`, the saved image stays. */
+    const setImage = (file: File | null, remove = false) => {
+        form.setData((data) => ({ ...data, image: file, remove_image: remove }));
         form.clearErrors('image');
     };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
@@ -235,8 +236,13 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                         ? savedImage(`${path}/${record.id}`, image)
                                         : null
                                 }
-                                onChange={setImage}
-                                onRemove={() => setImage(null)}
+                                onChange={(file) => setImage(file)}
+                                onRemove={() => setImage(null, !!image)}
+                                onRestore={
+                                    image && (form.data.image || form.data.remove_image)
+                                        ? () => setImage(null)
+                                        : undefined
+                                }
                                 onRefuse={(error) => form.setError('image', error)}
                                 error={t.message(form.errors.image)}
                             />

@@ -1,5 +1,5 @@
-import { RefreshCwIcon, Trash2Icon, UploadIcon } from 'lucide-react';
-import { type DragEvent, type ReactElement, useEffect, useId, useRef, useState } from 'react';
+import { RefreshCwIcon, Trash2Icon, Undo2Icon, UploadIcon } from 'lucide-react';
+import { type ComponentProps, type DragEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
@@ -38,6 +38,7 @@ export function ImageField({
     saved,
     onChange,
     onRemove,
+    onRestore,
     onRefuse,
     error,
 }: {
@@ -47,6 +48,8 @@ export function ImageField({
     saved: ShownImage | null;
     onChange: (file: File) => void;
     onRemove: () => void;
+    /** Goes back to the image already saved. Given only when the form replaces or removes it: the button shows then. */
+    onRestore?: () => void;
     /** With the message of a file that isn't accepted; the image stays as it was. */
     onRefuse: (error: TranslationKey) => void;
     error?: string;
@@ -110,6 +113,15 @@ export function ImageField({
         onRemove();
     };
 
+    const restore = () => {
+        latest.current++;
+        // The button goes away with the focus on it. After a removal, the one that gets it isn't there yet.
+        if (hasImage) replace.current?.focus();
+        else focusNext.current = true;
+        setPreview(null);
+        onRestore?.();
+    };
+
     const openChooser = () => input.current?.click();
 
     const dropTarget = {
@@ -129,6 +141,12 @@ export function ImageField({
             void choose(event.dataTransfer.files[0]);
         },
     };
+
+    const restoreButton = onRestore && (
+        <IconButton label={t('image.restore')} className="shrink-0 sm:ml-auto" onClick={restore}>
+            <Undo2Icon />
+        </IconButton>
+    );
 
     return (
         <div role="group" aria-label={t('image.label')} className="flex flex-col gap-2">
@@ -156,81 +174,82 @@ export function ImageField({
                             )}
                         </div>
                     </div>
-                    <div className="flex gap-2">
-                        <WithTooltip text={t('image.replace')}>
-                            <Button
-                                ref={replace}
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                className="size-8"
-                                aria-label={t('image.replace')}
-                                aria-describedby={error ? errorId : undefined}
-                                onClick={openChooser}
-                            >
-                                <RefreshCwIcon />
-                            </Button>
-                        </WithTooltip>
-                        <WithTooltip text={t('image.remove')}>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                className="size-8"
-                                aria-label={t('image.remove')}
-                                onClick={remove}
-                            >
-                                <Trash2Icon />
-                            </Button>
-                        </WithTooltip>
+                    <div className="flex gap-2 sm:w-full">
+                        <IconButton
+                            ref={replace}
+                            label={t('image.replace')}
+                            aria-describedby={error ? errorId : undefined}
+                            onClick={openChooser}
+                        >
+                            <RefreshCwIcon />
+                        </IconButton>
+                        <IconButton label={t('image.remove')} onClick={remove}>
+                            <Trash2Icon />
+                        </IconButton>
+                        {restoreButton}
                     </div>
                 </div>
             ) : (
-                <button
-                    ref={box}
-                    type="button"
-                    onClick={openChooser}
-                    aria-describedby={error ? errorId : undefined}
-                    className={cn(
-                        'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:min-h-32 sm:py-1 sm:text-xs',
-                        error && 'border-destructive',
-                        dragging && 'border-foreground bg-muted border-solid',
-                    )}
-                    {...dropTarget}
-                >
-                    <UploadIcon aria-hidden className="text-muted-foreground mb-1 size-4" />
-                    {dragging ? (
-                        <span className="font-medium">{t('image.drop')}</span>
-                    ) : (
-                        // By the pointer rather than the width: nothing can be dropped on a touch screen.
-                        <>
-                            <span className="pointer-coarse:hidden">
-                                {t.rich('image.drop_or_choose', {
-                                    choose: (
-                                        <span className="font-medium underline underline-offset-2">
-                                            {t('image.choose_word')}
-                                        </span>
-                                    ),
-                                })}
-                            </span>
-                            <span className="hidden font-medium underline underline-offset-2 pointer-coarse:inline">
-                                {t('image.choose')}
-                            </span>
-                        </>
-                    )}
-                    <span className="text-muted-foreground text-xs">{t('image.accepted')}</span>
-                </button>
+                <div className="flex items-center gap-2 sm:flex-col">
+                    <button
+                        ref={box}
+                        type="button"
+                        onClick={openChooser}
+                        aria-describedby={error ? errorId : undefined}
+                        className={cn(
+                            'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:min-h-32 sm:py-1 sm:text-xs',
+                            error && 'border-destructive',
+                            dragging && 'border-foreground bg-muted border-solid',
+                        )}
+                        {...dropTarget}
+                    >
+                        <UploadIcon aria-hidden className="text-muted-foreground mb-1 size-4" />
+                        {dragging ? (
+                            <span className="font-medium">{t('image.drop')}</span>
+                        ) : (
+                            // By the pointer rather than the width: nothing can be dropped on a touch screen.
+                            <>
+                                <span className="pointer-coarse:hidden">
+                                    {t.rich('image.drop_or_choose', {
+                                        choose: (
+                                            <span className="font-medium underline underline-offset-2">
+                                                {t('image.choose_word')}
+                                            </span>
+                                        ),
+                                    })}
+                                </span>
+                                <span className="hidden font-medium underline underline-offset-2 pointer-coarse:inline">
+                                    {t('image.choose')}
+                                </span>
+                            </>
+                        )}
+                        <span className="text-muted-foreground text-xs">{t('image.accepted')}</span>
+                    </button>
+                    {restoreButton}
+                </div>
             )}
             <FieldError id={errorId}>{error}</FieldError>
         </div>
     );
 }
 
-function WithTooltip({ text, children }: { text: string; children: ReactElement }) {
+/** An icon button of the image, whose label shows in a tooltip. */
+function IconButton({ label, className, ...props }: { label: string } & ComponentProps<typeof Button>) {
     return (
         <Tooltip>
-            <TooltipTrigger render={children} />
-            <TooltipContent side="bottom">{text}</TooltipContent>
+            <TooltipTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className={cn('size-8', className)}
+                        aria-label={label}
+                        {...props}
+                    />
+                }
+            />
+            <TooltipContent side="bottom">{label}</TooltipContent>
         </Tooltip>
     );
 }
