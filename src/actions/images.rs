@@ -11,6 +11,7 @@ use laravel::str;
 use laravel::stream::TryStreamExt;
 use laravel::validation::invalid;
 use laravel::{storage, task};
+use serde_json::{Map, Value};
 use webp::Encoder;
 
 use crate::models::Image;
@@ -76,6 +77,14 @@ pub async fn apply(
     delete_after_commit(current).await?;
 
     Ok((image, event))
+}
+
+/// The properties of an activity log entry that say what happened to an image, from what [`apply`] returned.
+pub fn logged(event: Option<&'static str>) -> Map<String, Value> {
+    event
+        .map(|event| ("image".to_owned(), event.into()))
+        .into_iter()
+        .collect()
 }
 
 /// Delete the files of `images` once the current transaction commits. A failure is only logged: the rows are saved.

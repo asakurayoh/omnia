@@ -22,6 +22,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     required: 'properties.required',
     entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
+    allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
     google_domain: 'settings.domain',
@@ -221,6 +222,10 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     if (typeof props.image === 'string' && imageEvents[props.image]) {
         lines.push(t(imageEvents[props.image]));
+    }
+    // Those of the entities of a type that no longer allows one.
+    if (typeof props.images === 'number') {
+        lines.push(t(`activity.images_deleted_${props.images === 1 ? 'one' : 'other'}`, { count: props.images }));
     }
 
     // What a property that links to entities was, once added or deleted.

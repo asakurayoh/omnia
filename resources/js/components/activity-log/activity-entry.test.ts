@@ -39,11 +39,24 @@ describe('details', () => {
         expect(details(changed, t, names)).toEqual(['Author: — → Terry Pratchett, Untitled author']);
     });
 
-    it('says what happened to the image of an item, whether or not its values changed', () => {
+    it('says what happened to the image of an item or an entity, whether or not its values changed', () => {
         expect(details(entry({ properties: { image: 'replaced' } }), t, names)).toEqual(['Image: replaced']);
         expect(details(entry({ event: 'created', properties: { image: 'added' } }), t, names)).toEqual([
             'Image: added',
         ]);
+    });
+
+    it('says whether an entity type allows an image, and how many were deleted', () => {
+        const turnedOff = (images: number) =>
+            entry({
+                log: 'entity_types',
+                subject_type: 'entity_type',
+                changes: { old: { allows_image: true }, attributes: { allows_image: false } },
+                properties: { name: 'Authors', images },
+            });
+
+        expect(details(turnedOff(4), t, names)).toEqual(['Allow an image: Yes → No', '4 images deleted']);
+        expect(details(turnedOff(1), t, names)).toEqual(['Allow an image: Yes → No', '1 image deleted']);
     });
 
     it('gives the entity type and Several values of a property that links to entities', () => {

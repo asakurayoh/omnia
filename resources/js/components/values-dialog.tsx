@@ -30,10 +30,10 @@ export type ValuesDialogTarget = {
     startingValues?: Record<string, ItemValue>;
 };
 
-/** Where a form is sent, the field that names its type, and whether what it saves has an image. */
+/** Where a form is sent, and the field that names its type. */
 const families = {
-    items: { path: '/items', typeField: 'item_type_id', hasImage: true },
-    entities: { path: '/entities', typeField: 'entity_type_id', hasImage: false },
+    items: { path: '/items', typeField: 'item_type_id' },
+    entities: { path: '/entities', typeField: 'entity_type_id' },
 } as const;
 
 type Family = keyof typeof families;
@@ -159,8 +159,10 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     const { named } = useLinkedEntities();
     const { shake, ...shaking } = useShake();
     const { properties } = type;
-    const { path, typeField, hasImage } = families[family];
-    const image = record && 'image' in record ? record.image : null;
+    const { path, typeField } = families[family];
+    // An item can always have one, an entity only when its type allows it.
+    const hasImage = !('allows_image' in type) || type.allows_image;
+    const image = record?.image ?? null;
 
     // Given a function, Inertia keeps the chosen file itself rather than a copy.
     const setValue = (id: string, value: DraftValue) =>

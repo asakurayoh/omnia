@@ -87,9 +87,9 @@ sudo chmod 600 /opt/omnia/.env
    data and a demo administrator, skipping setup.
 2. Point your reverse proxy at `127.0.0.1:8000`. In `TRUSTED_PROXIES`, keep `127.0.0.1` when the proxy runs on the same
    server, or put its address. Without it, every visitor seems to come from the proxy, and the limits on sign-in
-   attempts apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`.
-   With nginx, add `client_max_body_size 12m;` to Omnia’s `server` block: by default, it refuses forms over 1 MB, and
-   the images of the items can weigh 10 MB.
+   attempts apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`. With nginx,
+   add `client_max_body_size 12m;` to Omnia’s `server` block: by default, it refuses forms over 1 MB, and the images of
+   the items and the entities can weigh 10 MB.
 3. Start the web server: `sudo -u omnia ./omnia`. Open Omnia’s address: the setup page shows. Stop the server with
    Ctrl+C.
 

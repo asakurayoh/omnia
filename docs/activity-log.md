@@ -28,9 +28,9 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
-| `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders |
+| `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
-| `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged | `Entity` model events; `actions::entities::create` for `created` |
+| `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged, and whether its image was added, replaced or removed | `actions::entities`; `Entity` model events for `deleted` |
 
 Each entry has:
 
@@ -52,14 +52,15 @@ Each entry has:
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
   property's label, a user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their
   `email`. A property also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type
-  exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`). An
-  item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of
-  its properties by id, so it reads “Added a book” and names the changed values once the type or its properties are
-  renamed or gone (see [items](items.md#activity-log)). An item entry also keeps the titles of its `entities`, as they
-  were, and what happened to its `image` (`added`, `replaced` or `removed`), never the image itself. Sign-in, refused
-  sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`:
-  `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email`
-  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`), and
+  the entry of an entity type that no longer allows an image, the number of images deleted (`images`). An item or entity
+  entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of its properties
+  by id, so it reads “Added a book” and names the changed values once the type or its properties are renamed or gone
+  (see [items](items.md#activity-log)). It also keeps what happened to the `image` (`added`, `replaced` or `removed`),
+  never the image itself, and an item entry, the titles of its `entities`, as they were. Sign-in, refused sign-in and
+  sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
+  `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
+  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
   (`google_unlinked`).
 
 Some things are never recorded:
@@ -72,7 +73,8 @@ Some things are never recorded:
 - **Writes without model events:** bulk queries, raw SQL, the database's cascades and `laravel::model::without_events`.
   This is why removed properties, and the properties of a deleted type, are deleted one by one rather than by the
   database, and why reordering logs its own entry. The items or entities of a deleted type go by the foreign key's
-  cascade: the type's entry gives their number instead of an entry each.
+  cascade: the type's entry gives their number instead of an entry each. So does the entry of an entity type that no
+  longer allows an image, for the images deleted.
 - **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
@@ -106,10 +108,11 @@ The server sends events and properties, never sentences: the page words them in 
 - **A model's changes:** implement `ActivityModel` next to the model. Start its options from its log's
   (`LogName::….options()`, which keeps only the columns that changed), and select only safe columns with `log_only`.
   Fill `properties.name` in `before_activity_logged`, or whatever names the subject once it's gone. Then register the
-  model with `spatie_activitylog::observe` in `src/app.rs`. When the entry needs a relation, load it before the
-  write; a created model comes back without its relations, so create it in `spatie_activitylog::without_logging`, load
-  them, and record its `created` entry with `ActivityLog::record_event`, as `actions::entities::create` does. When every
-  entry needs a query, record them all this way, as `actions::items` does.
+  model with `spatie_activitylog::observe` in `src/app.rs`. When the entry needs a relation, load it before the write; a
+  created model comes back without its relations, so create it in `spatie_activitylog::without_logging`, load them, and
+  record its `created` entry with `activity_log::record_event`, as `actions::entities::create` does. The same function
+  takes properties that the model can't give, like what happened to an image: write in `without_logging`, then record,
+  as `actions::items` does for every entry.
 - **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
   (`by`), its subject (`about`, or `about_key` without loading it), its changes (`changes`) and its properties
   (`with`). A write that can't load its model, like turning Google off when no key decrypts the secret, records, with

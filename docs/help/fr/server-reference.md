@@ -33,10 +33,10 @@ s’affichent en anglais.
 | `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le passage quotidien du planificateur. `--days=30` ne garde que les 30 derniers jours |
 
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
-que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou
-quand elle ne peut pas lire le jeton, ce que `--regenerate` corrige. `images:regenerate` se termine avec le statut `1`
-quand un original est absent ou illisible : elle nomme l’item et le fichier, garde les images réduites que cet item
-avait, et continue avec les autres.
+que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou quand
+elle ne peut pas lire le jeton, ce que `--regenerate` corrige. `images:regenerate` se termine avec le statut `1` quand
+un original est absent ou illisible : elle nomme l’item ou l’entité et le fichier, garde les images réduites déjà là, et
+continue avec les autres.
 
 Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
 administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.
@@ -65,7 +65,7 @@ l’emporte sur le fichier.
 | `DATABASE_URL` | Oui | La base de données PostgreSQL, comme `postgres://user:password@host:5432/omnia` |
 | `LOG_CHANNEL` | Non | Où vont les journaux : `stderr` par défaut; `stderr,daily` écrit aussi un fichier par jour dans `storage/logs/` |
 | `LOG_LEVEL` | Non | Les messages les moins importants consignés : `info` par défaut, `debug` pour en voir plus, `warn` ou `error` pour en voir moins |
-| `FILESYSTEM_DISK` | Non | Où vont les images des items : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, à leur propriétaire. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
+| `FILESYSTEM_DISK` | Non | Où vont les images des items et des entités : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, celle d’un item à son propriétaire, celle d’une entité aux utilisateurs connectés. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
 | `SESSION_DRIVER` | Oui | `database`, pour que déconnecter une personne partout ferme ses sessions sur tous ses appareils. Sans elle, les sessions vivent dans les témoins des navigateurs |
 | `CACHE_STORE` | Oui | `database`, pour que les codes de connexion et les limites de tentatives survivent à un redémarrage. Sans elle, ils vivent dans la mémoire du serveur Web |
 | `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |

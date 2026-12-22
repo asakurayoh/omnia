@@ -1,9 +1,9 @@
 # Images
 
-The images users upload, like the cover of a book: how they are checked, reduced, stored, shown, made again
-and deleted.
-[Items](items.md) have one each, optional. Everything about files is in `src/actions/images.rs`, which knows nothing of
-items, so that another model can have images too.
+The images users upload, like the cover of a book: how they are checked, reduced, stored, shown, made again and deleted.
+[Items](items.md) have one each, optional, and so do the [entities](entities.md) whose type [allows
+it](entity-types.md#allowing-an-image). Everything about files is in `src/actions/images.rs`, which knows nothing of
+either.
 
 ## Files
 
@@ -13,7 +13,7 @@ Each image has its own folder, `images/{id}/`, on the framework's default disk (
 | File | What |
 | --- | --- |
 | `original.jpg`, `.png` or `.webp` | The file exactly as uploaded, metadata included. No route serves it; it is there to make other reduced images from |
-| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3 |
+| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3 |
 
 The reduced images are lossy WebP, quality 80, in the original's proportions. An original narrower than a width isn't
 enlarged: that file keeps the original's width. They hold no metadata, so a photo's place and date stay in the original,
@@ -57,9 +57,11 @@ file wins over `remove_image`. A form with a file is multipart, where every fiel
 in a single field; `forms::values` (`src/support/forms.rs`) reads it either way.
 
 `images::apply` makes the change within the transaction that writes the row, and returns the image to write, with
-`added`, `replaced` or `removed` for the [activity log](activity-log.md). Files can't be rolled back, so:
+`added`, `replaced` or `removed`, which `images::logged` turns into the property of the [activity
+log](activity-log.md)'s entry. Files can't be rolled back, so:
 
-- check everything else first: a refused form then makes no file;
+- check everything else first, an entity's [duplicate](entities.md#duplicates) included: a refused form then makes no
+  file;
 - the files of a new image are deleted if the transaction rolls back;
 - those of the previous image are deleted only once it commits (`db::after_commit`); if that fails, the error is logged
   and the files stay behind;
@@ -71,9 +73,13 @@ The database's cascades don't delete files. Whatever deletes rows that have imag
 transaction, and gives them to `images::delete_after_commit`:
 
 - deleting an item (`actions::items::delete`);
-- deleting an item type, whose items go by cascade (`actions::item_types::delete`, with `Item::images_of`).
+- deleting an item type, whose items go by cascade (`actions::item_types::delete`, with `Item::images_of`);
+- deleting an entity (`actions::entities::delete`) or an entity type (`actions::entity_types::delete`, with
+  `Entity::hold_images_of`);
+- no longer allowing an image for an entity type (`actions::entity_types::update`), which empties `entities.image`.
 
 **No action deletes a user.** One that does must delete the images of their items the same way: these go by cascade too.
+Entities belong to nobody, and stay.
 
 The dev toolbar's **Reset** and **Fill with demo data** empty `images/`. `ddev laravel migrate:fresh` doesn't: delete
 `storage/app/private/images/` by hand if the leftovers bother you.
@@ -88,14 +94,14 @@ ddev laravel images:regenerate
 ```
 
 It deletes those of widths that are no longer in `WIDTHS`, and leaves the originals and the database as they are, so it
-records nothing in the activity log. It reports each original that is missing or can't be read, with its item, leaves
-the reduced images of that one, and goes on; it then ends with status `1`.
+records nothing in the activity log. It reports each original that is missing or can't be read, with its item or its
+entity, leaves the reduced images of that one, and goes on; it then ends with status `1`.
 
-It can run while Omnia is in use. `actions::items::regenerate_image` locks the item's row, reads its image, then calls
-`images::regenerate`. An edit or a deletion of that item waits until its image is done, usually well under a second.
-Files are deleted only once such a change is committed: so an image replaced or removed meanwhile isn't reported, and
-no deleted folder comes back. Each file is replaced at once: `storage::put` writes under a temporary name, then moves it
-into place.
+It can run while Omnia is in use. `regenerate_image`, in `actions::items` and `actions::entities`, locks the row, reads
+its image, then calls `images::regenerate`. An edit or a deletion of that row waits until its image is done, usually
+well under a second. Files are deleted only once such a change is committed: so an image replaced or removed meanwhile
+isn't reported, and no deleted folder comes back. Each file is replaced at once: `storage::put` writes under a temporary
+name, then moves it into place.
 
 ### Changing how they are made
 
@@ -115,10 +121,16 @@ For other widths, another format or another quality:
 
 ## Showing
 
-`GET /items/{item}/images/{image}/{width}` (`item_images::show`) answers with a reduced image, as `image/webp`:
+Two routes answer with a reduced image, as `image/webp`:
 
-- another user's item is a `403`, whatever the image (`ItemPolicy::manage`), administrators included;
-- an image that isn't the item's current one, or another width, is a `404`;
+| Route | Handler | Who |
+| --- | --- | --- |
+| `GET /items/{item}/images/{image}/{width}` | `item_images::show` | The item's owner; anyone else gets a `403`, whatever the image (`ItemPolicy::manage`), administrators included |
+| `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` | Every signed-in user, as for the entity |
+
+Both answer through `reduced_images::respond` (`src/support/reduced_images.rs`):
+
+- an image that isn't the current one of the row, or another width, is a `404`;
 - `Cache-Control: private, max-age=31536000, immutable` lets the browser keep it, but no shared cache.
 
 `savedImage` (`resources/js/lib/images.ts`) builds the `src`, `srcset` and `sizes` of an `<img>` from what the page
@@ -130,17 +142,20 @@ it loads.
 
 `ImageField` (`resources/js/components/image-field.tsx`) is the image of any form, by the [Images](design.md#images)
 rule. It takes the chosen file, the saved image and what to do when they change, and knows nothing of items either.
-`ItemImage` (`resources/js/components/items/item-image.tsx`) shows the image of a card, or a grey square.
+`ValuesDialog` shows it for an item, and for an entity whose type allows an image. `ItemImage`
+(`resources/js/components/items/item-image.tsx`) shows the image of a card, or a grey square. An entity's image shows
+only in its form for now.
 
 ## Tests
 
 **A test that saves, deletes or seeds images starts with `let _disk = storage::fake("local")?;`.** Tests roll their
 database back, not their files: without the fake, the seeder writes in the checkout's real `images/`, and the dev
-toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes, the refusals and the command;
-`resources/js/lib/images.test.ts`, what the browser checks.
+toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes, the refusals and the command,
+`tests/entity_images.rs` what is particular to entities, and `resources/js/lib/images.test.ts`, what the browser checks.
 
 ## Demo data
 
-Three items of the [demo data](dev-toolbar.md#demo-data) have a cover, saved by the same function as a form's. The files
-are in `database/seeders/images/`, 800 px at most, compiled into the binary. Every one is under a free license: a new
-one needs its title, author, source and license in `LICENSES.md`, beside them.
+Three items of the [demo data](dev-toolbar.md#demo-data) have a cover, and one author, David Revoy, a portrait, all
+saved by the same functions as a form's. The files are in `database/seeders/images/`, 800 px at most, compiled into the
+binary. Every one is under a free license: a new one needs its title, author, source and license in `LICENSES.md`,
+beside them.

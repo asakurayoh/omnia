@@ -1,12 +1,10 @@
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::str::Ulid;
 
-use crate::actions::images;
 use crate::models::{Item, ItemPolicy, User};
+use crate::support::reduced_images;
 
-/// A reduced image of the item. Browsers keep it for good: another image has another address, and so do the same images
-/// made otherwise, through the version that the pages add.
+/// A reduced image of the item, for its owner.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     item: Item,
@@ -14,15 +12,5 @@ pub async fn show(
 ) -> laravel::Result<Response> {
     user.authorize(ItemPolicy::manage, &item).await?;
 
-    let path = item
-        .image
-        .filter(|image| image.id == id)
-        .and_then(|image| images::reduced_path(&image, width));
-    let Some(path) = path else {
-        return Err(laravel::abort(404));
-    };
-
-    Ok(storage::response(&path)?
-        .with_header("cache-control", "private, max-age=31536000, immutable")
-        .into_response())
+    reduced_images::respond(item.image, id, width)
 }

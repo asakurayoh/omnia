@@ -5,6 +5,7 @@ use laravel::model::create;
 use laravel::str::Ulid;
 use serde_json::{Value, json};
 
+use crate::actions::entity_types::Names;
 use crate::actions::images::ImageChange;
 use crate::actions::{activity_log, entities, entity_types, item_types, items};
 use crate::models::{Author, EntityType, Gender, ItemType, TypeProperty, User};
@@ -22,8 +23,8 @@ pub async fn database() -> laravel::Result<()> {
 
 /// The demo data, which installs the application: an administrator to sign in as, with two entity types, authors and
 /// publishers, and their entities, and two item types, books and records, each with a card layout and a few items in
-/// their collection, some with an image. Books link to their authors and to their publisher. The dev toolbar's shortcut
-/// fills the application with it too.
+/// their collection, some with an image. Authors can have one too, and one does. Books link to their authors
+/// and to their publisher. The dev toolbar's shortcut fills the application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -44,6 +45,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [] },
         ]),
         &["birth-year", "biography"],
+        true,
     )
     .await?;
     let publishers = entity_type(
@@ -58,6 +60,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [] },
         ]),
         &["country"],
+        false,
     )
     .await?;
 
@@ -67,6 +70,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("American"),
         Some(1920),
         "American science fiction writer, best known for Dune and its sequels.",
+        None,
     )
     .await?;
     author(
@@ -75,6 +79,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("American"),
         Some(1920),
         "American writer and biochemist, best known for the Foundation series.",
+        None,
     )
     .await?;
     let terry_pratchett = author(
@@ -83,6 +88,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("British"),
         Some(1948),
         "British humorist, best known for the Discworld novels.",
+        None,
     )
     .await?;
     let neil_gaiman = author(
@@ -91,6 +97,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("British"),
         Some(1960),
         "British author of novels and comic books, like American Gods and The Sandman.",
+        None,
     )
     .await?;
     author(
@@ -99,6 +106,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("American"),
         Some(1929),
         "American author, best known for the Earthsea books.",
+        None,
     )
     .await?;
     author(
@@ -107,6 +115,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("Canadian"),
         Some(1947),
         "Quebec science fiction writer, best known for the Tyranaël series.",
+        None,
     )
     .await?;
     let matthias_kirschner = author(
@@ -115,6 +124,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         None,
         None,
         "President of the Free Software Foundation Europe, author of Ada & Zangemann.",
+        None,
     )
     .await?;
     let sandra_brandstatter = author(
@@ -123,6 +133,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("Austrian"),
         Some(1980),
         "Austrian illustrator and character designer, who drew Ada & Zangemann.",
+        None,
     )
     .await?;
     let david_revoy = author(
@@ -131,6 +142,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some("French"),
         Some(1981),
         "French illustrator, best known for the free webcomic Pepper&Carrot.",
+        Some(include_bytes!("images/david-revoy.jpg")),
     )
     .await?;
     let chilton_books = publisher(&publishers, "Chilton Books", "Philadelphia", "United States").await?;
@@ -232,7 +244,7 @@ pub async fn demo_data() -> laravel::Result<User> {
         None,
     )
     .await?;
-    // Covers under a free license: see `images/LICENSES.md`.
+    // Covers under a free license, like David Revoy's portrait: see `images/LICENSES.md`.
     item(
         &demo,
         &books,
@@ -307,12 +319,16 @@ async fn entity_type(
     properties: Value,
     templates: Value,
     layout: &[&str],
+    allows_image: bool,
 ) -> laravel::Result<EntityType> {
     let mut entity_type = entity_types::create(
-        singular.to_owned(),
-        plural.to_owned(),
-        Gender::Masculine,
-        slug.to_owned(),
+        Names {
+            singular: singular.to_owned(),
+            plural: plural.to_owned(),
+            gender: Gender::Masculine,
+            slug: slug.to_owned(),
+        },
+        allows_image,
         serde_json::from_value(properties)?,
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
         Some(layout.iter().map(|&slug| slug.to_owned()).collect()),
@@ -330,10 +346,14 @@ async fn item(
     values: &[(&str, Value)],
     image: Option<&[u8]>,
 ) -> laravel::Result<()> {
-    let image = image.map_or(ImageChange::Keep, |contents| ImageChange::Replace(contents.to_vec()));
-    items::create(user, item_type.id, fields(&item_type.properties, values), image).await?;
+    let fields = fields(&item_type.properties, values);
+    items::create(user, item_type.id, fields, image_change(image)).await?;
 
     Ok(())
+}
+
+fn image_change(contents: Option<&[u8]>) -> ImageChange {
+    contents.map_or(ImageChange::Keep, |contents| ImageChange::Replace(contents.to_vec()))
 }
 
 async fn author(
@@ -342,6 +362,7 @@ async fn author(
     nationality: Option<&str>,
     birth_year: Option<i32>,
     biography: &str,
+    portrait: Option<&[u8]>,
 ) -> laravel::Result<Ulid> {
     entity(
         authors,
@@ -351,6 +372,7 @@ async fn author(
             ("birth-year", json!(birth_year)),
             ("biography", json!(biography)),
         ],
+        portrait,
     )
     .await
 }
@@ -363,13 +385,15 @@ async fn publisher(publishers: &EntityType, name: &str, city: &str, country: &st
             ("city", json!(city)),
             ("country", json!(country)),
         ],
+        None,
     )
     .await
 }
 
-/// The id of a new entity of `entity_type`, with its values by property slug.
-async fn entity(entity_type: &EntityType, values: &[(&str, Value)]) -> laravel::Result<Ulid> {
-    let entity = entities::create(entity_type.id, fields(&entity_type.properties, values), false).await?;
+/// The id of a new entity of `entity_type`, with its values by property slug, and its image if any.
+async fn entity(entity_type: &EntityType, values: &[(&str, Value)], image: Option<&[u8]>) -> laravel::Result<Ulid> {
+    let fields = fields(&entity_type.properties, values);
+    let entity = entities::create(entity_type.id, fields, image_change(image), false).await?;
 
     Ok(entity.id)
 }

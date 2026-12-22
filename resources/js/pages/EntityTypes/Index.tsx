@@ -10,9 +10,11 @@ type Props = {
     propertyEntityCounts: Record<string, number>;
     /** The names of the item types with a property that links to each type, by entity type id. */
     linkedItemTypes: Record<string, string[]>;
+    /** How many entities of each type have an image, by type id; types without any are left out. */
+    imageCounts: Record<string, number>;
 };
 
-export default function EntityTypes({ entityTypes, propertyEntityCounts, linkedItemTypes }: Props) {
+export default function EntityTypes({ entityTypes, propertyEntityCounts, linkedItemTypes, imageCounts }: Props) {
     // The shared components take a layout as areas: an entity's card has a single one, the list.
     const types = useMemo(
         () => entityTypes.map((type) => ({ ...type, layout: type.layout && { list: type.layout } })),
@@ -20,6 +22,12 @@ export default function EntityTypes({ entityTypes, propertyEntityCounts, linkedI
     );
 
     return (
-        <TypesPage family={family} types={types} valueCounts={propertyEntityCounts} linkedItemTypes={linkedItemTypes} />
+        <TypesPage
+            family={family}
+            types={types}
+            valueCounts={propertyEntityCounts}
+            linkedItemTypes={linkedItemTypes}
+            imageCounts={imageCounts}
+        />
     );
 }

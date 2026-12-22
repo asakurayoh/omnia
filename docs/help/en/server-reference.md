@@ -31,10 +31,10 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 | `schedule:list` | Lists the scheduled tasks |
 | `activitylog:clean --force` | Deletes the activity log entries older than a year right away, instead of waiting for the scheduler’s daily run. `--days=30` keeps only the last 30 days |
 
-`google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation
-was declined. `setup:token` ends with status `1` once the administrator exists, or when it can’t read the token, which
-`--regenerate` fixes. `images:regenerate` ends with status `1` when an original is missing or can’t be read: it names the
-item and the file, keeps the reduced images that item had, and goes on with the others.
+`google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation was
+declined. `setup:token` ends with status `1` once the administrator exists, or when it can’t read the token, which
+`--regenerate` fixes. `images:regenerate` ends with status `1` when an original is missing or can’t be read: it names
+the item or the entity and the file, keeps the reduced images it had, and goes on with the others.
 
 Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
 development only.
@@ -63,7 +63,7 @@ file.
 | `DATABASE_URL` | Yes | The PostgreSQL database, like `postgres://user:password@host:5432/omnia` |
 | `LOG_CHANNEL` | No | Where the logs go: `stderr` by default; `stderr,daily` also writes a file a day in `storage/logs/` |
 | `LOG_LEVEL` | No | The least important messages logged: `info` by default, `debug` for more, `warn` or `error` for less |
-| `FILESYSTEM_DISK` | No | Where the images of the items go: `local` by default, in `storage/app/private/`, which only Omnia serves, to their owner. Leave it unset: `public` would open them to anyone with their address |
+| `FILESYSTEM_DISK` | No | Where the images of the items and the entities go: `local` by default, in `storage/app/private/`, which only Omnia serves, an item’s to its owner and an entity’s to signed-in users. Leave it unset: `public` would open them to anyone with their address |
 | `SESSION_DRIVER` | Yes | `database`, so that signing someone out everywhere ends their sessions on every device. Unset, the sessions live in the browsers’ cookies |
 | `CACHE_STORE` | Yes | `database`, so that the sign-in codes and the limits on attempts survive a restart. Unset, they live in the web server’s memory |
 | `SERVER_HOST`, `SERVER_PORT` | No | Where the web server listens; `127.0.0.1` and `8000` by default |

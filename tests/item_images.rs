@@ -3,12 +3,11 @@ use std::io::Cursor;
 use app::actions::images::{self, ImageChange, Regeneration};
 use app::actions::{item_types, items};
 use app::models::{Image, Item, ItemType, ItemTypeProperty, PropertyKind, User};
-use app::testing::{activities, last_activity};
+use app::testing::{activities, image_files, last_activity};
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::storage;
-use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -117,13 +116,6 @@ async fn with_image(contents: Vec<u8>) -> laravel::Result<Item> {
 
 fn path_to(item: &Item, file: &str) -> String {
     format!("images/{}/{file}", image_of(item).id)
-}
-
-async fn files() -> laravel::Result<Vec<String>> {
-    let mut files: Vec<String> = storage::all_files("images")?.try_collect().await?;
-    files.sort();
-
-    Ok(files)
 }
 
 #[laravel::test]
@@ -250,7 +242,7 @@ async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: 
     let first = image_of(&item).id;
     let path = format!("/items/{}", item.id);
     assert_eq!(last_activity().await?.properties["image"], json!("added"));
-    assert_eq!(files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 4);
 
     // An edit of the values alone.
     let title = item.values.keys().next().expect("a title").to_string();
@@ -280,7 +272,7 @@ async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: 
     assert_eq!(activity.event.as_deref(), Some("updated"));
     assert_eq!(activity.properties["image"], json!("replaced"));
     assert_eq!(activity.properties["singular"], json!("Book"));
-    let left = files().await?;
+    let left = image_files().await?;
     assert_eq!(left.len(), 4);
     assert!(
         left.iter().all(|file| file.starts_with(&format!("images/{second}/"))),
@@ -295,7 +287,7 @@ async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: 
     assert_eq!(Item::find_or_fail(item.id).await?.image, None);
     let removed = last_activity().await?;
     assert_eq!(removed.properties["image"], json!("removed"));
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
 
     // Nothing changed: no entry.
     app.put(&path)
@@ -347,7 +339,7 @@ async fn only_accepted_images_are_saved(app: Application) -> laravel::Result<()>
         .assert_invalid_messages(&[(format!("values.{}", title.id).as_str(), "errors.required")]);
 
     assert_eq!(Item::query().count().await?, 0);
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
 
     Ok(())
 }
@@ -357,11 +349,11 @@ async fn a_save_that_fails_leaves_no_file_and_keeps_the_previous_image(_app: App
     let _disk = storage::fake("local")?;
     let contents = picture(300, 300, ImageFormat::Png);
     let (current, _) = images::apply(ImageChange::Replace(contents.clone()), None).await?;
-    let before = files().await?;
+    let before = image_files().await?;
 
     let failed: laravel::Result<()> = laravel::db::transaction(async |_| {
         images::apply(ImageChange::Replace(contents.clone()), current.clone()).await?;
-        assert_eq!(files().await?.len(), 8);
+        assert_eq!(image_files().await?.len(), 8);
 
         Err(laravel::abort(500))
     })
@@ -370,12 +362,12 @@ async fn a_save_that_fails_leaves_no_file_and_keeps_the_previous_image(_app: App
     assert!(failed.is_err());
     // The files go in the background; listing them fails while a folder is on its way out.
     for _ in 0..100 {
-        if files().await.is_ok_and(|left| left == before) {
+        if image_files().await.is_ok_and(|left| left == before) {
             return Ok(());
         }
         laravel::task::sleep(20.milliseconds()).await;
     }
-    panic!("files are left: {:?}", files().await?);
+    panic!("files are left: {:?}", image_files().await?);
 }
 
 #[laravel::test]
@@ -388,16 +380,16 @@ async fn deleting_an_item_or_its_type_deletes_the_files(app: Application) -> lar
         .acting_as(&user)
         .await
         .assert_redirect_to("/");
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
     let deleted = last_activity().await?;
     assert_eq!(deleted.event.as_deref(), Some("deleted"));
     assert_eq!(deleted.properties.get("image"), None);
 
     let foundation = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
-    assert_eq!(files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 4);
     item_types::delete(ItemType::find_or_fail(foundation.item_type_id).await?).await?;
     assert_eq!(Item::query().count().await?, 0);
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
 
     Ok(())
 }
@@ -444,7 +436,7 @@ async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Appl
     let lost = with_image(heavy.clone()).await?;
     let narrower = with_image(webp.clone()).await?;
     Item::factory().create().await?;
-    let made = files().await?;
+    let made = image_files().await?;
     let rows = serde_json::to_value(Item::query().order_by(Item::id).get().await?)?;
     let entries = activities().await?.len();
 
@@ -461,7 +453,7 @@ async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Appl
         .assert_successful()
         .assert_error_output_contains("2 images regenerated.");
 
-    assert_eq!(files().await?, made);
+    assert_eq!(image_files().await?, made);
     for (item, width, size) in [(&lost, 384, (384, 576)), (&narrower, 128, (128, 128))] {
         let reduced = storage::get(&path_to(item, &format!("{width}.webp"))).await?;
         let reduced = image::load_from_memory(&reduced).expect("a readable image");
@@ -538,9 +530,9 @@ async fn an_image_replaced_or_removed_meanwhile_is_no_failure_and_stays_deleted(
         .attach("image", Attachment::fake_image("cover.png", 200, 200))
         .await
         .assert_redirect_to("/");
-    let replaced = files().await?;
+    let replaced = image_files().await?;
     assert_eq!(items::regenerate_image(item.id).await?, Regeneration::Done);
-    assert_eq!(files().await?, replaced);
+    assert_eq!(image_files().await?, replaced);
 
     app.put(&path)
         .acting_as(&user)
@@ -548,11 +540,11 @@ async fn an_image_replaced_or_removed_meanwhile_is_no_failure_and_stays_deleted(
         .await
         .assert_redirect_to("/");
     assert_eq!(items::regenerate_image(item.id).await?, Regeneration::NoImage);
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
 
     app.delete(&path).acting_as(&user).await.assert_redirect_to("/");
     assert_eq!(items::regenerate_image(item.id).await?, Regeneration::NoImage);
-    assert!(files().await?.is_empty());
+    assert!(image_files().await?.is_empty());
 
     Ok(())
 }

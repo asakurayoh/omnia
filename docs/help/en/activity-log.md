@@ -46,8 +46,8 @@ The filtered address can be bookmarked or shared with another administrator.
 | **Settings** | The language or Google sign-in changed |
 | **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header or card layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12”. An **Entity** property added or deleted also gives its **Entity type** and **Several values** |
 | **Items** | An item added, edited or deleted, by its owner, like “Added a book”, with the values that changed, and “Image: added”, “Image: replaced” or “Image: removed”, without showing the image. Its entities keep the names they had then, like “Author: — → Frank Herbert”, even once renamed. The items deleted with their type have no entry each |
-| **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header or layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of entities deleted with it |
-| **Entities** | An entity added or edited, by any user, or deleted, by an administrator, like “Added an author”, with the values that changed. The entities deleted with their type have no entry each |
+| **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header or layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of entities deleted with it. A type that starts or stops allowing an image shows it, like “Allow an image: Yes → No”, and, when turning it off deleted images, their number, like “4 images deleted” |
+| **Entities** | An entity added or edited, by any user, or deleted, by an administrator, like “Added an author”, with the values that changed, and “Image: added”, “Image: replaced” or “Image: removed”, without showing the image. The entities deleted with their type have no entry each |
 
 Some things are never recorded:
 

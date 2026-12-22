@@ -4,7 +4,9 @@ use std::future::Future;
 
 use laravel::db;
 use serde_json::{Map, Value};
-use spatie_activitylog::{Activity, ActivityLog, Attributes, Model, ModelRef, with_causer};
+use spatie_activitylog::{
+    Activity, ActivityLog, ActivityModel, Attributes, Model, ModelRef, ModelSnapshot, with_causer,
+};
 
 use crate::models::{Author, LogName, User};
 
@@ -84,6 +86,25 @@ impl<'a> Entry<'a> {
 
         Ok(())
     }
+}
+
+/// Record the entry of a write to `model`, as its model event would, with `properties` in addition. The write itself
+/// runs in `without_logging`. `old` is the model before an update.
+pub async fn record_event<M: ActivityModel>(
+    model: &M,
+    event: &str,
+    old: Option<&M>,
+    properties: Map<String, Value>,
+) -> laravel::Result<()> {
+    let logger = ActivityLog::default();
+    logger.before_logging(move |activity| {
+        activity.properties.extend(properties.clone());
+        Ok(())
+    });
+    let old: Option<ModelSnapshot> = old.map(ActivityModel::activity_snapshot).transpose()?;
+    logger.record_event(model, event, old.as_ref()).await?;
+
+    Ok(())
 }
 
 /// Run `future` with what it records attributed to `author`, unless an entry names its user.

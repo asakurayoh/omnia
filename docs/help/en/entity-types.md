@@ -24,6 +24,8 @@ Each type has its own page, in the header’s **Entities** menu, where every use
    - **Slug**, which follows the plural until you change it. It is lowercase letters and digits, in words joined by
      single hyphens, like `comic-artists`. It is unique among entity types, and makes the address of the type’s page,
      like `/entities/authors`.
+   - **Allow an image**, so that each entity of the type can have one, like an author’s portrait or a publisher’s logo.
+     It is off at first.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
@@ -92,8 +94,12 @@ the others sit beside theirs. Select **Preview**, at the right of **Card**, to s
 
 ## Change an entity type
 
-On the type’s card, **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the
-slug yourself if needed. A new slug changes the address of the type’s page: links to the old one stop working.
+On the type’s card, **Edit** opens its definition: names, gender, slug and image. Renaming a type keeps its slug: change
+the slug yourself if needed. A new slug changes the address of the type’s page: links to the old one stop working.
+
+You can turn **Allow an image** on or off at any time. Turning it off deletes the images that the type’s entities have.
+When there are some, Omnia first says how many: select **Turn off and delete** to go on, or **Cancel** to go back to the
+form. Deleted images can’t be recovered.
 
 The card’s **Configure** menu opens **Properties**, **Header** and **Layout**, each in its own dialog. Nothing changes
 until you select **Save**, which stays disabled until you change something.

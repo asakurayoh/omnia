@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { StopImagesDialog } from '@/components/types/stop-images-dialog';
 import { TypeNameFields } from '@/components/types/type-name-fields';
 import { LayoutEditor } from '@/components/types/layout-editor';
 import { PropertyList, propertyDrafts, propertyFields } from '@/components/types/property-list';
@@ -22,8 +23,11 @@ type DialogProps = {
     onSaved: () => void;
 };
 
-/** Step 1 of the wizard, alone, to rename a type. */
-export function EditNameDialog({ type, onOpenChange, onSaved }: DialogProps) {
+/**
+ * Step 1 of the wizard, alone, to rename a type. `imageCount` is how many entities of an entity type have an image,
+ * which no longer allowing one deletes.
+ */
+export function EditNameDialog({ type, imageCount = 0, onOpenChange, onSaved }: DialogProps & { imageCount?: number }) {
     const t = useTranslation();
     const { texts } = useTypeFamily();
     const shown = useRetained(type);
@@ -36,27 +40,45 @@ export function EditNameDialog({ type, onOpenChange, onSaved }: DialogProps) {
                     title={t('types.definition_of', { name: shown.plural })}
                     description={t(`${texts}.definition_title`)}
                 >
-                    <NameForm key={shown.id} type={shown} onSaved={onSaved} />
+                    <NameForm key={shown.id} type={shown} imageCount={imageCount} onSaved={onSaved} />
                 </FormDialogContent>
             )}
         </Dialog>
     );
 }
 
-function NameForm({ type, onSaved }: { type: ManagedType; onSaved: () => void }) {
+function NameForm({ type, imageCount, onSaved }: { type: ManagedType; imageCount: number; onSaved: () => void }) {
     const t = useTranslation();
-    const { path } = useTypeFamily();
+    const { path, imageOption } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({
         singular: type.singular,
         plural: type.plural,
         gender: type.gender,
         slug: type.slug,
+        ...(imageOption ? { allows_image: type.allows_image } : {}),
     });
+    /** How many images saving would delete, while the dialog asks about it. */
+    const [imagesToDelete, setImagesToDelete] = useState<number | null>(null);
+
+    const save = (deleteImages = false) => {
+        form.transform((data) => (deleteImages ? { ...data, delete_images: true } : data));
+        form.put(`${path}/${type.id}`, {
+            onSuccess: onSaved,
+            onError: (errors) => {
+                // Entities got an image since the page loaded: it asks with the server's number, and nothing in the
+                // form is wrong.
+                const { images } = errors as Record<string, string | undefined>;
+                if (images) setImagesToDelete(Number(images));
+                else shake();
+            },
+        });
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.put(`${path}/${type.id}`, { onSuccess: onSaved, onError: () => shake() });
+        if (form.data.allows_image === false && imageCount > 0) setImagesToDelete(imageCount);
+        else save();
     };
 
     return (
@@ -75,6 +97,12 @@ function NameForm({ type, onSaved }: { type: ManagedType; onSaved: () => void })
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
             </FormDialogFooter>
+            <StopImagesDialog
+                count={imagesToDelete}
+                type={type}
+                onClose={() => setImagesToDelete(null)}
+                onConfirm={() => save(true)}
+            />
         </form>
     );
 }

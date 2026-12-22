@@ -9,8 +9,9 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
 use serde_json::{Map, Value, json};
-use spatie_activitylog::{ActivityLog, ActivityModel, ModelSnapshot, without_logging};
+use spatie_activitylog::without_logging;
 
+use crate::actions::activity_log;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::models::{
     Entity, Item, ItemType, ItemTypeProperty, PropertyKind, PropertyValues, User, linked_ids, resolve_values,
@@ -166,18 +167,10 @@ async fn record(
         })
         .collect();
 
-    let logger = ActivityLog::default();
-    logger.before_logging(move |activity| {
-        if !entities.is_empty() {
-            activity.properties.insert("entities".into(), entities.clone().into());
-        }
-        if let Some(event) = image_event {
-            activity.properties.insert("image".into(), event.into());
-        }
-        Ok(())
-    });
-    let old: Option<ModelSnapshot> = old.map(ActivityModel::activity_snapshot).transpose()?;
-    logger.record_event(item, event, old.as_ref()).await?;
+    let mut properties = images::logged(image_event);
+    if !entities.is_empty() {
+        properties.insert("entities".into(), entities.into());
+    }
 
-    Ok(())
+    activity_log::record_event(item, event, old, properties).await
 }
