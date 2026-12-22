@@ -25,6 +25,8 @@ type CardContent = {
     header: TypeHeader;
     layout: Areas;
     properties: LayoutProperty[];
+    /** What the title and the subtitle show. */
+    titleValues: Values;
     values: Values;
 };
 
@@ -32,6 +34,8 @@ export type PropertyLinks = {
     entityTypes: Pick<EntityType, 'id' | 'plural'>[];
     /** How many items have several entities for each property, by property id; properties without any are left out. */
     severalValuesCounts: Record<string, number>;
+    /** How many items associate a value with an entity of each property, the same way. */
+    linkValueCounts: Record<string, number>;
 };
 
 /** What sets item types and entity types apart in the components they share. */
@@ -79,12 +83,13 @@ export const itemTypes: TypeFamily = {
     layoutField: (layout) => layout,
     examples: itemExamples,
     imageOption: false,
-    card: ({ singular, header, layout: { left, right, wide }, properties, values }) => (
+    card: ({ singular, header, layout: { left, right, wide }, properties, titleValues, values }) => (
         <ItemCardContent
             singular={singular}
             header={header}
             layout={{ left, right, wide }}
             labels={new Map(properties.map(({ key, label }) => [key, label]))}
+            titleValues={titleValues}
             values={values}
         />
     ),
@@ -102,7 +107,9 @@ export const entityTypes: TypeFamily = {
     layoutField: ({ list }) => list,
     examples: entityExamples,
     imageOption: true,
-    card: ({ layout: { list }, ...content }) => <EntityCardContent {...content} layout={list} />,
+    card: ({ layout: { list }, titleValues: _titleValues, ...content }) => (
+        <EntityCardContent {...content} layout={list} />
+    ),
 };
 
 const TypeFamilyContext = createContext(itemTypes);

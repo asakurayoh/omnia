@@ -1,17 +1,15 @@
 import { toast } from '@ui-sdk/react/toast';
-import type { FormEvent } from 'react';
+import type { ComponentProps, FormEvent } from 'react';
 
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ImageField } from '@/components/image-field';
-import { EntityField } from '@/components/items/entity-field';
+import { EntityRows } from '@/components/items/entity-rows';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
+import { PropertyControl } from '@/components/items/property-control';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { Textarea } from '@/components/ui/textarea';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
@@ -20,7 +18,7 @@ import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
 import { type Draft, draftErrors, draftOf, type DraftValue, valuesOf } from '@/lib/item-values';
 import { bodyContainer, cn } from '@/lib/utils';
-import type { Entity, EntityType, Item, ItemType, ItemValue, Property } from '@/types';
+import type { Entity, EntityType, Item, ItemType, ItemValue } from '@/types';
 
 /** The type of the item or the entity to add, or the one to edit with its type. */
 export type ValuesDialogTarget = {
@@ -38,8 +36,6 @@ const families = {
 
 type Family = keyof typeof families;
 
-type Choice = 'unset' | 'yes' | 'no';
-
 /** The form of an item or an entity, one field per property of its type: adds one, or edits one. */
 export function ValuesDialog({
     family,
@@ -47,6 +43,7 @@ export function ValuesDialog({
     onOpenChange,
     onSaved,
     inPlace,
+    finalFocus,
 }: {
     family: Family;
     target: ValuesDialogTarget | null;
@@ -55,6 +52,8 @@ export function ValuesDialog({
     onSaved: (added?: Entity) => void;
     /** Adds an entity over the form of an item, which keeps everything typed in it: the page isn't reloaded. */
     inPlace?: boolean;
+    /** Where the focus goes once it closes, when it isn't what opened it. */
+    finalFocus?: ComponentProps<typeof FormDialogContent>['finalFocus'];
 }) {
     const t = useTranslation();
     const { named } = useLinkedEntities();
@@ -70,7 +69,7 @@ export function ValuesDialog({
         // In place, rendered at the end of the body, so its form isn't nested in the item's.
         <Dialog open={!!target} onOpenChange={onOpenChange} container={inPlace ? bodyContainer() : undefined}>
             {shown && (
-                <FormDialogContent wide title={title(shown)}>
+                <FormDialogContent wide title={title(shown)} finalFocus={finalFocus}>
                     <Form key={shown.record?.id ?? shown.type.id} family={family} {...shown} onSaved={onSaved} />
                 </FormDialogContent>
             )}
@@ -174,7 +173,9 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
-    const errorOf = (id: string) => t.message(form.errors[`values.${id}`]);
+    /** By the id of a property, followed by the position of the row for a value associated with an entity. */
+    const errorOf = (field: string) => t.message(form.errors[`values.${field}`]);
+    const clearError = (field: string) => errorOf(field) && form.clearErrors(`values.${field}`);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -183,8 +184,8 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
 
         // A number input reports text it can't read as empty, with `badInput`.
         const fields = event.currentTarget.elements;
-        const errors = draftErrors(properties, form.data.values, (id) => {
-            const input = fields.namedItem(id);
+        const errors = draftErrors(properties, form.data.values, (name) => {
+            const input = fields.namedItem(name);
 
             return input instanceof HTMLInputElement && input.validity.badInput;
         });
@@ -252,6 +253,7 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                         {properties.map((property) => {
                             const error = errorOf(property.id);
                             const fieldId = `value-${property.id}`;
+                            const value = form.data.values[property.id] ?? null;
                             const label = (
                                 <span>
                                     {property.label}
@@ -287,14 +289,27 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                             {label}
                                         </FieldLabel>
                                     )}
-                                    <PropertyControl
-                                        property={property}
-                                        id={fieldId}
-                                        value={form.data.values[property.id] ?? null}
-                                        onChange={(value) => setValue(property.id, value)}
-                                        onEdit={() => error && form.clearErrors(`values.${property.id}`)}
-                                        invalid={!!error}
-                                    />
+                                    {Array.isArray(value) ? (
+                                        <EntityRows
+                                            property={property}
+                                            id={fieldId}
+                                            rows={value}
+                                            onChange={(rows) => setValue(property.id, rows)}
+                                            invalid={!!error}
+                                            errorOf={(row) => errorOf(`${property.id}.${row}`)}
+                                            onEdit={(row) => clearError(`${property.id}.${row}`)}
+                                        />
+                                    ) : (
+                                        <PropertyControl
+                                            property={property}
+                                            id={fieldId}
+                                            name={property.id}
+                                            value={value}
+                                            onChange={(changed) => setValue(property.id, changed)}
+                                            onEdit={() => clearError(property.id)}
+                                            invalid={!!error}
+                                        />
+                                    )}
                                     <FieldError className={cn(!hasImage && '@md/field-group:col-start-2')}>
                                         {error}
                                     </FieldError>
@@ -324,105 +339,4 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
             />
         </form>
     );
-}
-
-/** The field of a property, by its kind. */
-function PropertyControl({
-    property,
-    id,
-    value,
-    onChange,
-    onEdit,
-    invalid,
-}: {
-    property: Property;
-    id: string;
-    value: DraftValue;
-    onChange: (value: DraftValue) => void;
-    /** Called on every edit, even one that leaves the value as it was. */
-    onEdit: () => void;
-    invalid: boolean;
-}) {
-    const t = useTranslation();
-
-    if (property.kind === 'entity') {
-        return (
-            <EntityField
-                property={property}
-                id={id}
-                value={Array.isArray(value) ? value : []}
-                onChange={onChange}
-                invalid={invalid}
-            />
-        );
-    }
-
-    const text = Array.isArray(value) ? '' : (value ?? '');
-
-    switch (property.kind) {
-        case 'long_text':
-            return (
-                <Textarea
-                    id={id}
-                    value={text}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-invalid={invalid}
-                    className="min-h-24"
-                />
-            );
-        case 'number':
-            return (
-                <Input
-                    id={id}
-                    name={property.id}
-                    type="number"
-                    step="1"
-                    value={text}
-                    onChange={(event) => onChange(event.target.value)}
-                    // Text a number input can't read stays empty as it grows, so editing it changes no value.
-                    onInput={onEdit}
-                    aria-invalid={invalid}
-                />
-            );
-        case 'boolean': {
-            // A required yes/no has no “Not set” and starts with nothing chosen.
-            const choices: { choice: Choice; label: string }[] = [
-                ...(property.required ? [] : [{ choice: 'unset' as const, label: t('items.not_set') }]),
-                { choice: 'yes', label: t('common.yes') },
-                { choice: 'no', label: t('common.no') },
-            ];
-
-            return (
-                <div>
-                    <SegmentedControl<Choice>
-                        value={(value as Choice | null) ?? (property.required ? null : 'unset')}
-                        onValueChange={(choice) => choice && onChange(choice === 'unset' ? null : choice)}
-                        aria-labelledby={`${id}-label`}
-                        aria-invalid={invalid}
-                    >
-                        {choices.map(({ choice, label }) => (
-                            <SegmentedControlItem key={choice} value={choice}>
-                                {label}
-                            </SegmentedControlItem>
-                        ))}
-                    </SegmentedControl>
-                </div>
-            );
-        }
-        case 'text':
-            return (
-                <Input
-                    id={id}
-                    value={text}
-                    onChange={(event) => onChange(event.target.value)}
-                    autoComplete="off"
-                    aria-invalid={invalid}
-                />
-            );
-        default: {
-            // A new property kind states its field here.
-            const unknown: never = property.kind;
-            throw new Error(`No field for the property kind ${String(unknown)}`);
-        }
-    }
 }

@@ -33,7 +33,7 @@ type Props = {
 export default function Collection({ itemTypes, entityTypes, items, entityTitles }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, entityTitles);
-    const valuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
+    const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
     const { auth } = usePage<SharedProps>().props;
     const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;
     const types = new Map(itemTypes.map((itemType) => [itemType.id, itemType]));
@@ -54,7 +54,7 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
     const remove = ({ item, itemType }: DeleteTarget) =>
         router.delete(`/items/${item.id}`, {
             preserveScroll: true,
-            onSuccess: () => toastItem('deleted', itemType, valuesOf(item, itemType), t),
+            onSuccess: () => toastItem('deleted', itemType, titleValuesOf(item, itemType), t),
         });
 
     return (
@@ -102,7 +102,8 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
                             return (
                                 <ItemCard
                                     key={item.id}
-                                    values={valuesOf(item, itemType)}
+                                    titleValues={titleValuesOf(item, itemType)}
+                                    values={links.detailed(itemType.properties, item.values)}
                                     image={item.image && savedImage(`/items/${item.id}`, item.image)}
                                     itemType={itemType}
                                     onEdit={() => setEditing({ type: itemType, record: item })}
@@ -134,7 +135,7 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
             <DeleteDialog
                 target={deleting}
                 title={({ item, itemType }) =>
-                    t('items.delete_title', { name: itemTitle(itemType, valuesOf(item, itemType), t) })
+                    t('items.delete_title', { name: itemTitle(itemType, titleValuesOf(item, itemType), t) })
                 }
                 description={() => t('items.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}

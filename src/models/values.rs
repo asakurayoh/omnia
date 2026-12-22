@@ -14,13 +14,25 @@ use crate::models::{Gender, TypeProperty};
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
 
+/// Why a value is refused, as translation keys: the whole of it, or some rows of a list, by their position.
+pub enum ValueError {
+    Whole(&'static str),
+    Rows(Vec<(usize, &'static str)>),
+}
+
+impl From<&'static str> for ValueError {
+    fn from(message: &'static str) -> Self {
+        Self::Whole(message)
+    }
+}
+
 /// The values a form sent, keyed by property id, checked against the type's `properties`: each must be one of them and
-/// pass `check`, whose error is a translation key, and the required ones must have a value. Empty values are dropped.
-/// Errors are keyed `values.<property id>`, so they show under their field.
+/// pass `check`, which gives the value to store, and the required ones must have a value. Empty values are dropped.
+/// Errors are keyed `values.<property id>`, or `values.<property id>.<row>` in a list, so they show under their field.
 pub fn resolve_values<P: TypeProperty>(
     properties: &[P],
     mut fields: HashMap<String, Value>,
-    check: impl Fn(&P, &Value) -> Result<(), &'static str>,
+    check: impl Fn(&P, Value) -> Result<Value, ValueError>,
 ) -> laravel::Result<PropertyValues> {
     let mut errors = InvalidInput::new();
     let mut values = PropertyValues::new();
@@ -28,12 +40,17 @@ pub fn resolve_values<P: TypeProperty>(
     for property in properties {
         let field = format!("values.{}", property.id());
         match fields.remove(&property.id().to_string()) {
-            Some(value) if !is_empty(&value) => match check(property, &value) {
-                Ok(()) => {
+            Some(value) if !is_empty(&value) => match check(property, value) {
+                Ok(value) => {
                     values.insert(property.id(), value);
                 }
-                Err(message) => {
+                Err(ValueError::Whole(message)) => {
                     errors.add(field, message);
+                }
+                Err(ValueError::Rows(rows)) => {
+                    for (row, message) in rows {
+                        errors.add(format!("{field}.{row}"), message);
+                    }
                 }
             },
             _ if property.required() => {
@@ -56,26 +73,13 @@ pub fn resolve_values<P: TypeProperty>(
 
 /// Only `null`, a text of nothing but spaces and a list without entities are empty, as in
 /// `resources/js/lib/item-header.ts`.
-pub(super) fn is_empty(value: &Value) -> bool {
+pub fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
         Value::String(text) => text.chars().all(is_space),
         Value::Array(list) => list.is_empty(),
         _ => false,
     }
-}
-
-/// The entities that a value links to, in their order, or `None` when it isn't a list of ids written as the application
-/// writes them.
-pub fn linked_ids(value: &Value) -> Option<Vec<Ulid>> {
-    value
-        .as_array()?
-        .iter()
-        .map(|id| {
-            let text = id.as_str()?;
-            text.parse().ok().filter(|id: &Ulid| id.to_string() == text)
-        })
-        .collect()
 }
 
 /// What JavaScript's `trim` and `\s` take for a space, so that the server and the page agree.

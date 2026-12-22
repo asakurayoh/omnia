@@ -1,4 +1,5 @@
-import type { PropertyKind } from '@/types';
+import { linksText } from '@/lib/entity-links';
+import type { ItemValue, LinkValue, LinkValueKind, PropertyKind } from '@/types';
 
 /** The example values of a preview, by kind of property. */
 export type Examples = Record<PropertyKind, (string | boolean)[]>;
@@ -40,6 +41,30 @@ export function sampleValues(
         const position = counts[property.kind] ?? 0;
         counts[property.kind] = position + 1;
         values[property.key] = examples[position % examples.length];
+    }
+
+    return values;
+}
+
+/** What is associated with an entity, from the demo data's film Dune: the character of an actor, for one. */
+const linkValueExamples: Record<LinkValueKind, ItemValue> = {
+    text: 'Paul Atreides',
+    number: 1,
+    boolean: true,
+    entity: 'Paul Atreides',
+};
+
+/** The example values, each entity followed by one associated with it, in parentheses, as on a card. */
+export function withLinkValues(
+    properties: { key: string; link_value?: LinkValue | null }[],
+    samples: Record<string, string | boolean>,
+): Record<string, string | boolean> {
+    const values = { ...samples };
+    for (const { key, link_value: linkValue } of properties) {
+        if (!linkValue) continue;
+        const link = { entity: String(values[key]), value: linkValueExamples[linkValue.kind] };
+        // The examples are names already, not ids.
+        values[key] = linksText([link], null, (name) => name, linkValue);
     }
 
     return values;

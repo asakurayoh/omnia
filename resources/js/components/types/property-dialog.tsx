@@ -17,9 +17,16 @@ import { useShake } from '@/hooks/use-shake';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
-import type { PropertyDraft, PropertyKind } from '@/types';
+import type { LinkValue, LinkValueKind, PropertyDraft, PropertyKind } from '@/types';
 
-export const propertyKinds: { kind: PropertyKind; icon: LucideIcon; label: TranslationKey; hint: TranslationKey }[] = [
+type KindOption<T extends PropertyKind = PropertyKind> = {
+    kind: T;
+    icon: LucideIcon;
+    label: TranslationKey;
+    hint: TranslationKey;
+};
+
+export const propertyKinds: KindOption[] = [
     { kind: 'text', icon: TypeIcon, label: 'properties.kind_text', hint: 'properties.kind_text_hint' },
     {
         kind: 'long_text',
@@ -31,6 +38,11 @@ export const propertyKinds: { kind: PropertyKind; icon: LucideIcon; label: Trans
     { kind: 'boolean', icon: ToggleRightIcon, label: 'properties.kind_boolean', hint: 'properties.kind_boolean_hint' },
     { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
 ];
+
+/** What can be associated with an entity: anything but a long text. */
+const linkValueKinds = propertyKinds.filter(
+    (option): option is KindOption<LinkValueKind> => option.kind !== 'long_text',
+);
 
 /** The kind's option, its icon and its label. */
 export function kindOf(kind: PropertyKind | undefined) {
@@ -72,7 +84,11 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
     );
 }
 
-type Errors = Partial<Record<'label' | 'slug' | 'entity_type_id', TranslationKey>>;
+type Errors = Partial<
+    Record<'label' | 'slug' | 'entity_type_id' | 'link_value.label' | 'link_value.entity_type_id', TranslationKey>
+>;
+
+const noLinkValue: LinkValue = { label: '', kind: 'text', entity_type_id: null, required: false };
 
 function PropertyForm({
     property,
@@ -95,18 +111,32 @@ function PropertyForm({
     const [required, setRequired] = useState(property?.required ?? false);
     const [entityType, setEntityType] = useState(property?.entity_type_id ?? null);
     const [multiple, setMultiple] = useState(property?.multiple ?? false);
+    const [associates, setAssociates] = useState(!!property?.link_value);
+    const [linkValue, setLinkValue] = useState(property?.link_value ?? noLinkValue);
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
-    useClearChangedErrors({ label, slug: slugText, entity_type_id: entityType }, errors, (fields) =>
-        setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field)))),
+    useClearChangedErrors(
+        { label, slug: slugText, entity_type_id: entityType, link_value: linkValue },
+        errors,
+        (fields) =>
+            setErrors((shown) =>
+                Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field))),
+            ),
     );
     const isEntity = kind === 'entity';
     // Only item types have properties that link to entities.
     const kinds = propertyKinds.filter((option) => option.kind !== 'entity' || links);
-    const entityTypes = links?.entityTypes ?? [];
     const linkFields = links && {
         entity_type_id: isEntity ? entityType : null,
         multiple: isEntity && multiple,
+        link_value:
+            isEntity && multiple && associates
+                ? {
+                      ...linkValue,
+                      label: linkValue.label.trim(),
+                      entity_type_id: linkValue.kind === 'entity' ? linkValue.entity_type_id : null,
+                  }
+                : null,
     };
     const unchanged =
         !!property &&
@@ -115,7 +145,8 @@ function PropertyForm({
         kind === property.kind &&
         required === property.required &&
         (linkFields?.entity_type_id ?? null) === (property.entity_type_id ?? null) &&
-        (linkFields?.multiple ?? false) === (property.multiple ?? false);
+        (linkFields?.multiple ?? false) === (property.multiple ?? false) &&
+        sameLinkValue(linkFields?.link_value, property.link_value);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -129,6 +160,11 @@ function PropertyForm({
         else if (takenSlugs.includes(slugText)) found.slug = 'errors.slug_taken';
 
         if (isEntity && !entityType) found.entity_type_id = 'errors.required';
+        const associated = linkFields?.link_value;
+        if (associated && !associated.label) found['link_value.label'] = 'errors.required';
+        if (associated?.kind === 'entity' && !associated.entity_type_id) {
+            found['link_value.entity_type_id'] = 'errors.required';
+        }
 
         const submitted = {
             id: property?.id,
@@ -193,61 +229,21 @@ function PropertyForm({
                             />
                             <FieldError>{errors.slug && t(errors.slug)}</FieldError>
                         </Field>
-                        <Field>
-                            <FieldLabel id="property-kind">{t('properties.kind')}</FieldLabel>
-                            <Select<PropertyKind>
-                                value={kind}
-                                onValueChange={(value) => {
-                                    if (value) setKind(value);
-                                }}
-                                items={kinds.map(({ kind: value, label }) => ({ value, label: t(label) }))}
-                            >
-                                <SelectTrigger aria-labelledby="property-kind" className="w-full">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {kinds.map(({ kind: value, icon: Icon, label: kindLabel, hint }) => {
-                                        const impossible = value === 'entity' && entityTypes.length === 0;
-
-                                        return (
-                                            <SelectItem key={value} value={value} disabled={impossible}>
-                                                <Icon />
-                                                <span>{t(kindLabel)}</span>
-                                                <span className="text-muted-foreground text-xs">
-                                                    {t(impossible ? 'properties.kind_entity_none_hint' : hint)}
-                                                </span>
-                                            </SelectItem>
-                                        );
-                                    })}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                        <KindField
+                            id="property-kind"
+                            label={t('properties.kind')}
+                            kinds={kinds}
+                            value={kind}
+                            onChange={setKind}
+                        />
                         {isEntity && (
                             <>
-                                <Field data-invalid={!!errors.entity_type_id}>
-                                    <FieldLabel id="property-entity-type">{t('properties.entity_type')}</FieldLabel>
-                                    <Select<string>
-                                        value={entityType}
-                                        onValueChange={setEntityType}
-                                        items={entityTypes.map(({ id, plural }) => ({ value: id, label: plural }))}
-                                    >
-                                        <SelectTrigger
-                                            aria-labelledby="property-entity-type"
-                                            aria-invalid={!!errors.entity_type_id}
-                                            className="w-full"
-                                        >
-                                            <SelectValue placeholder={t('properties.entity_type_placeholder')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {entityTypes.map(({ id, plural }) => (
-                                                <SelectItem key={id} value={id}>
-                                                    {plural}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FieldError>{errors.entity_type_id && t(errors.entity_type_id)}</FieldError>
-                                </Field>
+                                <EntityTypeField
+                                    id="property-entity-type"
+                                    value={entityType}
+                                    onChange={setEntityType}
+                                    error={errors.entity_type_id}
+                                />
                                 <Field orientation="horizontal">
                                     <Checkbox
                                         id="property-multiple"
@@ -256,6 +252,15 @@ function PropertyForm({
                                     />
                                     <FieldLabel htmlFor="property-multiple">{t('properties.multiple')}</FieldLabel>
                                 </Field>
+                                {multiple && (
+                                    <LinkValueFields
+                                        value={linkValue}
+                                        onChange={setLinkValue}
+                                        associated={associates}
+                                        onAssociatedChange={setAssociates}
+                                        errors={errors}
+                                    />
+                                )}
                             </>
                         )}
                         <Field orientation="horizontal">
@@ -282,5 +287,183 @@ function PropertyForm({
             </form>
             <RefusalDialog refusal={refusal} onClose={() => setRefusal(null)} />
         </>
+    );
+}
+
+function sameLinkValue(a: LinkValue | null | undefined, b: LinkValue | null | undefined): boolean {
+    if (!a || !b) return !a && !b;
+
+    return (
+        a.label === b.label && a.kind === b.kind && a.entity_type_id === b.entity_type_id && a.required === b.required
+    );
+}
+
+/** Whether a property associates a value with each of its entities, like the role of each actor, and which one. */
+function LinkValueFields({
+    value,
+    onChange,
+    associated,
+    onAssociatedChange,
+    errors,
+}: {
+    value: LinkValue;
+    onChange: (value: LinkValue) => void;
+    associated: boolean;
+    onAssociatedChange: (associated: boolean) => void;
+    errors: Errors;
+}) {
+    const t = useTranslation();
+    const labelError = errors['link_value.label'];
+
+    return (
+        <div className="flex flex-col gap-3">
+            <Field orientation="horizontal">
+                <Checkbox
+                    id="property-link-value"
+                    checked={associated}
+                    onCheckedChange={(checked) => onAssociatedChange(checked === true)}
+                />
+                <FieldLabel htmlFor="property-link-value">{t('properties.link_value')}</FieldLabel>
+                <FieldHelp label={t('common.help')}>{t('properties.link_value_description')}</FieldHelp>
+            </Field>
+            {associated && (
+                <div className="ml-2 flex flex-col gap-4 border-l pl-4">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
+                        <Field data-invalid={!!labelError}>
+                            <FieldLabel htmlFor="property-link-value-label">
+                                {t('properties.link_value_label')}
+                            </FieldLabel>
+                            <Input
+                                id="property-link-value-label"
+                                value={value.label}
+                                onChange={(event) => onChange({ ...value, label: event.target.value })}
+                                autoComplete="off"
+                                aria-invalid={!!labelError}
+                            />
+                            <FieldError>{labelError && t(labelError)}</FieldError>
+                        </Field>
+                        <KindField<LinkValueKind>
+                            id="property-link-value-kind"
+                            label={t('properties.link_value_kind')}
+                            kinds={linkValueKinds}
+                            value={value.kind}
+                            onChange={(kind) => onChange({ ...value, kind })}
+                            withoutHints
+                        />
+                    </div>
+                    {value.kind === 'entity' && (
+                        <EntityTypeField
+                            id="property-link-value-entity-type"
+                            value={value.entity_type_id}
+                            onChange={(entityType) => onChange({ ...value, entity_type_id: entityType })}
+                            error={errors['link_value.entity_type_id']}
+                        />
+                    )}
+                    <Field orientation="horizontal">
+                        <Checkbox
+                            id="property-link-value-required"
+                            checked={value.required}
+                            onCheckedChange={(checked) => onChange({ ...value, required: checked === true })}
+                        />
+                        <FieldLabel htmlFor="property-link-value-required">
+                            {t('properties.link_value_required')}
+                        </FieldLabel>
+                    </Field>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** The kind of a property, or of the value it associates with each entity, whose narrower list shows no hint. */
+function KindField<T extends PropertyKind>({
+    id,
+    label,
+    kinds,
+    value,
+    onChange,
+    withoutHints = false,
+}: {
+    id: string;
+    label: string;
+    kinds: KindOption<T>[];
+    value: T;
+    onChange: (kind: T) => void;
+    withoutHints?: boolean;
+}) {
+    const t = useTranslation();
+    const { links } = useTypeFamily();
+
+    return (
+        <Field>
+            <FieldLabel id={id}>{label}</FieldLabel>
+            <Select<T>
+                value={value}
+                onValueChange={(kind) => {
+                    if (kind) onChange(kind);
+                }}
+                items={kinds.map(({ kind, label: kindLabel }) => ({ value: kind, label: t(kindLabel) }))}
+            >
+                <SelectTrigger aria-labelledby={id} className="w-full">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {kinds.map(({ kind, icon: Icon, label: kindLabel, hint }) => {
+                        const impossible = kind === 'entity' && !links?.entityTypes.length;
+
+                        return (
+                            <SelectItem key={kind} value={kind} disabled={impossible}>
+                                <Icon />
+                                <span>{t(kindLabel)}</span>
+                                {!withoutHints && (
+                                    <span className="text-muted-foreground text-xs">
+                                        {t(impossible ? 'properties.kind_entity_none_hint' : hint)}
+                                    </span>
+                                )}
+                            </SelectItem>
+                        );
+                    })}
+                </SelectContent>
+            </Select>
+        </Field>
+    );
+}
+
+function EntityTypeField({
+    id,
+    value,
+    onChange,
+    error,
+}: {
+    id: string;
+    value: string | null;
+    onChange: (entityType: string | null) => void;
+    error: TranslationKey | undefined;
+}) {
+    const t = useTranslation();
+    const { links } = useTypeFamily();
+    const entityTypes = links?.entityTypes ?? [];
+
+    return (
+        <Field data-invalid={!!error}>
+            <FieldLabel id={id}>{t('properties.entity_type')}</FieldLabel>
+            <Select<string>
+                value={value}
+                onValueChange={onChange}
+                items={entityTypes.map((type) => ({ value: type.id, label: type.plural }))}
+            >
+                <SelectTrigger aria-labelledby={id} aria-invalid={!!error} className="w-full">
+                    <SelectValue placeholder={t('properties.entity_type_placeholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                    {entityTypes.map((type) => (
+                        <SelectItem key={type.id} value={type.id}>
+                            {type.plural}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <FieldError>{error && t(error)}</FieldError>
+        </Field>
     );
 }

@@ -70,12 +70,16 @@ whole, the links and the avatar menu.
   (`resources/js/components/ui/combobox.tsx`, shadcn's adapted to `@ui-sdk/react`), like the entities of an item. A
   dropdown of anything else, like kinds, the types that administrators define or a filter, stays a `Select`. Don't run
   `shadcn add combobox`: it adds other libraries and overwrites `button.tsx`, `input.tsx` and `textarea.tsx`. Its rules:
-  - several values show as chips, each with its button to remove it; a single one has a button to clear it;
+  - several values show as rows under the search that adds them, in the order they were added, each with its × button. A
+    row's choice can change in place. A single value has a button to clear it;
+  - what a row associates with its choice, like an actor's role, is a second field, in a column with a small muted
+    header. On a phone, it goes under the first with its label above it, and a line separates the rows. The label is
+    never a placeholder, and the field's accessible name says both, like “Role of Keanu Reeves”;
   - typing always searches, however few choices there are: a field that looks searchable never ignores what is typed;
   - it says when it is loading, when nothing matches and when the list can't be loaded;
   - what tells two choices apart, like a nationality, follows the name in muted text;
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
-    “Add an author”. What it adds is then chosen.
+    “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.

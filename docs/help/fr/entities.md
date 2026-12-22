@@ -71,8 +71,9 @@ Tout le monde voit le changement, y compris sur tous les items qui utilisent l�
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne.
 Sélectionnez-le, puis **Supprimer** : l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
 
-Une entité que des items utilisent ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme
-« 6 items l’utilisent. », dans les collections de tout le monde. Sélectionnez **OK** : rien ne change. L’entité pourra
-être supprimée quand plus aucun item ne l’utilisera.
+Une entité que des items utilisent, même seulement comme valeur d’une autre, comme le personnage d’un acteur, ne peut
+pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent. », dans les collections
+de tout le monde. Sélectionnez **OK** : rien ne change. L’entité pourra être supprimée quand plus aucun item ne
+l’utilisera.
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.

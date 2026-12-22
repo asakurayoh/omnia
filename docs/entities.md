@@ -38,8 +38,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   the page (`Item::counts_by_entity`), empty for the others. An unknown slug answers `404`; a `?page=` past the last one
   redirects to the last one.
 - **The options** answer JSON, for every signed-in user: the first 20 entities by title, or the first 20 whose title
-  contains `?search=`, ignoring case and accents (`Entity::options`). Its `LIKE` with `ignore_case_accents` needs
-  PostgreSQL 18.
+  contains `?search=`, ignoring case and accents (`Entity::options`), without those whose ids are in `?except[]=`. Its
+  `LIKE` with `ignore_case_accents` needs PostgreSQL 18.
 - **Adding** takes `entity_type_id` and `values`, and redirects to the page of the list that holds the new entity
   (`Entity::page`). An unknown type is refused on `entity_type_id` (`errors.invalid`). A request that asks for JSON, as
   an item's form does, gets the entity instead of the redirect.
@@ -90,11 +90,12 @@ untitled entity is never a duplicate, and editing asks only when the title chang
 
 ## Deleting an entity
 
-An entity that an item of any user links to can't be deleted: `actions::entities::delete` refuses it on `entity`
-(`errors.entity_in_use`), in a transaction that [keeps links whole](items.md#no-broken-links). The page refuses it
-first, from `itemCounts`, in a [refusal dialog](design.md#feedback): “Frank Herbert can’t be deleted”, then “6 items use
-it.” The number counts everyone's items, and the dialog doesn't say whose they are. When the server refuses all the
-same, because an item got the entity since the page loaded, the dialog gives its message.
+An entity that an item of any user links to, or has as the [value of a link](items.md#the-value-of-a-link), can't be
+deleted: `actions::entities::delete` refuses it on `entity` (`errors.entity_in_use`), in a transaction that [keeps links
+whole](items.md#no-broken-links). The page refuses it first, from `itemCounts`, in a [refusal
+dialog](design.md#feedback): “Frank Herbert can’t be deleted”, then “6 items use it.” The number counts everyone's
+items, and the dialog doesn't say whose they are. When the server refuses all the same, because an item got the entity
+since the page loaded, the dialog gives its message.
 
 ## The page
 
@@ -120,7 +121,7 @@ change of the type's header, which gives the entities new titles, is an entry of
 ## What entity types do with entities
 
 As for [item types](items.md#what-item-types-do-with-items), deleting a type deletes its entities, after a confirmation
-that counts them, unless a property of an item type [links to it](entity-types.md#deleting-a-type), and a property that
-entities have a value for can't be deleted nor change kind. `GET /entity-types` sends each type's `entities_count`, and
-`propertyEntityCounts` (`Entity::counts_by_property`). Deleting an entity or its type also deletes the files of the
-images (see [images](images.md#deleting)).
+that counts them, unless a property of an item type [links to it or uses it as a
+value](entity-types.md#deleting-a-type), and a property that entities have a value for can't be deleted nor change kind.
+`GET /entity-types` sends each type's `entities_count`, and `propertyEntityCounts` (`Entity::counts_by_property`).
+Deleting an entity or its type also deletes the files of the images (see [images](images.md#deleting)).

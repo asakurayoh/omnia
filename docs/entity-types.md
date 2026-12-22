@@ -73,11 +73,12 @@ log has one entry, the type's, with the number of images (`images`), rather than
 
 ## Deleting a type
 
-A type that a property of an item type links to can't be deleted, whether items use the property or not:
-`actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). The page refuses it first, in
-a [refusal dialog](design.md#feedback) that names the item types from `linkedItemTypes`: “The Authors entity type can’t
-be deleted”, then “A property of the item type Books links to it.” Otherwise, deleting works as for an [item
-type](item-types.md#deleting-a-type).
+A type that a property of an item type links to, or whose entities are the
+[value](item-types.md#a-value-for-each-entity) it associates with others, can't be deleted, whether items use the
+property or not: `actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). The page
+refuses it first, in a [refusal dialog](design.md#feedback) that names the item types from `linkedItemTypes`: “The
+Authors entity type can’t be deleted”, then “A property of the item type Books links to it.” Otherwise, deleting works
+as for an [item type](item-types.md#deleting-a-type).
 
 ## Card layout
 
@@ -120,7 +121,7 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
 | `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
-| `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities in each property. Without it, the property dialog doesn't offer the kind |
+| `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities, and with values for them, in each property. Without it, the property dialog doesn't offer the kind |
 
 In these components, a layout is always named areas (`Areas`, in `resources/js/lib/item-layout.ts`). An entity type has
 one, `list`: `resources/js/pages/EntityTypes/Index.tsx` wraps the server's list into it, and `layoutField` unwraps it.

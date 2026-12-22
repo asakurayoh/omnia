@@ -249,12 +249,12 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     response.assert_authenticated_as(demo);
     assert_eq!(Setting::current().await?.locale, Locale::Fr);
     let item_types = ItemType::ordered().await?;
-    assert_eq!(item_types.len(), 2);
+    assert_eq!(item_types.len(), 3);
     assert!(
         item_types.iter().all(|item_type| item_type.layout.is_some()),
         "every demo type has a card layout"
     );
-    assert_eq!(Item::of(demo).await?.total(), 7);
+    assert_eq!(Item::of(demo).await?.total(), 9);
     let images = Item::query()
         .filter(Item::image.is_not_null())
         .pluck(Item::image)
@@ -272,7 +272,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         .iter()
         .map(|entity_type| entity_type.plural.as_str())
         .collect();
-    assert_eq!(names, ["Authors", "Publishers"]);
+    assert_eq!(names, ["Authors", "Publishers", "Actors"]);
     assert!(
         entity_types.iter().all(|entity_type| entity_type.layout.is_some()),
         "every demo entity type has a card layout"
@@ -283,6 +283,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         titles,
         [
             "C&F éditions",
+            "Carrie-Anne Moss",
             "Chilton Books",
             "David Revoy",
             "Élisabeth Vonarburg",
@@ -290,18 +291,23 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
             "Gnome Press",
             "Gollancz",
             "Isaac Asimov",
+            "Keanu Reeves",
+            "Laurence Fishburne",
             "Matthias Kirschner",
             "Neil Gaiman",
+            "Rebecca Ferguson",
             "Sandra Brandstätter",
             "Terry Pratchett",
+            "Timothée Chalamet",
             "Ursula K. Le Guin",
+            "Zendaya",
         ]
     );
     let allowing: Vec<_> = entity_types
         .iter()
         .map(|entity_type| entity_type.allows_image)
         .collect();
-    assert_eq!(allowing, [true, false], "authors can have an image, publishers can't");
+    assert_eq!(allowing, [true, false, false], "only authors can have an image");
     let portraits: Vec<_> = entities
         .iter()
         .filter(|entity| entity.image.is_some())

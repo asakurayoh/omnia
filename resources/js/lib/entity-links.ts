@@ -1,6 +1,7 @@
 import type { Translate } from '@/lib/i18n';
 import { renderHeader, untitled, type Values } from '@/lib/item-header';
-import type { Entity, EntityType, ItemValue, Property } from '@/types';
+import { readLink, type StoredValues } from '@/lib/item-values';
+import type { Entity, EntityType, ItemValue, LinkValue, Property, StoredLink } from '@/types';
 
 /** Titles by entity id; `null` for an untitled entity. */
 export type EntityTitles = Record<string, string | null>;
@@ -21,20 +22,60 @@ export function entityHeading(type: EntityType, entity: Entity): { title: string
     return { title: rendered?.title ?? null, subtitle: rendered?.subtitle ?? '' };
 }
 
-/** The values of an item with each list of entities as text, their names separated by commas, as cards and titles show them. */
-export function withTitles(
-    properties: Property[],
-    values: Record<string, ItemValue | string[] | null>,
-    nameOf: (id: string, property: Property) => string,
-): Values {
+/** The name of an entity, by its id and that of its type. */
+export type NameOf = (id: string, entityType: string | null | undefined) => string;
+
+/** What a card shows of the value associated with an entity: a yes/no is its label, when it's yes. */
+function linkValueText(value: ItemValue | undefined, linkValue: LinkValue, nameOf: NameOf): string {
+    switch (linkValue.kind) {
+        case 'boolean':
+            return value === true ? linkValue.label : '';
+        case 'entity':
+            return typeof value === 'string' ? nameOf(value, linkValue.entity_type_id) : '';
+        default:
+            return String(value ?? '');
+    }
+}
+
+/**
+ * The entities of a property, separated by commas, each once, at the place of its first row. With `linkValue`, each is
+ * followed by the values associated with it, like “Keanu Reeves (Neo, Thomas Anderson)”.
+ */
+export function linksText(
+    links: StoredLink[],
+    entityType: string | null | undefined,
+    nameOf: NameOf,
+    linkValue?: LinkValue | null,
+): string {
+    const values = new Map<string, string[]>();
+    for (const { entity, value } of links.map(readLink)) {
+        const text = linkValue ? linkValueText(value, linkValue, nameOf) : '';
+        values.set(entity, [...(values.get(entity) ?? []), ...(text ? [text] : [])]);
+    }
+
+    return [...values]
+        .map(([entity, texts]) => {
+            const name = nameOf(entity, entityType);
+
+            return texts.length > 0 ? `${name} (${texts.join(', ')})` : name;
+        })
+        .join(', ');
+}
+
+/**
+ * The values of an item with each list of entities as text: their names alone in a title or a subtitle, and the values
+ * associated with them too on its card (`withValues`).
+ */
+export function withTitles(properties: Property[], values: StoredValues, nameOf: NameOf, withValues = false): Values {
     const linked = new Map(properties.map((property) => [property.id, property]));
 
     return Object.fromEntries(
         Object.entries(values).map(([id, value]) => {
             if (!Array.isArray(value)) return [id, value];
             const property = linked.get(id);
+            if (!property) return [id, null];
 
-            return [id, property ? value.map((entity) => nameOf(entity, property)).join(', ') : null];
+            return [id, linksText(value, property.entity_type_id, nameOf, withValues ? property.link_value : null)];
         }),
     );
 }
