@@ -5,11 +5,11 @@ use std::collections::HashSet;
 
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::validation::{Field, RuleError, ValidationRule, invalid};
+use laravel::validation::{Field, InvalidInput, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::LinkValue;
+use crate::models::{LinkValue, PropertyRules};
 
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -32,24 +32,46 @@ impl PropertyKind {
         }
     }
 
-    /// Whether `value`, not empty, fits a property of this kind; the error is a translation key. A text holds at most
-    /// 255 characters, a long text has no limit, a number is a whole number, and a yes/no is `true` or `false`. Links
-    /// to entities depend on their property and on the entities that exist: `actions::items` checks them. A new kind
-    /// decides its own.
-    pub fn check(self, value: &Value) -> Result<(), &'static str> {
+    /// The value to store for `value`, not empty, in a property of this kind with these `rules`; the error is a
+    /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number, and
+    /// a yes/no is `true` or `false`, besides what the rules ask. With `accepts_format`, a text that isn't in the
+    /// format of the rules is stored as typed: nothing else can be accepted. Links to entities depend on their
+    /// property and on the entities that exist: `actions::items` checks them. A new kind decides its own.
+    pub fn check(self, value: Value, rules: Option<&PropertyRules>, accepts_format: bool) -> Result<Value, String> {
+        let none = PropertyRules::default();
+        let rules = rules.unwrap_or(&none);
+
         match (self, value) {
-            (Self::Text, Value::String(text)) if text.chars().count() > TEXT_LENGTH => Err("errors.too_long"),
-            (Self::Text | Self::LongText, Value::String(_)) => Ok(()),
-            (Self::Number, Value::Number(number)) if number.is_i64() => Ok(()),
-            (Self::Number, Value::Number(_)) => Err("errors.whole_number"),
-            (Self::Boolean, Value::Bool(_)) => Ok(()),
-            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Entity, _) => Err("errors.invalid"),
+            (Self::Text | Self::LongText, Value::String(text)) => {
+                let length = text.chars().count();
+                rules.check_length(length)?;
+                if self == Self::Text && length > TEXT_LENGTH as usize {
+                    return Err("errors.too_long".into());
+                }
+                let Some(format) = rules.format else {
+                    return Ok(text.into());
+                };
+
+                match format.normalize(&text) {
+                    Some(normalized) => Ok(normalized.into()),
+                    None if accepts_format => Ok(text.into()),
+                    None => Err(format.error().into()),
+                }
+            }
+            (Self::Number, Value::Number(number)) => {
+                rules.check_number(number.as_i64().ok_or("errors.whole_number")?)?;
+                Ok(number.into())
+            }
+            (Self::Boolean, value @ Value::Bool(_)) => Ok(value),
+            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Entity, _) => {
+                Err("errors.invalid".into())
+            }
         }
     }
 }
 
 /// The most characters of a text value.
-pub(super) const TEXT_LENGTH: usize = 255;
+pub(super) const TEXT_LENGTH: u32 = 255;
 
 /// A property of a type, whatever the type defines.
 pub trait TypeProperty {
@@ -58,6 +80,7 @@ pub trait TypeProperty {
     fn slug(&self) -> &str;
     fn kind(&self) -> PropertyKind;
     fn required(&self) -> bool;
+    fn rules(&self) -> Option<&PropertyRules>;
 }
 
 /// A property as headers and layouts look it up: its slug, its kind and its id.
@@ -105,6 +128,8 @@ pub struct PropertyFields {
     pub multiple: bool,
     /// What it associates with each entity, only when an item may link to several.
     pub link_value: Option<LinkValue>,
+    /// What its values must respect. Those of another kind are ignored.
+    pub rules: Option<PropertyRules>,
 }
 
 /// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that
@@ -139,9 +164,15 @@ pub struct PropertyChanges<P> {
 
 impl<P: TypeProperty> PropertyChanges<P> {
     /// Compare `fields` with the type's `existing` properties. Two properties can't share a slug, a field can't name
-    /// the property of another type, and the properties in `used`, those with a value somewhere, can't be deleted nor
-    /// change kind.
-    pub fn between(mut existing: Vec<P>, fields: Vec<PropertyFields>, used: &HashSet<Ulid>) -> laravel::Result<Self> {
+    /// the property of another type, the rules must make sense, and the properties in `used`, those with a value
+    /// somewhere, can't be deleted nor change kind.
+    pub fn between(
+        mut existing: Vec<P>,
+        mut fields: Vec<PropertyFields>,
+        used: &HashSet<Ulid>,
+    ) -> laravel::Result<Self> {
+        check_rules(&mut fields)?;
+
         let mut slugs = HashSet::new();
         for (index, field) in fields.iter().enumerate() {
             if !slugs.insert(field.slug.as_str()) {
@@ -176,6 +207,45 @@ impl<P: TypeProperty> PropertyChanges<P> {
 
         Ok(Self { removed, saved })
     }
+
+    /// Whether the texts of a property will be shown in another format.
+    pub fn change_formats(&self) -> bool {
+        let format = |rules: Option<&PropertyRules>| rules.and_then(|rules| rules.format);
+
+        self.saved.iter().any(|(field, property)| {
+            property
+                .as_ref()
+                .is_some_and(|property| format(property.rules()) != format(field.rules.as_ref()))
+        })
+    }
+}
+
+/// Keep only the rules that fit the kind of each property, and of the value it associates with each entity, and refuse
+/// those that make no sense.
+fn check_rules(fields: &mut [PropertyFields]) -> laravel::Result<()> {
+    let mut errors = InvalidInput::new();
+    let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
+        *rules = rules.take().and_then(|rules| rules.of_kind(kind));
+        for (name, message) in rules.iter().flat_map(|rules| rules.errors(kind)) {
+            errors.add(format!("{path}.{name}"), message);
+        }
+    };
+
+    for (index, field) in fields.iter_mut().enumerate() {
+        check(format!("properties.{index}.rules"), field.kind, &mut field.rules);
+        if let Some(value) = &mut field.link_value {
+            check(
+                format!("properties.{index}.link_value.rules"),
+                value.kind,
+                &mut value.rules,
+            );
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.into());
+    }
+
+    Ok(())
 }
 
 /// Whether the properties in both lists changed order, whatever was added or removed around them.

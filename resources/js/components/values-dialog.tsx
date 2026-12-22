@@ -7,18 +7,33 @@ import { ImageField } from '@/components/image-field';
 import { EntityRows } from '@/components/items/entity-rows';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { PropertyControl } from '@/components/items/property-control';
+import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import { type Draft, draftErrors, draftOf, type DraftValue, valuesOf } from '@/lib/item-values';
+import { isUnreadable } from '@/lib/inputs';
+import {
+    type Accepted,
+    acceptedNames,
+    acceptedOf,
+    type Draft,
+    draftErrors,
+    draftOf,
+    type DraftValue,
+    linkInputName,
+    rowAcceptance,
+    stillAccepted,
+    valuesOf,
+} from '@/lib/item-values';
+import { formatError, isFormatError } from '@/lib/property-rules';
 import { bodyContainer, cn } from '@/lib/utils';
-import type { Entity, EntityType, Item, ItemType, ItemValue } from '@/types';
+import type { Entity, EntityType, Item, ItemType, ItemValue, PropertyRules } from '@/types';
 
 /** The type of the item or the entity to add, or the one to edit with its type. */
 export type ValuesDialogTarget = {
@@ -86,6 +101,7 @@ const besideField =
 
 type FormData = {
     values: Draft;
+    accepted: Accepted;
     /** The file that replaces the image, if any. */
     image: File | null;
     remove_image: boolean;
@@ -93,11 +109,16 @@ type FormData = {
 
 type FormProps = ValuesDialogTarget & { family: Family; onSaved: (added?: Entity) => void };
 
-const startOf = ({ type, record, startingValues }: ValuesDialogTarget): FormData => ({
-    values: draftOf(type.properties, record?.values ?? startingValues ?? {}),
-    image: null,
-    remove_image: false,
-});
+const startOf = ({ type, record, startingValues }: ValuesDialogTarget): FormData => {
+    const values = draftOf(type.properties, record?.values ?? startingValues ?? {});
+
+    return {
+        values,
+        accepted: record ? acceptedOf(type.properties, values) : [],
+        image: null,
+        remove_image: false,
+    };
+};
 
 /** Sends the form as a visit: the page comes back with what was saved. */
 function VisitForm(props: FormProps) {
@@ -165,7 +186,11 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
 
     // Given a function, Inertia keeps the chosen file itself rather than a copy.
     const setValue = (id: string, value: DraftValue) =>
-        form.setData((data) => ({ ...data, values: { ...data.values, [id]: value } }));
+        form.setData((data) => ({
+            ...data,
+            values: { ...data.values, [id]: value },
+            accepted: stillAccepted(data.accepted, id, data.values[id], value),
+        }));
     /** With neither a file nor `remove`, the saved image stays. */
     const setImage = (file: File | null, remove = false) => {
         form.setData((data) => ({ ...data, image: file, remove_image: remove }));
@@ -174,21 +199,54 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
     /** By the id of a property, followed by the position of the row for a value associated with an entity. */
-    const errorOf = (field: string) => t.message(form.errors[`values.${field}`]);
+    const errorOf = (field: string) => form.errors[`values.${field}`];
     const clearError = (field: string) => errorOf(field) && form.clearErrors(`values.${field}`);
+    /**
+     * What is wrong with a value: the error of its `field`, or the format it was accepted without, whose `acceptance` is
+     * its name in `Accepted`.
+     */
+    const problemOf = (
+        field: string,
+        acceptance: string,
+        rules: PropertyRules | null | undefined,
+        value: DraftValue,
+    ): ValueProblem | undefined => {
+        const accepted = form.data.accepted.includes(acceptance);
+        const error = errorOf(field) ?? (accepted ? formatError(rules, value) : undefined);
+        const message = t.message(error);
+        if (!message) return undefined;
+        if (!isFormatError(error)) return { message };
+
+        return {
+            message,
+            acceptance: {
+                accepted,
+                onChange: (accept) => {
+                    form.setData((data) => ({
+                        ...data,
+                        accepted: accept
+                            ? [...data.accepted, acceptance]
+                            : data.accepted.filter((name) => name !== acceptance),
+                    }));
+                    // Without it, the checkbox would go away with the acceptance.
+                    if (!accept && error) form.setError(`values.${field}`, error);
+                },
+            },
+        };
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         // In place, the form sits inside the item's in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
 
-        // A number input reports text it can't read as empty, with `badInput`.
         const fields = event.currentTarget.elements;
-        const errors = draftErrors(properties, form.data.values, (name) => {
-            const input = fields.namedItem(name);
-
-            return input instanceof HTMLInputElement && input.validity.badInput;
-        });
+        const errors = draftErrors(
+            properties,
+            form.data.values,
+            (name) => isUnreadable(fields, name),
+            form.data.accepted,
+        );
         if (Object.keys(errors).length > 0) {
             form.clearErrors();
             form.setError(errors);
@@ -202,11 +260,13 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     /** `acceptDuplicate` saves an entity whose title another one already has, which the server refuses otherwise. */
     const save = (acceptDuplicate = false) => {
         const values = valuesOf(properties, form.data.values);
+        const accepted = acceptedNames(properties, form.data.values, form.data.accepted);
         send(
             {
                 ...(record ? {} : { [typeField]: type.id }),
                 // A form with a file turns every field into text: as JSON, numbers and yes/no stay what they are.
                 values: form.data.image ? JSON.stringify(values) : values,
+                ...(accepted.length > 0 ? { accept_format: accepted } : {}),
                 ...(form.data.image ? { image: form.data.image } : {}),
                 ...(form.data.remove_image ? { remove_image: true } : {}),
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
@@ -251,9 +311,9 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                     )}
                     <FieldGroup>
                         {properties.map((property) => {
-                            const error = errorOf(property.id);
                             const fieldId = `value-${property.id}`;
                             const value = form.data.values[property.id] ?? null;
+                            const problem = problemOf(property.id, property.id, property.rules, value);
                             const label = (
                                 <span>
                                     {property.label}
@@ -271,7 +331,7 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                             return (
                                 <Field
                                     key={property.id}
-                                    data-invalid={!!error}
+                                    data-invalid={isRefused(problem)}
                                     className={cn(!hasImage && besideField)}
                                 >
                                     {property.kind === 'boolean' ? (
@@ -295,8 +355,15 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                             id={fieldId}
                                             rows={value}
                                             onChange={(rows) => setValue(property.id, rows)}
-                                            invalid={!!error}
-                                            errorOf={(row) => errorOf(`${property.id}.${row}`)}
+                                            invalid={isRefused(problem)}
+                                            problemOf={(row, position) =>
+                                                problemOf(
+                                                    linkInputName(property.id, position),
+                                                    rowAcceptance(property.id, row.key),
+                                                    property.link_value?.rules,
+                                                    row.value,
+                                                )
+                                            }
                                             onEdit={(row) => clearError(`${property.id}.${row}`)}
                                         />
                                     ) : (
@@ -307,12 +374,14 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                             value={value}
                                             onChange={(changed) => setValue(property.id, changed)}
                                             onEdit={() => clearError(property.id)}
-                                            invalid={!!error}
+                                            invalid={isRefused(problem)}
                                         />
                                     )}
-                                    <FieldError className={cn(!hasImage && '@md/field-group:col-start-2')}>
-                                        {error}
-                                    </FieldError>
+                                    <ValueError
+                                        problem={problem}
+                                        id={fieldId}
+                                        className={cn(!hasImage && '@md/field-group:col-start-2')}
+                                    />
                                 </Field>
                             );
                         })}

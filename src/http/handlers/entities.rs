@@ -47,6 +47,9 @@ pub struct StoreEntity {
     /// An object, or the same as JSON text along with a file.
     #[serde(default)]
     values: Value,
+    /// The values to save even if they aren't in the format of their property: see `SentValues::accepted`.
+    #[serde(default)]
+    accept_format: Vec<String>,
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
     /// Add it even when another one has the same title.
@@ -61,7 +64,7 @@ pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response
     let image = ImageChange::from_form(form.image, false).await?;
     let entity = entities::create(
         form.entity_type_id,
-        forms::values(form.values)?,
+        forms::values(form.values, form.accept_format)?,
         image,
         form.accept_duplicate,
     )
@@ -84,6 +87,9 @@ pub struct UpdateEntity {
     /// An object, or the same as JSON text along with a file.
     #[serde(default)]
     values: Value,
+    /// The values to save even if they aren't in the format of their property: see `SentValues::accepted`.
+    #[serde(default)]
+    accept_format: Vec<String>,
     /// Without it nor `remove_image`, the entity keeps its image; with both, the file wins.
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
@@ -96,7 +102,13 @@ pub struct UpdateEntity {
 
 pub async fn update(mut entity: Entity, Valid(form): Valid<UpdateEntity>) -> laravel::Result<Redirect> {
     let image = ImageChange::from_form(form.image, form.remove_image).await?;
-    entities::update(&mut entity, forms::values(form.values)?, image, form.accept_duplicate).await?;
+    entities::update(
+        &mut entity,
+        forms::values(form.values, form.accept_format)?,
+        image,
+        form.accept_duplicate,
+    )
+    .await?;
 
     Ok(Redirect::back())
 }

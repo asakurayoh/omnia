@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
+import { limitLabels, textFormats } from '@/components/types/rules-fields';
 import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
@@ -23,6 +24,8 @@ const fieldLabels: Record<string, TranslationKey> = {
     entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
     link_value: 'activity.field_link_value',
+    rules: 'activity.field_rules',
+    ...limitLabels,
     allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
@@ -32,6 +35,7 @@ const fieldLabels: Record<string, TranslationKey> = {
 const valueLabels: Record<string, Record<string, TranslationKey>> = {
     gender: Object.fromEntries(genders.map(({ gender, label }) => [gender, label])),
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
+    format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
@@ -171,7 +175,7 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         }
         if (field === 'link_value') {
             // “Role (Entity: Characters, Required)”.
-            const { label, kind, entity_type_id: entityType, required } = record(raw);
+            const { label, kind, entity_type_id: entityType, required, rules } = record(raw);
             const what = [
                 entityType
                     ? t('activity.field_value', {
@@ -179,10 +183,21 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                           value: value('entity_type_id', entityType),
                       })
                     : value('kind', kind),
+                ...(rules ? [value('rules', rules)] : []),
                 ...(required ? [t('properties.required')] : []),
             ];
 
             return `${String(label)} (${what.join(', ')})`;
+        }
+        if (field === 'rules') {
+            // “ISBN”, or “Minimum: 1450, Maximum: 2100”.
+            return Object.entries(record(raw))
+                .map(([name, rule]) =>
+                    name === 'format'
+                        ? value(name, rule)
+                        : t('activity.field_value', { field: t(fieldLabels[name]), value: value(name, rule) }),
+                )
+                .join(', ');
         }
         const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
         const label = valueLabels[field]?.[text];
@@ -266,6 +281,10 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                 t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );
         }
+    }
+
+    if (property.rules) {
+        lines.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
     }
 
     if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {

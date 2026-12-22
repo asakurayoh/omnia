@@ -18,7 +18,8 @@ import {
     templatesUsing,
     zoneEntered,
 } from '@/lib/item-header';
-import type { HeaderEntry, HeaderTemplate } from '@/types';
+import { withTitles } from '@/lib/entity-links';
+import type { HeaderEntry, HeaderTemplate, Property, TextFormat } from '@/types';
 
 import titleCases from '../../../tests/fixtures/header-titles.json';
 
@@ -118,10 +119,31 @@ describe('the titles the server renders too', () => {
     type Entry = { property: string; prefix?: string; suffix?: string };
     const entries = (zone: Entry[]) => zone.map(({ property, prefix, suffix }) => entry(property, prefix, suffix));
 
-    it.each(titleCases)('$case', ({ templates, values, title }) => {
+    type Case = {
+        case: string;
+        templates: { title: Entry[]; subtitle: Entry[] }[];
+        formats?: Record<string, TextFormat>;
+        values: Record<string, string | number>;
+        title: string | null;
+    };
+
+    it.each(titleCases as unknown as Case[])('$case', ({ templates, formats = {}, values, title }) => {
+        const properties = Object.entries(formats).map(([id, format]): Property => ({
+            id,
+            label: id,
+            slug: id,
+            kind: 'text',
+            required: false,
+            rules: { format },
+        }));
         const header = templates.map((shape) => template(entries(shape.title), entries(shape.subtitle)));
 
-        expect(renderHeader(header, values)?.title ?? null).toBe(title);
+        expect(
+            renderHeader(
+                header,
+                withTitles(properties, values, (id) => id),
+            )?.title ?? null,
+        ).toBe(title);
     });
 });
 

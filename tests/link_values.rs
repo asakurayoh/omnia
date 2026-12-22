@@ -35,6 +35,7 @@ fn link_value(kind: PropertyKind) -> LinkValue {
         kind,
         entity_type_id: None,
         required: false,
+        rules: None,
     }
 }
 

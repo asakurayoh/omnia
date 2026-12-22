@@ -97,7 +97,8 @@ The **Activity** link sits after **Settings** in the application's header, for t
 The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
 date, the author and a sentence about what happened, with the changed values and the other properties under it. A
 property that [links to entities](item-types.md#properties-that-link-to-entities), once added or deleted, also shows its
-entity type, **Several values** and the value it associates with each entity, if any. Two selects above the table filter
+entity type, **Several values** and the value it associates with each entity, if any; one with
+[rules](item-types.md#rules) shows them, like “Rules: Minimum: 1450, Maximum: 2100”. Two selects above the table filter
 by log (`?log=security`) and by author: the other authors first (`?author=console`), then the users (`?author=<id>`).
 They apply at once and stay in the address and in the page links. An unknown log or author in the address is ignored.
 

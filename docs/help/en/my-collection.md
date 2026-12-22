@@ -48,13 +48,27 @@ Each field depends on the type of its property:
 
 | Type of property | Field | What it accepts |
 | --- | --- | --- |
-| **Text** | A line | Up to 255 characters |
+| **Text** | A line | Up to 255 characters, or a number like an ISBN or a barcode when the property asks for one |
 | **Long text** | A box for paragraphs | Any length. Line breaks are kept |
 | **Number** | A number | A whole number, like `1965`: no decimals |
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
-When a value is refused, the reason shows under its field, or under its row in a list of entities.
+A property can also ask for a certain length, or for a number within limits, like a year between 1450 and 2100. An ISBN
+or a barcode can be written with or without spaces and hyphens: Omnia shows it its own way.
+
+### Correct a value that is refused
+
+When a value is refused, the reason shows under its field, or under its row in a list of entities. Correct the value,
+then save again.
+
+An ISBN or a barcode is refused when it doesn’t have the right number of digits, or when its last digit doesn’t match
+the others, which is often a typing mistake. If it’s really what is printed on your item, check **Save despite this
+error**, under the message, then save: the card shows it as you wrote it. No other error can be ignored.
+
+A value that was accepted before can be refused later, once an administrator changes the property. It stays on the item
+until you save it again: you then have to correct it. An ISBN or a barcode can stay as it is, as **Save despite this
+error** is already checked.
 
 ## Add an image
 
@@ -85,8 +99,9 @@ them from a list rather than type them.
 
 1. Select the field: its list opens, in alphabetical order. A detail in grey, like “American”, tells two people with the
    same name apart.
-2. To search, type part of the name. Capitals and accents make no difference: “elisa” finds “Élisabeth Vonarburg”. The
-   list shows 20 at most: when yours isn’t there, type more of its name.
+2. To search, type part of the name. Capitals and accents make no difference: “elisa” finds “Élisabeth Vonarburg”. A
+   name with an ISBN is also found by its digits alone. The list shows 20 at most: when yours isn’t there, type more of
+   its name.
 3. Select the one you want.
 
 In a field that takes only one, choosing another replaces it, and × clears it. In a field that takes several, the search
@@ -129,6 +144,9 @@ An author or a publisher that is an entity shows by its current name: when someo
 Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. A value filled in for an entity follows it
 in parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s **Yes**, and not at
 all otherwise.
+
+An ISBN shows with hyphens, like “978-2-07-036822-8”. Copied from the properties of a card, it gives its digits only,
+ready to paste in a search; copied from a title or a subtitle, it keeps its hyphens.
 
 Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
 types**. A type whose layout places nothing shows only the title and subtitle.

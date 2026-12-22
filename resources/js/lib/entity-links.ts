@@ -1,6 +1,7 @@
 import type { Translate } from '@/lib/i18n';
 import { renderHeader, untitled, type Values } from '@/lib/item-header';
 import { readLink, type StoredValues } from '@/lib/item-values';
+import { showText, uncopiedHyphen } from '@/lib/property-rules';
 import type { Entity, EntityType, ItemValue, LinkValue, Property, StoredLink } from '@/types';
 
 /** Titles by entity id; `null` for an untitled entity. */
@@ -17,7 +18,10 @@ export function entityName(
 
 /** The title and the subtitle of an entity from its type's header; the title is `null` when it's untitled. */
 export function entityHeading(type: EntityType, entity: Entity): { title: string | null; subtitle: string } {
-    const rendered = renderHeader(type.header.templates, entity.values);
+    const rendered = renderHeader(
+        type.header.templates,
+        withTitles(type.properties, entity.values, (id) => id),
+    );
 
     return { title: rendered?.title ?? null, subtitle: rendered?.subtitle ?? '' };
 }
@@ -33,7 +37,7 @@ function linkValueText(value: ItemValue | undefined, linkValue: LinkValue, nameO
         case 'entity':
             return typeof value === 'string' ? nameOf(value, linkValue.entity_type_id) : '';
         default:
-            return String(value ?? '');
+            return showText(linkValue.rules?.format, String(value ?? ''), uncopiedHyphen);
     }
 }
 
@@ -63,16 +67,21 @@ export function linksText(
 }
 
 /**
- * The values of an item with each list of entities as text: their names alone in a title or a subtitle, and the values
- * associated with them too on its card (`withValues`).
+ * The values of an item with each text in the format of its property, and each list of entities as text: their names
+ * alone in a title or a subtitle, and the values associated with them too on its card (`withValues`), where the hyphens
+ * of a format aren't copied.
  */
 export function withTitles(properties: Property[], values: StoredValues, nameOf: NameOf, withValues = false): Values {
     const linked = new Map(properties.map((property) => [property.id, property]));
 
     return Object.fromEntries(
         Object.entries(values).map(([id, value]) => {
-            if (!Array.isArray(value)) return [id, value];
             const property = linked.get(id);
+            if (!Array.isArray(value)) {
+                const hyphen = withValues ? uncopiedHyphen : '-';
+
+                return [id, typeof value === 'string' ? showText(property?.rules?.format, value, hyphen) : value];
+            }
             if (!property) return [id, null];
 
             return [id, linksText(value, property.entity_type_id, nameOf, withValues ? property.link_value : null)];

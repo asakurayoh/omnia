@@ -23,7 +23,8 @@ shared:
 
 | Module | What both kinds of types use |
 | --- | --- |
-| `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs and foreign ids |
+| `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs, foreign ids and rules that make no sense |
+| `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header) and its validation |
 | `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
 | `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout` |
@@ -48,7 +49,8 @@ They behave like the item types' ([creating](item-types.md#creating-a-type), [ed
 [header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
 count where items do: a property they have a value for [can't be deleted nor change
 kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
-change of the header also gives the entities their new [titles](entities.md#the-title).
+change of the header, or of the format of a property, also gives the entities their new
+[titles](entities.md#the-title).
 
 ## Allowing an image
 

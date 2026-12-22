@@ -1,0 +1,30 @@
+[
+    { "format": "isbn", "text": "9782070368228", "stored": "9782070368228", "shown": "978-2-07-036822-8" },
+    { "format": "isbn", "text": "978-2-07-036822-8", "stored": "9782070368228", "shown": "978-2-07-036822-8" },
+    { "format": "isbn", "text": "978 2 07\u00a0036822 8", "stored": "9782070368228", "shown": "978-2-07-036822-8" },
+    {
+        "format": "isbn",
+        "text": "979\u201110\u201197684\u201132\u20117",
+        "stored": "9791097684327",
+        "shown": "979-1-09-768432-7"
+    },
+    { "format": "isbn", "text": "2070360024", "stored": "2070360024", "shown": "2-070-36002-4" },
+    { "format": "isbn", "text": "2-07-036822-X", "stored": "207036822X", "shown": "2-070-36822-X" },
+    { "format": "isbn", "text": "207036822x", "stored": "207036822X", "shown": "2-070-36822-X" },
+    { "format": "isbn", "text": "9782070368227", "stored": null, "shown": "9782070368227" },
+    { "format": "isbn", "text": "978-2-07-036822-7", "stored": null, "shown": "978-2-07-036822-7" },
+    { "format": "isbn", "text": "2070368220", "stored": null, "shown": "2070368220" },
+    { "format": "isbn", "text": "20703X0024", "stored": null, "shown": "20703X0024" },
+    { "format": "isbn", "text": "978207036822X", "stored": null, "shown": "978207036822X" },
+    { "format": "isbn", "text": "2000000000015", "stored": null, "shown": "2000000000015" },
+    { "format": "isbn", "text": "97820703682", "stored": null, "shown": "97820703682" },
+    { "format": "isbn", "text": "ISBN 9782070368228", "stored": null, "shown": "ISBN 9782070368228" },
+    { "format": "isbn", "text": "٩782070368228", "stored": null, "shown": "٩782070368228" },
+    { "format": "barcode", "text": "9782070368228", "stored": "9782070368228", "shown": "9782070368228" },
+    { "format": "barcode", "text": "0 36000 29145 2", "stored": "036000291452", "shown": "036000291452" },
+    { "format": "barcode", "text": "9638-5074", "stored": "96385074", "shown": "96385074" },
+    { "format": "barcode", "text": "036000291453", "stored": null, "shown": "036000291453" },
+    { "format": "barcode", "text": "9638507X", "stored": null, "shown": "9638507X" },
+    { "format": "barcode", "text": "2070360024", "stored": null, "shown": "2070360024" },
+    { "format": "barcode", "text": "- -", "stored": null, "shown": "- -" }
+]

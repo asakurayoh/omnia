@@ -132,6 +132,7 @@ impl ItemType {
                         entity_type_id: field.entity_type_id,
                         multiple: field.multiple,
                         link_value: field.link_value,
+                        rules: field.rules,
                         position,
                     })
                     .await?;
@@ -146,6 +147,7 @@ impl ItemType {
                         entity_type_id: field.entity_type_id,
                         multiple: field.multiple,
                         link_value: field.link_value,
+                        rules: field.rules,
                         position,
                     })
                     .await?;

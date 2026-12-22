@@ -10,7 +10,7 @@ use spatie_permission::HasRoles;
 
 use crate::models::{
     Entity, EntityTypeLayout, EntityTypeProperty, Gender, Header, LogName, PropertyChanges, PropertyFields,
-    PropertyKind, User, permissions,
+    PropertyKind, PropertyValues, User, permissions, shown_values,
 };
 
 /// A kind of entity, the people, companies or places that items refer to, like authors or publishers, defined by an
@@ -73,9 +73,9 @@ impl EntityType {
     /// without adds a property, and properties left out are deleted. A property that an entity has a value for can't be
     /// deleted nor change kind, and none can link to other entities. The header drops the properties deleted or no
     /// longer fit for it, unless that leaves a template without a title, and the layout drops the properties deleted; a
-    /// new property isn't placed. A header that changes gives the entities their new titles. Run it in a transaction, as
-    /// `actions::entity_types` does: a field that fails returns the validation error after earlier fields were written.
-    /// New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// new property isn't placed. A header that changes, or a format, gives the entities their new titles. Run it in a
+    /// transaction, as `actions::entity_types` does: a field that fails returns the validation error after earlier
+    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
@@ -86,6 +86,7 @@ impl EntityType {
         }
         let used = Entity::counts_by_property(Some(self.id)).await?.into_keys().collect();
         let changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
+        let formats_changed = changes.change_formats();
 
         // One by one rather than in one query, so that the activity log records each deletion...
         for property in changes.removed {
@@ -101,6 +102,7 @@ impl EntityType {
                         slug: field.slug,
                         kind: field.kind,
                         required: field.required,
+                        rules: field.rules,
                         position,
                     })
                     .await?;
@@ -112,6 +114,7 @@ impl EntityType {
                         slug: field.slug,
                         kind: field.kind,
                         required: field.required,
+                        rules: field.rules,
                         position,
                     })
                     .await?;
@@ -119,11 +122,22 @@ impl EntityType {
             }
         }
 
-        self.forget_properties_gone().await
+        let header_changed = self.forget_properties_gone().await?;
+        if header_changed || formats_changed {
+            Entity::refresh_titles(self).await?;
+        }
+
+        Ok(())
+    }
+
+    /// The title that the type's header gives to an entity with these `values`, in the formats of its `properties`.
+    pub fn title_of(&self, properties: &[EntityTypeProperty], values: &PropertyValues) -> Option<String> {
+        self.header.title(&shown_values(properties, values))
     }
 
     /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
-    async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
+    /// Returns whether the header changed.
+    async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
 
         let mut header = self.header.clone();
@@ -132,11 +146,8 @@ impl EntityType {
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;
         }
-        if header_changed {
-            Entity::refresh_titles(self).await?;
-        }
 
-        Ok(())
+        Ok(header_changed)
     }
 }
 

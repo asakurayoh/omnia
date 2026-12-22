@@ -30,9 +30,32 @@ items](concepts.md#link-items-to-entities).
 | **Label** | The name of the property, as users see it |
 | **Slug** | Identifies the property: lowercase letters and digits, in words joined by single hyphens, like `first-edition`. Unique within its type; two types may both have an `author` property. It follows the label until you change it |
 | **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. Until an administrator creates an entity type, **Entity** can’t be chosen |
+| **Validation/Format** | For a **Text** only: what users can write (see [Formats](#formats)) |
+| **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
+| **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
 | **Several values** | For an **Entity** only: whether an item can link to several, like a book with two authors. Otherwise, it links to one |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether each item says something about each of its entities (see [A value for each entity](#a-value-for-each-entity)) |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
+
+The formats, lengths and limits are optional. You can change them at any time, even once items or entities have values:
+the values already there stay as they are. One that no longer fits a length or a limit must be corrected the next time
+someone saves its item or entity. One that isn’t in a new format can stay: its form shows the error, with **Save despite
+this error** already checked.
+
+## Formats
+
+| Format | What it accepts | How it shows |
+| --- | --- | --- |
+| **Any text** | Anything | As written |
+| **ISBN** | The number of a book: 13 digits that start with 978 or 979, or 10 digits, the last of which can be an X | `978-2-07-036822-8` or `2-070-36822-X` |
+| **Barcode** | The number under a barcode: a UPC of 12 digits, or an EAN of 8 or 13 | `9782070368228` |
+
+Users can write an **ISBN** or a **Barcode** with or without spaces and hyphens: cards, titles and lists show it the
+same way. Omnia checks its last digit, which reveals most typing mistakes. When the number printed on an item is really
+wrong, users can save it anyway (see [Correct a value that is
+refused](my-collection.md#correct-a-value-that-is-refused)).
+
+The hyphens of an ISBN are always at the same places, which can differ from those printed on the book.
 
 ## A value for each entity
 
@@ -43,6 +66,7 @@ that role beside each actor. It has its own fields:
 | --- | --- |
 | **Value label** | What the value is called, like “Role” |
 | **Value kind** | **Text**, **Number**, **Entity** or **Yes/No**. An **Entity** also asks for its **Entity type**, like “Characters” |
+| **Validation/Format**, lengths and limits | The same as for a property, by **Value kind** |
 | **Value required for each entity** | Whether each entity must have a value |
 
 The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
@@ -54,8 +78,8 @@ types**.
 ## In the form
 
 When users add or edit an item or an entity, each property is a field labelled with its **Label**, and its type sets the
-field and what it accepts: a whole number for a **Number**, up to 255 characters for a **Text**. See [Manage your
-collection](my-collection.md#fill-in-the-fields) for every type's field.
+field and what it accepts: a whole number for a **Number**, up to 255 characters for a **Text**, within the format,
+lengths and limits you set. See [Manage your collection](my-collection.md#fill-in-the-fields) for every type's field.
 
 To add or change properties, see the help page **Manage item types** or **Manage entity types**, depending on what you
 manage.

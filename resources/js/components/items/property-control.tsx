@@ -8,7 +8,7 @@ import type { Property } from '@/types';
 type Choice = 'unset' | 'yes' | 'no';
 
 type Props = {
-    property: Pick<Property, 'kind' | 'required' | 'entity_type_id'>;
+    property: Pick<Property, 'kind' | 'required' | 'entity_type_id' | 'rules'>;
     id: string;
     /** Tells a number input apart in its form: see `draftErrors`. */
     name: string;
@@ -54,6 +54,8 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     name={name}
                     type="number"
                     step="1"
+                    min={property.rules?.min ?? undefined}
+                    max={property.rules?.max ?? undefined}
                     value={value ?? ''}
                     onChange={(event) => onChange(event.target.value)}
                     // Text a number input can't read stays empty as it grows, so editing it changes no value.
@@ -92,6 +94,8 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     {...field}
                     value={value ?? ''}
                     onChange={(event) => onChange(event.target.value)}
+                    // Not for an ISBN: its last character may be an X, which a numeric keypad lacks.
+                    inputMode={property.rules?.format === 'barcode' ? 'numeric' : undefined}
                     autoComplete="off"
                 />
             );

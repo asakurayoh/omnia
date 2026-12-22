@@ -91,7 +91,8 @@ whole, the links and the avatar menu.
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
 - **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
-  from the properties of its type. Fields stay one per row, never side by side. The switch follows the width of the
+  from the properties of its type. Fields stay one per row, never side by side, except the two ends of a range, like
+  **Minimum** and **Maximum** in the property dialog, which share a row in any form. The switch follows the width of the
   `FieldGroup`, not of the screen, so a dialog on a phone keeps its labels above its fields: from `@md/field-group`
   (28rem), the `Field` gets
   `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2`,
@@ -274,6 +275,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   author with the same name. Its title names what exists, like “Frank Herbert already exists”; **Cancel** goes back to
   the form as it was filled in, and **Add anyway**, or **Save anyway**, saves. A value that can't be accepted, like a
   taken slug, is an error under its field instead.
+- **An error that the user may accept has a checkbox under its message,** like **Save despite this error** for a wrong
+  ISBN (`ValueError`, in `resources/js/components/items/value-error.tsx`), when the check of a single field can itself
+  be wrong. The checkbox isn't in red, the field no longer is once it's checked, and changing the value removes the
+  acceptance.
 - **A notice about a list in a dialog** shows in an `Alert` right after the list, not in a toast: the default variant
   with an info icon for a notice about what saving will do, like removing a property from the item header too; the
   default variant with a warning icon for a possible problem that doesn't block saving, like a last item header
@@ -308,5 +313,6 @@ Pages that show text to read rather than a form, like the help.
 
 - **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like
   Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see [the Layout
-  step](item-types.md#the-layout-step)); a new example goes in the demo data first. Those of an entity type describe
-  Dune's author, Frank Herbert, instead.
+  step](item-types.md#the-layout-step)); a new example goes in the demo data first, except the number of a text with a
+  [format](item-types.md#formats), as the demo data has none. Those of an entity type describe Dune's author, Frank
+  Herbert, instead.

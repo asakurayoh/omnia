@@ -1,8 +1,7 @@
 import { CardHeading } from '@/components/card-heading';
-import { useTranslation } from '@/lib/i18n';
+import { ShownValue } from '@/components/shown-value';
 import type { Values } from '@/lib/item-header';
 import { type LayoutProperty, shownProperties } from '@/lib/item-layout';
-import { shownValue } from '@/lib/item-values';
 import type { TypeHeader } from '@/types';
 
 /**
@@ -23,7 +22,6 @@ export function EntityCardContent({
     properties: LayoutProperty[];
     values: Values;
 }) {
-    const t = useTranslation();
     const shown = shownProperties(layout, values).flatMap(
         (key) => properties.find((property) => property.key === key) ?? [],
     );
@@ -41,7 +39,9 @@ export function EntityCardContent({
                             }
                         >
                             <dt className="text-muted-foreground">{label}</dt>
-                            <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
+                            <dd className="break-words whitespace-pre-line">
+                                <ShownValue value={values[key]} />
+                            </dd>
                         </div>
                     ))}
                 </dl>

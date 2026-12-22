@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { EntityCombobox } from '@/components/items/entity-combobox';
 import { PropertyControl } from '@/components/items/property-control';
+import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
 import { Button } from '@/components/ui/button';
-import { FieldError } from '@/components/ui/field';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { type LinkDraft, linkInputName } from '@/lib/item-values';
@@ -20,8 +20,8 @@ type Props = {
     onChange: (rows: LinkDraft[]) => void;
     /** The error of the whole field. */
     invalid: boolean;
-    /** The error of a row, by its position. */
-    errorOf: (row: number) => string | undefined;
+    /** What is wrong with a row. */
+    problemOf: (row: LinkDraft, position: number) => ValueProblem | undefined;
     /** Called on every edit of a row's value, even one that leaves it as it was. */
     onEdit: (row: number) => void;
 };
@@ -30,7 +30,7 @@ type Props = {
  * The field of a property that takes several entities: a search that adds one, then a row for each, with the value that
  * the property associates with it, if any. On a phone, the value is under its entity.
  */
-export function EntityRows({ property, id, rows, onChange, invalid, errorOf, onEdit }: Props) {
+export function EntityRows({ property, id, rows, onChange, invalid, problemOf, onEdit }: Props) {
     const t = useTranslation();
     const links = useLinkedEntities();
     const search = useRef<HTMLInputElement>(null);
@@ -98,9 +98,10 @@ export function EntityRows({ property, id, rows, onChange, invalid, errorOf, onE
             )}
             {rows.length > 0 && (
                 <ul className="flex flex-col gap-2">
-                    {rows.map(({ key, entity, value }, index) => {
+                    {rows.map((row, index) => {
+                        const { key, entity, value } = row;
                         const name = links.nameOf(entity, property.entity_type_id);
-                        const error = errorOf(index);
+                        const problem = problemOf(row, index);
 
                         return (
                             <li
@@ -119,7 +120,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, errorOf, onE
                                         value={entity}
                                         onChange={(chosen) => chosen && change(key, { entity: chosen })}
                                         except={others(key)}
-                                        invalid={!!error && !linkValue}
+                                        invalid={isRefused(problem) && !linkValue}
                                     />
                                     {linkValue && (
                                         <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-1 @sm/entity-rows:col-start-2 @sm/entity-rows:row-start-1">
@@ -142,7 +143,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, errorOf, onE
                                                 value={value}
                                                 onChange={(changed) => change(key, { value: changed })}
                                                 onEdit={() => onEdit(index)}
-                                                invalid={!!error}
+                                                invalid={isRefused(problem)}
                                             />
                                         </div>
                                     )}
@@ -160,7 +161,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, errorOf, onE
                                         <XIcon />
                                     </Button>
                                 </div>
-                                <FieldError>{error}</FieldError>
+                                <ValueError problem={problem} id={valueId(key)} />
                             </li>
                         );
                     })}

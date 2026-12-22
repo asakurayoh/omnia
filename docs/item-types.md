@@ -38,6 +38,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
+| `rules` | JSONB, nullable: [what its values must respect](#rules), like a format or limits |
 | `position` | The order of the properties within their type |
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
@@ -156,6 +157,7 @@ With **Several values**, a property can also associate one value with each entit
 | `kind` | **Value kind**: any [kind](#data) but `long_text` |
 | `entity_type_id` | For the `entity` kind only, the type of the entities it can be. Like the property's own, that type can't be deleted |
 | `required` | **Value required for each entity** |
+| `rules` | [What each value must respect](#rules), left out without any |
 
 `ItemType::save_properties` checks it, under `properties.{i}.link_value.`:
 
@@ -167,6 +169,54 @@ With **Several values**, a property can also associate one value with each entit
 
 For another kind of property, or without **Several values**, it ignores `link_value` and stores `NULL`. How items hold
 the values is in [items](items.md#the-value-of-a-link).
+
+## Rules
+
+A property may limit its values. Its `rules` (`PropertyRules`, in `src/models/rules.rs`), and those of the [value for
+each entity](#a-value-for-each-entity), hold only what is set, so a property without rules stores `NULL`:
+
+```json
+{ "min": 1450, "max": 2100 }
+```
+
+| Kind | Rules | In the dialog |
+| --- | --- | --- |
+| `text` | `format`: `isbn` or `barcode`, left out for any text | **Validation/Format** |
+| `text` without a format, `long_text` | `min_length`, `max_length`: how many characters | **Minimum length**, **Maximum length** |
+| `number` | `min`, `max`: both are accepted values | **Minimum**, **Maximum** |
+
+`PropertyChanges::between` drops the rules that the kind doesn't have, then refuses, under `properties.{i}.rules.` or
+`properties.{i}.link_value.rules.`:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| An unknown format, or a limit that isn't a whole number or is past ±(2^53 − 1) | The rule | `errors.invalid` |
+| A length under 1, or over 255 for a text | The rule | `errors.between`, `errors.at_least` |
+| A minimum above the maximum | `min`, `min_length` | `errors.min_above_max` |
+
+The dialog checks the same (`rulesErrors`, in `resources/js/lib/property-rules.ts`). What the rules refuse in a value is
+in [items](items.md#rules-of-a-property).
+
+New rules change no value: the ones they refuse stay, and show, until the next save of their item or entity, which must
+correct them. One refused for its format only can also stay as it is (see [saving despite the
+format](items.md#saving-despite-the-format)). A new format gives entities their new [titles](entities.md#the-title).
+
+### Formats
+
+A format (`TextFormat`) verifies a check digit, and decides how a text is accepted, stored and shown:
+
+| | ISBN | Barcode |
+| --- | --- | --- |
+| Accepted, spaces and hyphens aside | 13 digits that start with 978 or 979, or 10, the last of which may be `X` or `x` | A UPC of 12 digits, or an EAN of 8 or 13 |
+| Stored (`normalize`) | The digits, and a capital `X` | The digits |
+| Shown (`show`) | `978-2-07-036822-8`, `2-070-36822-X` | The digits |
+
+- **The hyphens of an ISBN are at fixed places,** 3-1-2-6-1 or 1-3-5-1. The real ones depend on the publisher, from a
+  table that the ISBN agency keeps changing.
+- **A text that isn't in the format shows as it is,** which is how a value [saved despite its
+  error](items.md#saving-despite-the-format) shows as typed.
+- **The server and the page both have the formats,** `normalizeText` and `showText` being the page's. Both run the cases
+  of `tests/fixtures/text-formats.json`: add yours there when you add a format or change one.
 
 ## Editing a type
 
@@ -227,9 +277,9 @@ them, in the items of every user, after a confirmation:
 runs in the transaction that saves the properties, which holds the type's row: no value can slip in. When no item has a
 value, nothing is asked. The activity log has one entry, the property's, with the number of items (`values_deleted`).
 
-Another label, or requiring the value, deletes nothing. An item without a value that is now required keeps its links,
-and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same way, once no
-item has several entities: two rows of the same entity count as several.
+Another label, other rules, or requiring the value, deletes nothing. An item without a value that is now required keeps
+its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
+way, once no item has several entities: two rows of the same entity count as several.
 
 ## Deleting a type
 
@@ -482,8 +532,9 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
 come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
 nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
-for a long text and Yes for a yes/no. On the card, a property that [associates a value](#a-value-for-each-entity) with
-its entities has one in parentheses, like the role Paul Atreides (`withLinkValues`).
+for a long text and Yes for a yes/no. A text with a [format](#formats) gets a number in it instead. On the card, a
+property that [associates a value](#a-value-for-each-entity) with its entities has one in parentheses, like the role
+Paul Atreides (`withLinkValues`).
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

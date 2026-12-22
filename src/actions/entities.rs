@@ -2,25 +2,22 @@
 //! values are checked against them, its header gives the title, and the activity log names them (see
 //! `Entity::before_activity_logged`).
 
-use std::collections::HashMap;
-
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
-use serde_json::Value;
 use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log;
 use crate::actions::images::{self, ImageChange, Regeneration};
-use crate::models::{Entity, EntityType, EntityTypeProperty, Item, PropertyValues, TypeProperty, resolve_values};
+use crate::models::{Entity, EntityType, EntityTypeProperty, Item, PropertyValues, SentValues, resolve_values};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
 /// refused (see [`refuse_duplicate`]).
 pub async fn create(
     entity_type_id: Ulid,
-    fields: HashMap<String, Value>,
+    values: SentValues,
     image: ImageChange,
     accept_duplicate: bool,
 ) -> laravel::Result<Entity> {
@@ -28,9 +25,9 @@ pub async fn create(
         let Some(entity_type) = locked_type(entity_type_id).await? else {
             invalid!("entity_type_id" => "errors.invalid");
         };
-        let values = checked_values(&entity_type.properties, fields)?;
+        let values = checked_values(&entity_type.properties, values)?;
         refuse_image_not_allowed(&entity_type, &image)?;
-        let title = entity_type.header.title(&values);
+        let title = entity_type.title_of(&entity_type.properties, &values);
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
         }
@@ -59,7 +56,7 @@ pub async fn create(
 /// title that another one already has is refused (see [`refuse_duplicate`]).
 pub async fn update(
     entity: &mut Entity,
-    fields: HashMap<String, Value>,
+    values: SentValues,
     image: ImageChange,
     accept_duplicate: bool,
 ) -> laravel::Result<()> {
@@ -69,9 +66,10 @@ pub async fn update(
         // or two edits at once would each replace the same image, and leave the files of one behind.
         *entity = Entity::query().lock_for_update().find_or_fail(entity.id).await?;
         load_type(entity).await?;
-        let values = checked_values(&entity.entity_type.properties, fields)?;
+        let values = checked_values(&entity.entity_type.properties, values)?;
         refuse_image_not_allowed(&entity.entity_type, &image)?;
-        let title = entity.entity_type.header.title(&values);
+        let entity_type = &entity.entity_type;
+        let title = entity_type.title_of(&entity_type.properties, &values);
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
         }
@@ -114,13 +112,11 @@ pub async fn regenerate_image(id: Ulid) -> laravel::Result<Regeneration> {
     .await
 }
 
-fn checked_values(
-    properties: &[EntityTypeProperty],
-    fields: HashMap<String, Value>,
-) -> laravel::Result<PropertyValues> {
-    resolve_values(properties, fields, |property, value| {
-        property.kind().check(&value)?;
-        Ok(value)
+fn checked_values(properties: &[EntityTypeProperty], sent: SentValues) -> laravel::Result<PropertyValues> {
+    resolve_values(properties, sent.fields, |property, value| {
+        let accepts_format = sent.accepted.contains(&property.id.to_string());
+
+        Ok(property.kind.check(value, property.rules.as_ref(), accepts_format)?)
     })
 }
 

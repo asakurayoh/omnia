@@ -33,6 +33,16 @@ const en = {
     'errors.too_long': 'This value is too long.',
     'errors.invalid': 'This value is not valid.',
     'errors.whole_number': 'Enter a whole number.',
+    'errors.between': 'Enter a number between {min} and {max}.',
+    'errors.at_least': 'Enter a number of at least {min}.',
+    'errors.at_most': 'Enter a number of at most {max}.',
+    'errors.min_length_one': 'Enter at least {count} character.',
+    'errors.min_length_other': 'Enter at least {count} characters.',
+    'errors.max_length_one': 'Enter at most {count} character.',
+    'errors.max_length_other': 'Enter at most {count} characters.',
+    'errors.min_above_max': 'The minimum is above the maximum.',
+    'errors.isbn': 'This isn’t a valid ISBN.',
+    'errors.barcode': 'This isn’t a valid barcode.',
     'errors.too_many_attempts': 'Too many attempts. Try again later.',
     'errors.token_invalid': 'This setup token is not valid.',
     'errors.code_invalid': 'This code is not valid or has expired.',
@@ -171,6 +181,7 @@ const en = {
     'items.new_feminine': 'New {name}',
     'items.new_feminine_vowel': 'New {name}',
     'items.edit_title': 'Edit {name}',
+    'items.accept_format': 'Save despite this error',
     'items.not_set': 'Not set',
     'items.added_masculine': '{type} {name} added.',
     'items.added_feminine': '{type} {name} added.',
@@ -344,6 +355,18 @@ const en = {
     'properties.kind_entity': 'Entity',
     'properties.kind_entity_hint': 'A link to an author, a publisher…',
     'properties.kind_entity_none_hint': 'Create an entity type first',
+    'properties.format': 'Validation/Format',
+    'properties.format_any': 'Any text',
+    'properties.format_isbn': 'ISBN',
+    'properties.format_isbn_hint': '10 or 13 digits',
+    'properties.format_barcode': 'Barcode',
+    'properties.format_barcode_hint': 'UPC or EAN',
+    'properties.min_length': 'Minimum length',
+    'properties.max_length': 'Maximum length',
+    'properties.no_length': 'None',
+    'properties.min': 'Minimum',
+    'properties.max': 'Maximum',
+    'properties.no_limit': 'None',
     'properties.entity_type': 'Entity type',
     'properties.entity_type_placeholder': 'Choose an entity type',
     'properties.multiple': 'Several values',
@@ -560,6 +583,7 @@ const en = {
     'activity.values_deleted_one': 'Values deleted in {count} item',
     'activity.values_deleted_other': 'Values deleted in {count} items',
     'activity.field_link_value': 'Value of each entity',
+    'activity.field_rules': 'Rules',
     'activity.empty_value': '—',
     'activity.field_gender': 'Gender',
     'activity.field_google_client_id': 'Google client ID',
@@ -634,6 +658,16 @@ const fr: Record<TranslationKey, string> = {
     'errors.too_long': 'Cette valeur est trop longue.',
     'errors.invalid': 'Cette valeur n’est pas valide.',
     'errors.whole_number': 'Entrez un nombre entier.',
+    'errors.between': 'Entrez un nombre entre {min} et {max}.',
+    'errors.at_least': 'Entrez un nombre d’au moins {min}.',
+    'errors.at_most': 'Entrez un nombre d’au plus {max}.',
+    'errors.min_length_one': 'Entrez au moins {count} caractère.',
+    'errors.min_length_other': 'Entrez au moins {count} caractères.',
+    'errors.max_length_one': 'Entrez au plus {count} caractère.',
+    'errors.max_length_other': 'Entrez au plus {count} caractères.',
+    'errors.min_above_max': 'Le minimum dépasse le maximum.',
+    'errors.isbn': 'Cet ISBN n’est pas valide.',
+    'errors.barcode': 'Ce code-barres n’est pas valide.',
     'errors.too_many_attempts': 'Trop de tentatives. Réessayez plus tard.',
     'errors.token_invalid': 'Ce jeton de configuration n’est pas valide.',
     'errors.code_invalid': 'Ce code n’est pas valide ou a expiré.',
@@ -778,6 +812,7 @@ const fr: Record<TranslationKey, string> = {
     'items.new_feminine': 'Nouvelle {name}',
     'items.new_feminine_vowel': 'Nouvelle {name}',
     'items.edit_title': 'Modifier {name}',
+    'items.accept_format': 'Enregistrer malgré l’erreur',
     'items.not_set': 'Non défini',
     'items.added_masculine': '{type} {name} ajouté.',
     'items.added_feminine': '{type} {name} ajoutée.',
@@ -951,6 +986,18 @@ const fr: Record<TranslationKey, string> = {
     'properties.kind_entity': 'Entité',
     'properties.kind_entity_hint': 'Un lien vers un auteur, un éditeur…',
     'properties.kind_entity_none_hint': 'Créez d’abord un type d’entité',
+    'properties.format': 'Validation/Format',
+    'properties.format_any': 'Texte libre',
+    'properties.format_isbn': 'ISBN',
+    'properties.format_isbn_hint': '10 ou 13 chiffres',
+    'properties.format_barcode': 'Code-barres',
+    'properties.format_barcode_hint': 'UPC ou EAN',
+    'properties.min_length': 'Longueur minimale',
+    'properties.max_length': 'Longueur maximale',
+    'properties.no_length': 'Aucune',
+    'properties.min': 'Minimum',
+    'properties.max': 'Maximum',
+    'properties.no_limit': 'Aucun',
     'properties.entity_type': 'Type d’entité',
     'properties.entity_type_placeholder': 'Choisissez un type d’entité',
     'properties.multiple': 'Plusieurs valeurs',
@@ -1172,6 +1219,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.values_deleted_one': 'Valeurs supprimées dans {count} item',
     'activity.values_deleted_other': 'Valeurs supprimées dans {count} items',
     'activity.field_link_value': 'Valeur de chaque entité',
+    'activity.field_rules': 'Règles',
     'activity.empty_value': '—',
     'activity.field_gender': 'Genre',
     'activity.field_google_client_id': 'ID client Google',
@@ -1226,7 +1274,8 @@ export type Translate = {
     rich: (key: TranslationKey, replacements: Record<string, ReactNode>) => ReactNode;
     /**
      * Translate a message from the server. The server sends keys like `errors.required` so that it
-     * never has to know the language; anything else (a framework message) is shown as it came.
+     * never has to know the language, with parameters as `errors.between?min=1&max=9`; anything else (a framework
+     * message) is shown as it came.
      */
     message: (message: string | null | undefined, replacements?: Record<string, string | number>) => string | undefined;
     /** Like `t.message`, with each replacement in bold, such as the name of what a toast is about. */
@@ -1264,8 +1313,13 @@ export function translator(locale: Locale): Translate {
             .split(/(\{\w+\})/)
             .map((part, index) => createElement(Fragment, { key: index }, replacements[part.slice(1, -1)] ?? part));
 
-    t.message = (message: string | null | undefined, replacements?: Record<string, string | number>) =>
-        message && isTranslationKey(message) ? t(message, replacements) : (message ?? undefined);
+    t.message = (message: string | null | undefined, replacements?: Record<string, string | number>) => {
+        const [key, parameters] = (message ?? '').split('?', 2);
+
+        return isTranslationKey(key)
+            ? t(key, { ...Object.fromEntries(new URLSearchParams(parameters)), ...replacements })
+            : (message ?? undefined);
+    };
 
     t.boldMessage = (message: string, replacements: Record<string, string | number>) =>
         isTranslationKey(message)

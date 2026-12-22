@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde_json::Value;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{Item, Link, LinkValue, LogName, PropertyKind, TypeProperty, entity_id};
+use crate::models::{Item, Link, LinkValue, LogName, PropertyKind, PropertyRules, TypeProperty, entity_id};
 
 /// One field of the items of a type, like the author of a book.
 #[model]
@@ -24,6 +24,8 @@ pub struct ItemTypeProperty {
     pub multiple: bool,
     /// What it associates with each entity, only when an item may link to several.
     pub link_value: Option<LinkValue>,
+    /// What its values must respect.
+    pub rules: Option<PropertyRules>,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -86,6 +88,10 @@ impl TypeProperty for ItemTypeProperty {
     fn required(&self) -> bool {
         self.required
     }
+
+    fn rules(&self) -> Option<&PropertyRules> {
+        self.rules.as_ref()
+    }
 }
 
 impl ActivityModel for ItemTypeProperty {
@@ -98,6 +104,7 @@ impl ActivityModel for ItemTypeProperty {
             "entity_type_id",
             "multiple",
             "link_value",
+            "rules",
         ])
     }
 

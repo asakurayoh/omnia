@@ -64,6 +64,19 @@ export type Property = {
     multiple?: boolean;
     /** What it associates with each entity, like the role of each actor; only when an item may link to several. */
     link_value?: LinkValue | null;
+    /** What its values must respect. */
+    rules?: PropertyRules | null;
+};
+
+export type TextFormat = 'isbn' | 'barcode';
+
+/** Each kind has its own rules: a format or lengths for a text, lengths for a long text, limits for a number. */
+export type PropertyRules = {
+    format?: TextFormat | null;
+    min_length?: number | null;
+    max_length?: number | null;
+    min?: number | null;
+    max?: number | null;
 };
 
 export type LinkValueKind = Exclude<PropertyKind, 'long_text'>;
@@ -75,6 +88,8 @@ export type LinkValue = {
     entity_type_id: string | null;
     /** Whether each entity must have one. */
     required: boolean;
+    /** What each value must respect. */
+    rules?: PropertyRules | null;
 };
 
 /**

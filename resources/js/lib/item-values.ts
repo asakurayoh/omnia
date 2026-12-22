@@ -1,5 +1,6 @@
-import type { Translate, TranslationKey } from '@/lib/i18n';
+import type { Translate } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
+import { formatError, isFormatError, ruleError } from '@/lib/property-rules';
 import type { ItemValue, Property, PropertyKind, StoredLink } from '@/types';
 
 /**
@@ -83,34 +84,89 @@ export function valuesOf(properties: Property[], draft: Draft): StoredValues {
     );
 }
 
-/** The name of the input of a row's number, for `draftErrors`. */
+/** The name of the value of a row, as the server has it, and of the input of its number, for `draftErrors`. */
 export function linkInputName(property: string, row: number): string {
     return `${property}.${row}`;
 }
 
 /**
+ * The values to save even if they aren't in the format of their property: a property id or, for a value associated with
+ * an entity, what `rowAcceptance` gives, which follows its row when others are removed.
+ */
+export type Accepted = string[];
+
+export function rowAcceptance(property: string, rowKey: string): string {
+    return `${property}:${rowKey}`;
+}
+
+/** What a form starts with: the values saved despite their format, or before their property had one. */
+export function acceptedOf(properties: Property[], draft: Draft): Accepted {
+    return properties.flatMap(({ id, rules, link_value: linkValue }) => {
+        const field = draft[id];
+        if (!Array.isArray(field)) return formatError(rules, field) ? [id] : [];
+
+        return field.filter((row) => formatError(linkValue?.rules, row.value)).map((row) => rowAcceptance(id, row.key));
+    });
+}
+
+/** What is still accepted once the property's field goes from `before` to `after`: not a value that changed. */
+export function stillAccepted(
+    accepted: Accepted,
+    property: string,
+    before: DraftValue | undefined,
+    after: DraftValue,
+): Accepted {
+    const valuesByKey = (field: DraftValue | undefined): Map<string, string | null> =>
+        Array.isArray(field)
+            ? new Map(field.map((row) => [rowAcceptance(property, row.key), row.value]))
+            : new Map([[property, field ?? null]]);
+    const [old, current] = [valuesByKey(before), valuesByKey(after)];
+
+    return accepted.filter((key) => !old.has(key) || (current.has(key) && current.get(key) === old.get(key)));
+}
+
+/** The accepted values as the server names them, like its errors. */
+export function acceptedNames(properties: Property[], draft: Draft, accepted: Accepted): string[] {
+    return properties.flatMap(({ id }) => {
+        const field = draft[id];
+        if (!Array.isArray(field)) return accepted.includes(id) ? [id] : [];
+
+        return field.flatMap(({ key }, row) =>
+            accepted.includes(rowAcceptance(id, key)) ? [linkInputName(id, row)] : [],
+        );
+    });
+}
+
+/**
  * What the form checks before sending, keyed `values.<property id>` like the server's errors, or `values.<property
  * id>.<row>` for a value associated with an entity, so that they all show at once: a whole number in a number field,
- * then a value in a required field, empty as the server sees it. A number input reports text it can't read as empty:
- * `unreadable` tells, by name, which ones hold such text.
+ * then a value in a required field, empty as the server sees it, then the rules of the property. A number input reports
+ * text it can't read as empty: `unreadable` tells, by name, which ones hold such text. A value in `accepted` may have
+ * the wrong format, and nothing else wrong.
  */
 export function draftErrors(
     properties: Property[],
     draft: Draft,
     unreadable: (name: string) => boolean,
-): Record<string, TranslationKey> {
+    accepted: Accepted = [],
+): Record<string, string> {
     const values = valuesOf(properties, draft);
+    const acceptedHere = new Set(acceptedNames(properties, draft, accepted));
     const check = (
         name: string,
-        { kind, required }: Pick<Property, 'kind' | 'required'>,
+        { kind, required, rules }: Pick<Property, 'kind' | 'required' | 'rules'>,
         value: StoredValues[string] | undefined,
-    ): [string, TranslationKey][] => {
+    ): [string, string][] => {
         const isEmpty = value === null || value === undefined;
         if (kind === 'number' && (unreadable(name) || (!isEmpty && !Number.isSafeInteger(value)))) {
             return [[`values.${name}`, 'errors.whole_number']];
         }
 
-        return required && isEmpty ? [[`values.${name}`, 'errors.required']] : [];
+        if (isEmpty) return required ? [[`values.${name}`, 'errors.required']] : [];
+
+        const error = Array.isArray(value) ? undefined : ruleError(rules, value);
+
+        return error && !(isFormatError(error) && acceptedHere.has(name)) ? [[`values.${name}`, error]] : [];
     };
 
     return Object.fromEntries(

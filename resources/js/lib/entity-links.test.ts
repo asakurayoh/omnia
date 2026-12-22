@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { entityHeading, entityName, linksText, titleTextProperty, withTitles } from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
 import { renderHeader } from '@/lib/item-header';
+import { uncopiedHyphen } from '@/lib/property-rules';
 import type { EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
@@ -116,6 +117,33 @@ describe('the values associated with entities', () => {
 
         expect(withTitles(film, values, nameOf)).toEqual({ actors: 'Keanu Reeves' });
         expect(withTitles(film, values, nameOf, true)).toEqual({ actors: 'Keanu Reeves (Neo, Thomas Anderson)' });
+    });
+});
+
+describe('the format of the texts', () => {
+    const isbn = { format: 'isbn' as const };
+    const editions: LinkValue = { label: 'ISBN', kind: 'text', entity_type_id: null, required: false, rules: isbn };
+    const book = [
+        { ...property('isbn', 'text'), rules: isbn },
+        { ...property('publisher', 'entity', 'publishers'), link_value: editions },
+    ];
+    const values = { isbn: '9782070368228', publisher: [{ entity: 'gallimard', value: '207036822X' }] };
+
+    it('has real hyphens in a title, and hyphens that are not copied on a card', () => {
+        const withHyphens = (text: string) => text.replaceAll('-', uncopiedHyphen);
+
+        expect(withTitles(book, values, () => 'Gallimard')).toEqual({
+            isbn: '978-2-07-036822-8',
+            publisher: 'Gallimard',
+        });
+        expect(withTitles(book, values, () => 'Gallimard', true)).toEqual({
+            isbn: withHyphens('978-2-07-036822-8'),
+            publisher: withHyphens('Gallimard (2-070-36822-X)'),
+        });
+    });
+
+    it('leaves the hyphens typed in a value that is not in the format', () => {
+        expect(withTitles(book, { isbn: '978-0' }, () => '', true)).toEqual({ isbn: '978-0' });
     });
 });
 

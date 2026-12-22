@@ -24,8 +24,9 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Une **Entité**, comme l’auteur d’un livre, demande aussi
    son **Type d’entité** et si elle accepte **Plusieurs valeurs**, chacune accompagnée ou non d’une valeur, comme le
-   rôle de chaque acteur dans un film. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez
-   les propriétés par leur poignée pour les ordonner.
+   rôle de chaque acteur dans un film. Un **Texte** peut demander un ISBN ou un code-barres, et un **Nombre** peut avoir
+   des limites. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez les propriétés par leur
+   poignée pour les ordonner.
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -222,7 +223,8 @@ quand des items l’utilisent. Si vous décochez **Associer une valeur à chaque
 changez le **Type de la valeur** ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous
 enregistrez les propriétés, Omnia indique combien d’items en ont : sélectionnez **Enregistrer et supprimer** pour
 supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propriétés. Les entités restent dans les
-items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur** ne supprime rien.
+items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur**, ou son format, ses
+longueurs et ses limites, ne supprime rien.
 
 ## Réordonner les types d’items
 

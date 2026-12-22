@@ -1,5 +1,5 @@
 import { hasValue, type Values } from '@/lib/item-header';
-import type { ItemLayout, LinkValue, PropertyKind } from '@/types';
+import type { ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types';
 
 /**
  * Where a card shows its properties, under its header, from the layout of its type: the rules shared by the Layout
@@ -12,7 +12,13 @@ import type { ItemLayout, LinkValue, PropertyKind } from '@/types';
 export type Areas = Record<string, string[]>;
 
 /** A property as the Layout step and its preview show it. */
-export type LayoutProperty = { key: string; label: string; kind: PropertyKind; link_value?: LinkValue | null };
+export type LayoutProperty = {
+    key: string;
+    label: string;
+    kind: PropertyKind;
+    link_value?: LinkValue | null;
+    rules?: PropertyRules | null;
+};
 
 /** The lists of the Layout step: Available properties, then the card's areas. */
 export type Board = { available: string[] } & Areas;
