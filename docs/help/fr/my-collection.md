@@ -51,8 +51,8 @@ Quand une valeur est refusée, la raison s’affiche sous son champ.
 Un item peut avoir une image, comme la couverture d’un livre ou une photo que vous avez prise. Elle est toujours
 facultative. Dans le formulaire, elle se trouve à gauche des champs, ou au-dessus sur un téléphone.
 
-1. Glissez une image sur la boîte en pointillés, ou sélectionnez la boîte pour en choisir une. Sur un téléphone ou une
-   tablette, sélectionnez **Choisir une image**.
+1. Glissez une image n’importe où sur le formulaire, ou sélectionnez la boîte en pointillés pour en choisir une. Sur un
+   téléphone ou une tablette, sélectionnez **Choisir une image**.
 2. L’image s’affiche aussitôt. Rien n’est enregistré tant que vous n’avez pas sélectionné **Ajouter** ou
    **Enregistrer**.
 
@@ -60,8 +60,9 @@ Omnia accepte les images JPEG, PNG et WebP, jusqu’à 10 Mo et 64 millions de p
 raison s’affiche sous l’image, et l’image déjà là reste en place. Certains fichiers endommagés ne sont refusés
 qu’au moment de sélectionner **Ajouter** ou **Enregistrer** : choisissez-en un autre, ou annulez.
 
-Pour changer d’image, glissez-en une autre dessus, ou sélectionnez **Remplacer l’image** (les deux flèches). Pour
-l’enlever, sélectionnez **Retirer l’image** (la corbeille). **Annuler** laisse l’item comme il était.
+Pour changer d’image, glissez-en une autre n’importe où sur le formulaire, ou sélectionnez **Remplacer l’image** (les
+deux flèches). Pour l’enlever, sélectionnez **Retirer l’image** (la corbeille). **Annuler** laisse l’item comme il
+était.
 
 Quand vous remplacez ou retirez l’image qu’un item avait déjà, vous pouvez la retrouver avant d’enregistrer :
 sélectionnez **Remettre l’image précédente** (la flèche courbée). Cela fonctionne même après plusieurs remplacements, et

@@ -96,7 +96,9 @@ whole, the links and the avatar menu.
   its group and its icon buttons have accessible names, and the buttons a tooltip.
   - Without an image, a dashed box takes one, dropped or chosen, and says what is accepted. On a device with a coarse
     pointer, whatever its width, it only offers to choose.
-  - Dragging a file over the box or the image says “Drop the image”. A file dropped beside it does nothing.
+  - The whole dialog takes a dropped file: its title, its fields, its margins and its buttons. Dragging a file over any
+    part of it says “Drop the image” in the box or over the image, and nothing else in the dialog changes. After the
+    drop, the image scrolls into view. A file dropped outside the dialog does nothing.
   - The chosen image shows at once, whole, before it is saved, with **Replace the image** and **Remove the image** under
     it, or at its right on a phone. Removing asks nothing: only saving the form makes it final.
   - Once the form replaces or removes the saved image, **Restore the previous image** brings that one back, whatever
