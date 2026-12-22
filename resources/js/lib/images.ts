@@ -2,7 +2,7 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { SavedImage } from '@/types';
 
 /** What the server accepts; see `src/actions/images.rs`. */
-export const imageTypes = 'image/jpeg,image/png,image/webp';
+export const imageTypes = 'image/jpeg,image/png,image/webp,image/avif';
 const maxBytes = 10 * 1024 * 1024;
 const maxPixels = 64_000_000;
 
@@ -41,14 +41,15 @@ export function imageSize({ width, height }: ShownImage) {
     return { width: `min(100%, ${(12 * width) / height}rem)`, aspectRatio: `${width} / ${height}` };
 }
 
-/** Whether `bytes`, the first of a file, are those of a JPEG, a PNG or a WebP: its name can say anything. */
+/** Whether `bytes`, the first of a file, are those of a JPEG, a PNG, a WebP or a still AVIF: its name can say anything. */
 function isAcceptedType(bytes: Uint8Array): boolean {
     const text = String.fromCharCode(...bytes);
 
     return (
         text.startsWith('\xff\xd8\xff') ||
         text.startsWith('\x89PNG\r\n\x1a\n') ||
-        (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP')
+        (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP') ||
+        text.slice(4, 12) === 'ftypavif'
     );
 }
 

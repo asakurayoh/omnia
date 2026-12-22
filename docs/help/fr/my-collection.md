@@ -56,9 +56,9 @@ facultative. Dans le formulaire, elle se trouve à gauche des champs, ou au-dess
 2. L’image s’affiche aussitôt. Rien n’est enregistré tant que vous n’avez pas sélectionné **Ajouter** ou
    **Enregistrer**.
 
-Omnia accepte les images JPEG, PNG et WebP, jusqu’à 10 Mo et 64 millions de pixels. Quand un fichier est refusé, la
-raison s’affiche sous l’image, et l’image déjà là reste en place. Certains fichiers endommagés ne sont refusés
-qu’au moment de sélectionner **Ajouter** ou **Enregistrer** : choisissez-en un autre, ou annulez.
+Omnia accepte les images JPEG, PNG, WebP et AVIF, jusqu’à 10 Mo et 64 millions de pixels, mais pas un AVIF animé. Quand
+un fichier est refusé, la raison s’affiche sous l’image, et l’image déjà là reste en place. Certains fichiers endommagés
+ne sont refusés qu’au moment de sélectionner **Ajouter** ou **Enregistrer** : choisissez-en un autre, ou annulez.
 
 Pour changer d’image, glissez-en une autre n’importe où sur le formulaire, ou sélectionnez **Remplacer l’image** (les
 deux flèches). Pour l’enlever, sélectionnez **Retirer l’image** (la corbeille). **Annuler** laisse l’item comme il
