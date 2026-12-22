@@ -38,14 +38,16 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   the page (`Item::counts_by_entity`), empty for the others. An unknown slug answers `404`; a `?page=` past the last one
   redirects to the last one.
 - **The options** answer JSON, for every signed-in user: the first 20 entities by title, or the first 20 whose title
-  contains `?search=`, ignoring case and accents (`Entity::options`), without those whose ids are in `?except[]=`. Its
-  `LIKE` with `ignore_case_accents` needs PostgreSQL 18.
+  contains `?search=`, ignoring case and accents (`Entity::options`), and the hyphens when it's a number, so that the
+  digits of an ISBN find it, without those whose ids are in `?except[]=`. Its `LIKE` with `ignore_case_accents` needs
+  PostgreSQL 18.
 - **Adding** takes `entity_type_id` and `values`, and redirects to the page of the list that holds the new entity
   (`Entity::page`). An unknown type is refused on `entity_type_id` (`errors.invalid`). A request that asks for JSON, as
   an item's form does, gets the entity instead of the redirect.
 - **Editing** takes `values`, and replaces them all.
-- **Both** also take `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file
-  for a type that doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
+- **Both** also take `accept_format`, the values to [save despite their format](items.md#saving-despite-the-format), and
+  `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file for a type that
+  doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
 - **Editing and deleting** redirect back to the page they came from, which leads to the last one if it's gone.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity that items use is
   [refused](#deleting-an-entity).
@@ -58,16 +60,16 @@ editing also ask about [duplicates](#duplicates). The writes go through `src/act
 Everywhere, the page renders titles and subtitles itself, with `renderHeader` (see
 [rendering](item-types.md#rendering)). The server also needs the title, to sort the list before it cuts it into pages
 and to find duplicates, so `Header::title` (`src/models/header.rs`) renders it too and `entities.title` stores it, up to
-500 characters.
+500 characters. `EntityType::title_of` gives it the texts in the [format](item-types.md#formats) of their property.
 
 The rules exist twice, so both versions run the same cases, in `tests/fixtures/header-titles.json`: `renderHeader` in
-`resources/js/lib/item-header.test.ts`, `Header::title` in `tests/header_titles.rs`. Add a case there when a rule
+`resources/js/lib/item-header.test.ts`, `EntityType::title_of` in `tests/header_titles.rs`. Add a case there when a rule
 changes.
 
 - **It's computed** when an entity is saved, and again for all the type's entities when its header changes, from
-  **Header** or from **Properties** (`Entity::refresh_titles`), in the same transaction. To keep a title from the old
-  header out, saving an entity takes a shared lock on its type's row, which a change of the header or the properties
-  locks for itself.
+  **Header** or from **Properties**, or the [format](item-types.md#formats) of a property does
+  (`Entity::refresh_titles`), in the same transaction. To keep a title from the old header out, saving an entity takes a
+  shared lock on its type's row, which a change of the header or the properties locks for itself.
 - **It sorts** the list, untitled entities last, then by `id`. The column's collation, `und-x-icu`, puts accents and
   case where a reader expects them: “Émile Zola” comes before “Frank Herbert”. An index on
   `(entity_type_id, title, id)` serves the list.

@@ -11,6 +11,7 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
+use crate::models::rules::searched_number;
 use crate::models::{EntityType, Image, Item, ItemType, LogName, PropertyValues, User, permissions, values};
 
 const PER_PAGE: u64 = 30;
@@ -50,16 +51,23 @@ impl Entity {
             .await
     }
 
-    /// The first entities of the type whose title has `search` in it, ignoring case and accents, in alphabetical order;
-    /// the first of them all without a search.
+    /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
+    /// the digits of a number, in alphabetical order; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
+        // A title shows an ISBN with hyphens, but a card copies its digits only.
+        let number = searched_number(search).map(|number| format!("%{number}%"));
         let search = search
             .trim()
             .replace('\\', r"\\")
             .replace('%', r"\%")
             .replace('_', r"\_");
         let pattern = format!("%{search}%");
-        let matches = (!search.is_empty()).then(|| db::raw!("title COLLATE ignore_case_accents LIKE {pattern}"));
+        let matches = (!search.is_empty()).then(|| {
+            db::raw!(
+                "(title COLLATE ignore_case_accents LIKE {pattern} \
+                 OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
+            )
+        });
 
         Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
@@ -148,16 +156,17 @@ impl Entity {
         .await
     }
 
-    /// Give the type's entities the titles of its header, once it has changed. The activity log has the change of the
-    /// header, not an entry for each.
+    /// Give the type's entities the titles of its header, once it or the format of a property has changed. The activity
+    /// log has that change, not an entry for each.
     pub async fn refresh_titles(entity_type: &EntityType) -> laravel::Result<()> {
         let entities = Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
             .get()
             .await?;
+        let properties = entity_type.properties().get().await?;
 
         for entity in entities {
-            let title = entity_type.header.title(&entity.values);
+            let title = entity_type.title_of(&properties, &entity.values);
             if title != entity.title {
                 update!(Self::query().filter(Self::id.eq(entity.id)) { title }).await?;
             }

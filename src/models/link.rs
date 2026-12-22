@@ -6,8 +6,8 @@ use laravel::str::Ulid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::PropertyKind;
 use crate::models::property::TEXT_LENGTH;
+use crate::models::{PropertyKind, PropertyRules};
 
 /// What a property associates with each of its entities.
 #[laravel::input]
@@ -24,6 +24,9 @@ pub struct LinkValue {
     /// Whether each entity must have one.
     #[serde(default)]
     pub required: bool,
+    /// What each value must respect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<PropertyRules>,
 }
 
 /// The entity types that a property names: the one it links to, and that of the value it associates with each entity.
@@ -38,12 +41,13 @@ impl LinkValue {
     pub(super) fn check_label(&self) -> Result<(), &'static str> {
         match self.label.as_deref() {
             None | Some("") => Err("errors.required"),
-            Some(label) if label.chars().count() > TEXT_LENGTH => Err("errors.too_long"),
+            Some(label) if label.chars().count() > TEXT_LENGTH as usize => Err("errors.too_long"),
             Some(_) => Ok(()),
         }
     }
 
-    /// Whether the values of items still fit once this one becomes `other`: a new label changes nothing.
+    /// Whether the values of items still fit once this one becomes `other`: a new label or new rules change
+    /// nothing.
     pub fn keeps_values(&self, other: Option<&Self>) -> bool {
         other.is_some_and(|other| self.kind == other.kind && self.entity_type_id == other.entity_type_id)
     }

@@ -31,9 +31,32 @@ d’items, propriétés et items](concepts.md#lier-des-items-à-des-entités).
 | **Libellé** | Le nom de la propriété, tel que les utilisateurs le voient |
 | **Slug** | Identifie la propriété : lettres minuscules et chiffres, en mots reliés par un seul trait d’union, comme `premiere-edition`. Unique dans son type; deux types peuvent tous deux avoir une propriété `auteur`. Il suit le libellé tant que vous ne le changez pas |
 | **Type d’entité** | Pour une **Entité** seulement : les entités qu’elle propose, comme **Auteurs**. Tant qu’aucun administrateur n’a créé de type d’entité, **Entité** ne peut pas être choisi |
+| **Validation/Format** | Pour un **Texte** seulement : ce que les utilisateurs peuvent écrire (voir [Formats](#formats)) |
+| **Longueur minimale**, **Longueur maximale** | Pour un **Texte long**, ou un **Texte** en **Texte libre** : combien de caractères il faut, et combien il peut y en avoir. Un **Texte** n’en a jamais plus de 255 |
+| **Minimum**, **Maximum** | Pour un **Nombre** seulement : le plus petit et le plus grand nombre acceptés, comme 1450 et 2100 pour une année |
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si chaque item précise quelque chose sur chacune de ses entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
 | **Obligatoire** | Si la propriété doit avoir une valeur. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
+
+Les formats, les longueurs et les limites sont facultatifs. Vous pouvez les changer en tout temps, même quand des items
+ou des entités ont des valeurs : celles déjà là restent telles quelles. Celle qui ne respecte plus une longueur ou une
+limite doit être corrigée la prochaine fois que quelqu’un enregistre son item ou son entité. Celle qui n’est pas dans un
+nouveau format peut rester : son formulaire montre l’erreur, avec **Enregistrer malgré l’erreur** déjà coché.
+
+## Formats
+
+| Format | Ce qu’il accepte | Comment il s’affiche |
+| --- | --- | --- |
+| **Texte libre** | N’importe quoi | Tel qu’il est écrit |
+| **ISBN** | Le numéro d’un livre : 13 chiffres qui commencent par 978 ou 979, ou 10 chiffres, dont le dernier peut être un X | `978-2-07-036822-8` ou `2-070-36822-X` |
+| **Code-barres** | Le numéro sous un code-barres : un UPC de 12 chiffres, ou un EAN de 8 ou 13 | `9782070368228` |
+
+Les utilisateurs peuvent écrire un **ISBN** ou un **Code-barres** avec ou sans espaces et traits d’union : les cartes,
+les titres et les listes l’affichent de la même façon. Omnia vérifie son dernier chiffre, qui révèle la plupart des
+fautes de frappe. Quand le numéro imprimé sur un item est vraiment erroné, les utilisateurs peuvent l’enregistrer quand
+même (voir [Corriger une valeur refusée](my-collection.md#corriger-une-valeur-refusée)).
+
+Les traits d’union d’un ISBN sont toujours aux mêmes endroits, qui peuvent différer de ceux imprimés sur le livre.
 
 ## Une valeur pour chaque entité
 
@@ -44,6 +67,7 @@ utilisateurs remplissent ce rôle à côté de chaque acteur. Cette option a ses
 | --- | --- |
 | **Libellé de la valeur** | Le nom de la valeur, comme « Rôle » |
 | **Type de la valeur** | **Texte**, **Nombre**, **Entité** ou **Oui/Non**. Une **Entité** demande aussi son **Type d’entité**, comme « Personnages » |
+| **Validation/Format**, longueurs et limites | Les mêmes que pour une propriété, selon le **Type de la valeur** |
 | **Valeur obligatoire pour chaque entité** | Si chaque entité doit avoir une valeur |
 
 La valeur s’affiche sur la carte de l’item, entre parenthèses après l’entité : « Keanu Reeves (Neo, Thomas Anderson) ».
@@ -57,7 +81,8 @@ voir la page d’aide **Gérer les types d’items**.
 
 Quand les utilisateurs ajoutent ou modifient un item ou une entité, chaque propriété est un champ, avec son **Libellé**,
 et son type détermine le champ et ce qu’il accepte : un nombre entier pour un **Nombre**, jusqu’à 255 caractères pour un
-**Texte**. Voir [Gérer sa collection](my-collection.md#remplir-les-champs) pour le champ de chaque type.
+**Texte**, selon le format, les longueurs et les limites que vous fixez. Voir [Gérer sa
+collection](my-collection.md#remplir-les-champs) pour le champ de chaque type.
 
 Pour ajouter ou modifier des propriétés, voir la page d’aide **Gérer les types d’items** ou **Gérer les types
 d’entités**, selon ce que vous gérez.

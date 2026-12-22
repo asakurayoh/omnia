@@ -87,5 +87,28 @@
         "templates": [{ "title": [{ "property": "name", "prefix": " <", "suffix": "> " }], "subtitle": [] }],
         "values": { "name": "Frank" },
         "title": " <Frank> "
+    },
+    {
+        "case": "a text shows in the format of its property",
+        "templates": [
+            { "title": [{ "property": "alias", "prefix": "ISBN " }, { "property": "number" }], "subtitle": [] }
+        ],
+        "formats": { "alias": "isbn" },
+        "values": { "alias": "9782070368228", "number": 1973 },
+        "title": "ISBN 978-2-07-036822-8 1973"
+    },
+    {
+        "case": "a barcode shows its digits only",
+        "templates": [{ "title": [{ "property": "alias" }], "subtitle": [] }],
+        "formats": { "alias": "barcode" },
+        "values": { "alias": "978-2-07-036822-8" },
+        "title": "9782070368228"
+    },
+    {
+        "case": "a text that isn’t in the format of its property shows as it is",
+        "templates": [{ "title": [{ "property": "alias" }], "subtitle": [] }],
+        "formats": { "alias": "isbn" },
+        "values": { "alias": "9782070368227" },
+        "title": "9782070368227"
     }
 ]

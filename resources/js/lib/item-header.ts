@@ -1,6 +1,6 @@
 import type { Translate } from '@/lib/i18n';
 import { capitalize, lowercaseName } from '@/lib/text';
-import type { HeaderEntry, HeaderTemplate, PropertyKind } from '@/types';
+import type { HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules } from '@/types';
 
 /**
  * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's preview
@@ -13,14 +13,20 @@ import type { HeaderEntry, HeaderTemplate, PropertyKind } from '@/types';
 export const maxTemplates = 100;
 export const maxAffix = 20;
 
-export type HeaderProperty = { key: string; label: string; kind: PropertyKind; required: boolean };
+export type HeaderProperty = {
+    key: string;
+    label: string;
+    kind: PropertyKind;
+    required: boolean;
+    rules?: PropertyRules | null;
+};
 
 export type Zone = 'title' | 'subtitle';
 
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
- * values, as on the server (`is_empty` in `src/models/values.rs`). The entities of an item are in their text form: see
- * `withTitles` in `entity-links.ts`.
+ * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, and the
+ * entities of an item in their text form: see `withTitles` in `entity-links.ts`.
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 

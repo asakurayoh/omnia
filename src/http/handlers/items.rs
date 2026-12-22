@@ -19,6 +19,9 @@ pub struct StoreItem {
     /// An object, or the same as JSON text along with a file.
     #[serde(default)]
     values: Value,
+    /// The values to save even if they aren't in the format of their property: see `SentValues::accepted`.
+    #[serde(default)]
+    accept_format: Vec<String>,
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
 }
@@ -31,7 +34,13 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     let image = ImageChange::from_form(form.image, false).await?;
-    let item = items::create(&user, form.item_type_id, forms::values(form.values)?, image).await?;
+    let item = items::create(
+        &user,
+        form.item_type_id,
+        forms::values(form.values, form.accept_format)?,
+        image,
+    )
+    .await?;
 
     let type_page = format!("/collection/{}", item.item_type.slug);
     let from_type_page = request
@@ -47,6 +56,9 @@ pub struct UpdateItem {
     /// An object, or the same as JSON text along with a file.
     #[serde(default)]
     values: Value,
+    /// The values to save even if they aren't in the format of their property: see `SentValues::accepted`.
+    #[serde(default)]
+    accept_format: Vec<String>,
     /// Without it nor `remove_image`, the item keeps its image; with both, the file wins.
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
@@ -56,7 +68,7 @@ pub struct UpdateItem {
 
 pub async fn update(mut item: Item, Valid(form): Valid<UpdateItem>) -> laravel::Result<Redirect> {
     let image = ImageChange::from_form(form.image, form.remove_image).await?;
-    items::update(&mut item, forms::values(form.values)?, image).await?;
+    items::update(&mut item, forms::values(form.values, form.accept_format)?, image).await?;
 
     Ok(Redirect::back())
 }

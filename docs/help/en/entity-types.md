@@ -28,8 +28,8 @@ Each type has its own page, in the header’s **Entities** menu, where every use
      It is off at first.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
-   **Required**, then select **Add**. The fields are described in [Property types](property-kinds.md). Drag the
-   properties by their grip to order them.
+   **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, and a **Number** can have limits. The
+   fields are described in [Property types](property-kinds.md). Drag the properties by their grip to order them.
 5. Select **Header →**.
 6. Check how entities of this type will be named. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -117,7 +117,8 @@ title or a subtitle:
 
 A property you delete leaves the card too. A property you rename, or whose type you change, stays on the card.
 
-Changing the header renames the type’s entities at once, and their list follows the new alphabetical order.
+Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows the
+new alphabetical order.
 
 ## Reorder the entity types
 

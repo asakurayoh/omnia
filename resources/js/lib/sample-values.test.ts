@@ -30,6 +30,19 @@ describe('sampleValues', () => {
         });
     });
 
+    it('gives a text with a format an example of it, and the next text the next example', () => {
+        expect(
+            sampleValues(
+                [
+                    { ...property('isbn', 'text'), rules: { format: 'isbn' } },
+                    { ...property('ean', 'text'), rules: { format: 'barcode' } },
+                    property('title', 'text'),
+                ],
+                itemExamples,
+            ),
+        ).toEqual({ isbn: '978-2-07-036822-8', ean: '9782070368228', title: 'Dune' });
+    });
+
     it('starts over once a kind runs out of examples', () => {
         expect(sampleValues([property('read', 'boolean'), property('signed', 'boolean')], itemExamples)).toEqual({
             read: true,

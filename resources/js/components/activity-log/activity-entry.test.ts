@@ -137,4 +137,23 @@ describe('details', () => {
             ),
         ).toEqual(['Entity type: a deleted type → Authors', 'Item type: Books']);
     });
+
+    it('shows the rules of a property, and those of the value of each entity', () => {
+        const changed = entry({
+            log: 'item_types',
+            subject_type: 'item_type_property',
+            changes: {
+                old: { rules: null, link_value: { label: 'Copies', kind: 'number' } },
+                attributes: {
+                    rules: { format: 'isbn' },
+                    link_value: { label: 'Copies', kind: 'number', rules: { min: 1, max: 9 }, required: true },
+                },
+            },
+        });
+
+        expect(details(changed, t, names)).toEqual([
+            'Rules: — → ISBN',
+            'Value of each entity: Copies (Number) → Copies (Number, Minimum: 1, Maximum: 9, Required)',
+        ]);
+    });
 });

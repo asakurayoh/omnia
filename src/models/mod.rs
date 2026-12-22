@@ -12,6 +12,7 @@ mod layout;
 mod link;
 pub mod permissions;
 mod property;
+mod rules;
 mod setting;
 mod user;
 mod values;
@@ -31,6 +32,7 @@ pub use link::{Link, LinkValue, entity_id};
 pub use property::{
     NamedProperty, PropertyChanges, PropertyFields, PropertyKind, Slug, TypeProperty, is_reordered, named, named_fields,
 };
+pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{Theme, User, UserFactory};
-pub use values::{PropertyValues, ValueError, is_empty, resolve_values};
+pub use values::{PropertyValues, SentValues, ValueError, is_empty, resolve_values, shown_values};

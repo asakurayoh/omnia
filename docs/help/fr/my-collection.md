@@ -53,13 +53,28 @@ Chaque champ dépend du type de sa propriété :
 
 | Type de propriété | Champ | Ce qu’il accepte |
 | --- | --- | --- |
-| **Texte** | Une ligne | Jusqu’à 255 caractères |
+| **Texte** | Une ligne | Jusqu’à 255 caractères, ou un numéro comme un ISBN ou un code-barres quand la propriété en demande un |
 | **Texte long** | Une zone pour des paragraphes | Toute longueur. Les sauts de ligne sont conservés |
 | **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
 | **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
-Quand une valeur est refusée, la raison s’affiche sous son champ, ou sous sa ligne dans une liste d’entités.
+Une propriété peut aussi demander une certaine longueur, ou un nombre entre deux limites, comme une année entre 1450 et
+2100. Un ISBN ou un code-barres peut s’écrire avec ou sans espaces et traits d’union : Omnia l’affiche à sa façon.
+
+### Corriger une valeur refusée
+
+Quand une valeur est refusée, la raison s’affiche sous son champ, ou sous sa ligne dans une liste d’entités. Corrigez la
+valeur, puis enregistrez de nouveau.
+
+Un ISBN ou un code-barres est refusé quand il n’a pas le bon nombre de chiffres, ou quand son dernier chiffre ne
+correspond pas aux autres : c’est souvent une faute de frappe. Si c’est vraiment ce qui est imprimé sur votre item,
+cochez **Enregistrer malgré l’erreur**, sous le message, puis enregistrez : la carte l’affiche tel que vous l’avez
+écrit. Aucune autre erreur ne peut être ignorée.
+
+Une valeur acceptée auparavant peut être refusée plus tard, quand un administrateur change la propriété. Elle reste dans
+l’item tant que vous ne l’enregistrez pas de nouveau : il faut alors la corriger. Un ISBN ou un code-barres peut rester
+tel quel, car **Enregistrer malgré l’erreur** est déjà coché.
 
 ## Ajouter une image
 
@@ -94,7 +109,8 @@ vous les choisissez donc dans une liste, plutôt que de les taper.
 1. Sélectionnez le champ : sa liste s’ouvre, en ordre alphabétique. Une précision en gris, comme « Américain »,
    distingue deux personnes du même nom.
 2. Pour chercher, tapez une partie du nom. Les majuscules et les accents ne comptent pas : « elisa » trouve « Élisabeth
-   Vonarburg ». La liste en montre 20 au plus : si la vôtre n’y est pas, tapez une plus grande partie de son nom.
+   Vonarburg ». Un nom qui contient un ISBN se trouve aussi par ses seuls chiffres. La liste en montre 20 au plus : si
+   la vôtre n’y est pas, tapez une plus grande partie de son nom.
 3. Sélectionnez l’entité voulue.
 
 Dans un champ qui n’en accepte qu’une, en choisir une autre la remplace, et × la retire. Dans un champ qui en accepte
@@ -140,6 +156,10 @@ Un auteur ou un éditeur qui est une entité s’affiche sous son nom actuel : q
 suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ». La valeur
 remplie pour une entité la suit entre parenthèses, sauf dans le titre et le sous-titre; un Oui/Non affiche son libellé
 quand il vaut **Oui**, et rien autrement.
+
+Un ISBN s’affiche avec des traits d’union, comme « 978-2-07-036822-8 ». Copié depuis les propriétés d’une carte, il ne
+donne que ses chiffres, prêts à coller dans une recherche; copié depuis un titre ou un sous-titre, il garde ses traits
+d’union.
 
 Les propriétés qu’affiche une carte, et leur emplacement, forment la disposition de la carte du type d’item, que les
 administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et

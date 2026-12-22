@@ -29,8 +29,9 @@ entités : voir [Ajouter et modifier des entités](entities.md).
      logo d’un éditeur. L’option est désactivée au départ.
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
-   si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Les champs sont décrits dans
-   [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
+   si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, et
+   un **Nombre** peut avoir des limites. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez
+   les propriétés par leur poignée pour les ordonner.
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les entités de ce type seront nommées. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -124,7 +125,8 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
 
 Une propriété supprimée quitte aussi la carte. Une propriété renommée, ou dont le type change, reste sur la carte.
 
-Changer l’en-tête renomme aussitôt les entités du type, et leur liste suit le nouvel ordre alphabétique.
+Changer l’en-tête, ou le format d’une propriété qui en fait partie, renomme aussitôt les entités du type, et leur liste
+suit le nouvel ordre alphabétique.
 
 ## Réordonner les types d’entités
 

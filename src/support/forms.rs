@@ -5,20 +5,26 @@ use std::collections::HashMap;
 use laravel::validation::invalid;
 use serde_json::Value;
 
+use crate::models::SentValues;
+
 /// The `values` field of the form of an item or an entity, by property id. A form with a file turns every field
-/// into text, so it sends them as JSON text instead, to keep numbers and yes/no what they are.
-pub fn values(field: Value) -> laravel::Result<HashMap<String, Value>> {
+/// into text, so it sends them as JSON text instead, to keep numbers and yes/no what they are. `accept_format` is
+/// [`SentValues::accepted`].
+pub fn values(field: Value, accept_format: Vec<String>) -> laravel::Result<SentValues> {
     let values = match field {
         Value::Null => Some(HashMap::new()),
         Value::Object(values) => Some(values.into_iter().collect()),
         Value::String(text) => serde_json::from_str(&text).ok().map(trimmed),
         _ => None,
     };
-    let Some(values) = values else {
+    let Some(fields) = values else {
         invalid!("values" => "errors.invalid");
     };
 
-    Ok(values)
+    Ok(SentValues {
+        fields,
+        accepted: accept_format.into_iter().collect(),
+    })
 }
 
 /// `TrimStrings` trims the fields of a form, not what is inside JSON text: done here, at every depth as it does, so

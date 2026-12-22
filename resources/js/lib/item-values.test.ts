@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { draftErrors, draftOf, valuesOf } from '@/lib/item-values';
+import { acceptedNames, acceptedOf, draftErrors, draftOf, stillAccepted, valuesOf } from '@/lib/item-values';
 import type { LinkValue, Property } from '@/types';
 
 const property = (id: string, kind: Property['kind'], required = false): Property => ({
@@ -131,5 +131,57 @@ describe('draftErrors', () => {
             'values.year': 'errors.whole_number',
         });
         expect(draftErrors(required, { year: '' }, () => false)).toEqual({ 'values.year': 'errors.required' });
+    });
+});
+
+describe('the values accepted despite their format', () => {
+    const properties: Property[] = [
+        { ...property('isbn', 'text'), rules: { format: 'isbn' } },
+        cast({ ...linkValue('text'), rules: { format: 'barcode' } }),
+    ];
+    const draft = {
+        isbn: '978-2-07-036822-7',
+        actors: [
+            { key: 'a', entity: 'keanu', value: '96385074' },
+            { key: 'b', entity: 'keanu', value: '123' },
+        ],
+    };
+
+    it('are at first those saved without it', () => {
+        expect(acceptedOf(properties, draft)).toEqual(['isbn', 'actors:b']);
+        expect(acceptedOf(properties, { isbn: '', actors: [] })).toEqual([]);
+    });
+
+    it('have no error, unlike the others', () => {
+        expect(draftErrors(properties, draft, () => false)).toEqual({
+            'values.isbn': 'errors.isbn',
+            'values.actors.1': 'errors.barcode',
+        });
+        expect(draftErrors(properties, draft, () => false, ['isbn'])).toEqual({ 'values.actors.1': 'errors.barcode' });
+        expect(draftErrors(properties, draft, () => false, ['isbn', 'actors:b'])).toEqual({});
+    });
+
+    it('still have any other error', () => {
+        const year = [{ ...property('year', 'number'), rules: { min: 1450, max: 2100 } }];
+
+        expect(draftErrors(year, { year: '19650' }, () => false, ['year'])).toEqual({
+            'values.year': 'errors.between?min=1450&max=2100',
+        });
+    });
+
+    it('are named by the position of their row, which follows it', () => {
+        expect(acceptedNames(properties, draft, ['isbn', 'actors:b'])).toEqual(['isbn', 'actors.1']);
+
+        const shorter = draft.actors.slice(1);
+        const accepted = stillAccepted(['isbn', 'actors:b'], 'actors', draft.actors, shorter);
+        expect(acceptedNames(properties, { ...draft, actors: shorter }, accepted)).toEqual(['isbn', 'actors.0']);
+    });
+
+    it('are no longer once they change or go', () => {
+        const changed = draft.actors.map((row) => ({ ...row, value: '1234' }));
+
+        expect(stillAccepted(['isbn', 'actors:b'], 'isbn', draft.isbn, '9')).toEqual(['actors:b']);
+        expect(stillAccepted(['isbn', 'actors:b'], 'actors', draft.actors, changed)).toEqual(['isbn']);
+        expect(stillAccepted(['isbn', 'actors:b'], 'actors', draft.actors, [])).toEqual(['isbn']);
     });
 });

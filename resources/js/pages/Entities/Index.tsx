@@ -11,6 +11,7 @@ import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import { useLinkedEntities } from '@/hooks/use-entity-links';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
@@ -33,6 +34,9 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [undeletable, setUndeletable] = useState<Entity | null>(null);
     const { gender } = entityType;
+    const { named } = useLinkedEntities();
+    /** The values as titles show them. */
+    const titleValues = ({ values }: Entity) => named(entityType.properties, values);
 
     const addButton = (
         <Button onClick={() => setEditing({ type: entityType })}>
@@ -44,16 +48,16 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
     const remove = (entity: Entity) =>
         router.delete(`/entities/${entity.id}`, {
             preserveScroll: true,
-            onSuccess: () => toastItem('deleted', entityType, entity.values, t),
+            onSuccess: () => toastItem('deleted', entityType, titleValues(entity), t),
             // An item may have started to use it since the page loaded.
             onError: () => setUndeletable(entity),
         });
 
-    const refusalOf = ({ id, values }: Entity): Refusal => {
-        const count = itemCounts[id];
+    const refusalOf = (entity: Entity): Refusal => {
+        const count = itemCounts[entity.id];
 
         return {
-            title: t('entities.delete_refused_title', { name: itemTitle(entityType, values, t) }),
+            title: t('entities.delete_refused_title', { name: itemTitle(entityType, titleValues(entity), t) }),
             description: count
                 ? t(`entities.used_${count === 1 ? 'one' : 'other'}`, { count })
                 : t('errors.entity_in_use'),
@@ -100,7 +104,7 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
                                             inRow
                                             singular={entityType.singular}
                                             header={entityType.header}
-                                            values={entity.values}
+                                            values={titleValues(entity)}
                                         />
                                     </TableCell>
                                     <TableCell className="align-top">
@@ -145,7 +149,7 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
             />
             <DeleteDialog
                 target={deleting}
-                title={({ values }) => t('items.delete_title', { name: itemTitle(entityType, values, t) })}
+                title={(entity) => t('items.delete_title', { name: itemTitle(entityType, titleValues(entity), t) })}
                 description={() => t('entities.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}

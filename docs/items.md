@@ -55,8 +55,9 @@ Both pages render `Collection` (`collection::render`) with:
   (`Entity::titles`), `null` for an untitled one.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
-`PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `image`, a file,
-and `PUT` takes `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
+`PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
+the values to [save despite their format](#saving-despite-the-format), and `image`, a file, and `PUT` takes
+`remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
 (`ItemPolicy::manage`).
 
 Adding redirects to the first page of the list the form was opened from, where the new item is: the page of its type
@@ -79,8 +80,9 @@ entity of a property that takes several, by its position. The form shows each un
 | A key that isn't a property of the type | `errors.invalid` |
 | A required property without a value | `errors.required` |
 | A value invalid for its kind (see below) | The kind's key |
+| A value that breaks a [rule of its property](#rules-of-a-property) | The rule's key |
 
-`PropertyKind::check` (`src/models/property.rs`) holds each kind's rule, for a value that isn't empty:
+`PropertyKind::check` (`src/models/property.rs`) checks a value that isn't empty, and gives the one to store:
 
 | Kind | Form field | Accepted | Refused |
 | --- | --- | --- | --- |
@@ -96,10 +98,37 @@ states its form field and its check in `PropertyKind::check` when it is introduc
 title (`PropertyKind::fits_header`): add its row here and to the help's table of fields,
 [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
-The form checks two of these before sending, so that their errors show together (`draftErrors`, in
-`resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, and a number that isn't
-whole, text a number input can't read included. Its limit is 2^53 − 1 (`Number.isSafeInteger`), stricter than the
-server's 64 bits. The server checks everything again.
+The form checks some of these before sending, so that their errors show together (`draftErrors`, in
+`resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, a number that isn't
+whole, text a number input can't read included, and the rules of the property. A number's limit in the page is 2^53 − 1
+(`Number.isSafeInteger`), stricter than the server's 64 bits. The server checks everything again.
+
+### Rules of a property
+
+`PropertyKind::check` also applies the [rules](item-types.md#rules) of the property, or those of the value it associates
+with each entity. An empty value breaks none: only **Required** refuses it.
+
+| Refused | Key |
+| --- | --- |
+| A number outside the limits | `errors.between`, `errors.at_least` or `errors.at_most`, by which limits there are |
+| A text too short or too long, in characters | `errors.min_length_*`, `errors.max_length_*` |
+| A text that isn't in the format | `errors.isbn`, `errors.barcode` |
+
+The first two carry the limits in [their parameters](localization.md#messages-from-the-server). A text in the format is
+stored [without its spaces and hyphens](item-types.md#formats).
+
+### Saving despite the format
+
+An old book can bear a wrong ISBN, so a value refused for its format, and for nothing else, can be saved as typed. The
+form shows **Save despite this error** under the message (`ValueError`, in
+`resources/js/components/items/value-error.tsx`), and sends the names of the checked values in `accept_format`: a
+property id, or `<property id>.<row>` for a value associated with an entity.
+
+- **The server reads `accept_format` only where it checks the format.** Limits, lengths and **Required** refuse a value
+  whatever the list says.
+- **An accepted value that is in the format** is stored like any other.
+- **The checkbox starts checked** for a saved value that isn't in the format (`acceptedOf`), so that editing another
+  field doesn't ask again. Changing the value unchecks it (`stillAccepted`).
 
 ## Links to entities
 
@@ -204,13 +233,16 @@ to 88 px on a narrow card, and the areas, measured without the image, stack on a
 `cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each area shows, with its Vitest tests in
 `item-layout.test.ts`.
 
-Titles, cards and messages show the entities by their titles, as text made before `renderHeader` and the card see them,
-with commas between several, and “Untitled author” for an entity without a title. `useEntityLinks` gives both forms:
+Titles, cards and messages show the texts in the [format](item-types.md#formats) of their property and the entities by
+their titles, as text made before `renderHeader` and the card see them, with commas between several, and “Untitled
+author” for an entity without a title. `useEntityLinks` gives both forms:
 
 - `named`, for titles, subtitles and messages: each entity once, by its name alone.
 - `detailed`, for the properties of the card: each entity once, at the place of its first row, followed by its values in
   parentheses, like “Keanu Reeves (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)”. An entity without a value has
-  its name alone. A yes/no shows its label when it's yes, and nothing otherwise.
+  its name alone. A yes/no shows its label when it's yes, and nothing otherwise. A stand-in (`uncopiedHyphen`) replaces
+  the hyphens of an ISBN, which `ShownValue` shows as generated content: copying the ISBN gives its digits only, and a
+  screen reader still reads the hyphens.
 
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).

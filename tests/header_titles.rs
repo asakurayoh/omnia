@@ -1,7 +1,12 @@
 use std::collections::HashMap;
 
-use app::models::{Header, HeaderEntry, HeaderTemplate, PropertyValues, SubtitlePosition};
+use app::models::{
+    EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules, PropertyValues,
+    SubtitlePosition, TextFormat,
+};
+use laravel::model::create;
 use laravel::str::{self, Ulid};
+use laravel::testing::prelude::*;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -10,6 +15,8 @@ use serde_json::Value;
 struct Case {
     case: String,
     templates: Vec<Template>,
+    #[serde(default)]
+    formats: HashMap<String, TextFormat>,
     values: HashMap<String, Value>,
     title: Option<String>,
 }
@@ -30,10 +37,23 @@ struct Entry {
 }
 
 /// `resources/js/lib/item-header.test.ts` runs the same cases against `renderHeader`.
-#[test]
-fn a_header_gives_the_same_titles_as_the_page() {
+#[laravel::test]
+async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> laravel::Result<()> {
     let cases: Vec<Case> = serde_json::from_str(include_str!("fixtures/header-titles.json")).expect("the cases");
-    let ids: HashMap<&str, Ulid> = ["name", "alias", "number"].map(|name| (name, str::ulid())).into();
+    let mut entity_type = EntityType::factory().create().await?;
+    let mut properties: HashMap<&str, EntityTypeProperty> = HashMap::new();
+    for (position, name) in (0..).zip(["name", "alias", "number"]) {
+        let property = create!(entity_type.properties() {
+            label: name,
+            slug: name,
+            kind: PropertyKind::Text,
+            required: false,
+            position,
+        })
+        .await?;
+        properties.insert(name, property);
+    }
+    let ids: HashMap<&str, Ulid> = properties.iter().map(|(name, property)| (*name, property.id)).collect();
     let entries = |entries: Vec<Entry>| -> Vec<HeaderEntry> {
         entries
             .into_iter()
@@ -46,7 +66,7 @@ fn a_header_gives_the_same_titles_as_the_page() {
     };
 
     for case in cases {
-        let header = Header {
+        entity_type.header = Header {
             subtitle_position: SubtitlePosition::Below,
             templates: case
                 .templates
@@ -63,8 +83,21 @@ fn a_header_gives_the_same_titles_as_the_page() {
             .map(|(name, value)| (ids[name.as_str()], value))
             .collect();
 
-        assert_eq!(header.title(&values), case.title, "{}", case.case);
+        let properties: Vec<EntityTypeProperty> = properties
+            .iter()
+            .map(|(name, property)| EntityTypeProperty {
+                rules: case.formats.get(*name).map(|format| PropertyRules {
+                    format: Some(*format),
+                    ..PropertyRules::default()
+                }),
+                ..property.clone()
+            })
+            .collect();
+
+        assert_eq!(entity_type.title_of(&properties, &values), case.title, "{}", case.case);
     }
+
+    Ok(())
 }
 
 #[test]

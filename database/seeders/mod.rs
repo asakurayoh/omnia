@@ -422,7 +422,7 @@ async fn item(
     image: Option<&[u8]>,
 ) -> laravel::Result<()> {
     let fields = fields(&item_type.properties, values);
-    items::create(user, item_type.id, fields, image_change(image)).await?;
+    items::create(user, item_type.id, fields.into(), image_change(image)).await?;
 
     Ok(())
 }
@@ -477,7 +477,7 @@ async fn actor(actors: &EntityType, name: &str, nationality: &str) -> laravel::R
 /// The id of a new entity of `entity_type`, with its values by property slug, and its image if any.
 async fn entity(entity_type: &EntityType, values: &[(&str, Value)], image: Option<&[u8]>) -> laravel::Result<Ulid> {
     let fields = fields(&entity_type.properties, values);
-    let entity = entities::create(entity_type.id, fields, image_change(image), false).await?;
+    let entity = entities::create(entity_type.id, fields.into(), image_change(image), false).await?;
 
     Ok(entity.id)
 }

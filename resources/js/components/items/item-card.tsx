@@ -5,11 +5,11 @@ import { CardHeading } from '@/components/card-heading';
 import { ItemImage } from '@/components/items/item-image';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ShownValue } from '@/components/shown-value';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
 import type { Values } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
-import { shownValue } from '@/lib/item-values';
 import { cn } from '@/lib/utils';
 import type { TypeHeader, ItemLayout, ItemType } from '@/types';
 
@@ -95,7 +95,6 @@ export function ItemCardContent({
     image?: ShownImage | null;
     hideType?: boolean;
 }) {
-    const t = useTranslation();
     const areas = cardAreas(layout, values);
     const columns = [areas.left, areas.right].filter((keys) => keys.length > 0);
 
@@ -121,7 +120,7 @@ export function ItemCardContent({
                                         <Fragment key={key}>
                                             <dt className="text-muted-foreground">{labels.get(key)}</dt>
                                             <dd className="break-words whitespace-pre-line">
-                                                {shownValue(values[key], t)}
+                                                <ShownValue value={values[key]} />
                                             </dd>
                                         </Fragment>
                                     ))}
@@ -134,7 +133,9 @@ export function ItemCardContent({
                             {areas.wide.map((key) => (
                                 <div key={key} className="flex flex-col gap-1">
                                     <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                                    <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
+                                    <dd className="break-words whitespace-pre-line">
+                                        <ShownValue value={values[key]} />
+                                    </dd>
                                 </div>
                             ))}
                         </dl>

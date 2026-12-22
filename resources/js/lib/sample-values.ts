@@ -1,5 +1,6 @@
 import { linksText } from '@/lib/entity-links';
-import type { ItemValue, LinkValue, LinkValueKind, PropertyKind } from '@/types';
+import { showText } from '@/lib/property-rules';
+import type { ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules } from '@/types';
 
 /** The example values of a preview, by kind of property. */
 export type Examples = Record<PropertyKind, (string | boolean)[]>;
@@ -28,15 +29,25 @@ export const entityExamples: Examples = {
     entity: [],
 };
 
-/** Fixed example values, by property key: the nth property of a kind gets the nth example of that kind. */
+/** The example of a text with a format, whichever it is: the digits of an ISBN are those of its barcode. */
+const formatExample = '9782070368228';
+
+/**
+ * Fixed example values, by property key: the nth property of a kind gets the nth example of that kind, and a text with
+ * a format an example of it.
+ */
 export function sampleValues(
-    properties: { key: string; kind: PropertyKind }[],
+    properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
     samples: Examples,
 ): Record<string, string | boolean> {
     const counts: Partial<Record<PropertyKind, number>> = {};
     const values: Record<string, string | boolean> = {};
 
     for (const property of properties) {
+        if (property.rules?.format) {
+            values[property.key] = showText(property.rules.format, formatExample);
+            continue;
+        }
         const examples = samples[property.kind];
         const position = counts[property.kind] ?? 0;
         counts[property.kind] = position + 1;
@@ -62,7 +73,10 @@ export function withLinkValues(
     const values = { ...samples };
     for (const { key, link_value: linkValue } of properties) {
         if (!linkValue) continue;
-        const link = { entity: String(values[key]), value: linkValueExamples[linkValue.kind] };
+        const link = {
+            entity: String(values[key]),
+            value: linkValue.rules?.format ? formatExample : linkValueExamples[linkValue.kind],
+        };
         // The examples are names already, not ids.
         values[key] = linksText([link], null, (name) => name, linkValue);
     }

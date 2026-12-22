@@ -1,7 +1,7 @@
 //! The values of items and of entities, by property: what a form may send, and what the activity log keeps of their
 //! type.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use laravel::db;
 use laravel::str::Ulid;
@@ -14,15 +14,40 @@ use crate::models::{Gender, TypeProperty};
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
 
+/// The values as a form sends them.
+#[derive(Debug, Default)]
+pub struct SentValues {
+    /// By property id.
+    pub fields: HashMap<String, Value>,
+    /// The values to save even if they aren't in the format of their property: its id, or `<property id>.<row>` for a
+    /// value associated with an entity. Any other error still refuses them.
+    pub accepted: HashSet<String>,
+}
+
+impl From<HashMap<String, Value>> for SentValues {
+    fn from(fields: HashMap<String, Value>) -> Self {
+        Self {
+            fields,
+            accepted: HashSet::new(),
+        }
+    }
+}
+
 /// Why a value is refused, as translation keys: the whole of it, or some rows of a list, by their position.
 pub enum ValueError {
-    Whole(&'static str),
-    Rows(Vec<(usize, &'static str)>),
+    Whole(String),
+    Rows(Vec<(usize, String)>),
+}
+
+impl From<String> for ValueError {
+    fn from(message: String) -> Self {
+        Self::Whole(message)
+    }
 }
 
 impl From<&'static str> for ValueError {
     fn from(message: &'static str) -> Self {
-        Self::Whole(message)
+        Self::Whole(message.into())
     }
 }
 
@@ -69,6 +94,20 @@ pub fn resolve_values<P: TypeProperty>(
     }
 
     Ok(values)
+}
+
+/// The values as a title shows them: the texts in the format of their property, the others as they are.
+pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues) -> PropertyValues {
+    let mut shown = values.clone();
+    for property in properties {
+        if let Some(format) = property.rules().and_then(|rules| rules.format)
+            && let Some(Value::String(text)) = shown.get_mut(&property.id())
+        {
+            *text = format.show(text);
+        }
+    }
+
+    shown
 }
 
 /// Only `null`, a text of nothing but spaces and a list without entities are empty, as in

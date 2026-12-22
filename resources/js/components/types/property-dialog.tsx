@@ -2,6 +2,7 @@ import { AlignLeftIcon, HashIcon, LinkIcon, type LucideIcon, ToggleRightIcon, Ty
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { RulesFields } from '@/components/types/rules-fields';
 import { useTypeFamily } from '@/components/types/type-family';
 import { isSlug } from '@/components/types/type-name-fields';
 import { FieldHelp } from '@/components/field-help';
@@ -15,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useClearChangedErrors } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
+import { isUnreadable } from '@/lib/inputs';
+import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
 import type { LinkValue, LinkValueKind, PropertyDraft, PropertyKind } from '@/types';
@@ -85,7 +88,16 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
 }
 
 type Errors = Partial<
-    Record<'label' | 'slug' | 'entity_type_id' | 'link_value.label' | 'link_value.entity_type_id', TranslationKey>
+    Record<'label' | 'slug' | 'entity_type_id' | 'link_value.label' | 'link_value.entity_type_id', TranslationKey> &
+        Record<`${RulesPath}.${LimitName}`, string>
+>;
+
+/** Where the rules of a property, and those of the value it associates with each entity, are in the form. */
+type RulesPath = 'rules' | 'link_value.rules';
+
+const rulesIds = { rules: 'property', 'link_value.rules': 'property-link-value' } as const satisfies Record<
+    RulesPath,
+    string
 >;
 
 const noLinkValue: LinkValue = { label: '', kind: 'text', entity_type_id: null, required: false };
@@ -113,15 +125,22 @@ function PropertyForm({
     const [multiple, setMultiple] = useState(property?.multiple ?? false);
     const [associates, setAssociates] = useState(!!property?.link_value);
     const [linkValue, setLinkValue] = useState(property?.link_value ?? noLinkValue);
+    const [rules, setRules] = useState(rulesDraftOf(property?.rules));
+    const [linkRules, setLinkRules] = useState(rulesDraftOf(property?.link_value?.rules));
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
+    const clearErrors = (fields: string[]) =>
+        setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field))));
     useClearChangedErrors(
-        { label, slug: slugText, entity_type_id: entityType, link_value: linkValue },
+        {
+            label,
+            slug: slugText,
+            entity_type_id: entityType,
+            rules,
+            link_value: { ...linkValue, rules: linkRules },
+        },
         errors,
-        (fields) =>
-            setErrors((shown) =>
-                Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field))),
-            ),
+        clearErrors,
     );
     const isEntity = kind === 'entity';
     // Only item types have properties that link to entities.
@@ -135,6 +154,7 @@ function PropertyForm({
                       ...linkValue,
                       label: linkValue.label.trim(),
                       entity_type_id: linkValue.kind === 'entity' ? linkValue.entity_type_id : null,
+                      rules: rulesOf(linkValue.kind, linkRules),
                   }
                 : null,
     };
@@ -144,11 +164,12 @@ function PropertyForm({
         slugText === property.slug &&
         kind === property.kind &&
         required === property.required &&
+        sameRules(rulesOf(kind, rules), property.rules) &&
         (linkFields?.entity_type_id ?? null) === (property.entity_type_id ?? null) &&
         (linkFields?.multiple ?? false) === (property.multiple ?? false) &&
         sameLinkValue(linkFields?.link_value, property.link_value);
 
-    const submit = (event: FormEvent) => {
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         // The dialog sits inside the type's form in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
@@ -166,6 +187,14 @@ function PropertyForm({
             found['link_value.entity_type_id'] = 'errors.required';
         }
 
+        const inputs = event.currentTarget.elements;
+        const checkRules = (path: RulesPath, checked: PropertyKind, draft: RulesDraft) => {
+            const refused = rulesErrors(checked, draft, (name) => isUnreadable(inputs, `${rulesIds[path]}-${name}`));
+            for (const [name, error] of Object.entries(refused)) found[`${path}.${name as LimitName}`] = error;
+        };
+        checkRules('rules', kind, rules);
+        if (associated) checkRules('link_value.rules', associated.kind, linkRules);
+
         const submitted = {
             id: property?.id,
             key: property?.key ?? crypto.randomUUID(),
@@ -173,6 +202,7 @@ function PropertyForm({
             slug: slugText,
             kind,
             required,
+            rules: rulesOf(kind, rules),
             ...linkFields,
         };
         setErrors(found);
@@ -192,7 +222,7 @@ function PropertyForm({
 
     return (
         <>
-            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
                 <FormDialogBody>
                     <FieldGroup>
                         <Field data-invalid={!!errors.label}>
@@ -236,6 +266,14 @@ function PropertyForm({
                             value={kind}
                             onChange={setKind}
                         />
+                        <RulesFields
+                            id={rulesIds.rules}
+                            kind={kind}
+                            value={rules}
+                            onChange={setRules}
+                            errorOf={(name) => errors[`rules.${name}`]}
+                            onEdit={(name) => clearErrors([`rules.${name}`])}
+                        />
                         {isEntity && (
                             <>
                                 <EntityTypeField
@@ -258,7 +296,10 @@ function PropertyForm({
                                         onChange={setLinkValue}
                                         associated={associates}
                                         onAssociatedChange={setAssociates}
+                                        rules={linkRules}
+                                        onRulesChange={setLinkRules}
                                         errors={errors}
+                                        clearErrors={clearErrors}
                                     />
                                 )}
                             </>
@@ -294,7 +335,11 @@ function sameLinkValue(a: LinkValue | null | undefined, b: LinkValue | null | un
     if (!a || !b) return !a && !b;
 
     return (
-        a.label === b.label && a.kind === b.kind && a.entity_type_id === b.entity_type_id && a.required === b.required
+        a.label === b.label &&
+        a.kind === b.kind &&
+        a.entity_type_id === b.entity_type_id &&
+        a.required === b.required &&
+        sameRules(a.rules, b.rules)
     );
 }
 
@@ -304,13 +349,19 @@ function LinkValueFields({
     onChange,
     associated,
     onAssociatedChange,
+    rules,
+    onRulesChange,
     errors,
+    clearErrors,
 }: {
     value: LinkValue;
     onChange: (value: LinkValue) => void;
     associated: boolean;
     onAssociatedChange: (associated: boolean) => void;
+    rules: RulesDraft;
+    onRulesChange: (rules: RulesDraft) => void;
     errors: Errors;
+    clearErrors: (fields: string[]) => void;
 }) {
     const t = useTranslation();
     const labelError = errors['link_value.label'];
@@ -359,6 +410,14 @@ function LinkValueFields({
                             error={errors['link_value.entity_type_id']}
                         />
                     )}
+                    <RulesFields
+                        id={rulesIds['link_value.rules']}
+                        kind={value.kind}
+                        value={rules}
+                        onChange={onRulesChange}
+                        errorOf={(name) => errors[`link_value.rules.${name}`]}
+                        onEdit={(name) => clearErrors([`link_value.rules.${name}`])}
+                    />
                     <Field orientation="horizontal">
                         <Checkbox
                             id="property-link-value-required"
