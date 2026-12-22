@@ -39,6 +39,13 @@ describe('details', () => {
         expect(details(changed, t, names)).toEqual(['Author: — → Terry Pratchett, Untitled author']);
     });
 
+    it('says what happened to the image of an item, whether or not its values changed', () => {
+        expect(details(entry({ properties: { image: 'replaced' } }), t, names)).toEqual(['Image: replaced']);
+        expect(details(entry({ event: 'created', properties: { image: 'added' } }), t, names)).toEqual([
+            'Image: added',
+        ]);
+    });
+
     it('gives the entity type and Several values of a property that links to entities', () => {
         const property = (fields: Partial<ActivityEntry>) =>
             entry({

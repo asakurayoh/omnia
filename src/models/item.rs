@@ -9,7 +9,7 @@ use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{ItemType, LogName, PropertyValues, User, linked_ids, values};
+use crate::models::{Image, ItemType, LogName, PropertyValues, User, linked_ids, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -21,6 +21,8 @@ pub struct Item {
     pub user_id: u64,
     pub item_type_id: Ulid,
     pub values: Json<PropertyValues>,
+    #[serde(serialize_with = "Image::for_page")]
+    pub image: Option<Image>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -39,6 +41,17 @@ impl Item {
             .order_by(Self::id.desc())
             .paginate(PER_PAGE)
             .await
+    }
+
+    /// The images of the items of a type, every user's.
+    pub async fn images_of(item_type: Ulid) -> laravel::Result<Vec<Image>> {
+        let images = Self::query()
+            .filter(Self::item_type_id.eq(item_type))
+            .filter(Self::image.is_not_null())
+            .pluck(Self::image)
+            .await?;
+
+        Ok(images.into_iter().flatten().collect())
     }
 
     /// The ids of the entities the item links to, through any of its properties.
@@ -117,10 +130,12 @@ impl ItemFactory {
 
 impl ActivityModel for Item {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::Items.options().log_only(["values"])
+        // A change of the image alone changes no value: `actions::items` records it, and nothing when nothing changed.
+        LogName::Items.options().log_only(["values"]).log_empty_changes()
     }
 
-    // `actions::items` loads the type with its properties before every write, and adds the titles of the entities.
+    // `actions::items` loads the type with its properties before every write, and adds the titles of the entities and
+    // what happened to the image.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         let Some(item_type) = self.item_type.try_loaded() else {
             return Ok(());

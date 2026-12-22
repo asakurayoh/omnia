@@ -19,7 +19,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `docs/` — Project documentation for developers; update it with every feature.
 - `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it to signed-in users by permission and its public pages to signed-out visitors (see `docs/help-pages.md`).
 - `database/migrations/` — Database migrations.
-- `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`).
+- `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`), with its images in `images/`: every one is under a free license, noted in the `LICENSES.md` beside them.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
@@ -61,7 +61,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Record every change to users, settings, item types, entity types, items and entities, and every security event, in the activity log: models through `ActivityModel`, anything else through `actions::activity_log::Entry`, and console commands and scheduled tasks run their writes in `activity_log::as_author(Author::Console, …)` (see `docs/activity-log.md#recording-something-new`).
 - Keep the help in step with the interface: a change users can see (a page, button, label, setting, permission, flow or limit) updates the help page that covers it in both languages, or adds one when none does (see `docs/help-pages.md`).
 - Review every documentation change (`docs/`, README, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page to one Diátaxis type.
-- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself. A test that saves, deletes or seeds images fakes the disk, or it changes the checkout's real files (see `docs/images.md#tests`).
 
 ## Skills
 

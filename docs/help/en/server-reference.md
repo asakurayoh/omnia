@@ -61,6 +61,7 @@ file.
 | `DATABASE_URL` | Yes | The PostgreSQL database, like `postgres://user:password@host:5432/omnia` |
 | `LOG_CHANNEL` | No | Where the logs go: `stderr` by default; `stderr,daily` also writes a file a day in `storage/logs/` |
 | `LOG_LEVEL` | No | The least important messages logged: `info` by default, `debug` for more, `warn` or `error` for less |
+| `FILESYSTEM_DISK` | No | Where the images of the items go: `local` by default, in `storage/app/private/`, which only Omnia serves, to their owner. Leave it unset: `public` would open them to anyone with their address |
 | `SESSION_DRIVER` | Yes | `database`, so that signing someone out everywhere ends their sessions on every device. Unset, the sessions live in the browsers’ cookies |
 | `CACHE_STORE` | Yes | `database`, so that the sign-in codes and the limits on attempts survive a restart. Unset, they live in the web server’s memory |
 | `SERVER_HOST`, `SERVER_PORT` | No | Where the web server listens; `127.0.0.1` and `8000` by default |

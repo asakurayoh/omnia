@@ -30,8 +30,8 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Language | Always | Switches the application language. |
 | Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu. Signed out, forces light or dark in this browser, or follows the device again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
-| Fill with demo data | Always | Empties the database like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
-| Reset the application | Always | Empties the database, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
+| Fill with demo data | Always | Empties the database and the uploaded images like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
+| Reset the application | Always | Empties the database and the uploaded images, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
 
 Some behaviours to know:
 
@@ -40,7 +40,8 @@ Some behaviours to know:
 - **Clicking Google with the fake client** ends on a Google error page: the client only exists to show the button.
 - **Reset empties every table but `migrations` and the [roles and permissions](permissions.md) the migrations create
   (`roles`, `permissions`, `role_has_permissions`); it doesn't rerun the migrations.** After editing a migration, still
-  run `ddev laravel migrate:fresh`. Reset also sets the language back to English, the default.
+  run `ddev laravel migrate:fresh`, which leaves the files of the [images](images.md#deleting) behind. Reset also sets
+  the language back to English, the default.
 - **Signed in, the theme is the user's, on the server:** the toolbar sends the same `PUT /profile/theme` as the avatar
   menu, so both always show the same choice. **Signed out, it is kept in the browser** (`omnia.theme` in local
   storage), to see the public pages in another theme than the device's; signed in, the user's theme wins over it, and
@@ -55,16 +56,17 @@ Some behaviours to know:
 
 The demo data installs the application with one administrator, **Demo User** (`demo@example.com`), two item types,
 **Books** and **Records**, and two [entity types](entity-types.md), **Authors** and **Publishers**, each with a header
-and a card layout. There are six [authors](entities.md) and three publishers. The administrator's collection has four
-items, three books and a record. A book links to its authors, several if needed, and to its publisher: **Good Omens**
-has two authors, and **Foundation** none, so its card falls back to a shorter template. Books place Publisher in the
-left column, Read in the right one and Summary across the card; Records place Label at the left and Speed at the right;
-the other properties stay available. Foundation, with only a title and a year, shows nothing under its header. Authors
-show Nationality as the subtitle, with Birth year and Biography in the layout; Publishers show City as the subtitle,
-with Country in the layout. The previews' example values follow **Dune**'s (see [the Layout
-step](item-types.md#the-layout-step)) and its author's. It lives in `demo_data` (`database/seeders/mod.rs`), which both
-the toolbar's shortcut and the default seeder call: without the toolbar, `ddev laravel migrate:fresh --seed` gives the
-same application, in English. Add new demo data to `demo_data`.
+and a card layout. There are nine [authors](entities.md) and four publishers. The administrator's collection has seven
+items, five books and two records. Three have a [cover](images.md#demo-data), under a free license: **Ada & Zangemann**,
+**Pepper&Carrot, Book 3** and **Open Goldberg Variations**; the others show the grey square. A book links to its
+authors, several if needed, and to its publisher: **Good Omens** has two authors, and **Foundation** none, so its card
+falls back to a shorter template. Books place Publisher in the left column, Read in the right one and Summary across the
+card; Records place Label at the left and Speed at the right; the other properties stay available. Foundation, with only
+a title and a year, shows nothing under its header. Authors show Nationality as the subtitle, with Birth year and
+Biography in the layout; Publishers show City as the subtitle, with Country in the layout. The previews' example values
+follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its author's. It lives in `demo_data`
+(`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the toolbar, `ddev
+laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to `demo_data`.
 
 The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
 After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item types

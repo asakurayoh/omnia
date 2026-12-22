@@ -3,11 +3,12 @@
 use laravel::model::update;
 use laravel::{cache, db};
 
+use crate::actions::images;
 use crate::models::{Setting, User};
 use crate::seeders;
 
-/// Empty every table but the migrations and the roles and permissions they create, and the cache. Truncating keeps the
-/// schema under the running server intact; an edited migration still needs `migrate:fresh`.
+/// Empty every table but the migrations and the roles and permissions they create, the cache and the images. Truncating
+/// keeps the schema under the running server intact; an edited migration still needs `migrate:fresh`.
 pub async fn reset() -> laravel::Result<()> {
     db::query!(
         "DO $$
@@ -26,6 +27,7 @@ pub async fn reset() -> laravel::Result<()> {
     .unprepared()
     .await?;
 
+    images::delete_all().await?;
     cache::flush().await
 }
 

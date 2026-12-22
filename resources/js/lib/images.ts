@@ -1,0 +1,72 @@
+import type { TranslationKey } from '@/lib/i18n';
+import type { SavedImage } from '@/types';
+
+/** What the server accepts; see `src/actions/images.rs`. */
+export const imageTypes = 'image/jpeg,image/png,image/webp';
+const maxBytes = 10 * 1024 * 1024;
+const maxPixels = 64_000_000;
+
+/** The widths of the reduced images the server makes. */
+const widths = [128, 256, 384];
+
+/** An image as an `<img>` takes it, `width` and `height` being those of the original. */
+export type ShownImage = { src: string; srcSet?: string; sizes?: string; width: number; height: number };
+
+/**
+ * The reduced images of a saved image, under the address of what it belongs to. One narrower than a reduced width isn't
+ * enlarged: it says its real width, once.
+ */
+export function savedImage(path: string, { id, width, height }: SavedImage): ShownImage {
+    const reduced = widths.filter((_, index) => index === 0 || widths[index - 1] < width);
+    const address = (reducedWidth: number) => `${path}/images/${id}/${reducedWidth}`;
+
+    return {
+        src: address(reduced[reduced.length - 1]),
+        srcSet: reduced.map((reducedWidth) => `${address(reducedWidth)} ${Math.min(reducedWidth, width)}w`).join(', '),
+        // The width of an image on a card and in a form: `w-22`, then `w-32`.
+        sizes: '(min-width: 480px) 128px, 88px',
+        width,
+        height,
+    };
+}
+
+/** An image as wide as its place, up to 12rem high, in its proportions: whole, and in place before it loads. */
+export function imageSize({ width, height }: ShownImage) {
+    return { width: `min(100%, ${(12 * width) / height}rem)`, aspectRatio: `${width} / ${height}` };
+}
+
+/** Whether `bytes`, the first of a file, are those of a JPEG, a PNG or a WebP: its name can say anything. */
+function isAcceptedType(bytes: Uint8Array): boolean {
+    const text = String.fromCharCode(...bytes);
+
+    return (
+        text.startsWith('\xff\xd8\xff') ||
+        text.startsWith('\x89PNG\r\n\x1a\n') ||
+        (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP')
+    );
+}
+
+/** Why a file is refused before it's sent, with the server's own messages, or `null`. */
+export async function refusalOf(file: Blob): Promise<TranslationKey | null> {
+    if (!isAcceptedType(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return 'errors.image_type';
+
+    return file.size > maxBytes ? 'errors.image_size' : null;
+}
+
+/** The image of a file, which the caller revokes, or `null` when the browser can't read it or the server wouldn't. */
+export async function previewOf(file: Blob): Promise<ShownImage | null> {
+    const src = URL.createObjectURL(file);
+    const image = new Image();
+    image.src = src;
+
+    try {
+        await image.decode();
+        const { naturalWidth: width, naturalHeight: height } = image;
+        if (width * height <= maxPixels) return { src, width, height };
+    } catch {
+        // Damaged.
+    }
+    URL.revokeObjectURL(src);
+
+    return null;
+}

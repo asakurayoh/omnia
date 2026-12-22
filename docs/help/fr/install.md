@@ -92,7 +92,8 @@ sudo chmod 600 /opt/omnia/.env
 2. Dirigez votre proxy inverse vers `127.0.0.1:8000`. Dans `TRUSTED_PROXIES`, gardez `127.0.0.1` si le proxy tourne
    sur le même serveur, ou inscrivez son adresse. Sans elle, tous les visiteurs semblent venir du proxy, et les limites
    de tentatives de connexion s’appliquent à tout le monde à la fois. Si le proxy tourne sur une autre machine,
-   définissez aussi `SERVER_HOST=0.0.0.0`.
+   définissez aussi `SERVER_HOST=0.0.0.0`. Avec nginx, ajoutez `client_max_body_size 12m;` au bloc `server` d’Omnia :
+   par défaut, il refuse les formulaires de plus de 1 Mo, et les images des items peuvent peser 10 Mo.
 3. Démarrez le serveur Web : `sudo -u omnia ./omnia`. Ouvrez l’adresse d’Omnia : la page de configuration
    s’affiche. Arrêtez le serveur avec Ctrl+C.
 
@@ -177,12 +178,14 @@ Ouvrez l’adresse d’Omnia : la page de configuration s’affiche. Pour créer
 
 ## Mettre Omnia à jour
 
-1. [Sauvegardez](backup.md) la base de données et le fichier `.env`. Omnia exige PostgreSQL 18 ou plus récent : si le
-   vôtre est plus ancien, mettez-le d’abord à niveau.
+1. [Sauvegardez](backup.md) la base de données, les images et le fichier `.env`. Omnia exige PostgreSQL 18 ou plus
+   récent : si le vôtre est plus ancien, mettez-le d’abord à niveau.
 2. Compilez la nouvelle version, comme à l’étape 1.
 3. Arrêtez Omnia, puisque son programme ne peut pas être remplacé pendant qu’il tourne :
    `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.
-4. Remplacez le programme et les dossiers `public/` et `resources/views/`. Gardez `storage/` et `.env`. Rendez-les
-   ensuite à l’utilisateur `omnia` : `sudo chown -R omnia: /opt/omnia`.
+4. Remplacez le programme et les dossiers `public/` et `resources/views/`. Gardez `storage/`, qui contient les images,
+   et `.env`. Rendez-les ensuite à l’utilisateur `omnia` : `sudo chown -R omnia: /opt/omnia`.
 5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`.
-6. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+6. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
+   images ont besoin.
+7. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

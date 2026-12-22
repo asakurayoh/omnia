@@ -6,8 +6,9 @@ use laravel::str::{self, Ulid};
 use serde_json::json;
 
 use crate::actions::activity_log::Entry;
+use crate::actions::images;
 use crate::models::{
-    Gender, HeaderFields, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields, is_reordered, named,
+    Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields, is_reordered, named,
     named_fields,
 };
 
@@ -102,9 +103,14 @@ pub async fn replace_layout(item_type: &mut ItemType, layout: LayoutFields) -> l
 
 /// Delete the type, its properties and its items, of every user. The properties go one by one, before the type, so
 /// that the activity log records each rather than the database deleting them along with the type. The items go with
-/// the type, by the foreign key: the type's entry gives their number, rather than an entry each.
+/// the type, by the foreign key: the type's entry gives their number, rather than an entry each. The files of their
+/// images go once it's committed.
 pub async fn delete(mut item_type: ItemType) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        // Keeps the items being saved waiting: none gets another image after these are read.
+        ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
+        images::delete_after_commit(Item::images_of(item_type.id).await?).await?;
+
         item_type.load_count(ItemType::items).await?;
         for property in item_type.properties().get().await? {
             property.delete().await?;

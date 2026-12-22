@@ -29,7 +29,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 | `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders |
-| `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged | `actions::items` |
+| `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
 | `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged | `Entity` model events; `actions::entities::create` for `created` |
 
 Each entry has:
@@ -56,10 +56,11 @@ Each entry has:
   item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of
   its properties by id, so it reads “Added a book” and names the changed values once the type or its properties are
   renamed or gone (see [items](items.md#activity-log)). An item entry also keeps the titles of its `entities`, as they
-  were. Sign-in, refused sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried
-  and the `reason`: `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with
-  the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was
-  unlinked (`google_unlinked`).
+  were, and what happened to its `image` (`added`, `replaced` or `removed`), never the image itself. Sign-in, refused
+  sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`:
+  `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email`
+  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 
 Some things are never recorded:
 

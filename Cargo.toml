@@ -16,6 +16,8 @@ spatie-laravel-permission = "=0.1.7"
 spatie-laravel-honeypot = { version = "0.1", features = ["inertia"] }
 spatie-laravel-activitylog = "0.2"
 mimalloc = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+webp = { version = "0.3", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -31,3 +33,28 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Reading and resizing a photo takes many seconds unoptimized.
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
+[profile.dev.package.libwebp-sys]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.zune-core]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3

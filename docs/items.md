@@ -1,9 +1,9 @@
 # Items
 
-An item is one thing of a user's collection, like a particular book: a value for some of the properties of its
-[item type](item-types.md). Every signed-in user adds, edits and deletes their own items on **My collection** (`/`),
-with a form built from the properties of the type. Nobody else sees or changes them; administrators read what happens
-to them in the [activity log](activity-log.md).
+An item is one thing of a user's collection, like a particular book: a value for some of the properties of its [item
+type](item-types.md), and an optional [image](images.md). Every signed-in user adds, edits and deletes their own items
+on **My collection** (`/`), with a form built from the properties of the type. Nobody else sees or changes them;
+administrators read what happens to them in the [activity log](activity-log.md).
 
 ## Data
 
@@ -15,6 +15,7 @@ to them in the [activity log](activity-log.md).
 | `user_id` | Its owner. Cascades on delete; not sent to the page |
 | `item_type_id` | Its type, which never changes. Cascades on delete: deleting a type deletes its items, every user's (see [what item types do with items](#what-item-types-do-with-items)) |
 | `values` | JSONB, required: the values, keyed by **property id** (`PropertyValues`, in `src/models/values.rs`) |
+| `image` | JSONB, nullable: its [image](images.md#data), whose files are on the disk |
 | `created_at`, `updated_at` | Timestamps. The list sorts by `created_at`, then `id`, descending (`Item::of`); `(user_id, created_at)` is indexed |
 
 `values` is keyed by property id, like the type's [header](item-types.md#header), so renaming a property, or its slug,
@@ -36,8 +37,9 @@ link to an entity.
 | --- | --- | --- |
 | A page of the user's items, and every item type | `GET /` | `collection::show` |
 | Add an item | `POST /items` | `items::store` |
-| Replace its values | `PUT /items/{item}` | `items::update` |
+| Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
+| Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
 `collection::show` renders `Collection` with `items`, a page of 30 of the user's items, newest first (`Item::of`, a
 paginator), and `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every
@@ -50,15 +52,16 @@ it also gets:
   untitled one.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
-`PUT /items/{item}` takes `values` only, and replaces them all: a value left out is removed. Another user's item answers
-`403` (`ItemPolicy::manage`).
+`PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `image`, a file,
+and `PUT` takes `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
+(`ItemPolicy::manage`).
 
 Adding redirects to `/`, the first page, where the new item is. Editing and deleting redirect back to the page the user
 was on (`Redirect::back`); when deleting its only item makes that page disappear, `collection::show` then leads to the
 last one.
 
-The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values and writes, in one
-transaction.
+The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values, makes the files of
+the image and writes, in one transaction. An edit or a deletion locks the item's row first.
 
 ## Validation
 
@@ -67,6 +70,7 @@ of the type, and drops the empty ones. Errors are keyed `values.<property id>`, 
 
 | Refused | Key |
 | --- | --- |
+| `values` that isn't an object, nor the JSON text of one | `errors.invalid`, on `values` |
 | A key that isn't a property of the type | `errors.invalid` |
 | A required property without a value | `errors.required` |
 | A value invalid for its kind (see below) | The kind's key |
@@ -131,26 +135,29 @@ server sent, and those of the entities chosen or added since. `EntityLinksContex
 
 ## The page
 
-`resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog
-to choose a type when there are several, the list and its dialogs; the item form is `ValuesDialog`
-(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), and the card lives in
-`resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is newest
-first, so adding is a button in the page header rather than a dashed box after the last item, and the links between
-pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the items of
-every page.
+`resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog to
+choose a type when there are several, the list and its dialogs; the item form is `ValuesDialog`
+(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), with an `ImageField` for items only,
+and the card lives in `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the
+list is newest first, so adding is a button in the page header rather than a dashed box after the last item, and the
+links between pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the
+items of every page.
 
-Each card renders its title and subtitle with `renderHeader` (see [rendering](item-types.md#rendering)), or “Untitled
-{singular}” when no template is usable, and a badge with the type's singular name. Under them, it shows the properties
-its type's [card layout](item-types.md#card-layout) places, those with a value, each with its label: the left and right
-columns side by side, then the wide area across the card, its labels above their values. A property in **Available
-properties** never shows there, and a placed one always does when it has a value, even when the header shows it too. A
-type without a layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden.
-An empty area takes no space: with only one column to show, it takes the card's width.
+Each card shows the item's image at its left (`ItemImage`), or a grey square as wide when it has none, and everything
+else at its right, on a phone too. It renders its title and subtitle with `renderHeader` (see
+[rendering](item-types.md#rendering)), or “Untitled {singular}” when no template is usable, and a badge with the type's
+singular name. Under them, it shows the properties its type's [card layout](item-types.md#card-layout) places, those
+with a value, each with its label: the left and right columns side by side, then the wide area across the card, its
+labels above their values. A property in **Available properties** never shows there, and a placed one always does when
+it has a value, even when the header shows it too. A type without a layout shows nothing under the header. A yes/no
+shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area takes no space: with only one column to show, it
+takes the card's width.
 
-The card reads its width through a container query (`@container`, `@sm:`), not the screen's, so a narrow card, on a
-phone, stacks its areas: left, then right, then wide. `ItemCardContent`, in `item-card.tsx`, renders it, for **My
-collection** and for the Layout step's preview alike; `cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each
-area shows, with its Vitest tests in `item-layout.test.ts`.
+The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
+to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.
+`ItemCardContent`, in `item-card.tsx`, renders it, for **My collection** and for the Layout step's preview alike;
+`cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each area shows, with its Vitest tests in
+`item-layout.test.ts`.
 
 Titles, cards and messages show the entities by their titles: `named`, from `useEntityLinks`, turns the ids of an item
 into text before `renderHeader` and the card see them, with commas between several, and “Untitled author” for an entity
@@ -169,21 +176,26 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 | `item_type_id` | The item's type |
 | `singular`, `gender` | The type's singular name, for “Added a book”, and its gender, which picks the French article: « A ajouté une figurine » |
 | `labels` | Every property's label, by property id, to name the changed values |
+| `image` | What happened to the image: `added`, `replaced` or `removed`. Left out when it didn't change, and for a deletion |
 | `entities` | The `title` of each entity the item links to, or linked to before the change, with the `singular` name of its type, by entity id |
 
-`Item::before_activity_logged` reads all but `entities` from the item's type, so each write loads it first, with its
-properties. The titles of the entities take a query, which that function can't make: `actions::items` writes the item
-`without_logging`, and records the entry itself, with the titles (`record`, through `ActivityLog::record_event`).
+`Item::before_activity_logged` reads all but `image` and `entities` from the item's type, so each write loads it first,
+with its properties. The titles of the entities take a query, which that function can't make: `actions::items` writes
+the item `without_logging`, and records the entry itself, with the titles and the image's change (`record`, through
+`ActivityLog::record_event`). An edit of the image alone has an entry too, with no changed value (`log_empty_changes`);
+an edit that changes nothing has none.
 
 The [activity log](activity-log.md) page shows them as “Added a book”, “Edited a book”, with each changed value as
-“Label: old → new”, like “Author: — → Frank Herbert”, and “Deleted a book”; the article agrees with the name, as in
-“Added an album” (see [agreeing with a type's name](localization.md#agreeing-with-a-types-name)).
+“Label: old → new”, like “Author: — → Frank Herbert”, “Image: added”, “Image: replaced” or “Image: removed”, and
+“Deleted a book”; the article agrees with the name, as in “Added an album” (see [agreeing with a type's
+name](localization.md#agreeing-with-a-types-name)).
 
 ## What item types do with items
 
 - **Deleting an item type deletes its items,** every user's, in the same transaction, through the foreign key's
   cascade. Its confirmation says how many: “Its properties and its 12 books will be deleted too.” The type's
-  `deleted` entry in the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)).
+  `deleted` entry in the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)). The
+  files of their images go once it's committed (see [images](images.md#deleting)).
 - **A property that items use can't be deleted, nor change kind or entity type,** while any item, of any user, has a
   value for it, nor lose **Several values** while an item has several. Renaming it stays allowed, since `values` holds
   its id.

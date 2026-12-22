@@ -88,6 +88,8 @@ sudo chmod 600 /opt/omnia/.env
 2. Point your reverse proxy at `127.0.0.1:8000`. In `TRUSTED_PROXIES`, keep `127.0.0.1` when the proxy runs on the same
    server, or put its address. Without it, every visitor seems to come from the proxy, and the limits on sign-in
    attempts apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`.
+   With nginx, add `client_max_body_size 12m;` to Omnia’s `server` block: by default, it refuses forms over 1 MB, and
+   the images of the items can weigh 10 MB.
 3. Start the web server: `sudo -u omnia ./omnia`. Open Omnia’s address: the setup page shows. Stop the server with
    Ctrl+C.
 
@@ -170,12 +172,14 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
 
 ## Update Omnia
 
-1. [Back up](backup.md) the database and the `.env` file. Omnia needs PostgreSQL 18 or later: if yours is older,
-   upgrade it first.
+1. [Back up](backup.md) the database, the images and the `.env` file. Omnia needs PostgreSQL 18 or later: if yours is
+   older, upgrade it first.
 2. Build the new version, as in step 1.
 3. Stop Omnia, since its program can’t be replaced while it runs:
    `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.
-4. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/` and `.env`. Then give them
-   back to the `omnia` user: `sudo chown -R omnia: /opt/omnia`.
+4. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/`, which holds the images, and
+   `.env`. Then give them back to the `omnia` user: `sudo chown -R omnia: /opt/omnia`.
 5. Update the tables: `sudo -u omnia ./omnia migrate --force`.
-6. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+6. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
+   images need.
+7. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

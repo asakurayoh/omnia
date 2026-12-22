@@ -1,0 +1,236 @@
+import { RefreshCwIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { type DragEvent, type ReactElement, useEffect, useId, useRef, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { type TranslationKey, useTranslation } from '@/lib/i18n';
+import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
+import { cn } from '@/lib/utils';
+
+const holdsFile = ({ dataTransfer }: { dataTransfer: DataTransfer | null }) => !!dataTransfer?.types.includes('Files');
+
+/** While the field is shown, a file dropped beside it does nothing, rather than opening in place of the page. */
+function useNoDropBeside() {
+    useEffect(() => {
+        const refuse = (event: globalThis.DragEvent) => {
+            // The field already took it.
+            if (event.defaultPrevented || !holdsFile(event)) return;
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+        };
+        window.addEventListener('dragover', refuse);
+        window.addEventListener('drop', refuse);
+
+        return () => {
+            window.removeEventListener('dragover', refuse);
+            window.removeEventListener('drop', refuse);
+        };
+    }, []);
+}
+
+/**
+ * The image of a form, chosen or dropped, shown before it's saved; see the Images rule in `docs/design.md`. It has no
+ * visible label. The form holds the file and sends it.
+ */
+export function ImageField({
+    file,
+    saved,
+    onChange,
+    onRemove,
+    onRefuse,
+    error,
+}: {
+    /** The file chosen, which replaces `saved`. */
+    file: File | null;
+    /** The image already saved, unless the form removes it. */
+    saved: ShownImage | null;
+    onChange: (file: File) => void;
+    onRemove: () => void;
+    /** With the message of a file that isn't accepted; the image stays as it was. */
+    onRefuse: (error: TranslationKey) => void;
+    error?: string;
+}) {
+    const t = useTranslation();
+    const errorId = useId();
+    const input = useRef<HTMLInputElement>(null);
+    const box = useRef<HTMLButtonElement>(null);
+    const replace = useRef<HTMLButtonElement>(null);
+    /** Tells the latest file chosen from one still being read. */
+    const latest = useRef(0);
+    const focusNext = useRef(false);
+    const [preview, setPreview] = useState<ShownImage | null>(null);
+    const [dragging, setDragging] = useState(false);
+    const shown = file ? preview : saved;
+    const hasImage = !!shown;
+
+    useNoDropBeside();
+
+    useEffect(() => {
+        if (preview) return () => URL.revokeObjectURL(preview.src);
+    }, [preview]);
+
+    useEffect(
+        () => () => {
+            latest.current = -1;
+        },
+        [],
+    );
+
+    // The button that had the focus is gone with the image, or with the box: the one that took its place gets it.
+    useEffect(() => {
+        if (focusNext.current) (hasImage ? replace : box).current?.focus();
+        focusNext.current = false;
+    }, [hasImage]);
+
+    const choose = async (chosen: File | undefined) => {
+        if (!chosen) return;
+        const turn = ++latest.current;
+
+        const refusal = await refusalOf(chosen);
+        const read = refusal ? null : await previewOf(chosen);
+        if (turn !== latest.current) {
+            if (read) URL.revokeObjectURL(read.src);
+            return;
+        }
+        if (!read) {
+            onRefuse(refusal ?? 'errors.image_unreadable');
+            return;
+        }
+
+        focusNext.current = !hasImage;
+        setPreview(read);
+        onChange(chosen);
+    };
+
+    const remove = () => {
+        latest.current++;
+        focusNext.current = true;
+        setPreview(null);
+        onRemove();
+    };
+
+    const openChooser = () => input.current?.click();
+
+    const dropTarget = {
+        onDragOver: (event: DragEvent) => {
+            if (!holdsFile(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+            setDragging(true);
+        },
+        onDragLeave: (event: DragEvent) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        },
+        onDrop: (event: DragEvent) => {
+            if (!holdsFile(event)) return;
+            event.preventDefault();
+            setDragging(false);
+            void choose(event.dataTransfer.files[0]);
+        },
+    };
+
+    return (
+        <div role="group" aria-label={t('image.label')} className="flex flex-col gap-2">
+            <input
+                ref={input}
+                type="file"
+                accept={imageTypes}
+                hidden
+                onChange={(event) => {
+                    void choose(event.target.files?.[0]);
+                    // The same file can be chosen again.
+                    event.target.value = '';
+                }}
+            />
+            {shown ? (
+                <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
+                    <div className="w-22 shrink-0 sm:w-32">
+                        <div className="relative overflow-hidden rounded-md" style={imageSize(shown)} {...dropTarget}>
+                            <img {...shown} alt="" draggable={false} className="size-full" />
+                            {dragging && (
+                                <div className="border-foreground bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md border p-1 text-center text-xs font-medium">
+                                    <UploadIcon aria-hidden className="size-4" />
+                                    {t('image.drop')}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                        <WithTooltip text={t('image.replace')}>
+                            <Button
+                                ref={replace}
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="size-8"
+                                aria-label={t('image.replace')}
+                                aria-describedby={error ? errorId : undefined}
+                                onClick={openChooser}
+                            >
+                                <RefreshCwIcon />
+                            </Button>
+                        </WithTooltip>
+                        <WithTooltip text={t('image.remove')}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="size-8"
+                                aria-label={t('image.remove')}
+                                onClick={remove}
+                            >
+                                <Trash2Icon />
+                            </Button>
+                        </WithTooltip>
+                    </div>
+                </div>
+            ) : (
+                <button
+                    ref={box}
+                    type="button"
+                    onClick={openChooser}
+                    aria-describedby={error ? errorId : undefined}
+                    className={cn(
+                        'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:min-h-32 sm:py-1 sm:text-xs',
+                        error && 'border-destructive',
+                        dragging && 'border-foreground bg-muted border-solid',
+                    )}
+                    {...dropTarget}
+                >
+                    <UploadIcon aria-hidden className="text-muted-foreground mb-1 size-4" />
+                    {dragging ? (
+                        <span className="font-medium">{t('image.drop')}</span>
+                    ) : (
+                        // By the pointer rather than the width: nothing can be dropped on a touch screen.
+                        <>
+                            <span className="pointer-coarse:hidden">
+                                {t.rich('image.drop_or_choose', {
+                                    choose: (
+                                        <span className="font-medium underline underline-offset-2">
+                                            {t('image.choose_word')}
+                                        </span>
+                                    ),
+                                })}
+                            </span>
+                            <span className="hidden font-medium underline underline-offset-2 pointer-coarse:inline">
+                                {t('image.choose')}
+                            </span>
+                        </>
+                    )}
+                    <span className="text-muted-foreground text-xs">{t('image.accepted')}</span>
+                </button>
+            )}
+            <FieldError id={errorId}>{error}</FieldError>
+        </div>
+    );
+}
+
+function WithTooltip({ text, children }: { text: string; children: ReactElement }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger render={children} />
+            <TooltipContent side="bottom">{text}</TooltipContent>
+        </Tooltip>
+    );
+}

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { ImageField } from '@/components/image-field';
 import { EntityField } from '@/components/items/entity-field';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { Button } from '@/components/ui/button';
@@ -16,8 +17,9 @@ import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { savedImage } from '@/lib/images';
 import { type Draft, draftErrors, draftOf, type DraftValue, valuesOf } from '@/lib/item-values';
-import { bodyContainer } from '@/lib/utils';
+import { bodyContainer, cn } from '@/lib/utils';
 import type { Entity, EntityType, Item, ItemType, ItemValue, Property } from '@/types';
 
 /** The type of the item or the entity to add, or the one to edit with its type. */
@@ -28,10 +30,10 @@ export type ValuesDialogTarget = {
     startingValues?: Record<string, ItemValue>;
 };
 
-/** Where a form is sent, and the field that names its type. */
+/** Where a form is sent, the field that names its type, and whether what it saves has an image. */
 const families = {
-    items: { path: '/items', typeField: 'item_type_id' },
-    entities: { path: '/entities', typeField: 'entity_type_id' },
+    items: { path: '/items', typeField: 'item_type_id', hasImage: true },
+    entities: { path: '/entities', typeField: 'entity_type_id', hasImage: false },
 } as const;
 
 type Family = keyof typeof families;
@@ -76,14 +78,26 @@ export function ValuesDialog({
     );
 }
 
-/** From the container width of a field group up, a label sits at the left of its field, its error under the field. */
+/**
+ * In a form without an image, from the container width of a field group up, a label sits at the left of its field, its
+ * error under the field.
+ */
 const besideField =
     '@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2';
 
+type FormData = {
+    values: Draft;
+    /** The file that replaces the image, if any. */
+    image: File | null;
+    remove_image: boolean;
+};
+
 type FormProps = ValuesDialogTarget & { family: Family; onSaved: (added?: Entity) => void };
 
-const startOf = ({ type, record, startingValues }: ValuesDialogTarget) => ({
+const startOf = ({ type, record, startingValues }: ValuesDialogTarget): FormData => ({
     values: draftOf(type.properties, record?.values ?? startingValues ?? {}),
+    image: null,
+    remove_image: false,
 });
 
 /** Sends the form as a visit: the page comes back with what was saved. */
@@ -114,7 +128,7 @@ function VisitForm(props: FormProps) {
 /** Adds an entity without a visit, and hands it over. */
 function InPlaceForm(props: FormProps) {
     const t = useTranslation();
-    const form = useJsonForm<{ values: Draft }, Entity>(startOf(props));
+    const form = useJsonForm<FormData, Entity>(startOf(props));
 
     const send: Send = (fields, { onSuccess, onError }) => {
         form.transform(() => fields as unknown as typeof form.data);
@@ -136,7 +150,7 @@ type Send = (
 ) => void;
 
 type ValuesFormHandle = Pick<
-    ReturnType<typeof useForm<{ values: Draft }>>,
+    ReturnType<typeof useForm<FormData>>,
     'data' | 'setData' | 'errors' | 'clearErrors' | 'setError' | 'isDirty' | 'processing'
 >;
 
@@ -145,9 +159,16 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     const { named } = useLinkedEntities();
     const { shake, ...shaking } = useShake();
     const { properties } = type;
-    const { typeField } = families[family];
+    const { path, typeField, hasImage } = families[family];
+    const image = record && 'image' in record ? record.image : null;
 
-    const setValue = (id: string, value: DraftValue) => form.setData('values', { ...form.data.values, [id]: value });
+    // Given a function, Inertia keeps the chosen file itself rather than a copy.
+    const setValue = (id: string, value: DraftValue) =>
+        form.setData((data) => ({ ...data, values: { ...data.values, [id]: value } }));
+    const setImage = (file: File | null) => {
+        form.setData((data) => ({ ...data, image: file, remove_image: !file && !!image }));
+        form.clearErrors('image');
+    };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
     const errorOf = (id: string) => t.message(form.errors[`values.${id}`]);
@@ -180,7 +201,10 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
         send(
             {
                 ...(record ? {} : { [typeField]: type.id }),
-                values,
+                // A form with a file turns every field into text: as JSON, numbers and yes/no stay what they are.
+                values: form.data.image ? JSON.stringify(values) : values,
+                ...(form.data.image ? { image: form.data.image } : {}),
+                ...(form.data.remove_image ? { remove_image: true } : {}),
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
             },
             {
@@ -199,48 +223,78 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     return (
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
             <FormDialogBody>
-                <FieldGroup>
-                    {properties.map((property) => {
-                        const error = errorOf(property.id);
-                        const fieldId = `value-${property.id}`;
-                        const label = (
-                            <span>
-                                {property.label}
-                                {!property.required && (
-                                    <>
-                                        {' '}
-                                        <span className="text-muted-foreground font-normal">
-                                            – {t('common.optional')}
-                                        </span>
-                                    </>
-                                )}
-                            </span>
-                        );
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                    {hasImage && (
+                        <div className="shrink-0 sm:w-32">
+                            <ImageField
+                                file={form.data.image}
+                                saved={
+                                    record && image && !form.data.remove_image
+                                        ? savedImage(`${path}/${record.id}`, image)
+                                        : null
+                                }
+                                onChange={setImage}
+                                onRemove={() => setImage(null)}
+                                onRefuse={(error) => form.setError('image', error)}
+                                error={t.message(form.errors.image)}
+                            />
+                        </div>
+                    )}
+                    <FieldGroup>
+                        {properties.map((property) => {
+                            const error = errorOf(property.id);
+                            const fieldId = `value-${property.id}`;
+                            const label = (
+                                <span>
+                                    {property.label}
+                                    {!property.required && (
+                                        <>
+                                            {' '}
+                                            <span className="text-muted-foreground font-normal">
+                                                – {t('common.optional')}
+                                            </span>
+                                        </>
+                                    )}
+                                </span>
+                            );
 
-                        return (
-                            <Field key={property.id} data-invalid={!!error} className={besideField}>
-                                {property.kind === 'boolean' ? (
-                                    <FieldLabel id={`${fieldId}-label`} className="@md/field-group:pt-2">
-                                        {label}
-                                    </FieldLabel>
-                                ) : (
-                                    <FieldLabel htmlFor={fieldId} className="@md/field-group:pt-2">
-                                        {label}
-                                    </FieldLabel>
-                                )}
-                                <PropertyControl
-                                    property={property}
-                                    id={fieldId}
-                                    value={form.data.values[property.id] ?? null}
-                                    onChange={(value) => setValue(property.id, value)}
-                                    onEdit={() => error && form.clearErrors(`values.${property.id}`)}
-                                    invalid={!!error}
-                                />
-                                <FieldError className="@md/field-group:col-start-2">{error}</FieldError>
-                            </Field>
-                        );
-                    })}
-                </FieldGroup>
+                            return (
+                                <Field
+                                    key={property.id}
+                                    data-invalid={!!error}
+                                    className={cn(!hasImage && besideField)}
+                                >
+                                    {property.kind === 'boolean' ? (
+                                        <FieldLabel
+                                            id={`${fieldId}-label`}
+                                            className={cn(!hasImage && '@md/field-group:pt-2')}
+                                        >
+                                            {label}
+                                        </FieldLabel>
+                                    ) : (
+                                        <FieldLabel
+                                            htmlFor={fieldId}
+                                            className={cn(!hasImage && '@md/field-group:pt-2')}
+                                        >
+                                            {label}
+                                        </FieldLabel>
+                                    )}
+                                    <PropertyControl
+                                        property={property}
+                                        id={fieldId}
+                                        value={form.data.values[property.id] ?? null}
+                                        onChange={(value) => setValue(property.id, value)}
+                                        onEdit={() => error && form.clearErrors(`values.${property.id}`)}
+                                        invalid={!!error}
+                                    />
+                                    <FieldError className={cn(!hasImage && '@md/field-group:col-start-2')}>
+                                        {error}
+                                    </FieldError>
+                                </Field>
+                            );
+                        })}
+                    </FieldGroup>
+                </div>
             </FormDialogBody>
             <FormDialogFooter>
                 <Button
