@@ -18,7 +18,8 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
      règles du français et de l’anglais diffèrent, il propose les deux.
    - **Genre en français**, pour accorder les textes avec le nom, comme « Nouvelle figurine ».
    - **Slug**, qui suit le pluriel tant que vous ne le changez pas. Il se compose de lettres minuscules et de chiffres,
-     en mots reliés par un seul trait d’union, comme `bandes-dessinees`, et il est unique parmi les types d’items.
+     en mots reliés par un seul trait d’union, comme `bandes-dessinees`. Il est unique parmi les types d’items, et forme
+     l’adresse de la page du type dans la collection de chacun, comme `/collection/livres`.
 3. Sélectionnez **Propriétés →**. Si le slug est déjà utilisé, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Une **Entité**, comme l’auteur d’un livre, demande aussi
@@ -174,7 +175,8 @@ propriétés n’ordonne que **Propriétés disponibles**.
 ## Modifier un type d’item
 
 Sur la carte du type, **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez
-le slug vous-même au besoin.
+le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers l’ancienne ne
+fonctionnent plus.
 
 Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dialogue :
 
@@ -224,7 +226,8 @@ items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **
 
 ## Réordonner les types d’items
 
-Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt.
+Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt. Les onglets de **Ma
+collection**, et son groupe dans le menu sur un téléphone ou une tablette, le suivent.
 
 ## Supprimer un type d’item
 

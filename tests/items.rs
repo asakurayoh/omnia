@@ -38,6 +38,17 @@ async fn books() -> laravel::Result<(ItemType, Vec<ItemTypeProperty>)> {
     Ok((item_type, properties))
 }
 
+/// Records, after the books and without properties.
+async fn records() -> laravel::Result<ItemType> {
+    create!(ItemType::factory() {
+        singular: "Record",
+        plural: "Records",
+        slug: "records",
+        position: 1,
+    })
+    .await
+}
+
 /// The values a form sends, by property, in the order of `books`.
 fn values(properties: &[ItemTypeProperty], values: [Value; 4]) -> Value {
     Value::Object(
@@ -192,6 +203,150 @@ async fn deleting_the_only_item_of_the_last_page_leads_to_the_page_before(app: A
         .equals("items.current_page", 2)
         .equals("items.last_page", 2)
         .has_count("items.data", 30);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_of_a_type_shows_30_of_the_users_items_of_that_type_per_page(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let (books, _) = books().await?;
+    let records = records().await?;
+    let mine = items(&user, &books, 31).await?;
+    items(&user, &records, 2).await?;
+    items(&other, &books, 3).await?;
+
+    for (page, expected) in (1..).zip(mine.chunks(30)) {
+        let ids: Vec<_> = expected.iter().map(|item| item.id.to_string()).collect();
+
+        app.get(format!("/collection/books?page={page}"))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .component("Collection")
+            .equals("itemTypeId", books.id.to_string())
+            .equals("items.total", 31)
+            .equals("items.current_page", page)
+            .equals("items.last_page", 2)
+            .satisfies("items.data", move |shown: Vec<Value>| {
+                shown.iter().map(|item| &item["id"]).eq(ids.iter())
+            });
+    }
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("itemTypeId", Value::Null)
+        .equals("items.total", 33);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_past_the_last_one_of_a_type_leads_to_its_last_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, _) = books().await?;
+    items(&user, &books, 31).await?;
+    items(&user, &records().await?, 40).await?;
+
+    app.get("/collection/books?page=3")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/collection/books?page=2");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_of_an_unknown_type_is_not_found_and_visitors_sign_in(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    books().await?;
+
+    app.get("/collection/books").await.assert_redirect_to("/login");
+    app.get("/collection/comics").acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn adding_editing_and_deleting_from_the_page_of_a_type_return_to_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, properties) = books().await?;
+    let title = properties[0].id.to_string();
+    let records = records().await?;
+    let mine = items(&user, &books, 31).await?;
+    let path = format!("/items/{}", mine[30].id);
+    let page = "/collection/books?page=2";
+
+    app.post("/items")
+        .from(page)
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": { &title: "Dune" } }))
+        .await
+        .assert_redirect_to("/collection/books");
+    app.put(&path)
+        .from(page)
+        .acting_as(&user)
+        .json(json!({ "values": { &title: "Dune Messiah" } }))
+        .await
+        .assert_redirect_to(page);
+    app.delete(&path)
+        .from(page)
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(page);
+    // The page of another type wouldn't show the new item.
+    app.post("/items")
+        .from("/collection/books")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": records.id, "values": {} }))
+        .await
+        .assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_page_gives_the_menu_the_item_types_in_their_order_with_the_users_own_counts(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let admin = User::factory().admin().create().await?;
+    let records = records().await?;
+    let (books, _) = books().await?;
+    items(&user, &books, 2).await?;
+    items(&admin, &books, 1).await?;
+    items(&admin, &records, 3).await?;
+    let menu = |books: u64, records: u64| {
+        json!([
+            { "plural": "Books", "slug": "books", "count": books },
+            { "plural": "Records", "slug": "records", "count": records },
+        ])
+    };
+
+    app.get("/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("collectionMenu", menu(2, 0));
+    // This page has the whole types too, in a prop of its own.
+    app.get("/item-types")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("collectionMenu", menu(1, 3));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn visitors_get_no_collection_menu(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+    books().await?;
+
+    app.get("/login").await.assert_inertia().has_count("collectionMenu", 0);
 
     Ok(())
 }

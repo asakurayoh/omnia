@@ -15,6 +15,21 @@ export function newItemTitle({ singular, gender }: Pick<TypeName, 'singular' | '
     return t(`items.new_${nameForm(name, gender, t.locale)}`, { name });
 }
 
+/** What the button that adds an item or an entity of a type says, like “Add an author”. */
+export function addText({ singular, gender }: Pick<TypeName, 'singular' | 'gender'>, t: Translate): string {
+    const name = lowercaseName(singular.trim());
+
+    return t(`entities.add_${nameForm(name, gender, t.locale)}`, { name });
+}
+
+/** The title of a type's empty list, like “No books yet”. */
+export function emptyTitle({ singular, plural, gender }: TypeName, t: Translate): string {
+    return t(`entities.empty_title_${gender}`, {
+        singular: lowercaseName(singular.trim()),
+        plural: lowercaseName(plural.trim()),
+    });
+}
+
 /** The title of an item or an entity from its type's header, or “Untitled book” when no template is usable. */
 export function itemTitle(type: NamingType, values: Values, t: Translate): string {
     return renderHeader(type.header.templates, values)?.title ?? untitled(type.singular, t);

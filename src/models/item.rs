@@ -38,14 +38,31 @@ pub struct Item {
 }
 
 impl Item {
-    /// A page of the user's items, newest first.
-    pub async fn of(user: &User) -> laravel::Result<Paginator<Self>> {
+    /// A page of the user's items, newest first; only those of `item_type` when it is given.
+    pub async fn of(user: &User, item_type: Option<Ulid>) -> laravel::Result<Paginator<Self>> {
         Self::query()
             .filter(Self::user_id.eq(user.id))
+            .when_some(item_type, |items, item_type| {
+                items.filter(Self::item_type_id.eq(item_type))
+            })
             .order_by(Self::created_at.desc())
             .order_by(Self::id.desc())
             .paginate(PER_PAGE)
             .await
+    }
+
+    /// How many items the user has of each type, by item type id; only types with such items are there.
+    pub async fn counts_by_type(user: &User) -> laravel::Result<HashMap<Ulid, u64>> {
+        let rows = db::query!(
+            r#"SELECT item_type_id AS key, COUNT(*) AS count
+               FROM items
+               WHERE user_id = {user.id}
+               GROUP BY item_type_id"#
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
     }
 
     /// The images of the items of a type, every user's.

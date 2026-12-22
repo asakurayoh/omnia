@@ -2,6 +2,7 @@ import { useAsyncOptions } from '@ui-sdk/react/async-options';
 import { PlusIcon } from 'lucide-react';
 import { type KeyboardEvent, type MouseEvent, type Ref, useRef, useState } from 'react';
 
+import { addText } from '@/components/items/item-title';
 import { Button } from '@/components/ui/button';
 import {
     Combobox,
@@ -18,7 +19,6 @@ import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialo
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { entityHeading, entityName, titleTextProperty } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
-import { lowercaseName, nameForm } from '@/lib/text';
 import type { Entity, EntityType } from '@/types';
 
 type Props = {
@@ -88,8 +88,7 @@ function TypeCombobox({
     /** Whether the form of a new entity closed because it was added. */
     const added = useRef(false);
 
-    const name = lowercaseName(type.singular.trim());
-    const addText = t(`entities.add_${nameForm(name, type.gender, t.locale)}`, { name });
+    const addLabel = addText(type, t);
     const titleOf = (entity: Entity) => entityName(type, entityHeading(type, entity).title, t);
 
     const choose = (chosen: string | null, details: { cancel: () => void }) => {
@@ -158,7 +157,7 @@ function TypeCombobox({
                             id={id}
                             aria-label={label}
                             aria-invalid={invalid}
-                            placeholder={use === 'add' ? `${addText}…` : t('entities.search')}
+                            placeholder={use === 'add' ? `${addLabel}…` : t('entities.search')}
                             onKeyDown={(event: KeyboardEvent) => {
                                 // Until the results of what was typed arrive, the list still offers those of the text
                                 // before.
@@ -205,7 +204,7 @@ function TypeCombobox({
                         type="button"
                         variant="outline"
                         size="icon"
-                        aria-label={addText}
+                        aria-label={addLabel}
                         // Keeps the focus in the search: Safari gives none to a button, and the text typed would be
                         // gone.
                         onMouseDown={(event) => {

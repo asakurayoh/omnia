@@ -18,7 +18,8 @@ are for, see [Item types, properties and items](concepts.md).
      and French rules disagree, it offers both.
    - **Gender in French**, so French text agrees with the name, like « Nouvelle figurine ».
    - **Slug**, which follows the plural until you change it. It is lowercase letters and digits, in words joined by
-     single hyphens, like `comic-books`, and unique among item types.
+     single hyphens, like `comic-books`. It is unique among item types, and makes the address of the type’s page in
+     everyone’s collection, like `/collection/books`.
 3. Select **Properties →**. If the slug is already used, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
@@ -165,7 +166,7 @@ orders **Available properties**.
 ## Change an item type
 
 On the type’s card, **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the
-slug yourself if needed.
+slug yourself if needed. A new slug changes the address of the type’s page: links to the old one stop working.
 
 The card’s **Configure** menu opens the rest, each in its own dialog:
 
@@ -210,7 +211,8 @@ nothing.
 
 ## Reorder the item types
 
-Drag a card by its grip to move it. The new order is saved at once.
+Drag a card by its grip to move it. The new order is saved at once. The tabs of **My collection**, and its group in the
+menu on a phone or a tablet, follow it.
 
 ## Delete an item type
 

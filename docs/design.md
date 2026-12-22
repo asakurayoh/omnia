@@ -27,11 +27,18 @@ whole, the links and the avatar menu.
   add a new link there, with the permission that shows it, and never to one of them alone.
 - **Links that users define are grouped in one menu,** not one link each, since their number has no limit: the
   **Entities** menu lists the entity types (`entityLinks`). In the header, it is a `DropdownMenu` opened by a ghost
-  button with a chevron, among the links; in the phone's menu, a heading in muted text with its links indented under it,
-  then a separator. With nothing to list, it doesn't show.
-- **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). In the
-  phone's menu, its link is in bold on a muted background; in the header's dropdown, in bold. Choosing a link closes the
-  menu, even the current page's.
+  button with a chevron, among the links; in the phone's menu, a heading in muted text with its links indented under it.
+  With nothing to list, it doesn't show.
+- **The item types are the exception: they are tabs,** so that the pages of a collection stay in view. On those pages,
+  from `lg` up, a row under the header (`CollectionTabs`) has **All**, then each item type, with the number of items in
+  muted text; the current tab is underlined. They are links in a labelled `nav`, not `role="tab"`, since each leads to a
+  page. With many types, the row scrolls sideways within itself, never the page, and opens on the current tab. Below
+  `lg`, there are no tabs: the phone's menu has a **My collection** group in place of the link, like the **Entities**
+  one, with the same entries and numbers. Both take their links from `collectionLinks`. The entity types have no number.
+- **In the phone's menu, one separator** follows these groups, before the other links.
+- **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
+  collection** is also marked on the page of an item type (`isCollectionPage`). In the phone's menu, its link is in bold
+  on a muted background; in the header's dropdown, in bold. Choosing a link closes the menu, even the current page's.
 
 ## Fields
 

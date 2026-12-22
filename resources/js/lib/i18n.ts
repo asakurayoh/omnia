@@ -98,6 +98,7 @@ const en = {
     'code.other_email': 'Use another email',
 
     'nav.collection': 'My collection',
+    'nav.all_items': 'All',
     'nav.entities': 'Entities',
     'nav.settings': 'Settings',
     'nav.item_types': 'Item types',
@@ -160,6 +161,8 @@ const en = {
         'Before adding items to your collection, an item type is needed, like books or records, with the properties its items have. Ask an administrator to create one.',
     'collection.empty_title': 'Your collection is empty',
     'collection.empty_description': 'Add your first item: a book, a record, or anything else you collect.',
+    'collection.empty_type_description_masculine': 'Add the first one to your collection.',
+    'collection.empty_type_description_feminine': 'Add the first one to your collection.',
 
     'items.add': 'Add an item to my collection',
     'items.choose_type': 'Choose the type of the new item.',
@@ -235,7 +238,8 @@ const en = {
     'item_types.created': 'Item type {name} created.',
     'item_types.saved': 'Item type {name} saved.',
     'item_types.deleted': 'Item type {name} deleted.',
-    'item_types.slug_description': 'Unique among item types.',
+    'item_types.slug_description':
+        'Unique among item types. It is the address of the type’s page, like /collection/books.',
     'item_types.delete_title': 'Delete the {name} item type?',
     'item_types.header_description':
         'The header names each item: it shows at the top of the item’s page, and in lists and pickers.',
@@ -697,6 +701,7 @@ const fr: Record<TranslationKey, string> = {
     'code.other_email': 'Utiliser un autre courriel',
 
     'nav.collection': 'Ma collection',
+    'nav.all_items': 'Tout',
     'nav.entities': 'Entités',
     'nav.settings': 'Paramètres',
     'nav.item_types': 'Types d’items',
@@ -763,6 +768,8 @@ const fr: Record<TranslationKey, string> = {
     'collection.empty_title': 'Votre collection est vide',
     'collection.empty_description':
         'Ajoutez votre premier item : un livre, un disque ou tout autre objet que vous collectionnez.',
+    'collection.empty_type_description_masculine': 'Ajoutez le premier à votre collection.',
+    'collection.empty_type_description_feminine': 'Ajoutez la première à votre collection.',
 
     'items.add': 'Ajouter un item à ma collection',
     'items.choose_type': 'Choisissez le type du nouvel item.',
@@ -838,7 +845,8 @@ const fr: Record<TranslationKey, string> = {
     'item_types.created': 'Type d’item {name} créé.',
     'item_types.saved': 'Type d’item {name} enregistré.',
     'item_types.deleted': 'Type d’item {name} supprimé.',
-    'item_types.slug_description': 'Unique parmi les types d’items.',
+    'item_types.slug_description':
+        'Unique parmi les types d’items. C’est l’adresse de la page du type, comme /collection/livres.',
     'item_types.delete_title': 'Supprimer le type d’item {name}?',
     'item_types.header_description':
         'L’en-tête nomme chaque item : il s’affiche en haut de sa fiche, ainsi que dans les listes et les sélecteurs.',

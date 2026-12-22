@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
-import { itemTitle, toastItem } from '@/components/items/item-title';
+import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
-import { lowercaseName, nameForm } from '@/lib/text';
+import { lowercaseName } from '@/lib/text';
 import type { Entity, EntityType, Paginator, SharedProps } from '@/types';
 
 type Props = {
@@ -33,12 +33,11 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [undeletable, setUndeletable] = useState<Entity | null>(null);
     const { gender } = entityType;
-    const singular = lowercaseName(entityType.singular.trim());
 
     const addButton = (
         <Button onClick={() => setEditing({ type: entityType })}>
             <PlusIcon />
-            {t(`entities.add_${nameForm(singular, gender, t.locale)}`, { name: singular })}
+            {addText(entityType, t)}
         </Button>
     );
 
@@ -69,10 +68,7 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
                     <h1 className="text-2xl font-semibold break-words">{entityType.plural}</h1>
                     <EmptyState
                         icon={LibraryIcon}
-                        title={t(`entities.empty_title_${gender}`, {
-                            singular,
-                            plural: lowercaseName(entityType.plural.trim()),
-                        })}
+                        title={emptyTitle(entityType, t)}
                         description={t(`entities.empty_description_${gender}`, {
                             Plural: entityType.plural.trim(),
                             plural: lowercaseName(entityType.plural.trim()),

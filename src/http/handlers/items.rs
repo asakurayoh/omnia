@@ -1,6 +1,8 @@
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
 use laravel::str::Ulid;
+use laravel::url;
+use laravel::validation::ValidRequest;
 use serde_json::Value;
 
 use crate::actions::images::ImageChange;
@@ -21,14 +23,22 @@ pub struct StoreItem {
     image: Option<UploadedFile>,
 }
 
+/// Redirects to the first page of the list the form was opened from, where the new item is: that of its type, or of
+/// every item.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(form): Valid<StoreItem>,
+    input: ValidRequest<StoreItem>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
     let image = ImageChange::from_form(form.image, false).await?;
-    items::create(&user, form.item_type_id, forms::values(form.values)?, image).await?;
+    let item = items::create(&user, form.item_type_id, forms::values(form.values)?, image).await?;
 
-    Ok(Redirect::to("/"))
+    let type_page = format!("/collection/{}", item.item_type.slug);
+    let from_type_page = request
+        .header("referer")
+        .and_then(|referer| referer.split('?').next())
+        .is_some_and(|page| page == url::to(&type_page));
+    Ok(Redirect::to(if from_type_page { type_page } else { "/".into() }))
 }
 
 #[laravel::input]
