@@ -2,6 +2,7 @@ use app::mail::{self, PREVIEWS};
 use app::models::{Entity, EntityType, Item, ItemType, Locale, Setting, User, permissions};
 use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
+use laravel::storage;
 use laravel::testing::prelude::*;
 use spatie_permission::HasRoles;
 
@@ -205,6 +206,8 @@ async fn the_shortcuts_work_while_the_toolbar_is_hidden(app: Application) -> lar
 
 #[laravel::test(app = app::testing::local)]
 async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    storage::put("images/01ARZ3NDEKTSV4RRFFQ69G5FAV/128.webp", "an image").await?;
     let admin = User::factory().admin().create().await?;
     let mut settings = Setting::current().await?;
     update!(settings { locale: Locale::Fr }).await?;
@@ -218,6 +221,7 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
 
     assert!(!User::query().exists().await?);
     app.assert_database_empty("model_has_roles").await;
+    disk.assert_missing("images/01ARZ3NDEKTSV4RRFFQ69G5FAV/128.webp").await;
     app.assert_database_count("role_has_permissions", 4).await;
     let settings = Setting::current().await?;
     assert_eq!(settings.locale, Locale::En);
@@ -228,6 +232,7 @@ async fn resetting_empties_the_application_and_shows_a_new_setup_token(app: Appl
 
 #[laravel::test(app = app::testing::local)]
 async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
     User::factory().admin().create().await?;
     User::factory().create().await?;
     let mut settings = Setting::current().await?;
@@ -249,7 +254,19 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         item_types.iter().all(|item_type| item_type.layout.is_some()),
         "every demo type has a card layout"
     );
-    assert_eq!(Item::of(demo).await?.total(), 4);
+    assert_eq!(Item::of(demo).await?.total(), 7);
+    let images = Item::query()
+        .filter(Item::image.is_not_null())
+        .pluck(Item::image)
+        .await?;
+    assert_eq!(
+        images.len(),
+        3,
+        "the demo data has items with an image and items without one"
+    );
+    for image in images.into_iter().flatten() {
+        assert!(storage::exists(&format!("images/{}/384.webp", image.id)).await?);
+    }
     let entity_types = EntityType::ordered().await?;
     let names: Vec<_> = entity_types
         .iter()
@@ -265,13 +282,17 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
     assert_eq!(
         titles,
         [
+            "C&F éditions",
             "Chilton Books",
+            "David Revoy",
             "Élisabeth Vonarburg",
             "Frank Herbert",
             "Gnome Press",
             "Gollancz",
             "Isaac Asimov",
+            "Matthias Kirschner",
             "Neil Gaiman",
+            "Sandra Brandstätter",
             "Terry Pratchett",
             "Ursula K. Le Guin",
         ]

@@ -2,9 +2,11 @@ import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { Fragment } from 'react';
 
 import { CardHeading } from '@/components/card-heading';
+import { ItemImage } from '@/components/items/item-image';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslation } from '@/lib/i18n';
+import type { ShownImage } from '@/lib/images';
 import type { Values } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
 import { shownValue } from '@/lib/item-values';
@@ -14,12 +16,14 @@ import type { TypeHeader, ItemLayout, ItemType } from '@/types';
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
     values,
+    image,
     itemType,
     onEdit,
     onDelete,
 }: {
     /** Its values, with the names of its entities. */
     values: Values;
+    image: ShownImage | null;
     itemType: ItemType;
     onEdit: () => void;
     onDelete: () => void;
@@ -35,6 +39,7 @@ export function ItemCard({
                     layout={itemType.layout}
                     labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
                     values={values}
+                    image={image}
                 />
                 <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
                     <Button variant="ghost" size="sm" onClick={onEdit}>
@@ -57,10 +62,11 @@ export function ItemCard({
 }
 
 /**
- * What a card shows of an item, in My collection and in the Layout step's preview: its title and subtitle from its
- * type's header, its type as a badge, then the properties its type's layout places, those with a value. The left and
- * right columns sit side by side, then the wide area across the card; on a narrow card, they stack. An empty area
- * takes no space. Properties are referenced by the keys of `labels` and `values`.
+ * What a card shows of an item, in My collection and in the Layout step's preview: its image at the left and, at the
+ * right, its title and subtitle from its type's header, its type as a badge, then the properties its type's layout
+ * places, those with a value. The left and right columns sit side by side, then the wide area across the card; on a
+ * narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels` and
+ * `values`.
  */
 export function ItemCardContent({
     singular,
@@ -68,47 +74,56 @@ export function ItemCardContent({
     layout,
     labels,
     values,
+    image,
 }: {
     singular: string;
     header: TypeHeader;
     layout: ItemLayout | null;
     labels: Map<string, string>;
     values: Values;
+    image?: ShownImage | null;
 }) {
     const t = useTranslation();
     const areas = cardAreas(layout, values);
     const columns = [areas.left, areas.right].filter((keys) => keys.length > 0);
 
     return (
-        <div className="@container flex flex-col gap-4 p-5">
-            <CardHeading singular={singular} header={header} values={values} badge={singular} />
-            {columns.length > 0 && (
-                <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
-                    {columns.map((keys) => (
-                        <dl
-                            key={keys[0]}
-                            className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-1.5 text-sm"
-                        >
-                            {keys.map((key) => (
-                                <Fragment key={key}>
+        <div className="@container p-5">
+            <div className="flex items-start gap-4 @sm:gap-5">
+                <ItemImage image={image} />
+                <div className="@container flex min-w-0 flex-1 flex-col gap-4">
+                    <CardHeading singular={singular} header={header} values={values} badge={singular} />
+                    {columns.length > 0 && (
+                        <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
+                            {columns.map((keys) => (
+                                <dl
+                                    key={keys[0]}
+                                    className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-1.5 text-sm"
+                                >
+                                    {keys.map((key) => (
+                                        <Fragment key={key}>
+                                            <dt className="text-muted-foreground">{labels.get(key)}</dt>
+                                            <dd className="break-words whitespace-pre-line">
+                                                {shownValue(values[key], t)}
+                                            </dd>
+                                        </Fragment>
+                                    ))}
+                                </dl>
+                            ))}
+                        </div>
+                    )}
+                    {areas.wide.length > 0 && (
+                        <dl className="flex flex-col gap-3 text-sm">
+                            {areas.wide.map((key) => (
+                                <div key={key} className="flex flex-col gap-1">
                                     <dt className="text-muted-foreground">{labels.get(key)}</dt>
                                     <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
-                                </Fragment>
+                                </div>
                             ))}
                         </dl>
-                    ))}
+                    )}
                 </div>
-            )}
-            {areas.wide.length > 0 && (
-                <dl className="flex flex-col gap-3 text-sm">
-                    {areas.wide.map((key) => (
-                        <div key={key} className="flex flex-col gap-1">
-                            <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                            <dd className="break-words whitespace-pre-line">{shownValue(values[key], t)}</dd>
-                        </div>
-                    ))}
-                </dl>
-            )}
+            </div>
         </div>
     );
 }

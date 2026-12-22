@@ -26,7 +26,8 @@ types d’items, sélectionnez **Créer un type d’item**; sinon, demandez à u
 3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre » ou « Nouvel album ». Il a un champ par
    propriété du type, dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une
    valeur.
-4. Sélectionnez **Ajouter**.
+4. Au besoin, [ajoutez une image](#ajouter-une-image), comme la couverture d’un livre.
+5. Sélectionnez **Ajouter**.
 
 Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection, à la
 première page.
@@ -44,6 +45,26 @@ Chaque champ dépend du type de sa propriété :
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
 Quand une valeur est refusée, la raison s’affiche sous son champ.
+
+## Ajouter une image
+
+Un item peut avoir une image, comme la couverture d’un livre ou une photo que vous avez prise. Elle est toujours
+facultative. Dans le formulaire, elle se trouve à gauche des champs, ou au-dessus sur un téléphone.
+
+1. Glissez une image sur la boîte en pointillés, ou sélectionnez la boîte pour en choisir une. Sur un téléphone ou une
+   tablette, sélectionnez **Choisir une image**.
+2. L’image s’affiche aussitôt. Rien n’est enregistré tant que vous n’avez pas sélectionné **Ajouter** ou
+   **Enregistrer**.
+
+Omnia accepte les images JPEG, PNG et WebP, jusqu’à 10 Mo et 64 millions de pixels. Quand un fichier est refusé, la
+raison s’affiche sous l’image, et l’image déjà là reste en place. Certains fichiers endommagés ne sont refusés
+qu’au moment de sélectionner **Ajouter** ou **Enregistrer** : choisissez-en un autre, ou annulez.
+
+Pour changer d’image, glissez-en une autre dessus, ou sélectionnez **Remplacer l’image** (les deux flèches). Pour
+l’enlever, sélectionnez **Retirer l’image** (la corbeille). **Annuler** laisse l’item comme il était.
+
+Vous seul pouvez voir vos images. Omnia garde le fichier tel que vous l’avez envoyé, avec ce qu’il peut contenir, comme
+le lieu où une photo a été prise, mais n’affiche que des copies plus petites, sans ces renseignements.
 
 ## Choisir un auteur, un éditeur ou une autre entité
 
@@ -75,6 +96,7 @@ item. Dans les deux cas, le formulaire de l’item garde ce que vous y avez remp
 
 Les items s’affichent du plus récent au plus ancien, une carte chacun. Une carte montre :
 
+- l’image de l’item, entière, à gauche, ou un carré gris s’il n’en a pas;
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
   d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
   afficher, la carte indique « Livre sans titre »;
@@ -101,7 +123,8 @@ Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
 
 1. Sur la carte de l’item, sélectionnez **Modifier**. Le formulaire s’ouvre, rempli, avec le nom de l’item, comme
    « Modifier Dune ».
-2. Changez les valeurs. **Enregistrer** devient disponible dès qu’une valeur a changé.
+2. Changez les valeurs ou l’[image](#ajouter-une-image). **Enregistrer** devient disponible dès que quelque chose a
+   changé.
 3. Sélectionnez **Enregistrer**. Vous restez à la même page de votre collection.
 
 Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
@@ -111,7 +134,7 @@ Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel it
 1. Sur la carte de l’item, sélectionnez le bouton de suppression (la corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection. C’est irréversible. Vous restez à la même page, ou passez à la dernière si
-c’était son seul item.
+L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page, ou passez à la
+dernière si c’était son seul item.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.

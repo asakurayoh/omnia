@@ -118,9 +118,13 @@ export type Item = {
     id: string;
     item_type_id: string;
     values: Record<string, ItemValue | string[]>;
+    image: SavedImage | null;
     created_at: string;
     updated_at: string;
 };
+
+/** An uploaded image, with the size of the original; `lib/images.ts` gives its addresses. */
+export type SavedImage = { id: string; width: number; height: number };
 
 /** An entity, shared by every user; its values are keyed by property id. */
 export type Entity = {

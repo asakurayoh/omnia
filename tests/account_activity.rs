@@ -8,6 +8,7 @@ use laravel::auth::social::{self, Provider};
 use laravel::db::{self, col};
 use laravel::mail;
 use laravel::model::{create, update};
+use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -359,6 +360,7 @@ async fn dev_toolbar_shortcuts_are_logged_as_the_dev_toolbar(app: Application) -
 
 #[laravel::test(app = app::testing::local)]
 async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
     User::factory().create().await?;
     let grace = User::factory().create().await?;
     let mut settings = Setting::current().await?;
@@ -394,6 +396,7 @@ async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Applic
 
 #[laravel::test]
 async fn the_seeded_demo_administrator_is_logged_as_the_console(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
     app.command("db:seed").await.assert_successful();
 
     let logged = activities().await?;

@@ -14,6 +14,7 @@ import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import AppLayout from '@/layouts/app-layout';
 import type { EntityTitles } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
+import { savedImage } from '@/lib/images';
 import type { EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
@@ -102,6 +103,7 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
                                 <ItemCard
                                     key={item.id}
                                     values={valuesOf(item, itemType)}
+                                    image={item.image && savedImage(`/items/${item.id}`, item.image)}
                                     itemType={itemType}
                                     onEdit={() => setEditing({ type: itemType, record: item })}
                                     onDelete={() => setDeleting({ itemType, item })}

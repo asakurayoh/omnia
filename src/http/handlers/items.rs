@@ -1,11 +1,12 @@
-use std::collections::HashMap;
-
+use laravel::http::UploadedFile;
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use serde_json::Value;
 
+use crate::actions::images::ImageChange;
 use crate::actions::items;
 use crate::models::{Item, ItemPolicy, User};
+use crate::support::forms;
 
 /// A new item. Its values are checked against its type's properties by `actions::items`.
 #[laravel::input]
@@ -13,15 +14,19 @@ use crate::models::{Item, ItemPolicy, User};
 pub struct StoreItem {
     #[validate(required.message("errors.required"), invalid = "errors.invalid")]
     item_type_id: Ulid,
+    /// An object, or the same as JSON text along with a file.
     #[serde(default)]
-    values: HashMap<String, Value>,
+    values: Value,
+    #[validate(invalid = "errors.image_type")]
+    image: Option<UploadedFile>,
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<StoreItem>,
 ) -> laravel::Result<Redirect> {
-    items::create(&user, form.item_type_id, form.values).await?;
+    let image = ImageChange::from_form(form.image, false).await?;
+    items::create(&user, form.item_type_id, forms::values(form.values)?, image).await?;
 
     Ok(Redirect::to("/"))
 }
@@ -29,12 +34,19 @@ pub async fn store(
 #[laravel::input]
 #[validate(authorize(ItemPolicy::manage, route))]
 pub struct UpdateItem {
+    /// An object, or the same as JSON text along with a file.
     #[serde(default)]
-    values: HashMap<String, Value>,
+    values: Value,
+    /// Without it nor `remove_image`, the item keeps its image; with both, the file wins.
+    #[validate(invalid = "errors.image_type")]
+    image: Option<UploadedFile>,
+    #[serde(default)]
+    remove_image: bool,
 }
 
 pub async fn update(mut item: Item, Valid(form): Valid<UpdateItem>) -> laravel::Result<Redirect> {
-    items::update(&mut item, form.values).await?;
+    let image = ImageChange::from_form(form.image, form.remove_image).await?;
+    items::update(&mut item, forms::values(form.values)?, image).await?;
 
     Ok(Redirect::back())
 }

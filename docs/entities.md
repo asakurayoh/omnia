@@ -98,7 +98,8 @@ its title and subtitle (`CardHeading`), then **Edit** and, with `manage entity t
 properties are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it
-is sent. The page shows the toasts itself, like [**My collection**](items.md#the-page).
+is sent and whether it has an [image](images.md), which only items do: without one, the labels sit at the left of the
+fields. The page shows the toasts itself, like [**My collection**](items.md#the-page).
 
 The **Entities** menu of the header lists the types in the administrators' order, and leads to their pages. It takes
 them from `entityMenu`, a [shared prop](authentication.md#shared-props), and doesn't show without any type (see the

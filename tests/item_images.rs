@@ -1,0 +1,424 @@
+use std::io::Cursor;
+
+use app::actions::images::{self, ImageChange};
+use app::actions::item_types;
+use app::models::{Image, Item, ItemType, ItemTypeProperty, PropertyKind, User};
+use app::testing::last_activity;
+use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
+use laravel::http::client::Attachment;
+use laravel::model::create;
+use laravel::storage;
+use laravel::stream::TryStreamExt;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+/// Books: Title (text, required), Year (number) and Read (yes/no).
+async fn books() -> laravel::Result<(ItemType, [ItemTypeProperty; 3])> {
+    let item_type = create!(ItemType::factory() { singular: "Book" }).await?;
+    let property = async |label: &str, kind, required, position| {
+        create!(item_type.properties() {
+            label,
+            slug: label.to_lowercase(),
+            kind,
+            required,
+            position,
+        })
+        .await
+    };
+    let properties = [
+        property("Title", PropertyKind::Text, true, 0).await?,
+        property("Year", PropertyKind::Number, false, 1).await?,
+        property("Read", PropertyKind::Boolean, false, 2).await?,
+    ];
+
+    Ok((item_type, properties))
+}
+
+/// A picture whose left half is red and right half blue.
+fn picture(width: u32, height: u32, format: ImageFormat) -> Vec<u8> {
+    let pixels = RgbImage::from_fn(width, height, |x, _| {
+        Rgb(if x < width / 2 { [255, 0, 0] } else { [0, 0, 255] })
+    });
+    let mut contents = Cursor::new(Vec::new());
+    DynamicImage::ImageRgb8(pixels)
+        .write_to(&mut contents, format)
+        .expect("an encoded picture");
+
+    contents.into_inner()
+}
+
+/// A phone's photo: `picture` as JPEG, with the EXIF orientation that turns it a quarter clockwise, and what a
+/// phone adds after the image.
+fn turned_photo(width: u32, height: u32) -> Vec<u8> {
+    let exif = b"Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+    let jpeg = picture(width, height, ImageFormat::Jpeg);
+    let length = u16::try_from(exif.len() + 2).expect("a short segment").to_be_bytes();
+
+    [&jpeg[..2], &[0xff, 0xe1], &length, exif, &jpeg[2..], b"a short video"].concat()
+}
+
+/// A picture that lacks its last tenth, like a download that stopped.
+fn cut(format: ImageFormat) -> Vec<u8> {
+    let mut contents = picture(300, 300, format);
+    contents.truncate(contents.len() * 9 / 10);
+
+    contents
+}
+
+/// A tiny PNG whose header says 10,000 × 10,000 px.
+fn oversized_png() -> Vec<u8> {
+    let mut png = picture(1, 1, ImageFormat::Png);
+    let mut header = b"IHDR".to_vec();
+    header.extend(10_000_u32.to_be_bytes());
+    header.extend(10_000_u32.to_be_bytes());
+    header.extend(&png[24..29]);
+    let checksum = header.iter().fold(u32::MAX, |sum, byte| {
+        (0..8).fold(sum ^ u32::from(*byte), |sum, _| {
+            (sum >> 1) ^ (0xedb8_8320 & (sum & 1).wrapping_neg())
+        })
+    });
+    png.splice(12..29, header);
+    png.splice(29..33, (!checksum).to_be_bytes());
+
+    png
+}
+
+async fn add(app: &Application, user: &User, contents: Vec<u8>) -> laravel::Result<Item> {
+    let (books, [title, ..]) = books().await?;
+
+    app.post("/items")
+        .acting_as(user)
+        .form([
+            ("item_type_id", books.id.to_string()),
+            ("values", json!({ title.id.to_string(): "Dune" }).to_string()),
+        ])
+        .attach("image", Attachment::from_data(contents, "cover"))
+        .await
+        .assert_redirect_to("/");
+
+    Item::query().first_or_fail().await
+}
+
+/// The values of `item`, as a form sends them again.
+fn values(item: &Item) -> laravel::Result<Value> {
+    Ok(serde_json::to_value(&*item.values)?)
+}
+
+fn image_of(item: &Item) -> &Image {
+    item.image.as_ref().expect("an image")
+}
+
+async fn files() -> laravel::Result<Vec<String>> {
+    let mut files: Vec<String> = storage::all_files("images")?.try_collect().await?;
+    files.sort();
+
+    Ok(files)
+}
+
+#[laravel::test]
+async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+
+    for (format, extension) in [
+        (ImageFormat::Jpeg, "jpg"),
+        (ImageFormat::Png, "png"),
+        (ImageFormat::WebP, "webp"),
+    ] {
+        let contents = picture(800, 1200, format);
+        let (image, event) = images::apply(ImageChange::Replace(contents.clone()), None).await?;
+        let image = image.expect("an image");
+
+        assert_eq!(event, Some("added"));
+        assert_eq!(
+            (image.extension.as_str(), image.width, image.height),
+            (extension, 800, 1200)
+        );
+        disk.assert_contents(&format!("images/{}/original.{extension}", image.id), contents)
+            .await;
+        for (width, height) in [(128, 192), (256, 384), (384, 576)] {
+            let reduced = storage::get(&format!("images/{}/{width}.webp", image.id)).await?;
+            assert_eq!(image::guess_format(&reduced).ok(), Some(ImageFormat::WebP));
+            let reduced = image::load_from_memory(&reduced).expect("a readable image");
+            assert_eq!((reduced.width(), reduced.height()), (width, height));
+        }
+    }
+
+    // One narrower than a width isn't enlarged.
+    let item = add(&app, &user, picture(200, 100, ImageFormat::Png)).await?;
+    let widest = storage::get(&format!("images/{}/384.webp", image_of(&item).id)).await?;
+    let widest = image::load_from_memory(&widest).expect("a readable image");
+    assert_eq!((widest.width(), widest.height()), (200, 100));
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("items.data.0.image.id", image_of(&item).id.to_string())
+        .equals("items.data.0.image.width", 200)
+        .equals("items.data.0.image.height", 100)
+        .missing("items.data.0.image.extension");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_phones_photo_stands_upright_without_metadata(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+
+    let item = add(&app, &user, turned_photo(600, 400)).await?;
+
+    let image = image_of(&item);
+    assert_eq!((image.width, image.height), (400, 600));
+    let contents = storage::get(&format!("images/{}/128.webp", image.id)).await?;
+    for chunk in [b"EXIF", b"XMP ", b"ICCP"] {
+        assert!(!contents.windows(4).any(|window| window == chunk));
+    }
+    let reduced = image::load_from_memory(&contents)
+        .expect("a readable image")
+        .into_rgb8();
+    assert_eq!(reduced.dimensions(), (128, 192));
+    let (top, bottom) = (reduced.get_pixel(64, 20), reduced.get_pixel(64, 170));
+    assert!(top[0] > 200 && top[2] < 60, "the left half is now at the top: {top:?}");
+    assert!(
+        bottom[2] > 200 && bottom[0] < 60,
+        "and the right half under it: {bottom:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn values_are_saved_the_same_with_and_without_an_image(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let (books, [title, year, read]) = books().await?;
+    let sent = json!({
+        title.id.to_string(): "  Dune ",
+        year.id.to_string(): 1965,
+        read.id.to_string(): false,
+    });
+
+    app.post("/items")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": &sent }))
+        .await
+        .assert_redirect_to("/");
+    let without = Item::query().first_or_fail().await?;
+    app.put(format!("/items/{}", without.id))
+        .acting_as(&user)
+        .form([("values", sent.to_string())])
+        .attach("image", Attachment::fake_image("cover.png", 300, 300))
+        .await
+        .assert_redirect_to("/");
+
+    let with = Item::find_or_fail(without.id).await?;
+    assert!(with.image.is_some());
+    assert_eq!(values(&with)?, values(&without)?);
+    assert_eq!(
+        values(&with)?,
+        json!({ title.id.to_string(): "Dune", year.id.to_string(): 1965, read.id.to_string(): false })
+    );
+
+    app.post("/items")
+        .acting_as(&user)
+        .form([("item_type_id", books.id.to_string()), ("values", "{".to_owned())])
+        .attach("image", Attachment::fake_image("cover.png", 300, 300))
+        .await
+        .assert_invalid_messages(&[("values", "errors.invalid")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let item = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    let first = image_of(&item).id;
+    let path = format!("/items/{}", item.id);
+    assert_eq!(last_activity().await?.properties["image"], json!("added"));
+    assert_eq!(files().await?.len(), 4);
+
+    // An edit of the values alone.
+    let title = item.values.keys().next().expect("a title").to_string();
+    app.put(&path)
+        .acting_as(&user)
+        .json(json!({ "values": { &title: "Dune Messiah" } }))
+        .await
+        .assert_redirect_to("/");
+    let kept = Item::find_or_fail(item.id).await?;
+    assert_eq!(image_of(&kept).id, first);
+    assert_eq!(last_activity().await?.properties.get("image"), None);
+
+    // A file wins over `remove_image`.
+    app.put(&path)
+        .acting_as(&user)
+        .form([
+            ("values", values(&kept)?.to_string()),
+            ("remove_image", "true".to_owned()),
+        ])
+        .attach("image", Attachment::fake_image("cover.png", 200, 200))
+        .await
+        .assert_redirect_to("/");
+    let replaced = Item::find_or_fail(item.id).await?;
+    let second = image_of(&replaced).id;
+    assert_ne!(second, first);
+    let activity = last_activity().await?;
+    assert_eq!(activity.event.as_deref(), Some("updated"));
+    assert_eq!(activity.properties["image"], json!("replaced"));
+    assert_eq!(activity.properties["singular"], json!("Book"));
+    let left = files().await?;
+    assert_eq!(left.len(), 4);
+    assert!(
+        left.iter().all(|file| file.starts_with(&format!("images/{second}/"))),
+        "only the new image's files are left: {left:?}"
+    );
+
+    app.put(&path)
+        .acting_as(&user)
+        .json(json!({ "values": values(&kept)?, "remove_image": true }))
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(Item::find_or_fail(item.id).await?.image, None);
+    let removed = last_activity().await?;
+    assert_eq!(removed.properties["image"], json!("removed"));
+    assert!(files().await?.is_empty());
+
+    // Nothing changed: no entry.
+    app.put(&path)
+        .acting_as(&user)
+        .json(json!({ "values": values(&kept)?, "remove_image": true }))
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(last_activity().await?.id, removed.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_accepted_images_are_saved(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let (books, [title, ..]) = books().await?;
+    let accepted = picture(300, 300, ImageFormat::Png);
+    let mut heavy = picture(10, 10, ImageFormat::Jpeg);
+    heavy.resize(10 * 1024 * 1024 + 1, 0);
+    let post = async |values: Value, contents: Vec<u8>| {
+        app.post("/items")
+            .acting_as(&user)
+            .form([("item_type_id", books.id.to_string()), ("values", values.to_string())])
+            .attach("image", Attachment::from_data(contents, "cover.jpg"))
+            .await
+    };
+
+    for (contents, message) in [
+        (
+            b"GIF89a\x01\0\x01\0\x80\0\0\0\0\0\xff\xff\xff,\0\0\0\0\x01\0\x01\0\0\x02\x02D\x01\0;".to_vec(),
+            "errors.image_type",
+        ),
+        (b"Not an image at all.".to_vec(), "errors.image_type"),
+        (heavy, "errors.image_size"),
+        (cut(ImageFormat::Jpeg), "errors.image_unreadable"),
+        (cut(ImageFormat::Png), "errors.image_unreadable"),
+        (cut(ImageFormat::WebP), "errors.image_unreadable"),
+        (oversized_png(), "errors.image_unreadable"),
+    ] {
+        post(json!({ title.id.to_string(): "Dune" }), contents)
+            .await
+            .assert_invalid_messages(&[("image", message)]);
+    }
+
+    // The values are checked before the files are made.
+    post(json!({}), accepted)
+        .await
+        .assert_invalid_messages(&[(format!("values.{}", title.id).as_str(), "errors.required")]);
+
+    assert_eq!(Item::query().count().await?, 0);
+    assert!(files().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_save_that_fails_leaves_no_file_and_keeps_the_previous_image(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let contents = picture(300, 300, ImageFormat::Png);
+    let (current, _) = images::apply(ImageChange::Replace(contents.clone()), None).await?;
+    let before = files().await?;
+
+    let failed: laravel::Result<()> = laravel::db::transaction(async |_| {
+        images::apply(ImageChange::Replace(contents.clone()), current.clone()).await?;
+        assert_eq!(files().await?.len(), 8);
+
+        Err(laravel::abort(500))
+    })
+    .await;
+
+    assert!(failed.is_err());
+    // The files go in the background; listing them fails while a folder is on its way out.
+    for _ in 0..100 {
+        if files().await.is_ok_and(|left| left == before) {
+            return Ok(());
+        }
+        laravel::task::sleep(20.milliseconds()).await;
+    }
+    panic!("files are left: {:?}", files().await?);
+}
+
+#[laravel::test]
+async fn deleting_an_item_or_its_type_deletes_the_files(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let dune = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+
+    app.delete(format!("/items/{}", dune.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/");
+    assert!(files().await?.is_empty());
+    let deleted = last_activity().await?;
+    assert_eq!(deleted.event.as_deref(), Some("deleted"));
+    assert_eq!(deleted.properties.get("image"), None);
+
+    let foundation = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    assert_eq!(files().await?.len(), 4);
+    item_types::delete(ItemType::find_or_fail(foundation.item_type_id).await?).await?;
+    assert_eq!(Item::query().count().await?, 0);
+    assert!(files().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_owner_gets_the_reduced_images_of_an_item(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let other = User::factory().admin().create().await?;
+    let item = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    let id = image_of(&item).id;
+    let path = format!("/items/{}/images/{id}", item.id);
+
+    app.get(format!("{path}/256"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/webp")
+        .assert_header("cache-control", "private, max-age=31536000, immutable");
+    app.get(format!("{path}/256"))
+        .acting_as(&other)
+        .await
+        .assert_forbidden();
+    app.get(format!("{path}/256")).await.assert_redirect_to("/login");
+
+    for missing in [
+        format!("{path}/300"),
+        format!("{path}/original"),
+        format!("/items/{}/images/{}/256", item.id, item.id),
+    ] {
+        app.get(missing).acting_as(&user).await.assert_not_found();
+    }
+
+    Ok(())
+}

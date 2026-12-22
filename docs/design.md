@@ -79,13 +79,29 @@ whole, the links and the avatar menu.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
-- **A form with many fields puts each label at the left of its field,** like the item form, whose fields come from an
-  item type's properties. Fields stay one per row, never side by side. The switch follows the width of the
+- **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
+  from the properties of its type. Fields stay one per row, never side by side. The switch follows the width of the
   `FieldGroup`, not of the screen, so a dialog on a phone keeps its labels above its fields: from `@md/field-group`
-  (28rem), the `Field` gets
-  `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2`,
-  its `FieldLabel` `@md/field-group:pt-2` to line up with the control's text, and its `FieldError`
-  `@md/field-group:col-start-2` to sit under the control.
+  (28rem), the `Field` gets `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)]
+  @md/field-group:gap-x-4 @md/field-group:gap-y-2`, its `FieldLabel` `@md/field-group:pt-2` to line up with the
+  control's text, and its `FieldError` `@md/field-group:col-start-2` to sit under the control. A form with an
+  [image](#images), like the item form, is the exception: its labels stay above its fields, since the image takes the
+  width at the left.
+
+## Images
+
+- **The image of a form** is an `ImageField` (`resources/js/components/image-field.tsx`): in a column of 128 px at the
+  left of the fields from a tablet up, above them on a phone. It never has a visible label nor shows the file's name;
+  its group and its icon buttons have accessible names, and the buttons a tooltip.
+  - Without an image, a dashed box takes one, dropped or chosen, and says what is accepted. On a device with a coarse
+    pointer, whatever its width, it only offers to choose.
+  - Dragging a file over the box or the image says “Drop the image”. A file dropped beside it does nothing.
+  - The chosen image shows at once, whole, before it is saved, with **Replace the image** and **Remove the image** under
+    it, or at its right on a phone. Removing asks nothing: only saving the form makes it final.
+  - A refused file shows its error under the image, which stays as it was.
+- **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
+  card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps
+  the texts of all the cards aligned. Its `alt` is empty, since the title beside it says what it is.
 
 ## Dialogs
 

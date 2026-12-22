@@ -71,6 +71,12 @@ const signInMethods: Record<string, TranslationKey> = {
     dev_toolbar: 'activity.signed_in_dev_toolbar',
 };
 
+const imageEvents: Record<string, TranslationKey> = {
+    added: 'activity.image_added',
+    replaced: 'activity.image_replaced',
+    removed: 'activity.image_removed',
+};
+
 const reasons: Record<string, TranslationKey> = {
     code_invalid: 'activity.reason_code_invalid',
     google_domain: 'activity.reason_google_domain',
@@ -211,6 +217,10 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                 }),
             );
         }
+    }
+
+    if (typeof props.image === 'string' && imageEvents[props.image]) {
+        lines.push(t(imageEvents[props.image]));
     }
 
     // What a property that links to entities was, once added or deleted.

@@ -184,9 +184,10 @@ list). Renaming a property, label or slug, stays allowed, since items hold its i
 
 `actions::item_types::delete` deletes, in one transaction, the type's properties one by one, so that the activity log
 records each, then the type, whose items go with it by the foreign key's cascade, every user's. It counts the items
-first, so the type's `deleted` entry gives their number in its `items` property. The confirmation says how many go,
-from `items_count`, like “Its properties and its 12 books will be deleted too. This can’t be undone.”; without
-items, “Its properties will be deleted too.”
+first, so the type's `deleted` entry gives their number in its `items` property. The files of their images go once it
+commits (see [images](images.md#deleting)). The confirmation says how many go, from `items_count`,
+like “Its properties and its 12 books will be deleted too. This can’t be undone.”; without items, “Its properties will
+be deleted too.”
 
 ## Header
 
@@ -425,10 +426,11 @@ dnd-kit's announcements are replaced by translated ones that name the property a
 why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 
 **Preview**, at the right of **Card**, opens a card with example values in a dialog over the step
-(`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`). The examples, for both
-previews, the header's and the layout's, come from `sampleValues`, with `itemExamples`
-(`resources/js/lib/sample-values.ts`): the nth property of a kind gets the nth example of that kind, after the demo
-data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary for a long text and Yes for a yes/no.
+(`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`), and the grey square of an item
+without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
+come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
+nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
+for a long text and Yes for a yes/no.
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

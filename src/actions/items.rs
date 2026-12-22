@@ -11,53 +11,68 @@ use laravel::validation::invalid;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::{ActivityLog, ActivityModel, ModelSnapshot, without_logging};
 
+use crate::actions::images::{self, ImageChange};
 use crate::models::{
     Entity, Item, ItemType, ItemTypeProperty, PropertyKind, PropertyValues, User, linked_ids, resolve_values,
 };
 
 /// A new item of the type `item_type_id` in the user's collection.
-pub async fn create(user: &User, item_type_id: Ulid, fields: HashMap<String, Value>) -> laravel::Result<Item> {
+pub async fn create(
+    user: &User,
+    item_type_id: Ulid,
+    fields: HashMap<String, Value>,
+    image: ImageChange,
+) -> laravel::Result<Item> {
     db::transaction(async move |_| {
         let Some(item_type) = locked_type(item_type_id).await? else {
             invalid!("item_type_id" => "errors.invalid");
         };
         let values = checked_values(&item_type.properties, fields).await?;
+        let (image, image_event) = images::apply(image, None).await?;
 
         let mut item = without_logging(async {
             create!(Item {
                 user_id: user.id,
                 item_type_id: item_type.id,
                 values,
+                image,
             })
             .await
         })
         .await?;
         load_type(&mut item).await?;
-        record(&item, "created", None).await?;
+        record(&item, "created", None, image_event).await?;
 
         Ok(item)
     })
     .await
 }
 
-/// Replace the item's values; its type never changes.
-pub async fn update(item: &mut Item, fields: HashMap<String, Value>) -> laravel::Result<()> {
+/// Replace the item's values, and make `image` to its image; its type never changes.
+pub async fn update(item: &mut Item, fields: HashMap<String, Value>, image: ImageChange) -> laravel::Result<()> {
     db::transaction(async move |_| {
         ItemType::query().shared_lock().find_or_fail(item.item_type_id).await?;
+        *item = locked(item.id).await?;
         load_type(item).await?;
         let values = checked_values(&item.item_type.properties, fields).await?;
+        let (image, image_event) = images::apply(image, item.image.clone()).await?;
 
         let old = item.clone();
-        without_logging(async { update!(item { values }).await }).await?;
-        record(item, "updated", Some(&old)).await
+        without_logging(async { update!(item { values, image }).await }).await?;
+        if item.values == old.values && image_event.is_none() {
+            return Ok(());
+        }
+        record(item, "updated", Some(&old), image_event).await
     })
     .await
 }
 
-pub async fn delete(mut item: Item) -> laravel::Result<()> {
+pub async fn delete(item: Item) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        let mut item = locked(item.id).await?;
         load_type(&mut item).await?;
-        record(&item, "deleted", None).await?;
+        record(&item, "deleted", None, None).await?;
+        images::delete_after_commit(item.image.clone()).await?;
         without_logging(item.delete()).await
     })
     .await
@@ -71,6 +86,12 @@ async fn locked_type(id: Ulid) -> laravel::Result<Option<ItemType>> {
         .shared_lock()
         .find(id)
         .await
+}
+
+/// The item as it is, which can't change until the end of the transaction: two edits at once would each replace the
+/// same image, and leave the files of one behind.
+async fn locked(id: Ulid) -> laravel::Result<Item> {
+    Item::query().lock_for_update().find_or_fail(id).await
 }
 
 async fn load_type(item: &mut Item) -> laravel::Result<()> {
@@ -110,8 +131,13 @@ fn check_links(property: &ItemTypeProperty, value: &Value, types: &HashMap<Ulid,
 }
 
 /// Log the write with the titles that the entities of the item, and of its `old` values, have now, so that the entry
-/// still reads once they're renamed or gone.
-async fn record(item: &Item, event: &str, old: Option<&Item>) -> laravel::Result<()> {
+/// still reads once they're renamed or gone, and with what happened to its image.
+async fn record(
+    item: &Item,
+    event: &str,
+    old: Option<&Item>,
+    image_event: Option<&'static str>,
+) -> laravel::Result<()> {
     let ids: Vec<Ulid> = [Some(item), old]
         .into_iter()
         .flatten()
@@ -130,12 +156,15 @@ async fn record(item: &Item, event: &str, old: Option<&Item>) -> laravel::Result
         .collect();
 
     let logger = ActivityLog::default();
-    if !entities.is_empty() {
-        logger.before_logging(move |activity| {
+    logger.before_logging(move |activity| {
+        if !entities.is_empty() {
             activity.properties.insert("entities".into(), entities.clone().into());
-            Ok(())
-        });
-    }
+        }
+        if let Some(event) = image_event {
+            activity.properties.insert("image".into(), event.into());
+        }
+        Ok(())
+    });
     let old: Option<ModelSnapshot> = old.map(ActivityModel::activity_snapshot).transpose()?;
     logger.record_event(item, event, old.as_ref()).await?;
 

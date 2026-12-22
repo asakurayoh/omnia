@@ -23,7 +23,8 @@ select **Create an item type**; otherwise, ask an administrator to create one.
 2. If there are several item types, choose the type of the new item. With a single type, the form opens at once.
 3. Fill in the form, titled after the type, like “New book”. It has one field per property of the type, in the type’s
    order. A field marked **Optional** may stay empty; the others need a value.
-4. Select **Add**.
+4. If you like, [add an image](#add-an-image), like the cover of a book.
+5. Select **Add**.
 
 A message confirms it, like “Book **Dune** added.”, and the item shows at the top of your collection, on its
 first page.
@@ -41,6 +42,24 @@ Each field depends on the type of its property:
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
 When a value is refused, the reason shows under its field.
+
+## Add an image
+
+An item can have one image, like the cover of a book or a photo you took. It’s always optional. In the form, it sits at
+the left of the fields, or above them on a phone.
+
+1. Drop an image on the dashed box, or select the box to choose one. On a phone or a tablet, select **Choose an image**.
+2. The image shows at once. Nothing is saved until you select **Add** or **Save**.
+
+Omnia accepts JPEG, PNG and WebP images, up to 10 MB and 64 million pixels. When a file is refused, the reason shows
+under the image, and the image that was there stays. Some damaged files are refused only when you select **Add** or
+**Save**: choose another one, or cancel.
+
+To change an image, drop another one on it, or select **Replace the image** (the two arrows). To take it away, select
+**Remove the image** (the bin). **Cancel** leaves the item as it was.
+
+Only you can see your images. Omnia keeps the file as you sent it, with what it may hold, like the place where a photo
+was taken, but shows only smaller copies without that information.
 
 ## Choose an author, a publisher or another entity
 
@@ -71,6 +90,7 @@ item’s form keeps what you filled in.
 
 Items show newest first, one card each. A card shows:
 
+- the item’s image, whole, at the left, or a grey square when it has none;
 - the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses
   which properties make them, and skips those that are empty; when it has nothing to show, the card says “Untitled
   book”;
@@ -93,7 +113,7 @@ Sorting, filtering and searching your collection aren’t available.
 ## Edit an item
 
 1. On the item’s card, select **Edit**. The form opens, filled in, titled after the item, like “Edit Dune”.
-2. Change the values. **Save** becomes available once something has changed.
+2. Change the values or the [image](#add-an-image). **Save** becomes available once something has changed.
 3. Select **Save**. You stay on the same page of your collection.
 
 An item keeps its type: to make a book a record, add a new item and delete the old one.
@@ -103,7 +123,7 @@ An item keeps its type: to make a book a record, add a new item and delete the o
 1. On the item’s card, select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection. This can’t be undone. You stay on the same page, or go to the last one if that
-was its only item.
+The item is removed from your collection, with its image. This can’t be undone. You stay on the same page, or go to the
+last one if that was its only item.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.

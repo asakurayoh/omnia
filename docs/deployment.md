@@ -21,6 +21,10 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
 
 ## What production changes
 
+- **Uploaded images** are files, on the disk `FILESYSTEM_DISK` names: `local` by default, in
+  `storage/app/private/images/`. Keep `storage/` from one release to the next and back it up with the database (see
+  [images](images.md)). Several servers must share that folder: the build has no `s3` disk, which
+  would take the `s3` feature of `laravel-rust`. A reverse proxy must let forms of 12 MB through.
 - **Email.** `log` and `mailpit` (the default in `.env.example`, which only works in the
   [development environment](installation.md#email)) are not real mailers: without `MAIL_MAILER=resend`, the login page
   hides the code form (see [the login page](authentication.md#the-login-page)) and emails can't be changed.

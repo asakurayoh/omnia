@@ -62,6 +62,7 @@ l’emporte sur le fichier.
 | `DATABASE_URL` | Oui | La base de données PostgreSQL, comme `postgres://user:password@host:5432/omnia` |
 | `LOG_CHANNEL` | Non | Où vont les journaux : `stderr` par défaut; `stderr,daily` écrit aussi un fichier par jour dans `storage/logs/` |
 | `LOG_LEVEL` | Non | Les messages les moins importants consignés : `info` par défaut, `debug` pour en voir plus, `warn` ou `error` pour en voir moins |
+| `FILESYSTEM_DISK` | Non | Où vont les images des items : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, à leur propriétaire. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
 | `SESSION_DRIVER` | Oui | `database`, pour que déconnecter une personne partout ferme ses sessions sur tous ses appareils. Sans elle, les sessions vivent dans les témoins des navigateurs |
 | `CACHE_STORE` | Oui | `database`, pour que les codes de connexion et les limites de tentatives survivent à un redémarrage. Sans elle, ils vivent dans la mémoire du serveur Web |
 | `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |

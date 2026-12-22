@@ -160,8 +160,8 @@ pas.
 ### Vérifier la carte dans l’aperçu
 
 Sélectionnez **Aperçu**, à droite de **Carte** : il montre la carte d’un item avec des valeurs d’exemple, les mêmes que
-pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui.
-Sélectionnez **Fermer** pour revenir à la disposition.
+pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui. Le carré
+gris, à gauche, est la place de l’image d’un item. Sélectionnez **Fermer** pour revenir à la disposition.
 
 ### Quand les propriétés changent
 

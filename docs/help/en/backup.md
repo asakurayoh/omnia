@@ -6,16 +6,17 @@ permission: manage settings
 
 # Back up and restore
 
-An Omnia lives in two places: its PostgreSQL database, and the `.env` file in its folder. Back up both, and you can
-rebuild Omnia on any server.
+An Omnia lives in three places: its PostgreSQL database, the images of the items and the `.env` file, both in its
+folder. Back up all three, and you can rebuild Omnia on any server.
 
 - **The database** holds the users, the settings, the item types and their items, the entity types and their entities,
   and the activity log.
+- **The images** of the items are files, in `storage/app/private/images/`.
 - **The `.env` file** holds the server’s settings, above all `APP_KEY`. Without that key, Omnia can’t read the secrets
   saved in the settings, like the Google client secret, and everyone is signed out.
 
 You don’t need the program, `public/` or `resources/views/`: build them again from the source code (see
-[Install Omnia on a server](install.md#1-build-omnia)). `storage/` holds no data you need to back up.
+[Install Omnia on a server](install.md#1-build-omnia)). Nothing else in `storage/` needs a backup.
 
 ## Back up the database
 
@@ -42,6 +43,17 @@ It works while Omnia runs. Run it every day and copy the files to another machin
 
 A backup holds personal data, the names and email addresses of the users and the IP addresses of the activity log,
 and the encrypted secrets of the settings: store it as protected as the server.
+
+## Back up the images
+
+Copy their folder right after the database, as a user who can read it:
+
+```sh
+sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --directory=/opt/omnia/storage/app/private images
+```
+
+Run it as often as the database’s backup, after it. The folder exists once an item has had an image. The originals may
+hold the place where a photo was taken: protect this copy as well as the database’s.
 
 ## Back up the .env file
 
@@ -74,7 +86,17 @@ If you lost `APP_KEY`, see [Get back into Omnia](recover-access.md#the-encryptio
    For a plain SQL backup, made by `pg_dump` without `--format=custom`, use
    `psql --host=localhost --username=omnia --dbname=omnia --file=omnia.sql` instead.
 
-4. Update the tables: `sudo -u omnia ./omnia migrate --force`. When the program is newer than the backup, it brings
+4. Put the images back, then give them to the `omnia` user:
+
+   ```sh
+   sudo mkdir -p /opt/omnia/storage/app/private
+   sudo tar --extract --gzip --file=omnia-images-2026-12-20.tar.gz --directory=/opt/omnia/storage/app/private
+   sudo chown -R omnia: /opt/omnia/storage
+   ```
+
+   Without them, the items keep everything else, but their images don’t show.
+
+5. Update the tables: `sudo -u omnia ./omnia migrate --force`. When the program is newer than the backup, it brings
    the tables up to date; otherwise, it changes nothing.
-5. Start Omnia: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. On a new server, first create its
+6. Start Omnia: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. On a new server, first create its
    units, as in [Run it as services](install.md#5-run-it-as-services).

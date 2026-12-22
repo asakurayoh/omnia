@@ -6,17 +6,18 @@ permission: manage settings
 
 # Sauvegarder et restaurer
 
-Un Omnia tient en deux endroits : sa base de données PostgreSQL et le fichier `.env` de son dossier. Sauvegardez les
-deux, et vous pourrez reconstruire Omnia sur n’importe quel serveur.
+Un Omnia tient en trois endroits : sa base de données PostgreSQL et, dans son dossier, les images des items et le
+fichier `.env`. Sauvegardez les trois, et vous pourrez reconstruire Omnia sur n’importe quel serveur.
 
 - **La base de données** contient les utilisateurs, les paramètres, les types d’items et leurs items, les types
   d’entités et leurs entités, et le journal d’activité.
+- **Les images** des items sont des fichiers, dans `storage/app/private/images/`.
 - **Le fichier `.env`** contient les réglages du serveur, surtout `APP_KEY`. Sans cette clé, Omnia ne peut plus lire
   les secrets enregistrés dans les paramètres, comme le code secret du client Google, et tout le monde est déconnecté.
 
 Vous n’avez pas besoin du programme, ni de `public/` ou de `resources/views/` : compilez-les de nouveau à partir du
-code source (voir [Installer Omnia sur un serveur](install.md#1-compiler-omnia)). `storage/` ne contient aucune donnée
-à sauvegarder.
+code source (voir [Installer Omnia sur un serveur](install.md#1-compiler-omnia)). Rien d’autre dans `storage/`
+n’a besoin d’être sauvegardé.
 
 ## Sauvegarder la base de données
 
@@ -44,6 +45,18 @@ machine. Dans une crontab, écrivez chaque `%` sous la forme `\%`, car cron lit 
 
 Une sauvegarde contient des renseignements personnels, les noms et adresses courriel des utilisateurs et les adresses
 IP du journal d’activité, ainsi que les secrets chiffrés des paramètres : protégez-la autant que le serveur.
+
+## Sauvegarder les images
+
+Copiez leur dossier juste après la base de données, en tant qu’utilisateur qui peut le lire :
+
+```sh
+sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --directory=/opt/omnia/storage/app/private images
+```
+
+Lancez la commande aussi souvent que la sauvegarde de la base de données, après elle. Le dossier existe dès qu’un item a
+eu une image. Les originaux peuvent contenir le lieu où une photo a été prise : protégez cette copie autant que celle de
+la base de données.
 
 ## Sauvegarder le fichier .env
 
@@ -78,7 +91,17 @@ Si vous avez perdu `APP_KEY`, voir
    Pour une sauvegarde en SQL brut, faite par `pg_dump` sans `--format=custom`, utilisez plutôt
    `psql --host=localhost --username=omnia --dbname=omnia --file=omnia.sql`.
 
-4. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`. Si le programme est plus récent que la
+4. Remettez les images en place, puis donnez-les à l’utilisateur `omnia` :
+
+   ```sh
+   sudo mkdir -p /opt/omnia/storage/app/private
+   sudo tar --extract --gzip --file=omnia-images-2026-12-20.tar.gz --directory=/opt/omnia/storage/app/private
+   sudo chown -R omnia: /opt/omnia/storage
+   ```
+
+   Sans elles, les items gardent tout le reste, mais leurs images ne s’affichent pas.
+
+5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`. Si le programme est plus récent que la
    sauvegarde, la commande met les tables à jour; sinon, elle ne change rien.
-5. Démarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. Sur un nouveau serveur, créez
+6. Démarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. Sur un nouveau serveur, créez
    d’abord ses unités, comme dans [Le faire tourner comme service](install.md#5-le-faire-tourner-comme-service).
