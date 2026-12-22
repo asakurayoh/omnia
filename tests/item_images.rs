@@ -56,9 +56,32 @@ fn turned_photo(width: u32, height: u32) -> Vec<u8> {
     [&jpeg[..2], &[0xff, 0xe1], &length, exif, &jpeg[2..], b"a short video"].concat()
 }
 
+/// 800 × 1,200 px, its left half red and its right half blue, like [`picture`].
+const AVIF: &[u8] = include_bytes!("fixtures/images/cover.avif");
+
+/// 8,100 × 8,000 px, over the limit in a tiny file.
+const OVERSIZED_AVIF: &[u8] = include_bytes!("fixtures/images/oversized.avif");
+
+/// [`OVERSIZED_AVIF`], whose header says 100 × 100 px.
+fn lying_avif() -> Vec<u8> {
+    let mut avif = OVERSIZED_AVIF.to_vec();
+    let size = avif
+        .windows(4)
+        .position(|window| window == b"ispe")
+        .expect("the size in the header")
+        + 8;
+    avif[size..size + 4].copy_from_slice(&100_u32.to_be_bytes());
+    avif[size + 4..size + 8].copy_from_slice(&100_u32.to_be_bytes());
+
+    avif
+}
+
 /// A picture that lacks its last tenth, like a download that stopped.
 fn cut(format: ImageFormat) -> Vec<u8> {
-    let mut contents = picture(300, 300, format);
+    let mut contents = match format {
+        ImageFormat::Avif => AVIF.to_vec(),
+        _ => picture(300, 300, format),
+    };
     contents.truncate(contents.len() * 9 / 10);
 
     contents
@@ -118,17 +141,33 @@ fn path_to(item: &Item, file: &str) -> String {
     format!("images/{}/{file}", image_of(item).id)
 }
 
+/// The narrowest reduced image of `item`.
+async fn reduced_of(item: &Item) -> laravel::Result<DynamicImage> {
+    let contents = storage::get(&path_to(item, "128.webp")).await?;
+
+    Ok(image::load_from_memory(&contents).expect("a readable image"))
+}
+
+fn assert_red(pixel: &Rgb<u8>) {
+    assert!(pixel[0] > 200 && pixel[2] < 60, "not red: {pixel:?}");
+}
+
+fn assert_blue(pixel: &Rgb<u8>) {
+    assert!(pixel[2] > 200 && pixel[0] < 60, "not blue: {pixel:?}");
+}
+
 #[laravel::test]
 async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let user = User::factory().create().await?;
 
-    for (format, extension) in [
-        (ImageFormat::Jpeg, "jpg"),
-        (ImageFormat::Png, "png"),
-        (ImageFormat::WebP, "webp"),
+    for (contents, extension) in [
+        (picture(800, 1200, ImageFormat::Jpeg), "jpg"),
+        (picture(800, 1200, ImageFormat::Png), "png"),
+        (picture(800, 1200, ImageFormat::WebP), "webp"),
+        (AVIF.to_vec(), "avif"),
+        (include_bytes!("fixtures/images/ten-bit.avif").to_vec(), "avif"),
     ] {
-        let contents = picture(800, 1200, format);
         let (image, event) = images::apply(ImageChange::Replace(contents.clone()), None).await?;
         let image = image.expect("an image");
 
@@ -144,6 +183,9 @@ async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Applicati
             assert_eq!(image::guess_format(&reduced).ok(), Some(ImageFormat::WebP));
             let reduced = image::load_from_memory(&reduced).expect("a readable image");
             assert_eq!((reduced.width(), reduced.height()), (width, height));
+            let reduced = reduced.into_rgb8();
+            assert_red(reduced.get_pixel(width / 4, height / 2));
+            assert_blue(reduced.get_pixel(width * 3 / 4, height / 2));
         }
     }
 
@@ -182,12 +224,57 @@ async fn a_phones_photo_stands_upright_without_metadata(app: Application) -> lar
         .expect("a readable image")
         .into_rgb8();
     assert_eq!(reduced.dimensions(), (128, 192));
-    let (top, bottom) = (reduced.get_pixel(64, 20), reduced.get_pixel(64, 170));
-    assert!(top[0] > 200 && top[2] < 60, "the left half is now at the top: {top:?}");
-    assert!(
-        bottom[2] > 200 && bottom[0] < 60,
-        "and the right half under it: {bottom:?}"
-    );
+    // The left half is now at the top, and the right half under it.
+    assert_red(reduced.get_pixel(64, 20));
+    assert_blue(reduced.get_pixel(64, 170));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_avif_is_turned_and_mirrored_as_it_asks(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+
+    let turned = with_image(include_bytes!("fixtures/images/turned.avif").to_vec()).await?;
+    assert_eq!((image_of(&turned).width, image_of(&turned).height), (400, 600));
+    let reduced = reduced_of(&turned).await?.into_rgb8();
+    assert_eq!(reduced.dimensions(), (128, 192));
+    assert_red(reduced.get_pixel(64, 20));
+    assert_blue(reduced.get_pixel(64, 170));
+
+    let mirrored = with_image(include_bytes!("fixtures/images/mirrored.avif").to_vec()).await?;
+    assert_eq!((image_of(&mirrored).width, image_of(&mirrored).height), (600, 400));
+    let reduced = reduced_of(&mirrored).await?.into_rgb8();
+    assert_blue(reduced.get_pixel(20, 40));
+    assert_red(reduced.get_pixel(110, 40));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_avif_with_an_unknown_colour_profile_keeps_its_colours(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+
+    let item = with_image(include_bytes!("fixtures/images/unknown-profile.avif").to_vec()).await?;
+
+    let reduced = reduced_of(&item).await?.into_rgb8();
+    assert_red(reduced.get_pixel(10, 20));
+    assert_blue(reduced.get_pixel(50, 20));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_transparent_avif_stays_transparent(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+
+    let item = with_image(include_bytes!("fixtures/images/transparent.avif").to_vec()).await?;
+
+    let reduced = reduced_of(&item).await?;
+    assert!(reduced.color().has_alpha());
+    let reduced = reduced.into_rgba8();
+    assert_eq!(reduced.get_pixel(64, 20)[3], 255, "the top half is opaque");
+    assert_eq!(reduced.get_pixel(64, 110)[3], 0, "the bottom half is transparent");
 
     Ok(())
 }
@@ -308,6 +395,8 @@ async fn only_accepted_images_are_saved(app: Application) -> laravel::Result<()>
     let accepted = picture(300, 300, ImageFormat::Png);
     let mut heavy = picture(10, 10, ImageFormat::Jpeg);
     heavy.resize(10 * 1024 * 1024 + 1, 0);
+    let mut heavy_avif = AVIF.to_vec();
+    heavy_avif.resize(10 * 1024 * 1024 + 1, 0);
     let post = async |values: Value, contents: Vec<u8>| {
         app.post("/items")
             .acting_as(&user)
@@ -322,11 +411,23 @@ async fn only_accepted_images_are_saved(app: Application) -> laravel::Result<()>
             "errors.image_type",
         ),
         (b"Not an image at all.".to_vec(), "errors.image_type"),
+        (
+            include_bytes!("fixtures/images/animated.avif").to_vec(),
+            "errors.image_type",
+        ),
+        (
+            include_bytes!("fixtures/images/photo.heic").to_vec(),
+            "errors.image_type",
+        ),
         (heavy, "errors.image_size"),
+        (heavy_avif, "errors.image_size"),
         (cut(ImageFormat::Jpeg), "errors.image_unreadable"),
         (cut(ImageFormat::Png), "errors.image_unreadable"),
         (cut(ImageFormat::WebP), "errors.image_unreadable"),
+        (cut(ImageFormat::Avif), "errors.image_unreadable"),
         (oversized_png(), "errors.image_unreadable"),
+        (OVERSIZED_AVIF.to_vec(), "errors.image_unreadable"),
+        (lying_avif(), "errors.image_unreadable"),
     ] {
         post(json!({ title.id.to_string(): "Dune" }), contents)
             .await
@@ -435,6 +536,7 @@ async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Appl
     let webp = picture(300, 300, ImageFormat::WebP);
     let lost = with_image(heavy.clone()).await?;
     let narrower = with_image(webp.clone()).await?;
+    let avif = with_image(AVIF.to_vec()).await?;
     Item::factory().create().await?;
     let made = image_files().await?;
     let rows = serde_json::to_value(Item::query().order_by(Item::id).get().await?)?;
@@ -447,14 +549,19 @@ async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Appl
     storage::delete(&path_to(&narrower, "384.webp")).await?;
     storage::put(&path_to(&narrower, "64.webp"), "a width no longer used").await?;
     storage::put(&path_to(&narrower, "128.webp"), "an older quality").await?;
+    storage::delete(&path_to(&avif, "256.webp")).await?;
 
     app.command("images:regenerate")
         .await
         .assert_successful()
-        .assert_error_output_contains("2 images regenerated.");
+        .assert_error_output_contains("3 images regenerated.");
 
     assert_eq!(image_files().await?, made);
-    for (item, width, size) in [(&lost, 384, (384, 576)), (&narrower, 128, (128, 128))] {
+    for (item, width, size) in [
+        (&lost, 384, (384, 576)),
+        (&narrower, 128, (128, 128)),
+        (&avif, 256, (256, 384)),
+    ] {
         let reduced = storage::get(&path_to(item, &format!("{width}.webp"))).await?;
         let reduced = image::load_from_memory(&reduced).expect("a readable image");
         assert_eq!((reduced.width(), reduced.height()), size);
@@ -462,6 +569,8 @@ async fn the_images_regenerate_command_makes_every_reduced_image_again(app: Appl
     let original = storage::get_with_limit(&path_to(&lost, "original.jpg"), 10 * 1024 * 1024).await?;
     assert!(original == heavy, "the original changed");
     disk.assert_contents(&path_to(&narrower, "original.webp"), webp).await;
+    disk.assert_contents(&path_to(&avif, "original.avif"), AVIF.to_vec())
+        .await;
     assert_eq!(
         serde_json::to_value(Item::query().order_by(Item::id).get().await?)?,
         rows

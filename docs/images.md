@@ -12,13 +12,13 @@ Each image has its own folder, `images/{id}/`, on the framework's default disk (
 
 | File | What |
 | --- | --- |
-| `original.jpg`, `.png` or `.webp` | The file exactly as uploaded, metadata included. No route serves it; it is there to make other reduced images from |
+| `original.jpg`, `.png`, `.webp` or `.avif` | The file exactly as uploaded, metadata included. No route serves it; it is there to make other reduced images from |
 | `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3 |
 
 The reduced images are lossy WebP, quality 80, in the original's proportions. An original narrower than a width isn't
 enlarged: that file keeps the original's width. They hold no metadata, so a photo's place and date stay in the original,
-and a photo that a phone marks as turned (EXIF orientation) is turned before it is reduced. An animated WebP gives its
-first frame.
+and a photo that a phone marks as turned (EXIF orientation), or an AVIF that asks to be turned or mirrored, is made upright
+before it is reduced. An animated WebP gives its first frame.
 
 The folder's name is a new ULID for each upload, so another image always has another address, and browsers keep each one
 for a year. The original is never overwritten. The reduced images are replaced only when they are
@@ -39,7 +39,7 @@ A model keeps its image in a nullable `jsonb` column, as an `Image` (`src/models
 
 | Refused, in this order | Key, on `image` |
 | --- | --- |
-| Anything but a JPEG, a PNG or a WebP, by its content: neither its name nor its declared type counts | `errors.image_type` |
+| Anything but a JPEG, a PNG, a WebP or an AVIF, by its content: neither its name nor its declared type counts. An animated AVIF (`ftypavis`) and a HEIC are refused here | `errors.image_type` |
 | More than 10 MB (10,240 KB) | `errors.image_size` |
 | More than 64 million pixels, read from its header before decoding, so that a small file can't fill the memory; a damaged or cut file; a reduced image too high for WebP (16,383 px) | `errors.image_unreadable` |
 
@@ -47,8 +47,14 @@ The form checks the type, the weight, the pixels and that the browser can read t
 messages (`resources/js/lib/images.ts`); the server checks everything again. A browser shows what it can of a cut JPEG,
 so only the server refuses it, when the form is saved. The framework refuses any form over 16 MB with a `413`.
 
-Decoding and reducing run on a blocking thread, with the `image` and `webp` crates. `Cargo.toml` optimizes them in
-development too, where a photo would otherwise take many seconds.
+Decoding and reducing run on a blocking thread, with the `image` and `webp` crates, and `heifer` for AVIF. `Cargo.toml`
+optimizes them in development too, where a photo would otherwise take many seconds.
+
+`heifer` is written in Rust without `unsafe`, so reading AVIF takes nothing more to build or to run Omnia. `image` would
+need `dav1d`, a C library. `heifer` also turns and mirrors the image, converts its colours to sRGB when it knows
+their profile, or keeps them as they are, and holds the image data to the limit of pixels when the header lies. It is
+young: `Cargo.toml` pins its exact version. Before raising it, read its changelog, then run
+`ddev cargo test --test item_images`.
 
 ## Saving
 
@@ -155,6 +161,9 @@ only in its form for now.
 database back, not their files: without the fake, the seeder writes in the checkout's real `images/`, and the dev
 toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes, the refusals and the command,
 `tests/entity_images.rs` what is particular to entities, and `resources/js/lib/images.test.ts`, what the browser checks.
+
+No crate here writes AVIF, so its tests read the small files of `tests/fixtures/images/`, made with `avifenc` (libavif),
+and `heif-enc` (libheif) for the HEIC.
 
 ## Demo data
 

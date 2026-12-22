@@ -12,16 +12,20 @@ const jpeg = [0xff, 0xd8, 0xff, 0xe0];
 const limit = 10 * 1024 * 1024;
 
 describe('refusalOf', () => {
-    it('accepts a JPEG, a PNG and a WebP up to 10 MB', async () => {
+    it('accepts a JPEG, a PNG, a WebP and an AVIF up to 10 MB', async () => {
         expect(await refusalOf(file(jpeg))).toBeNull();
         expect(await refusalOf(file([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBeNull();
         expect(await refusalOf(file('RIFF....WEBP'))).toBeNull();
+        expect(await refusalOf(file('\0\0\0 ftypavif'))).toBeNull();
         expect(await refusalOf(file(jpeg, limit))).toBeNull();
     });
 
     it('refuses the other types by their content, then what is too heavy', async () => {
         expect(await refusalOf(file('GIF89a'))).toBe('errors.image_type');
         expect(await refusalOf(file('RIFF....WAVE'))).toBe('errors.image_type');
+        // An animated AVIF, then a phone's HEIC photo.
+        expect(await refusalOf(file('\0\0\0 ftypavis'))).toBe('errors.image_type');
+        expect(await refusalOf(file('\0\0\0 ftypheic'))).toBe('errors.image_type');
         expect(await refusalOf(new Blob([]))).toBe('errors.image_type');
         expect(await refusalOf(file('text', limit + 1))).toBe('errors.image_type');
         expect(await refusalOf(file(jpeg, limit + 1))).toBe('errors.image_size');

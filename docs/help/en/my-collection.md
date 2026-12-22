@@ -52,9 +52,9 @@ the left of the fields, or above them on a phone.
    an image**.
 2. The image shows at once. Nothing is saved until you select **Add** or **Save**.
 
-Omnia accepts JPEG, PNG and WebP images, up to 10 MB and 64 million pixels. When a file is refused, the reason shows
-under the image, and the image that was there stays. Some damaged files are refused only when you select **Add** or
-**Save**: choose another one, or cancel.
+Omnia accepts JPEG, PNG, WebP and AVIF images, up to 10 MB and 64 million pixels, but not an animated AVIF. When a file
+is refused, the reason shows under the image, and the image that was there stays. Some damaged files are refused only
+when you select **Add** or **Save**: choose another one, or cancel.
 
 To change an image, drop another one anywhere on the form, or select **Replace the image** (the two arrows). To take it
 away, select **Remove the image** (the bin). **Cancel** leaves the item as it was.

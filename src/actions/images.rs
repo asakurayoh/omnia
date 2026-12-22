@@ -4,7 +4,7 @@
 use std::io::Cursor;
 
 use image::imageops::FilterType;
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, RgbaImage};
 use laravel::db::{self, TransactionOutcome};
 use laravel::http::UploadedFile;
 use laravel::str;
@@ -233,6 +233,7 @@ fn extension(format: ImageFormat) -> Option<&'static str> {
         ImageFormat::Jpeg => Some("jpg"),
         ImageFormat::Png => Some("png"),
         ImageFormat::WebP => Some("webp"),
+        ImageFormat::Avif => Some("avif"),
         _ => None,
     }
 }
@@ -266,18 +267,10 @@ fn reduce(contents: &[u8], format: ImageFormat) -> Option<Reduced> {
         return None;
     }
 
-    let mut decoder = ImageReader::with_format(Cursor::new(contents), format)
-        .into_decoder()
-        .ok()?;
-    let (width, height) = decoder.dimensions();
-    if u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return None;
-    }
-
-    // The reduced images have no metadata to say how to turn them: a phone's photo is turned here.
-    let orientation = decoder.orientation().ok()?;
-    let mut original = DynamicImage::from_decoder(decoder).ok()?;
-    original.apply_orientation(orientation);
+    let original = match format {
+        ImageFormat::Avif => decode_avif(contents)?,
+        _ => decode(contents, format)?,
+    };
     let original = if original.color().has_alpha() {
         DynamicImage::ImageRgba8(original.into_rgba8())
     } else {
@@ -294,6 +287,48 @@ fn reduce(contents: &[u8], format: ImageFormat) -> Option<Reduced> {
         height: original.height(),
         files,
     })
+}
+
+/// The image upright, or `None` as for [`reduce`].
+fn decode(contents: &[u8], format: ImageFormat) -> Option<DynamicImage> {
+    let mut decoder = ImageReader::with_format(Cursor::new(contents), format)
+        .into_decoder()
+        .ok()?;
+    let (width, height) = decoder.dimensions();
+    if is_too_large(width, height) {
+        return None;
+    }
+
+    // The reduced images have no metadata to say how to turn them: a phone's photo is turned here.
+    let orientation = decoder.orientation().ok()?;
+    let mut image = DynamicImage::from_decoder(decoder).ok()?;
+    image.apply_orientation(orientation);
+
+    Some(image)
+}
+
+/// [`decode`] for an AVIF, which `image` only reads with a C library. The decoder turns and mirrors the image itself.
+fn decode_avif(contents: &[u8]) -> Option<DynamicImage> {
+    let header = heifer::read_info(contents).ok()?;
+    if is_too_large(header.width, header.height) {
+        return None;
+    }
+
+    // The header can lie: the decoder holds the image data to the same limit. Colours it can't convert to sRGB stay as
+    // they are, rather than refusing the image.
+    let options = heifer::Options::new()
+        .with_max_pixels(MAX_PIXELS)
+        .with_max_threads(1)
+        .with_fallback_to_coded_color(true);
+    let decoded = heifer::decode_srgb_rgba8(contents, &options).ok()?;
+    let has_alpha = decoded.has_alpha;
+    let image = DynamicImage::ImageRgba8(RgbaImage::from_raw(decoded.width, decoded.height, decoded.data)?);
+
+    Some(if has_alpha { image } else { image.into_rgb8().into() })
+}
+
+fn is_too_large(width: u32, height: u32) -> bool {
+    u64::from(width) * u64::from(height) > MAX_PIXELS
 }
 
 /// Whether a JPEG goes on to its end marker: walks its segments, which can hold a thumbnail with an end of its own. A
