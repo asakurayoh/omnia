@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { SharedProperties } from '@/components/types/shared-properties';
 import { itemTypes as family } from '@/components/types/type-family';
 import { TypesPage } from '@/components/types/types-page';
+import { appLayout } from '@/layouts/page-layouts';
 import { editableLayout } from '@/lib/item-layout';
 import type { EntityType, ItemType, SharedProperty } from '@/types';
 
@@ -42,3 +43,5 @@ export default function ItemTypes({
         </TypesPage>
     );
 }
+
+ItemTypes.layout = appLayout;

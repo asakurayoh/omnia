@@ -102,7 +102,7 @@ signed-in user's theme on `<html>` as `data-theme`, and its inline script, which
 
 Its listener reads the same order whenever the device switches, so a device switch never overrides **Light** or
 **Dark**. Signing in, signing out and saving the theme are Inertia visits, which don't run that script again: the
-default layout of every page, `DevToolbarLayout`, calls `applyTheme` (`resources/js/lib/theme.ts`) whenever
+layout around every page, `DevToolbarLayout`, calls `applyTheme` (`resources/js/lib/theme.ts`) whenever
 `auth.user.theme` changes, which updates `data-theme` and the class. `shownTheme`, in the same module, makes the
 script's choice. Saving the theme updates `auth.user.theme` at once, as an optimistic update, so the page and the
 radio items change before the server answers, and take the old theme back if it refuses.

@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ChevronRightIcon } from 'lucide-react';
 
 import { Card } from '@/components/ui/card';
-import HelpLayout from '@/layouts/help-layout';
+import { helpLayout } from '@/layouts/page-layouts';
 import { useTranslation } from '@/lib/i18n';
 import type { HelpSection } from '@/types';
 
@@ -15,7 +15,7 @@ export default function Index({ sections }: Props) {
     const t = useTranslation();
 
     return (
-        <HelpLayout>
+        <>
             <Head title={t('help.title')} />
             <div className="flex w-full max-w-prose flex-col gap-6">
                 <div className="flex flex-col gap-1">
@@ -43,6 +43,8 @@ export default function Index({ sections }: Props) {
                     </section>
                 ))}
             </div>
-        </HelpLayout>
+        </>
     );
 }
+
+Index.layout = helpLayout;

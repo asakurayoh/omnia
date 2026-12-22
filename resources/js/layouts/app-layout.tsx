@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronDownIcon, CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { type Key, type ReactElement, useEffect, useId, useRef } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { useMenuOpen } from '@/hooks/use-menu-open';
 import { useTranslation } from '@/lib/i18n';
 import { collectionLinks, entityLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
@@ -108,11 +110,12 @@ function CollectionTabs({ links }: { links: HeaderLink[] }) {
 }
 
 /** The header's menu of the entity types. */
-function EntitiesMenu({ entities }: { entities: HeaderLink[] }) {
+function EntitiesMenu({ entities, pageKey }: { entities: HeaderLink[]; pageKey: Key | null }) {
     const t = useTranslation();
+    const [open, setOpen] = useMenuOpen(pageKey);
 
     return (
-        <DropdownMenu>
+        <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="data-open:bg-accent" />}>
                 {t('nav.entities')}
                 <ChevronDownIcon />
@@ -178,7 +181,61 @@ function SheetGroup({ label, links, onOpen }: { label: string; links: HeaderLink
     );
 }
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+/** The menu that holds the header's links below `lg`. */
+function PhoneMenu({
+    appName,
+    collection,
+    collectionPages,
+    entities,
+    links,
+    pageKey,
+}: {
+    appName: string;
+    collection: HeaderLink;
+    collectionPages: HeaderLink[];
+    entities: HeaderLink[];
+    links: HeaderLink[];
+    pageKey: Key | null;
+}) {
+    const t = useTranslation();
+    const [open, setOpen] = useMenuOpen(pageKey);
+    const close = () => setOpen(false);
+
+    return (
+        <Sheet side="left" open={open} onOpenChange={setOpen}>
+            <SheetTrigger
+                render={<Button variant="ghost" size="icon" className="-ml-2.5 lg:hidden" />}
+                aria-label={t('nav.menu')}
+            >
+                <MenuIcon />
+            </SheetTrigger>
+            <SheetContent closeLabel={t('nav.close_menu')}>
+                <SheetHeader className="h-14 justify-center border-b px-6">
+                    <SheetTitle>{appName}</SheetTitle>
+                </SheetHeader>
+                <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
+                    {collectionPages.length > 0 ? (
+                        <SheetGroup label={collection.label} links={collectionPages} onOpen={close} />
+                    ) : (
+                        <SheetLink link={collection} onOpen={close} />
+                    )}
+                    {entities.length > 0 && <SheetGroup label={t('nav.entities')} links={entities} onOpen={close} />}
+                    {links.length > 0 && (collectionPages.length > 0 || entities.length > 0) && (
+                        <div className="px-4 py-2">
+                            <Separator />
+                        </div>
+                    )}
+                    {links.map((link) => (
+                        <SheetLink key={link.href} link={link} onOpen={close} />
+                    ))}
+                </nav>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+/** `children` is the page, as Inertia renders it. */
+export default function AppLayout({ children }: { children: ReactElement }) {
     const {
         props: { appName, auth, collectionMenu, entityMenu },
         url,
@@ -194,56 +251,36 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const onCollection = isCollectionPage(url);
     const collectionPages = collectionLinks(collectionMenu, t('nav.all_items')).map(marked);
     const entities = entityLinks(entityMenu).map(marked);
-    const [menuOpen, setMenuOpen] = useState(false);
-    const closeMenu = () => setMenuOpen(false);
+    const [avatarMenuOpen, setAvatarMenuOpen] = useMenuOpen(children.key);
+    // Unmounted from `lg` up, rather than closed, an open menu disappears without an animation when the window widens.
+    const isWide = useMediaQuery('(width >= 64rem)');
 
     return (
         <div className="flex min-h-svh flex-col">
             <header className="border-b">
                 <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
-                    <Sheet side="left" open={menuOpen} onOpenChange={setMenuOpen}>
-                        <SheetTrigger
-                            render={<Button variant="ghost" size="icon" className="-ml-2.5 lg:hidden" />}
-                            aria-label={t('nav.menu')}
-                        >
-                            <MenuIcon />
-                        </SheetTrigger>
-                        <SheetContent closeLabel={t('nav.close_menu')}>
-                            <SheetHeader className="h-14 justify-center border-b px-6">
-                                <SheetTitle>{appName}</SheetTitle>
-                            </SheetHeader>
-                            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
-                                {collectionPages.length > 0 ? (
-                                    <SheetGroup label={collection.label} links={collectionPages} onOpen={closeMenu} />
-                                ) : (
-                                    <SheetLink link={collection} onOpen={closeMenu} />
-                                )}
-                                {entities.length > 0 && (
-                                    <SheetGroup label={t('nav.entities')} links={entities} onOpen={closeMenu} />
-                                )}
-                                {links.length > 0 && (collectionPages.length > 0 || entities.length > 0) && (
-                                    <div className="px-4 py-2">
-                                        <Separator />
-                                    </div>
-                                )}
-                                {links.map((link) => (
-                                    <SheetLink key={link.href} link={link} onOpen={closeMenu} />
-                                ))}
-                            </nav>
-                        </SheetContent>
-                    </Sheet>
+                    {!isWide && (
+                        <PhoneMenu
+                            appName={appName}
+                            collection={collection}
+                            collectionPages={collectionPages}
+                            entities={entities}
+                            links={links}
+                            pageKey={children.key}
+                        />
+                    )}
                     <Link href="/" className="min-w-0 truncate font-semibold">
                         {appName}
                     </Link>
                     <nav className="hidden flex-1 items-center gap-1 lg:flex">
                         <HeaderButton link={{ ...collection, current: onCollection }} />
-                        {entities.length > 0 && <EntitiesMenu entities={entities} />}
+                        {entities.length > 0 && <EntitiesMenu entities={entities} pageKey={children.key} />}
                         {links.map((link) => (
                             <HeaderButton key={link.href} link={link} />
                         ))}
                     </nav>
                     {user && (
-                        <DropdownMenu>
+                        <DropdownMenu open={avatarMenuOpen} onOpenChange={setAvatarMenuOpen}>
                             <DropdownMenuTrigger
                                 render={<Button variant="ghost" size="icon" className="ml-auto rounded-full" />}
                             >

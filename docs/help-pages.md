@@ -98,10 +98,10 @@ use it, and so does the `sign_in_for_restricted_help` middleware, on `/help/{pag
 visitor may not read to `Authenticate`, which remembers the page and sends the visitor to sign in. Permissions come
 from `User::permission_names`, read on every request.
 
-Both pages use `HelpLayout` (`resources/js/layouts/help-layout.tsx`), which picks the frame from the shared
-`auth.user`: the application's layout for a user, and `GuestLayout` (`resources/js/layouts/auth-layout.tsx`) for a
-visitor, the sign-in pages' background with the application's name, which leads to the help index, and a **Sign in**
-button.
+Both pages use `helpLayout` (`resources/js/layouts/page-layouts.ts`), which picks the frame from the shared `auth.user`:
+[`appLayout`](design.md#the-header) for a user, and `GuestLayout`
+(`resources/js/layouts/auth-layout.tsx`) for a visitor, the sign-in pages' background with the application's name, which
+leads to the help index, and a **Sign in** button.
 
 `Help/Show` renders the HTML with Tailwind's typography plugin (`prose`), and sends clicks on links to other help pages
 through Inertia instead of reloading the application.

@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useShake } from '@/hooks/use-shake';
-import AppLayout from '@/layouts/app-layout';
+import { appLayout } from '@/layouts/page-layouts';
 import { type Locale, useTranslation } from '@/lib/i18n';
 import { bodyContainer } from '@/lib/utils';
 
@@ -56,7 +56,7 @@ export default function Edit({ locale, google }: Props) {
     const t = useTranslation();
 
     return (
-        <AppLayout>
+        <>
             <Head title={t('settings.title')} />
             <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
@@ -71,9 +71,11 @@ export default function Edit({ locale, google }: Props) {
                     </FieldGroup>
                 </CardContent>
             </Card>
-        </AppLayout>
+        </>
     );
 }
+
+Edit.layout = appLayout;
 
 /** Saves the language as soon as another one is picked: the whole interface then switches to it. */
 function LanguageSetting({ locale }: { locale: Locale }) {

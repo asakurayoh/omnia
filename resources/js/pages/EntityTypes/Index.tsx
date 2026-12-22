@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { entityTypes as family } from '@/components/types/type-family';
 import { TypesPage } from '@/components/types/types-page';
+import { appLayout } from '@/layouts/page-layouts';
 import type { EntityType } from '@/types';
 
 type Props = {
@@ -62,3 +63,5 @@ export default function EntityTypes({
         />
     );
 }
+
+EntityTypes.layout = appLayout;

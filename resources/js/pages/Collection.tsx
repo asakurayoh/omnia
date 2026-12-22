@@ -12,7 +12,7 @@ import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
-import AppLayout from '@/layouts/app-layout';
+import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
@@ -101,7 +101,7 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
         });
 
     return (
-        <AppLayout>
+        <>
             <Head title={title} />
             {items.total === 0 && Object.keys(filters).length === 0 ? (
                 <>
@@ -172,6 +172,8 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}
             />
-        </AppLayout>
+        </>
     );
 }
+
+Collection.layout = appLayout;
