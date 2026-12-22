@@ -7,30 +7,45 @@ order: 5
 
 Votre collection, c’est l’ensemble de vos items : les livres, les disques ou tout ce que vous collectionnez, chacun
 décrit par les propriétés de son type d’item. Ouvrez-la depuis **Ma collection**, dans l’en-tête de l’application (sur
-un téléphone ou une tablette, sous son bouton de menu, à gauche); c’est aussi la page où vous arrivez à la connexion.
-Les autres utilisateurs ne voient pas votre collection et ne peuvent pas la modifier; les administrateurs qui consultent
-le journal d’activité voient ce que vous ajoutez, modifiez et supprimez. Pour savoir ce que sont les types d’items et
-les propriétés, voir [Types d’items, propriétés et items](concepts.md).
+un téléphone ou une tablette, dans le menu qu’ouvre le bouton à gauche : sélectionnez **Tout** sous **Ma collection**,
+ou **Ma collection** même tant qu’il n’y a aucun type d’item); c’est aussi la page où vous arrivez à la connexion. Les
+autres utilisateurs ne voient pas votre collection et ne peuvent pas la modifier; les administrateurs qui consultent le
+journal d’activité voient ce que vous ajoutez, modifiez et supprimez. Pour savoir ce que sont les types d’items et les
+propriétés, voir [Types d’items, propriétés et items](concepts.md).
 
 ## Avant votre premier item
 
 Chaque item appartient à un type d’item. Tant qu’il n’y en a aucun, **Ma collection** l’indique. Si vous gérez les
 types d’items, sélectionnez **Créer un type d’item**; sinon, demandez à un administrateur d’en créer un.
 
+## Voir les items d’un seul type
+
+Chaque type d’item a sa propre page, avec seulement vos items de ce type. Le nombre à côté de son nom indique combien
+vous en avez.
+
+- Sur un ordinateur, ouvrez **Ma collection**, puis sélectionnez un onglet sous l’en-tête, comme **Livres**. Quand il y
+  a trop d’onglets pour la largeur, faites-les défiler de côté.
+- Sur un téléphone ou une tablette, sélectionnez le bouton de menu, à gauche de l’en-tête, puis le type sous **Ma
+  collection**.
+
+**Tout** revient à l’ensemble de vos items. Tant que vous n’avez aucun item d’un type, sa page l’indique, comme « Aucun
+livre pour l’instant », avec le bouton pour en ajouter un.
+
 ## Ajouter un item
 
-1. Sélectionnez **Ajouter un item à ma collection**. Une fois que votre collection a des items, le bouton se trouve à
-   droite du titre de la page.
-2. S’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire s’ouvre
-   aussitôt.
+1. Sur la page d’un type, sélectionnez son bouton, comme **Ajouter un livre** : son formulaire s’ouvre aussitôt. Sous
+   **Tout**, sélectionnez **Ajouter un item à ma collection**. Dès qu’il y a des items, le bouton se trouve à droite du
+   titre de la page.
+2. Sous **Tout**, s’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire
+   s’ouvre aussitôt.
 3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre » ou « Nouvel album ». Il a un champ par
    propriété du type, dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une
    valeur.
 4. Au besoin, [ajoutez une image](#ajouter-une-image), comme la couverture d’un livre.
 5. Sélectionnez **Ajouter**.
 
-Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de votre collection, à la
-première page.
+Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de la page de son type, ou de
+**Tout** si vous l’avez ajouté de là.
 
 ## Remplir les champs
 
@@ -115,7 +130,7 @@ Les items s’affichent du plus récent au plus ancien, une carte chacun. Une ca
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
   d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
   afficher, la carte indique « Livre sans titre »;
-- le nom de son type d’item, comme **Livre**, à côté du titre;
+- le nom de son type d’item, comme **Livre**, à côté du titre, sous **Tout** seulement;
 - en dessous, les propriétés que son type d’item place sur la carte, chacune avec son libellé : deux colonnes côte à
   côte, comme « Éditeur : Chilton Books » et « Lu : Oui », puis les valeurs plus longues en pleine largeur, comme un
   résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur
@@ -130,11 +145,12 @@ Les propriétés qu’affiche une carte, et leur emplacement, forment la disposi
 administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et
 le sous-titre.
 
-Votre collection affiche 30 items par page. Quand elle en compte davantage, **Précédent** et **Suivant**, sous la
-dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous pouvez donc la recharger
-ou l’ajouter à vos favoris.
+**Tout** et la page de chaque type affichent 30 items à la fois. Quand il y en a davantage, **Précédent** et
+**Suivant**, sous la dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous
+pouvez donc la recharger ou l’ajouter à vos favoris.
 
-Il n’est pas possible de trier, de filtrer ni de chercher dans sa collection.
+À part [la page de chaque type](#voir-les-items-dun-seul-type), il n’est pas possible de trier, de filtrer ni de
+chercher dans sa collection.
 
 ## Modifier un item
 

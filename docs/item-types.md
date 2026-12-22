@@ -42,11 +42,11 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
-A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, in
-`src/models/property.rs`, `errors.slug_format`).
-The form suggests it from the plural or the label, and the server only checks it: an empty slug is refused
-(`errors.required`), never generated. Renaming a type or a property keeps its slug, and only the administrator changes
-it.
+A slug is lowercase letters and digits, in words joined by single hyphens (the `Slug` rule, in `src/models/property.rs`,
+`errors.slug_format`). The form suggests it from the plural or the label, and the server only checks it: an empty slug
+is refused (`errors.required`), never generated. Renaming a type or a property keeps its slug, and only the
+administrator changes it. A type's slug is the address of its [page in the collection](items.md#the-page),
+`/collection/{slug}`, so changing it breaks the links to the old one.
 
 [`spatie-laravel-sluggable`](https://spatie.be/docs/laravel-sluggable-rust) is installed, its provider registered in
 `src/app.rs`, but no model uses it yet.

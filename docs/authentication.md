@@ -48,11 +48,16 @@ link there.
 ## Shared props
 
 Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), `locale`,
-`appName`, the application's name, and `entityMenu`, the `plural` and `slug` of every entity type in the administrators'
-order, for the [Entities menu](entities.md#the-page) (empty for guests). A page prop with the same key as a shared prop
-replaces it, which is why the application's name isn't shared as `name`: the profile page's own `name` would hide it.
-`entityMenu` isn't `entityTypes`, a prop of some pages, for the same reason. `permissions` lists the names of every
-permission the user's roles give them (see [permissions](permissions.md)).
+`appName`, the application's name, and two lists for the header, in the administrators' order and empty for guests:
+
+- `collectionMenu`, the `plural` and `slug` of every item type, and the `count` of the user's items of that type, for
+  the [pages of their collection](items.md#the-page);
+- `entityMenu`, the `plural` and `slug` of every entity type, for the [Entities menu](entities.md#the-page).
+
+A page prop with the same key as a shared prop replaces it, which is why the application's name isn't shared as `name`:
+the profile page's own `name` would hide it. `collectionMenu` and `entityMenu` aren't `itemTypes` and `entityTypes`,
+props of some pages, for the same reason. `permissions` lists the names of every permission the user's roles give them
+(see [permissions](permissions.md)).
 
 ## One-time codes
 

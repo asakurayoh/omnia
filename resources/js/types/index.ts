@@ -34,9 +34,14 @@ export type SharedProps = {
     auth: { user: User | null };
     status: string | null;
     devToolbar: DevToolbar | null;
+    /** The item types, in the administrators' order, for the links to the collection's pages; empty for visitors. */
+    collectionMenu: CollectionMenuEntry[];
     /** The entity types, in the administrators' order, for the Entities menu; empty for visitors. */
     entityMenu: EntityMenuEntry[];
 };
+
+/** `count` is how many items of the type the user has. */
+export type CollectionMenuEntry = Pick<TypeName, 'plural' | 'slug'> & { count: number };
 
 export type EntityMenuEntry = Pick<TypeName, 'plural' | 'slug'>;
 

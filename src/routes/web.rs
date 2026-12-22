@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, email_confirmations, email_reversions, entities, entity_images, entity_options,
-    entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties, entity_types,
+    activity_log, collection, collection_types, email_confirmations, email_reversions, entities, entity_images,
+    entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties, entity_types,
     general_settings, google_sessions, google_settings, help_pages, item_images, item_type_headers, item_type_layouts,
     item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes,
     sessions, settings, setup, setup_tokens,
@@ -55,6 +55,7 @@ pub fn routes(route: &mut Router) {
 
         route.middleware((Authenticate, attribute_activity)).group(|route| {
             route.get("/", collection::show);
+            route.get("/collection/{item_type:slug}", collection_types::show);
             route.post("/logout", sessions::destroy);
             route.get("/profile", profile::edit);
             route.put("/profile", profile::update);

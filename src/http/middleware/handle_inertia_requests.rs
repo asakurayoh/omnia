@@ -6,7 +6,7 @@ use super::dev_toolbar::CHOICE;
 use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
-use crate::models::{EntityType, Setting, User};
+use crate::models::{EntityType, Item, ItemType, Setting, User};
 
 pub struct HandleInertiaRequests;
 
@@ -15,10 +15,9 @@ impl inertia::Middleware for HandleInertiaRequests {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
-        let entity_menu = if user.is_some() {
-            entity_menu().await?
-        } else {
-            Vec::new()
+        let (collection_menu, entity_menu) = match &user {
+            Some(user) => (collection_menu(user).await?, entity_menu().await?),
+            None => (Vec::new(), Vec::new()),
         };
         let user = match user {
             Some(user) => Some(user_props(user).await?),
@@ -29,6 +28,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             appName => laravel::config().app.name.clone(),
             locale => settings.locale,
             auth => json!({ "user": user }),
+            collectionMenu => collection_menu,
             entityMenu => entity_menu,
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             devToolbar => dev_toolbar,
@@ -51,6 +51,25 @@ async fn user_props(user: User) -> laravel::Result<Value> {
         "theme": user.theme,
         "permissions": permissions,
     }))
+}
+
+/// The pages of My collection: the item types, in the administrators' order, with how many items of each the user has.
+/// It isn't named `itemTypes`, a prop of some pages, which would replace it there.
+async fn collection_menu(user: &User) -> laravel::Result<Vec<Value>> {
+    let counts = Item::counts_by_type(user).await?;
+
+    Ok(ItemType::in_order()
+        .get()
+        .await?
+        .iter()
+        .map(|item_type| {
+            json!({
+                "plural": item_type.plural,
+                "slug": item_type.slug,
+                "count": counts.get(&item_type.id).copied().unwrap_or(0),
+            })
+        })
+        .collect())
 }
 
 /// What the Entities menu lists: the entity types, in the administrators' order. It isn't named `entityTypes`, a prop of

@@ -2,8 +2,8 @@
 
 An item is one thing of a user's collection, like a particular book: a value for some of the properties of its [item
 type](item-types.md), and an optional [image](images.md). Every signed-in user adds, edits and deletes their own items
-on **My collection** (`/`), with a form built from the properties of the type. Nobody else sees or changes them;
-administrators read what happens to them in the [activity log](activity-log.md).
+on **My collection** (`/`, or `/collection/{slug}` for those of one type), with a form built from the properties of the
+type. Nobody else sees or changes them; administrators read what happens to them in the [activity log](activity-log.md).
 
 ## Data
 
@@ -36,19 +36,21 @@ link](#the-value-of-a-link). A GIN index on `values` finds the items that link t
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| A page of the user's items, and every item type | `GET /` | `collection::show` |
+| A page of the user's items, of every type | `GET /` | `collection::show` |
+| A page of the user's items of one type, by the type's slug | `GET /collection/{item_type}` | `collection_types::show` |
 | Add an item | `POST /items` | `items::store` |
 | Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
 | Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
-`collection::show` renders `Collection` with `items`, a page of 30 of the user's items, newest first (`Item::of`, a
-paginator), and `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every
-signed-in user gets the types, not only those with `manage item types`: they need them to add items. Without `page`, it
-is the first page; a page past the last one redirects to the last one. For the [links to entities](#links-to-entities),
-it also gets:
+Both pages render `Collection` (`collection::render`) with:
 
-- `entityTypes`, the entity types with their properties and header;
+- `items`, a page of 30 of the user's items, newest first (`Item::of`, a paginator), filtered by type in the query.
+  Without `page`, it is the first page; a page past the last one redirects to the last one, on the same route;
+- `itemTypeId`, the id of the page's type, or `null` on `/`. An unknown slug answers `404`;
+- `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every signed-in user gets
+  them, not only those with `manage item types`: they need them to add items;
+- `entityTypes`, the entity types with their properties and header, for the [links to entities](#links-to-entities);
 - `entityTitles`, the title of each entity that the items of the page link to, or have as the value of a link, by id
   (`Entity::titles`), `null` for an untitled one.
 
@@ -57,9 +59,10 @@ it also gets:
 and `PUT` takes `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
 (`ItemPolicy::manage`).
 
-Adding redirects to `/`, the first page, where the new item is. Editing and deleting redirect back to the page the user
-was on (`Redirect::back`); when deleting its only item makes that page disappear, `collection::show` then leads to the
-last one.
+Adding redirects to the first page of the list the form was opened from, where the new item is: the page of its type
+when the request comes from there, by its `Referer`, `/` otherwise. Editing and deleting redirect back to the page the
+user was on (`Redirect::back`); when deleting its only item makes that page disappear, the list then leads to its last
+one.
 
 The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values, makes the files of
 the image and writes, in one transaction. An edit or a deletion locks the item's row first.
@@ -166,23 +169,34 @@ server sent, and those of the entities chosen or added since. `EntityLinksContex
 
 ## The page
 
-`resources/js/pages/Collection.tsx` holds the empty states, the **Add an item to my collection** button, the dialog to
-choose a type when there are several, the list and its dialogs; the item form is `ValuesDialog`
-(`resources/js/components/values-dialog.tsx`), shared with [entities](entities.md), with an `ImageField`, and the card
-lives in `resources/js/components/items/`. The layout follows the [interface design rules](design.md): the list is
-newest first, so adding is a button in the page header rather than a dashed box after the last item, and the links
-between pages go under the last card (see [lists](design.md#lists)). The empty states depend on `items.total`, the items
-of every page.
+`/` shows every item, and `/collection/{slug}` those of one type. `resources/js/pages/Collection.tsx` renders both: with
+`itemTypeId`, the title is the type's plural name, the cards have no type badge, and the button, like **Add a book**,
+opens the form of that type without asking for it.
+
+The links to these pages, **All** then one per item type, each with how many items the user has, are tabs under the
+header from `lg` up, and a group of the phone's menu below (see the [header's rules](design.md#the-header)). Both take
+them from `collectionLinks` (`resources/js/lib/navigation.ts`), which reads `collectionMenu`, a [shared
+prop](authentication.md#shared-props), since the menu shows on every page. **All** has the sum of the types' counts
+(`Item::counts_by_type`, one query, for the signed-in user only). Without any item type, there are no tabs, and the menu
+has the single link **My collection**.
+
+The page holds the empty states, the button that adds, the dialog to choose a type when there are several, the list and
+its dialogs; the item form is `ValuesDialog` (`resources/js/components/values-dialog.tsx`), shared with
+[entities](entities.md), with an `ImageField`, and the card lives in `resources/js/components/items/`. The layout
+follows the [interface design rules](design.md): the list is newest first, so adding is a button in the page header
+rather than a dashed box after the last item, and the links between pages go under the last card (see
+[lists](design.md#lists)). The empty states depend on `items.total`, the items of every page. That of a type names it,
+like “No books yet” (`emptyTitle`, in `item-title.tsx`).
 
 Each card shows the item's image at its left (`ItemImage`), or a grey square as wide when it has none, and everything
 else at its right, on a phone too. It renders its title and subtitle with `renderHeader` (see
-[rendering](item-types.md#rendering)), or “Untitled {singular}” when no template is usable, and a badge with the type's
-singular name. Under them, it shows the properties its type's [card layout](item-types.md#card-layout) places, those
-with a value, each with its label: the left and right columns side by side, then the wide area across the card, its
-labels above their values. A property in **Available properties** never shows there, and a placed one always does when
-it has a value, even when the header shows it too. A type without a layout shows nothing under the header. A yes/no
-shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area takes no space: with only one column to show, it
-takes the card's width.
+[rendering](item-types.md#rendering)), or “Untitled {singular}” when no template is usable, and, on `/` only, a badge
+with the type's singular name. Under them, it shows the properties its type's [card layout](item-types.md#card-layout)
+places, those with a value, each with its label: the left and right columns side by side, then the wide area across the
+card, its labels above their values. A property in **Available properties** never shows there, and a placed one always
+does when it has a value, even when the header shows it too. A type without a layout shows nothing under the header. A
+yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area takes no space: with only one column to show,
+it takes the card's width.
 
 The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
 to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.

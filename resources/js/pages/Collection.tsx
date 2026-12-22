@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { ItemCard } from '@/components/items/item-card';
-import { itemTitle, toastItem } from '@/components/items/item-title';
+import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,8 @@ import type { EntityType, Item, ItemType, Paginator, SharedProps } from '@/types
 type DeleteTarget = { item: Item; itemType: ItemType };
 
 type Props = {
+    /** The type whose items the page shows, or `null` for every item. */
+    itemTypeId: string | null;
     /** Every item type, in the administrator's order, with its properties and header. */
     itemTypes: ItemType[];
     /** Every entity type, with its properties and header. */
@@ -30,7 +32,7 @@ type Props = {
     entityTitles: EntityTitles;
 };
 
-export default function Collection({ itemTypes, entityTypes, items, entityTitles }: Props) {
+export default function Collection({ itemTypeId, itemTypes, entityTypes, items, entityTitles }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, entityTitles);
     const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
@@ -41,13 +43,19 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
 
-    // With a single type, there is nothing to choose.
-    const add = () => (itemTypes.length === 1 ? setEditing({ type: itemTypes[0] }) : setChoosing(true));
+    /** The page's type, when it shows only its items. */
+    const shownType = itemTypes.find(({ id }) => id === itemTypeId);
+    const title = shownType?.plural ?? t('collection.title');
+
+    // On the page of a type, or with a single type, there is nothing to choose.
+    const typeToAdd = shownType ?? (itemTypes.length === 1 ? itemTypes[0] : undefined);
+    const add = () => (typeToAdd ? setEditing({ type: typeToAdd }) : setChoosing(true));
 
     const addButton = (
-        <Button onClick={add}>
+        // The long name of a type wraps rather than widens the page.
+        <Button onClick={add} className="h-auto min-h-9 max-w-full whitespace-normal">
             <PlusIcon />
-            {t('items.add')}
+            {shownType ? addText(shownType, t) : t('items.add')}
         </Button>
     );
 
@@ -59,10 +67,10 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
 
     return (
         <AppLayout>
-            <Head title={t('collection.title')} />
+            <Head title={title} />
             {items.total === 0 ? (
                 <>
-                    <h1 className="text-2xl font-semibold">{t('collection.title')}</h1>
+                    <h1 className="text-2xl font-semibold break-words">{title}</h1>
                     {itemTypes.length === 0 ? (
                         <EmptyState
                             icon={ShapesIcon}
@@ -81,8 +89,12 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
                     ) : (
                         <EmptyState
                             icon={LibraryIcon}
-                            title={t('collection.empty_title')}
-                            description={t('collection.empty_description')}
+                            title={shownType ? emptyTitle(shownType, t) : t('collection.empty_title')}
+                            description={t(
+                                shownType
+                                    ? `collection.empty_type_description_${shownType.gender}`
+                                    : 'collection.empty_description',
+                            )}
                         >
                             {addButton}
                         </EmptyState>
@@ -91,7 +103,7 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
             ) : (
                 <div className="flex w-full max-w-prose flex-col gap-6">
                     <div className="flex flex-wrap items-end justify-between gap-4">
-                        <h1 className="text-2xl font-semibold">{t('collection.title')}</h1>
+                        <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
                         {addButton}
                     </div>
                     <ul className="flex flex-col gap-4">
@@ -106,6 +118,7 @@ export default function Collection({ itemTypes, entityTypes, items, entityTitles
                                     values={links.detailed(itemType.properties, item.values)}
                                     image={item.image && savedImage(`/items/${item.id}`, item.image)}
                                     itemType={itemType}
+                                    hideType={!!shownType}
                                     onEdit={() => setEditing({ type: itemType, record: item })}
                                     onDelete={() => setDeleting({ itemType, item })}
                                 />

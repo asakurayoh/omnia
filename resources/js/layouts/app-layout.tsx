@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronDownIcon, CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
-import { entityLinks, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, entityLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
@@ -56,13 +56,54 @@ function ThemeChoices({ theme }: { theme: Theme }) {
     );
 }
 
-type HeaderLink = { href: string; label: string; current: boolean };
+type HeaderLink = { href: string; label: string; current: boolean; count?: number };
 
 function HeaderButton({ link: { href, label, current } }: { link: HeaderLink }) {
     return (
         <Button variant="ghost" size="sm" render={<Link href={href} aria-current={current ? 'page' : undefined} />}>
             {label}
         </Button>
+    );
+}
+
+/** The pages of My collection, under the header from `lg` up; below, the phone's menu has them. */
+function CollectionTabs({ links }: { links: HeaderLink[] }) {
+    const t = useTranslation();
+    const row = useRef<HTMLDivElement>(null);
+    const current = links.find((link) => link.current)?.href;
+
+    // Too many types for the width scroll within the row: it opens on the current one, also once it shows, when the
+    // window widens to `lg`.
+    useEffect(() => {
+        const element = row.current;
+        if (!element) return;
+
+        const observer = new ResizeObserver(() => {
+            const tab = element.querySelector<HTMLElement>('[aria-current=page]');
+            if (tab) element.scrollLeft = tab.offsetLeft - (element.clientWidth - tab.offsetWidth) / 2;
+        });
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [current]);
+
+    return (
+        <nav aria-label={t('nav.collection')} className="hidden border-b lg:block">
+            <div className="mx-auto max-w-5xl px-6">
+                <div ref={row} className="relative flex overflow-x-auto [scrollbar-width:thin]">
+                    {links.map(({ href, label, current, count }) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            aria-current={current ? 'page' : undefined}
+                            className="text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground focus-visible:ring-ring/50 flex h-10.5 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+                        >
+                            {label} <span className="text-muted-foreground text-xs font-normal">{count}</span>
+                        </Link>
+                    ))}
+                </div>
+            </div>
+        </nav>
     );
 }
 
@@ -93,7 +134,7 @@ function EntitiesMenu({ entities }: { entities: HeaderLink[] }) {
 
 /** A link of the phone menu, which closes it. */
 function SheetLink({
-    link: { href, label, current },
+    link: { href, label, current, count },
     onOpen,
     indented,
 }: {
@@ -111,24 +152,50 @@ function SheetLink({
             render={<Link href={href} aria-current={current ? 'page' : undefined} onClick={onOpen} />}
         >
             {label}
+            {count !== undefined && (
+                <>
+                    {' '}
+                    <span className="text-muted-foreground ml-auto text-sm font-normal">{count}</span>
+                </>
+            )}
         </Button>
+    );
+}
+
+/** A heading of the phone menu, with its links under it. */
+function SheetGroup({ label, links, onOpen }: { label: string; links: HeaderLink[]; onOpen: () => void }) {
+    const labelId = useId();
+
+    return (
+        <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
+            <span id={labelId} className="text-muted-foreground px-4 pt-3 pb-1 text-sm font-medium">
+                {label}
+            </span>
+            {links.map((link) => (
+                <SheetLink key={link.href} link={link} onOpen={onOpen} indented />
+            ))}
+        </div>
     );
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const {
-        props: { appName, auth, entityMenu },
+        props: { appName, auth, collectionMenu, entityMenu },
         url,
     } = usePage<SharedProps>();
     const t = useTranslation();
     const user = auth.user;
-    const marked = (link: Omit<HeaderLink, 'current'>) => ({ ...link, current: isCurrentPage(url, link.href) });
+    const marked = (link: Omit<HeaderLink, 'current'>): HeaderLink => ({
+        ...link,
+        current: isCurrentPage(url, link.href),
+    });
     // The Entities menu goes after the first link, My collection.
     const [collection, ...links] = mainLinks(user).map(({ href, label }) => marked({ href, label: t(label) }));
+    const onCollection = isCollectionPage(url);
+    const collectionPages = collectionLinks(collectionMenu, t('nav.all_items')).map(marked);
     const entities = entityLinks(entityMenu).map(marked);
     const [menuOpen, setMenuOpen] = useState(false);
     const closeMenu = () => setMenuOpen(false);
-    const entitiesId = useId();
 
     return (
         <div className="flex min-h-svh flex-col">
@@ -146,24 +213,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                 <SheetTitle>{appName}</SheetTitle>
                             </SheetHeader>
                             <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
-                                <SheetLink link={collection} onOpen={closeMenu} />
+                                {collectionPages.length > 0 ? (
+                                    <SheetGroup label={collection.label} links={collectionPages} onOpen={closeMenu} />
+                                ) : (
+                                    <SheetLink link={collection} onOpen={closeMenu} />
+                                )}
                                 {entities.length > 0 && (
-                                    <>
-                                        <div role="group" aria-labelledby={entitiesId} className="flex flex-col gap-1">
-                                            <span
-                                                id={entitiesId}
-                                                className="text-muted-foreground px-4 pt-3 pb-1 text-sm font-medium"
-                                            >
-                                                {t('nav.entities')}
-                                            </span>
-                                            {entities.map((link) => (
-                                                <SheetLink key={link.href} link={link} onOpen={closeMenu} indented />
-                                            ))}
-                                        </div>
-                                        <div className="px-4 py-2">
-                                            <Separator />
-                                        </div>
-                                    </>
+                                    <SheetGroup label={t('nav.entities')} links={entities} onOpen={closeMenu} />
+                                )}
+                                {links.length > 0 && (collectionPages.length > 0 || entities.length > 0) && (
+                                    <div className="px-4 py-2">
+                                        <Separator />
+                                    </div>
                                 )}
                                 {links.map((link) => (
                                     <SheetLink key={link.href} link={link} onOpen={closeMenu} />
@@ -175,7 +236,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         {appName}
                     </Link>
                     <nav className="hidden flex-1 items-center gap-1 lg:flex">
-                        <HeaderButton link={collection} />
+                        <HeaderButton link={{ ...collection, current: onCollection }} />
                         {entities.length > 0 && <EntitiesMenu entities={entities} />}
                         {links.map((link) => (
                             <HeaderButton key={link.href} link={link} />
@@ -223,6 +284,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     )}
                 </div>
             </header>
+            {onCollection && collectionPages.length > 0 && <CollectionTabs links={collectionPages} />}
             <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">{children}</main>
         </div>
     );

@@ -19,6 +19,7 @@ export function ItemCard({
     values,
     image,
     itemType,
+    hideType,
     onEdit,
     onDelete,
 }: {
@@ -28,6 +29,8 @@ export function ItemCard({
     values: Values;
     image: ShownImage | null;
     itemType: ItemType;
+    /** On the page of its type, which already says it. */
+    hideType?: boolean;
     onEdit: () => void;
     onDelete: () => void;
 }) {
@@ -44,6 +47,7 @@ export function ItemCard({
                     titleValues={titleValues}
                     values={values}
                     image={image}
+                    hideType={hideType}
                 />
                 <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
                     <Button variant="ghost" size="sm" onClick={onEdit}>
@@ -67,9 +71,9 @@ export function ItemCard({
 
 /**
  * What a card shows of an item, in My collection and in the Layout step's preview: its image at the left and, at the
- * right, its title and subtitle from its type's header, its type as a badge, then the properties its type's layout
- * places, those with a value. The left and right columns sit side by side, then the wide area across the card; on a
- * narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels`,
+ * right, its title and subtitle from its type's header, its type as a badge unless `hideType`, then the properties its
+ * type's layout places, those with a value. The left and right columns sit side by side, then the wide area across the
+ * card; on a narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels`,
  * `titleValues` and `values`.
  */
 export function ItemCardContent({
@@ -80,6 +84,7 @@ export function ItemCardContent({
     titleValues,
     values,
     image,
+    hideType,
 }: {
     singular: string;
     header: TypeHeader;
@@ -88,6 +93,7 @@ export function ItemCardContent({
     titleValues: Values;
     values: Values;
     image?: ShownImage | null;
+    hideType?: boolean;
 }) {
     const t = useTranslation();
     const areas = cardAreas(layout, values);
@@ -98,7 +104,12 @@ export function ItemCardContent({
             <div className="flex items-start gap-4 @sm:gap-5">
                 <ItemImage image={image} />
                 <div className="@container flex min-w-0 flex-1 flex-col gap-4">
-                    <CardHeading singular={singular} header={header} values={titleValues} badge={singular} />
+                    <CardHeading
+                        singular={singular}
+                        header={header}
+                        values={titleValues}
+                        badge={hideType ? undefined : singular}
+                    />
                     {columns.length > 0 && (
                         <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
                             {columns.map((keys) => (

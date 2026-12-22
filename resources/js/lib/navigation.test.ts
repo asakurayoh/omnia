@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityLinks, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, entityLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { User } from '@/types';
 
 const user = (permissions: User['permissions']): User => ({
@@ -26,6 +26,35 @@ describe('mainLinks', () => {
 
     it('gives a user without permissions their collection only', () => {
         expect(mainLinks(user([])).map(({ href }) => href)).toEqual(['/']);
+    });
+});
+
+describe('collectionLinks', () => {
+    it('leads to every item, with their total, then to the page of each type, in their order', () => {
+        const menu = [
+            { plural: 'Records', slug: 'records', count: 2 },
+            { plural: 'Books', slug: 'books', count: 5 },
+            { plural: 'Films', slug: 'films', count: 0 },
+        ];
+
+        expect(collectionLinks(menu, 'All')).toEqual([
+            { href: '/', label: 'All', count: 7 },
+            { href: '/collection/records', label: 'Records', count: 2 },
+            { href: '/collection/books', label: 'Books', count: 5 },
+            { href: '/collection/films', label: 'Films', count: 0 },
+        ]);
+    });
+
+    it('is empty without an item type', () => {
+        expect(collectionLinks([], 'All')).toEqual([]);
+    });
+});
+
+describe('isCollectionPage', () => {
+    it('marks the page of every item and those of the types, and no other', () => {
+        expect(isCollectionPage('/?page=2')).toBe(true);
+        expect(isCollectionPage('/collection/books?page=2')).toBe(true);
+        expect(isCollectionPage('/entities/authors')).toBe(false);
     });
 });
 

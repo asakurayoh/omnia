@@ -254,7 +254,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         item_types.iter().all(|item_type| item_type.layout.is_some()),
         "every demo type has a card layout"
     );
-    assert_eq!(Item::of(demo).await?.total(), 9);
+    assert_eq!(Item::of(demo, None).await?.total(), 9);
     let images = Item::query()
         .filter(Item::image.is_not_null())
         .pluck(Item::image)

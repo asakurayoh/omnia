@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::auth::policy;
+use laravel::db::Builder;
 use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
@@ -47,12 +48,12 @@ pub struct ItemType {
 impl ItemType {
     /// Every item type in the administrator's order, with its properties in theirs.
     pub async fn ordered() -> laravel::Result<Vec<Self>> {
-        Self::query()
-            .with(Self::properties_in_order())
-            .order_by(Self::position)
-            .order_by(Self::id)
-            .get()
-            .await
+        Self::in_order().with(Self::properties_in_order()).get().await
+    }
+
+    /// Every item type in the administrator's order.
+    pub fn in_order() -> Builder<Self> {
+        Self::query().order_by(Self::position).order_by(Self::id)
     }
 
     /// The type's properties in their order, to load with it.
