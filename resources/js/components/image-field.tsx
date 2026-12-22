@@ -1,5 +1,5 @@
 import { RefreshCwIcon, Trash2Icon, Undo2Icon, UploadIcon } from 'lucide-react';
-import { type ComponentProps, type DragEvent, useEffect, useId, useRef, useState } from 'react';
+import { type ComponentProps, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
@@ -8,13 +8,13 @@ import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
 import { cn } from '@/lib/utils';
 
-const holdsFile = ({ dataTransfer }: { dataTransfer: DataTransfer | null }) => !!dataTransfer?.types.includes('Files');
+const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
 
-/** While the field is shown, a file dropped beside it does nothing, rather than opening in place of the page. */
+/** While the field is shown, a file dropped beside its dialog does nothing, rather than opening in place of the page. */
 function useNoDropBeside() {
     useEffect(() => {
-        const refuse = (event: globalThis.DragEvent) => {
-            // The field already took it.
+        const refuse = (event: DragEvent) => {
+            // The dialog already took it.
             if (event.defaultPrevented || !holdsFile(event)) return;
             event.preventDefault();
             if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
@@ -27,6 +27,48 @@ function useNoDropBeside() {
             window.removeEventListener('drop', refuse);
         };
     }, []);
+}
+
+/**
+ * Gives `onDrop` a file dropped anywhere on the dialog around `field`, and tells whether one is dragged over it. It
+ * listens in the DOM: in the React tree, a dialog opened from this one sits inside it, and its events would come here.
+ */
+function useDialogDrop(field: RefObject<HTMLElement | null>, onDrop: (file: File | undefined) => void) {
+    const [dragging, setDragging] = useState(false);
+    const drop = useEffectEvent(onDrop);
+
+    useEffect(() => {
+        const dialog = field.current?.closest<HTMLElement>('[role="dialog"]');
+        if (!dialog) return;
+
+        const over = (event: DragEvent) => {
+            if (!holdsFile(event)) return;
+            event.preventDefault();
+            event.dataTransfer!.dropEffect = 'copy';
+            setDragging(true);
+        };
+        const leave = (event: DragEvent) => {
+            // Also fires from one field of the dialog to the next.
+            if (!dialog.contains(event.relatedTarget as Node | null)) setDragging(false);
+        };
+        const take = (event: DragEvent) => {
+            if (!holdsFile(event)) return;
+            event.preventDefault();
+            setDragging(false);
+            drop(event.dataTransfer!.files[0]);
+        };
+        dialog.addEventListener('dragover', over);
+        dialog.addEventListener('dragleave', leave);
+        dialog.addEventListener('drop', take);
+
+        return () => {
+            dialog.removeEventListener('dragover', over);
+            dialog.removeEventListener('dragleave', leave);
+            dialog.removeEventListener('drop', take);
+        };
+    }, [field]);
+
+    return dragging;
 }
 
 /**
@@ -56,6 +98,7 @@ export function ImageField({
 }) {
     const t = useTranslation();
     const errorId = useId();
+    const field = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const box = useRef<HTMLButtonElement>(null);
     const replace = useRef<HTMLButtonElement>(null);
@@ -63,7 +106,7 @@ export function ImageField({
     const latest = useRef(0);
     const focusNext = useRef(false);
     const [preview, setPreview] = useState<ShownImage | null>(null);
-    const [dragging, setDragging] = useState(false);
+    const [filesRead, setFilesRead] = useState(0);
     const shown = file ? preview : saved;
     const hasImage = !!shown;
 
@@ -86,6 +129,11 @@ export function ImageField({
         focusNext.current = false;
     }, [hasImage]);
 
+    // A file can be dropped while the image is scrolled out of view.
+    useEffect(() => {
+        if (filesRead) field.current?.scrollIntoView({ block: 'nearest' });
+    }, [filesRead]);
+
     const choose = async (chosen: File | undefined) => {
         if (!chosen) return;
         const turn = ++latest.current;
@@ -96,6 +144,7 @@ export function ImageField({
             if (read) URL.revokeObjectURL(read.src);
             return;
         }
+        setFilesRead((count) => count + 1);
         if (!read) {
             onRefuse(refusal ?? 'errors.image_unreadable');
             return;
@@ -124,23 +173,7 @@ export function ImageField({
 
     const openChooser = () => input.current?.click();
 
-    const dropTarget = {
-        onDragOver: (event: DragEvent) => {
-            if (!holdsFile(event)) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-            setDragging(true);
-        },
-        onDragLeave: (event: DragEvent) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-        },
-        onDrop: (event: DragEvent) => {
-            if (!holdsFile(event)) return;
-            event.preventDefault();
-            setDragging(false);
-            void choose(event.dataTransfer.files[0]);
-        },
-    };
+    const dragging = useDialogDrop(field, choose);
 
     const restoreButton = onRestore && (
         <IconButton label={t('image.restore')} className="shrink-0 sm:ml-auto" onClick={restore}>
@@ -149,7 +182,7 @@ export function ImageField({
     );
 
     return (
-        <div role="group" aria-label={t('image.label')} className="flex flex-col gap-2">
+        <div ref={field} role="group" aria-label={t('image.label')} className="flex flex-col gap-2">
             <input
                 ref={input}
                 type="file"
@@ -164,7 +197,7 @@ export function ImageField({
             {shown ? (
                 <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
                     <div className="w-22 shrink-0 sm:w-32">
-                        <div className="relative overflow-hidden rounded-md" style={imageSize(shown)} {...dropTarget}>
+                        <div className="relative overflow-hidden rounded-md" style={imageSize(shown)}>
                             <img {...shown} alt="" draggable={false} className="size-full" />
                             {dragging && (
                                 <div className="border-foreground bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md border p-1 text-center text-xs font-medium">
@@ -201,7 +234,6 @@ export function ImageField({
                             error && 'border-destructive',
                             dragging && 'border-foreground bg-muted border-solid',
                         )}
-                        {...dropTarget}
                     >
                         <UploadIcon aria-hidden className="text-muted-foreground mb-1 size-4" />
                         {dragging ? (
