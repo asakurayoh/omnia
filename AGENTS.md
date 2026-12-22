@@ -20,7 +20,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it to signed-in users by permission and its public pages to signed-out visitors (see `docs/help-pages.md`).
 - `database/migrations/` — Database migrations.
 - `database/seeders/` — The default seeder and `demo_data`, the demo data (see `docs/dev-toolbar.md#demo-data`), with its images in `images/`: every one is under a free license, noted in the `LICENSES.md` beside them.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/js/pages/` — Inertia React page components; one with the application's header sets `Page.layout = appLayout` (`helpLayout` for the help, which visitors also read) and never wraps itself in `AppLayout` (see `docs/design.md#the-header`).
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).

@@ -20,11 +20,39 @@ switches at `lg` (1024 px), and dialog buttons at `sm` (640 px), as their own ru
 The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the application's name, always
 whole, the links and the avatar menu.
 
+- **It stays in place from page to page.** `AppLayout` is a persistent Inertia layout: one header stays mounted, so its
+  menu finishes closing over the next page, however fast that page arrives. A new page takes it with its `layout`, and
+  returns only its content, never an `<AppLayout>` of its own, which would build the header again on each visit. Use
+  `appLayout`, not `AppLayout` alone: it also holds [the layout around every page](dev-toolbar.md#where-it-lives), with
+  the toasts and the theme.
+
+  ```tsx
+  import { appLayout } from '@/layouts/page-layouts';
+
+  export default function Loans({ loans }: Props) {
+      const t = useTranslation();
+
+      return (
+          <>
+              <Head title={t('loans.title')} />
+              …
+          </>
+      );
+  }
+
+  Loans.layout = appLayout;
+  ```
+
+  Going to another page still starts that page afresh, but what `AppLayout` holds stays. A menu added to it takes its
+  open state from `useMenuOpen` (`resources/js/hooks/use-menu-open.ts`), which closes it once another page shows, with
+  the browser's **Back** button too. A visit that keeps the page's state, like a filter or the theme, leaves it open.
 - **Below `lg` (1024 px), the links fold into a menu:** in French, with every permission, a narrower header would
   squeeze the application's name. The header then holds a menu button at the left of the name, which opens the links in
   a `Sheet` from the left, titled with the application's name. From `lg` up, the links sit between the name and the
-  avatar menu, and the menu button is gone. Both take their links from `mainLinks` (`resources/js/lib/navigation.ts`):
-  add a new link there, with the permission that shows it, and never to one of them alone.
+  avatar menu, and the menu button is gone. A menu left open when the window widens to `lg` disappears at once, without
+  an animation, and stays closed when the window narrows again. Both take their links from `mainLinks`
+  (`resources/js/lib/navigation.ts`): add a new link there, with the permission that shows it, and never to one of them
+  alone.
 - **Links that users define are grouped in one menu,** not one link each, since their number has no limit: the
   **Entities** menu lists the entity types (`entityLinks`). In the header, it is a `DropdownMenu` opened by a ghost
   button with a chevron, among the links; in the phone's menu, a heading in muted text with its links indented under it.
@@ -360,7 +388,7 @@ Pages that show text to read rather than a form, like the help.
 - **A page a visitor reads**, like the help, keeps the muted background, with the application's name (a link to the
   help index) and a **Sign in** button above a reading column (`GuestLayout`, in
   `resources/js/layouts/auth-layout.tsx`). A page that both visitors and users open picks its layout from `auth.user`,
-  like `HelpLayout` (`resources/js/layouts/help-layout.tsx`): signed in, it keeps the application's header and avatar
+  like `helpLayout` (`resources/js/layouts/page-layouts.ts`): signed in, it keeps the application's header and avatar
   menu.
 - **A link to the help** on a sign-in page is discreet: a small link button in muted text, in the card's footer
   (`SignInHelpLink`, in `resources/js/layouts/auth-layout.tsx`).

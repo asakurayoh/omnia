@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useShake } from '@/hooks/use-shake';
-import AppLayout from '@/layouts/app-layout';
+import { appLayout } from '@/layouts/page-layouts';
 import { useTranslation } from '@/lib/i18n';
 
 type Props = {
@@ -27,7 +27,7 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
     const { shake, ...shaking } = useShake();
 
     return (
-        <AppLayout>
+        <>
             <Head title={t('profile.title')} />
             <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">{t('profile.title')}</h1>
@@ -94,9 +94,11 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
                     </Form>
                 </CardContent>
             </Card>
-        </AppLayout>
+        </>
     );
 }
+
+Edit.layout = appLayout;
 
 /** The new address waiting for its link to be used, with a way to cancel the change. */
 function PendingEmail({ email }: { email: string }) {

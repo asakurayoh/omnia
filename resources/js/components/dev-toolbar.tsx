@@ -63,7 +63,7 @@ import type { DevToolbarUser, SharedProps } from '@/types';
 type Revealed = { title: string; value?: string; message?: string };
 
 /**
- * Every page's default layout: the page, with its toasts, and the dev toolbar over it where the server enables it. It
+ * The layout around every page: the page, with its toasts, and the dev toolbar over it where the server enables it. It
  * also shows the signed-in user's theme, or the device's once signed out, since Inertia visits, like signing in or out,
  * don't run the root view's script again.
  */

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
-import AppLayout from '@/layouts/app-layout';
+import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
@@ -145,7 +145,7 @@ export default function Entities({
     );
 
     return (
-        <AppLayout>
+        <>
             <Head title={entityType.plural} />
             {entities.total === 0 && Object.keys(filters).length === 0 ? (
                 <>
@@ -188,6 +188,8 @@ export default function Entities({
                 onConfirm={remove}
             />
             <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
-        </AppLayout>
+        </>
     );
 }
+
+Entities.layout = appLayout;

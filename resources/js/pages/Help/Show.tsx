@@ -9,7 +9,7 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import HelpLayout from '@/layouts/help-layout';
+import { helpLayout } from '@/layouts/page-layouts';
 import { useTranslation } from '@/lib/i18n';
 import type { HelpSection } from '@/types';
 
@@ -35,7 +35,7 @@ export default function Show({ section, title, html }: Props) {
     const t = useTranslation();
 
     return (
-        <HelpLayout>
+        <>
             <Head title={title} />
             <div className="flex w-full max-w-prose flex-col gap-6">
                 <Breadcrumb>
@@ -57,6 +57,8 @@ export default function Show({ section, title, html }: Props) {
                     <div dangerouslySetInnerHTML={{ __html: html }} />
                 </article>
             </div>
-        </HelpLayout>
+        </>
     );
 }
+
+Show.layout = helpLayout;

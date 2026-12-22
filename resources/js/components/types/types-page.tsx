@@ -12,7 +12,6 @@ import {
 import { type ManagedType, type TypeFamily, TypeFamilyProvider } from '@/components/types/type-family';
 import { TypeGrid, TypesEmpty } from '@/components/types/type-list';
 import { TypeWizard } from '@/components/types/type-wizard';
-import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/lib/i18n';
 
 type Props = {
@@ -94,59 +93,53 @@ export function TypesPage({
 
     return (
         <TypeFamilyProvider value={family}>
-            <AppLayout>
-                <Head title={t(`${texts}.title`)} />
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl font-semibold">{t(`${texts}.title`)}</h1>
-                        <p className="text-muted-foreground">{t(`${texts}.description`)}</p>
-                    </div>
+            <Head title={t(`${texts}.title`)} />
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                    <h1 className="text-2xl font-semibold">{t(`${texts}.title`)}</h1>
+                    <p className="text-muted-foreground">{t(`${texts}.description`)}</p>
                 </div>
-                {ordered.length === 0 ? (
-                    <TypesEmpty onCreate={() => setCreating(true)} />
-                ) : (
-                    <TypeGrid
-                        types={ordered}
-                        onReorder={reorder}
-                        onCreate={() => setCreating(true)}
-                        onEdit={setRenaming}
-                        onEditProperties={setEditingProperties}
-                        onEditHeader={setEditingHeader}
-                        onEditLayout={setEditingLayout}
-                        onDelete={(type) => (isLinked(type) ? setUndeletable({ type }) : setDeleting(type))}
-                    />
-                )}
-                {children}
-                <TypeWizard open={creating} onOpenChange={setCreating} onCreated={() => setCreating(false)} />
-                <EditNameDialog
-                    type={renaming}
-                    imageCount={renaming ? imageCounts[renaming.id] : undefined}
-                    onOpenChange={(open) => !open && setRenaming(null)}
-                    onSaved={() => setRenaming(null)}
+            </div>
+            {ordered.length === 0 ? (
+                <TypesEmpty onCreate={() => setCreating(true)} />
+            ) : (
+                <TypeGrid
+                    types={ordered}
+                    onReorder={reorder}
+                    onCreate={() => setCreating(true)}
+                    onEdit={setRenaming}
+                    onEditProperties={setEditingProperties}
+                    onEditHeader={setEditingHeader}
+                    onEditLayout={setEditingLayout}
+                    onDelete={(type) => (isLinked(type) ? setUndeletable({ type }) : setDeleting(type))}
                 />
-                <EditPropertiesDialog
-                    type={editedProperties}
-                    valueCounts={valueCounts}
-                    onOpenChange={(open) => !open && setEditingProperties(null)}
-                    onSaved={() => setEditingProperties(null)}
-                />
-                <EditHeaderDialog
-                    type={editingHeader}
-                    onOpenChange={(open) => !open && setEditingHeader(null)}
-                    onSaved={() => setEditingHeader(null)}
-                />
-                <EditLayoutDialog
-                    type={editingLayout}
-                    onOpenChange={(open) => !open && setEditingLayout(null)}
-                    onSaved={() => setEditingLayout(null)}
-                />
-                <DeleteTypeDialog
-                    type={deleting}
-                    onOpenChange={(open) => !open && setDeleting(null)}
-                    onConfirm={remove}
-                />
-                <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
-            </AppLayout>
+            )}
+            {children}
+            <TypeWizard open={creating} onOpenChange={setCreating} onCreated={() => setCreating(false)} />
+            <EditNameDialog
+                type={renaming}
+                imageCount={renaming ? imageCounts[renaming.id] : undefined}
+                onOpenChange={(open) => !open && setRenaming(null)}
+                onSaved={() => setRenaming(null)}
+            />
+            <EditPropertiesDialog
+                type={editedProperties}
+                valueCounts={valueCounts}
+                onOpenChange={(open) => !open && setEditingProperties(null)}
+                onSaved={() => setEditingProperties(null)}
+            />
+            <EditHeaderDialog
+                type={editingHeader}
+                onOpenChange={(open) => !open && setEditingHeader(null)}
+                onSaved={() => setEditingHeader(null)}
+            />
+            <EditLayoutDialog
+                type={editingLayout}
+                onOpenChange={(open) => !open && setEditingLayout(null)}
+                onSaved={() => setEditingLayout(null)}
+            />
+            <DeleteTypeDialog type={deleting} onOpenChange={(open) => !open && setDeleting(null)} onConfirm={remove} />
+            <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
         </TypeFamilyProvider>
     );
 }

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import AppLayout from '@/layouts/app-layout';
+import { appLayout } from '@/layouts/page-layouts';
 import { type Locale, type TranslationKey, useTranslation } from '@/lib/i18n';
 import type { ActivityEntry, ActivityLogName, Paginator } from '@/types';
 
@@ -64,7 +64,7 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
     });
 
     return (
-        <AppLayout>
+        <>
             <Head title={t('activity.title')} />
             <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">{t('activity.title')}</h1>
@@ -145,9 +145,11 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
                     <Pagination paginator={entries} />
                 </>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+Index.layout = appLayout;
 
 const ALL = 'all';
 
