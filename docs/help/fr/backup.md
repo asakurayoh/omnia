@@ -58,6 +58,9 @@ Lancez la commande aussi souvent que la sauvegarde de la base de données, aprè
 eu une image. Les originaux peuvent contenir le lieu où une photo a été prise : protégez cette copie autant que celle de
 la base de données.
 
+Seuls les originaux sont nécessaires : Omnia peut refaire les images réduites, `128.webp`, `256.webp` et `384.webp`.
+Pour les laisser de côté, ajoutez `--exclude=128.webp --exclude=256.webp --exclude=384.webp` avant `images`.
+
 ## Sauvegarder le fichier .env
 
 Copiez le fichier `.env` du dossier d’Omnia, et copiez-le de nouveau après chaque modification. Il contient
@@ -103,5 +106,8 @@ Si vous avez perdu `APP_KEY`, voir
 
 5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`. Si le programme est plus récent que la
    sauvegarde, la commande met les tables à jour; sinon, elle ne change rien.
-6. Démarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. Sur un nouveau serveur, créez
+6. Si la copie des images ne contient que les originaux, refaites les images réduites :
+   `sudo -u omnia ./omnia images:regenerate`. La commande nomme les items dont l’original est absent ou
+   illisible.
+7. Démarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. Sur un nouveau serveur, créez
    d’abord ses unités, comme dans [Le faire tourner comme service](install.md#5-le-faire-tourner-comme-service).

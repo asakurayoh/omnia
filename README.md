@@ -68,7 +68,7 @@ How the application works:
 - [Entity types](docs/entity-types.md): the people, companies or places items refer to, and what they share with item types
 - [Entities](docs/entities.md): the authors, publishers and others that every user shares, their titles and duplicates
 - [Items](docs/items.md): the items of each user's collection, their values and the **My collection** page
-- [Images](docs/images.md): how uploaded images are checked, reduced, stored, shown and deleted
+- [Images](docs/images.md): how uploaded images are checked, reduced, stored, shown, made again and deleted
 - [Activity log](docs/activity-log.md): who signed in and changed what, and the admin page to read it
 - [Localization](docs/localization.md): English and French
 - [Interface design rules](docs/design.md): fields, images, dialogs, lists, tables and feedback

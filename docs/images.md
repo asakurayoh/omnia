@@ -1,6 +1,7 @@
 # Images
 
-The images users upload, like the cover of a book: how they are checked, reduced, stored, shown and deleted.
+The images users upload, like the cover of a book: how they are checked, reduced, stored, shown, made again
+and deleted.
 [Items](items.md) have one each, optional. Everything about files is in `src/actions/images.rs`, which knows nothing of
 items, so that another model can have images too.
 
@@ -19,8 +20,9 @@ enlarged: that file keeps the original's width. They hold no metadata, so a phot
 and a photo that a phone marks as turned (EXIF orientation) is turned before it is reduced. An animated WebP gives its
 first frame.
 
-The folder's name is a new ULID for each upload, and its files are never overwritten: an address always gives the same
-image, so browsers keep it for a year.
+The folder's name is a new ULID for each upload, so another image always has another address, and browsers keep each one
+for a year. The original is never overwritten. The reduced images are replaced only when they are
+[made again](#making-the-reduced-images-again): raising the version in their address then makes browsers load them.
 
 ## Data
 
@@ -76,6 +78,41 @@ transaction, and gives them to `images::delete_after_commit`:
 The dev toolbar's **Reset** and **Fill with demo data** empty `images/`. `ddev laravel migrate:fresh` doesn't: delete
 `storage/app/private/images/` by hand if the leftovers bother you.
 
+## Making the reduced images again
+
+`images:regenerate` makes the reduced images of every image again from the originals, when some are lost or when the way
+they are made changes:
+
+```sh
+ddev laravel images:regenerate
+```
+
+It deletes those of widths that are no longer in `WIDTHS`, and leaves the originals and the database as they are, so it
+records nothing in the activity log. It reports each original that is missing or can't be read, with its item, leaves
+the reduced images of that one, and goes on; it then ends with status `1`.
+
+It can run while Omnia is in use. `actions::items::regenerate_image` locks the item's row, reads its image, then calls
+`images::regenerate`. An edit or a deletion of that item waits until its image is done, usually well under a second.
+Files are deleted only once such a change is committed: so an image replaced or removed meanwhile isn't reported, and
+no deleted folder comes back. Each file is replaced at once: `storage::put` writes under a temporary name, then moves it
+into place.
+
+### Changing how they are made
+
+For other widths, another format or another quality:
+
+1. Change `src/actions/images.rs`, and `widths` in `resources/js/lib/images.ts` to match `WIDTHS`.
+2. Raise `version` in `resources/js/lib/images.ts`. It is in every address, as `?v=1`, so browsers load the new images
+   instead of those they keep.
+3. For another format, make `delete_other_widths` (`src/actions/images.rs`) delete the files of the previous one: it
+   only deletes the `.webp` files of other widths.
+4. Update the file names and widths under [Files](#files), and in the `--exclude` options of
+   [Back up the images](help/en/backup.md#back-up-the-images), in both languages. Never exclude `*.webp`: an original
+   can be one.
+5. Add `images:regenerate` to the steps of [Update Omnia](help/en/install.md#update-omnia), in both languages, between
+   the tables and the start. Started first, Omnia would give browsers the old images under the new addresses, which they
+   keep for a year.
+
 ## Showing
 
 `GET /items/{item}/images/{image}/{width}` (`item_images::show`) answers with a reduced image, as `image/webp`:
@@ -85,7 +122,8 @@ The dev toolbar's **Reset** and **Fill with demo data** empty `images/`. `ddev l
 - `Cache-Control: private, max-age=31536000, immutable` lets the browser keep it, but no shared cache.
 
 `savedImage` (`resources/js/lib/images.ts`) builds the `src`, `srcset` and `sizes` of an `<img>` from what the page
-receives, so the browser loads the smallest file that is sharp enough. `imageSize` gives it its place on the page before
+receives, so the browser loads the smallest file that is sharp enough. It adds the
+[version](#changing-how-they-are-made), which the route ignores. `imageSize` gives it its place on the page before
 it loads.
 
 ## Interface
@@ -98,7 +136,7 @@ rule. It takes the chosen file, the saved image and what to do when they change,
 
 **A test that saves, deletes or seeds images starts with `let _disk = storage::fake("local")?;`.** Tests roll their
 database back, not their files: without the fake, the seeder writes in the checkout's real `images/`, and the dev
-toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes and the refusals;
+toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes, the refusals and the command;
 `resources/js/lib/images.test.ts`, what the browser checks.
 
 ## Demo data
