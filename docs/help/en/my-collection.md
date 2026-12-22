@@ -58,6 +58,9 @@ under the image, and the image that was there stays. Some damaged files are refu
 To change an image, drop another one on it, or select **Replace the image** (the two arrows). To take it away, select
 **Remove the image** (the bin). **Cancel** leaves the item as it was.
 
+When you replace or remove the image an item already had, you can get it back before saving: select **Restore the
+previous image** (the curved arrow). It works even after several replacements, and the other fields keep what you typed.
+
 Only you can see the images of your items. Omnia keeps the file as you sent it, with what it may hold, like the place
 where a photo was taken, but shows only smaller copies without that information.
 

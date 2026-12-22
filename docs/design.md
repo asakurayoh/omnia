@@ -99,6 +99,10 @@ whole, the links and the avatar menu.
   - Dragging a file over the box or the image says “Drop the image”. A file dropped beside it does nothing.
   - The chosen image shows at once, whole, before it is saved, with **Replace the image** and **Remove the image** under
     it, or at its right on a phone. Removing asks nothing: only saving the form makes it final.
+  - Once the form replaces or removes the saved image, **Restore the previous image** brings that one back, whatever
+    was chosen since, leaves the other fields as they are, and moves the focus to **Replace the image**. The button
+    comes last: at the right end of the row under the image or the box, or, on a phone, right after the bin or at the
+    right of the box, which narrows. It never shows for a record without a saved image.
   - A refused file shows its error under the image, which stays as it was.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps

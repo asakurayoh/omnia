@@ -185,6 +185,7 @@ const en = {
     'image.accepted': 'JPEG, PNG, WebP, 10\u00a0MB max.',
     'image.replace': 'Replace the image',
     'image.remove': 'Remove the image',
+    'image.restore': 'Restore the previous image',
 
     'entities.add_masculine': 'Add a {name}',
     'entities.add_masculine_vowel': 'Add an {name}',
@@ -770,6 +771,7 @@ const fr: Record<TranslationKey, string> = {
     'image.accepted': 'JPEG, PNG, WebP, 10\u00a0Mo max.',
     'image.replace': 'Remplacer l’image',
     'image.remove': 'Retirer l’image',
+    'image.restore': 'Remettre l’image précédente',
 
     'entities.add_masculine': 'Ajouter un {name}',
     'entities.add_masculine_vowel': 'Ajouter un {name}',
