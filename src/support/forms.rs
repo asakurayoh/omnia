@@ -21,14 +21,22 @@ pub fn values(field: Value) -> laravel::Result<HashMap<String, Value>> {
     Ok(values)
 }
 
-/// `TrimStrings` trims the fields of a form, not what is inside JSON text: done here, so that both forms save the same.
+/// `TrimStrings` trims the fields of a form, not what is inside JSON text: done here, at every depth as it does, so
+/// that both forms save the same.
 fn trimmed(mut values: HashMap<String, Value>) -> HashMap<String, Value> {
-    for value in values.values_mut() {
-        if let Value::String(text) = value {
+    values.values_mut().for_each(trim);
+
+    values
+}
+
+fn trim(value: &mut Value) {
+    match value {
+        Value::String(text) => {
             let kept = text.trim_matches(|character: char| character.is_whitespace() || character == '\0');
             *text = kept.to_owned();
         }
+        Value::Array(list) => list.iter_mut().for_each(trim),
+        Value::Object(fields) => fields.values_mut().for_each(trim),
+        _ => {}
     }
-
-    values
 }

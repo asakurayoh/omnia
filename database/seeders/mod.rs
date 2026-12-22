@@ -21,10 +21,11 @@ pub async fn database() -> laravel::Result<()> {
     Ok(())
 }
 
-/// The demo data, which installs the application: an administrator to sign in as, with two entity types, authors and
-/// publishers, and their entities, and two item types, books and records, each with a card layout and a few items in
-/// their collection, some with an image. Authors can have one too, and one does. Books link to their authors
-/// and to their publisher. The dev toolbar's shortcut fills the application with it too.
+/// The demo data, which installs the application: an administrator to sign in as, with three entity types, authors,
+/// publishers and actors, and their entities, and three item types, books, records and films, each with a card layout
+/// and a few items in their collection, some with an image. Authors can have one too, and one does. Books link to their
+/// authors and to their publisher, and films to their actors, with the role of each. The dev toolbar's shortcut fills
+/// the application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -60,6 +61,18 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [] },
         ]),
         &["country"],
+        false,
+    )
+    .await?;
+
+    let actors = entity_type(
+        ("Actor", "Actors", "actors"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "Nationality", "slug": "nationality", "kind": "text", "required": false },
+        ]),
+        json!([{ "title": [entry("name")], "subtitle": [] }]),
+        &["nationality"],
         false,
     )
     .await?;
@@ -150,6 +163,13 @@ pub async fn demo_data() -> laravel::Result<User> {
     let gollancz = publisher(&publishers, "Gollancz", "London", "United Kingdom").await?;
     let cf_editions = publisher(&publishers, "C&F éditions", "Caen", "France").await?;
 
+    let timothee_chalamet = actor(&actors, "Timothée Chalamet", "American").await?;
+    let rebecca_ferguson = actor(&actors, "Rebecca Ferguson", "Swedish").await?;
+    let zendaya = actor(&actors, "Zendaya", "American").await?;
+    let keanu_reeves = actor(&actors, "Keanu Reeves", "Canadian").await?;
+    let laurence_fishburne = actor(&actors, "Laurence Fishburne", "American").await?;
+    let carrie_anne_moss = actor(&actors, "Carrie-Anne Moss", "Canadian").await?;
+
     let books = item_type(
         ("Book", "Books", Gender::Masculine, "books"),
         json!([
@@ -189,6 +209,24 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [] },
         ]),
         json!({ "left": ["label"], "right": ["speed"] }),
+    )
+    .await?;
+    let films = item_type(
+        ("Film", "Films", Gender::Masculine, "films"),
+        json!([
+            { "label": "Title", "slug": "title", "kind": "text", "required": true },
+            { "label": "Year", "slug": "year", "kind": "number", "required": false },
+            {
+                "label": "Actors", "slug": "actors", "kind": "entity", "required": false,
+                "entity_type_id": actors.id, "multiple": true,
+                "link_value": { "label": "Role", "kind": "text", "required": false },
+            },
+        ]),
+        json!([
+            { "title": [entry("title"), year()], "subtitle": [] },
+            { "title": [entry("title")], "subtitle": [] },
+        ]),
+        json!({ "left": [], "right": [], "wide": ["actors"] }),
     )
     .await?;
 
@@ -240,6 +278,43 @@ pub async fn demo_data() -> laravel::Result<User> {
             ("year", json!(1959)),
             ("label", json!("Columbia")),
             ("speed", json!(33)),
+        ],
+        None,
+    )
+    .await?;
+    item(
+        &demo,
+        &films,
+        &[
+            ("title", json!("The Matrix")),
+            ("year", json!(1999)),
+            (
+                "actors",
+                json!([
+                    { "entity": keanu_reeves, "value": "Neo" },
+                    { "entity": laurence_fishburne, "value": "Morpheus" },
+                    { "entity": carrie_anne_moss, "value": "Trinity" },
+                    { "entity": keanu_reeves, "value": "Thomas Anderson" },
+                ]),
+            ),
+        ],
+        None,
+    )
+    .await?;
+    item(
+        &demo,
+        &films,
+        &[
+            ("title", json!("Dune")),
+            ("year", json!(2021)),
+            (
+                "actors",
+                json!([
+                    { "entity": timothee_chalamet, "value": "Paul Atreides" },
+                    { "entity": rebecca_ferguson, "value": "Lady Jessica" },
+                    { "entity": zendaya, "value": "Chani" },
+                ]),
+            ),
         ],
         None,
     )
@@ -385,6 +460,15 @@ async fn publisher(publishers: &EntityType, name: &str, city: &str, country: &st
             ("city", json!(city)),
             ("country", json!(country)),
         ],
+        None,
+    )
+    .await
+}
+
+async fn actor(actors: &EntityType, name: &str, nationality: &str) -> laravel::Result<Ulid> {
+    entity(
+        actors,
+        &[("name", json!(name)), ("nationality", json!(nationality))],
         None,
     )
     .await

@@ -39,6 +39,59 @@ describe('details', () => {
         expect(details(changed, t, names)).toEqual(['Author: — → Terry Pratchett, Untitled author']);
     });
 
+    it('shows the values associated with entities as a card does', () => {
+        const changed = entry({
+            changes: {
+                old: { values: { actors: [{ entity: 'keanu' }] } },
+                attributes: { values: { actors: [{ entity: 'keanu', value: 'neo' }] } },
+            },
+            properties: {
+                labels: { actors: 'Actors' },
+                link_values: { actors: { label: 'Role', kind: 'entity' } },
+                entities: {
+                    keanu: { title: 'Keanu Reeves', singular: 'Actor' },
+                    neo: { title: 'Neo', singular: 'Character' },
+                },
+            },
+        });
+
+        expect(details(changed, t, names)).toEqual(['Actors: Keanu Reeves → Keanu Reeves (Neo)']);
+    });
+
+    it('says which value a property associates with each entity, and how many items lost theirs', () => {
+        const role = { label: 'Role', kind: 'entity', entity_type_id: 'authors', required: true };
+        const property = (fields: Partial<ActivityEntry>) =>
+            entry({ log: 'item_types', subject_type: 'item_type_property', ...fields });
+
+        expect(
+            details(
+                property({
+                    changes: { old: { link_value: role }, attributes: { link_value: null } },
+                    properties: { name: 'Actors', values_deleted: 12 },
+                }),
+                t,
+                names,
+            ),
+        ).toEqual(['Value of each entity: Role (Entity: Authors, Required) → —', 'Values deleted in 12 items']);
+        expect(
+            details(
+                property({
+                    event: 'created',
+                    changes: {
+                        attributes: {
+                            kind: 'entity',
+                            entity_type_id: 'authors',
+                            multiple: true,
+                            link_value: { label: 'Rank', kind: 'number', entity_type_id: null, required: false },
+                        },
+                    },
+                }),
+                t,
+                names,
+            ),
+        ).toEqual(['Entity type: Authors', 'Several values: Yes', 'Value of each entity: Rank (Number)']);
+    });
+
     it('says what happened to the image of an item or an entity, whether or not its values changed', () => {
         expect(details(entry({ properties: { image: 'replaced' } }), t, names)).toEqual(['Image: replaced']);
         expect(details(entry({ event: 'created', properties: { image: 'added' } }), t, names)).toEqual([

@@ -41,7 +41,7 @@ Each field depends on the type of its property:
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
-When a value is refused, the reason shows under its field.
+When a value is refused, the reason shows under its field, or under its row in a list of entities.
 
 ## Add an image
 
@@ -74,13 +74,22 @@ them from a list rather than type them.
    same name apart.
 2. To search, type part of the name. Capitals and accents make no difference: “elisa” finds “Élisabeth Vonarburg”. The
    list shows 20 at most: when yours isn’t there, type more of its name.
-3. Select the one you want. If the field takes several, choose the others the same way; they keep the order in which you
-   add them.
+3. Select the one you want.
 
-To remove one, select its ×. In a field that takes only one, choosing another replaces it.
+In a field that takes only one, choosing another replaces it, and × clears it. In a field that takes several, the search
+adds a row for each entity you choose, in the order in which you add them. To replace the entity of a row, select it and
+choose another; to remove the row, select the × at its right.
 
 With the keyboard, move through the list with the up and down arrow keys, press Enter to choose, and Escape to close the
 list.
+
+### Fill in the value of each entity
+
+Some fields ask for something about each entity, like the role of each actor in a film. Fill it in beside the entity, or
+under it on a phone. After you choose an entity, you can type its value at once.
+
+For an actor with two roles, add the actor twice, with one role on each row. In these fields only, an entity can be
+there several times. The card then shows it once, with all its values: “Keanu Reeves (Neo, Thomas Anderson)”.
 
 ### Add one that is missing
 
@@ -104,7 +113,9 @@ Items show newest first, one card each. A card shows:
   Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
 
 An author or a publisher that is an entity shows by its current name: when someone renames it, your cards follow.
-Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”.
+Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. A value filled in for an entity follows it
+in parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s **Yes**, and not at
+all otherwise.
 
 Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
 types**. A type whose layout places nothing shows only the title and subtitle.

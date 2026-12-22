@@ -9,6 +9,8 @@ use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::models::LinkValue;
+
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -47,7 +49,7 @@ impl PropertyKind {
 }
 
 /// The most characters of a text value.
-const TEXT_LENGTH: usize = 255;
+pub(super) const TEXT_LENGTH: usize = 255;
 
 /// A property of a type, whatever the type defines.
 pub trait TypeProperty {
@@ -101,6 +103,8 @@ pub struct PropertyFields {
     /// Whether an item may link to several entities, for `PropertyKind::Entity` only.
     #[serde(default)]
     pub multiple: bool,
+    /// What it associates with each entity, only when an item may link to several.
+    pub link_value: Option<LinkValue>,
 }
 
 /// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that

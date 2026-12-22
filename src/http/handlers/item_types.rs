@@ -20,6 +20,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             itemTypes => item_types,
             propertyItemCounts => Item::counts_by_property(None).await?,
             severalValuesItemCounts => Item::counts_with_several(None).await?,
+            linkValueItemCounts => Item::counts_with_link_values().await?,
             entityTypes => EntityType::in_order().get().await?,
         },
     ))

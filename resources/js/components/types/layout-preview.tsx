@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useTranslation } from '@/lib/i18n';
 import type { Areas, LayoutProperty } from '@/lib/item-layout';
-import { sampleValues } from '@/lib/sample-values';
+import { sampleValues, withLinkValues } from '@/lib/sample-values';
 import { lowercaseName, nameForm } from '@/lib/text';
 import type { Gender, TypeHeader } from '@/types';
 
@@ -25,6 +25,7 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
     const t = useTranslation();
     const { card, examples } = useTypeFamily();
     const name = lowercaseName(singular.trim());
+    const samples = sampleValues(properties, examples);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,7 +40,8 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
                             header,
                             layout,
                             properties,
-                            values: sampleValues(properties, examples),
+                            titleValues: samples,
+                            values: withLinkValues(properties, samples),
                         })}
                     </Card>
                 </FormDialogBody>

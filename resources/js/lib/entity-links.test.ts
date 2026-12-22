@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityHeading, entityName, titleTextProperty, withTitles } from '@/lib/entity-links';
+import { entityHeading, entityName, linksText, titleTextProperty, withTitles } from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
 import { renderHeader } from '@/lib/item-header';
-import type { EntityType, HeaderEntry, Property } from '@/types';
+import type { EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
     id,
@@ -67,6 +67,55 @@ describe('withTitles', () => {
             subtitle: 'Terry Pratchett, Neil Gaiman (1990)',
         });
         expect(renderHeader(templates, named({ title: 'Foundation', year: 1951 }))?.template).toBe(1);
+    });
+});
+
+describe('the values associated with entities', () => {
+    const role: LinkValue = { label: 'Role', kind: 'text', entity_type_id: null, required: false };
+    const names: Record<string, string> = { keanu: 'Keanu Reeves', laurence: 'Laurence Fishburne', neo: 'Neo' };
+    const nameOf = (id: string) => names[id];
+    const text = (links: StoredLink[], linkValue: LinkValue) => linksText(links, 'actors', nameOf, linkValue);
+
+    it('shows each entity once, at its first place, with all its values', () => {
+        const links = [
+            { entity: 'keanu', value: 'Neo' },
+            { entity: 'laurence', value: 'Morpheus' },
+            { entity: 'keanu', value: 'Thomas Anderson' },
+        ];
+
+        expect(text(links, role)).toBe('Keanu Reeves (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)');
+    });
+
+    it('shows the name alone without a value, plain ids included', () => {
+        expect(text(['laurence', { entity: 'keanu' }], role)).toBe('Laurence Fishburne, Keanu Reeves');
+    });
+
+    it('shows a yes/no as its label, only when it is yes', () => {
+        const lead: LinkValue = { ...role, label: 'Lead', kind: 'boolean' };
+
+        expect(
+            text([{ entity: 'keanu', value: true }, { entity: 'laurence', value: false }, { entity: 'neo' }], lead),
+        ).toBe('Keanu Reeves (Lead), Laurence Fishburne, Neo');
+    });
+
+    it('shows an entity by its name, and a number, zero included', () => {
+        const character: LinkValue = { ...role, kind: 'entity', entity_type_id: 'characters' };
+
+        expect(text([{ entity: 'keanu', value: 'neo' }], character)).toBe('Keanu Reeves (Neo)');
+        expect(text([{ entity: 'keanu', value: 0 }], { ...role, kind: 'number' })).toBe('Keanu Reeves (0)');
+    });
+
+    it('leaves them out of titles, where each name is once too', () => {
+        const film = [{ ...property('actors', 'entity', 'actors'), link_value: role }];
+        const values = {
+            actors: [
+                { entity: 'keanu', value: 'Neo' },
+                { entity: 'keanu', value: 'Thomas Anderson' },
+            ],
+        };
+
+        expect(withTitles(film, values, nameOf)).toEqual({ actors: 'Keanu Reeves' });
+        expect(withTitles(film, values, nameOf, true)).toEqual({ actors: 'Keanu Reeves (Neo, Thomas Anderson)' });
     });
 });
 

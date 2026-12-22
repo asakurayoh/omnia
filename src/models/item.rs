@@ -8,11 +8,15 @@ use laravel::pagination::Paginator;
 use laravel::str::Ulid;
 use laravel::stream::Stream;
 use laravel::time::Timestamp;
+use serde_json::{Map, Value, json};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{Image, ItemType, LogName, PropertyValues, User, linked_ids, values};
+use crate::models::{Image, ItemType, ItemTypeProperty, Link, LinkValue, LogName, PropertyValues, User, values};
 
 const PER_PAGE: u64 = 30;
+
+/// The JSON path, from a property's links, of the values associated with their entities.
+const LINK_VALUES: &str = "$[*].value";
 
 /// One thing of a user's collection, like a book, with a value for some of its type's properties.
 #[model]
@@ -64,12 +68,35 @@ impl Item {
             .lazy_by_id(100)
     }
 
-    /// The ids of the entities the item links to, through any of its properties.
-    pub fn entity_ids(&self) -> impl Iterator<Item = Ulid> {
-        self.values.values().filter_map(linked_ids).flatten()
+    /// The ids of the entities the item names, through any of the `properties` of its type: those it links to, and
+    /// those associated with them.
+    pub fn entity_ids(&self, properties: &[ItemTypeProperty]) -> Vec<Ulid> {
+        properties
+            .iter()
+            .filter_map(|property| Some(property.entities_in(self.values.get(&property.id)?)))
+            .flatten()
+            .collect()
     }
 
-    /// How many items, of every user, link to each of `entities`, by entity id; only entities with items are there.
+    /// The item's values with every link in the shape its property stores now, to compare them with new ones: those
+    /// saved before the property associated a value are plain ids.
+    pub fn values_as_stored_now(&self, properties: &[ItemTypeProperty]) -> PropertyValues {
+        let mut values = self.values.0.clone();
+        for property in properties.iter().filter(|property| property.link_value.is_some()) {
+            if let Some(Value::Array(rows)) = values.get_mut(&property.id) {
+                for row in rows {
+                    if let Some(link) = Link::read(row) {
+                        *row = link.stored(true);
+                    }
+                }
+            }
+        }
+
+        values
+    }
+
+    /// How many items, of every user, name each of `entities`, by entity id: linked through a property, or associated
+    /// with another entity as its value. Only entities with items are there.
     pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, u64>> {
         if entities.is_empty() {
             return Ok(HashMap::new());
@@ -79,10 +106,15 @@ impl Item {
         let rows = db::query!(
             r#"SELECT entities.id AS key, COUNT(DISTINCT items.id) AS count
                FROM entities
-               JOIN item_type_properties AS properties ON properties.entity_type_id = entities.entity_type_id
+               CROSS JOIN item_type_properties AS properties
+               CROSS JOIN LATERAL (VALUES
+                   (properties.entity_type_id::text, to_jsonb(entities.id)),
+                   (properties.entity_type_id::text, jsonb_build_object('entity', entities.id)),
+                   (properties.link_value ->> 'entity_type_id', jsonb_build_object('value', entities.id))
+               ) AS link (entity_type_id, shape)
                JOIN items ON items.item_type_id = properties.item_type_id
-                   AND items."values" @> jsonb_build_object(properties.id, jsonb_build_array(entities.id))
-               WHERE entities.id IN ({...entities})
+                   AND items."values" @> jsonb_build_object(properties.id, jsonb_build_array(link.shape))
+               WHERE entities.id IN ({...entities}) AND link.entity_type_id = entities.entity_type_id
                GROUP BY entities.id"#
         )
         .select()
@@ -106,6 +138,52 @@ impl Item {
         .await?;
 
         values::counts(rows)
+    }
+
+    /// How many items, of every user, associate a value with an entity of each property, by property id; only
+    /// properties with such items are there.
+    pub async fn counts_with_link_values() -> laravel::Result<HashMap<Ulid, u64>> {
+        let rows = db::query!(
+            r#"SELECT key, COUNT(*) AS count
+               FROM items CROSS JOIN LATERAL jsonb_each(items."values") AS entry (key, value)
+               WHERE jsonb_path_exists(value, {LINK_VALUES}::jsonpath)
+               GROUP BY key"#
+        )
+        .select()
+        .await?;
+
+        values::counts(rows)
+    }
+
+    /// Whether an item associates a value with an entity of `property`, as `counts_with_link_values` counts.
+    pub fn has_link_values(property: Ulid) -> db::Raw {
+        let property = property.to_string();
+
+        db::raw!(r#"jsonb_path_exists(items."values" -> {property}::text, {LINK_VALUES}::jsonpath)"#)
+    }
+
+    /// Delete the values associated with the entities of `property`, in the items of every user: each entity stays,
+    /// once, at the place of its first row. The activity log has their number, in the entry of the property, not an
+    /// entry for each.
+    pub async fn delete_link_values(property: &ItemTypeProperty) -> laravel::Result<()> {
+        let (item_type, property) = (property.item_type_id.to_string(), property.id.to_string());
+        db::query!(
+            r#"UPDATE items
+               SET "values" = jsonb_set("values", ARRAY[{property}]::text[], (
+                   SELECT jsonb_agg(entity ORDER BY position)
+                   FROM (
+                       SELECT COALESCE(link -> 'entity', link) AS entity, MIN(position) AS position
+                       FROM jsonb_array_elements("values" -> {property}::text)
+                           WITH ORDINALITY AS links (link, position)
+                       GROUP BY 1
+                   ) AS entities
+               ))
+               WHERE item_type_id = {item_type} AND jsonb_typeof("values" -> {property}::text) = 'array'"#
+        )
+        .update()
+        .await?;
+
+        Ok(())
     }
 
     /// How many items, of every user, have a value for each property, by property id; only properties with values
@@ -150,6 +228,20 @@ impl ActivityModel for Item {
         let Some(item_type) = self.item_type.try_loaded() else {
             return Ok(());
         };
+
+        let link_values: Map<String, Value> = item_type
+            .properties
+            .try_loaded()
+            .into_iter()
+            .flatten()
+            .filter_map(|property| {
+                let LinkValue { label, kind, .. } = property.link_value.as_ref()?;
+                Some((property.id.to_string(), json!({ "label": label, "kind": kind })))
+            })
+            .collect();
+        if !link_values.is_empty() {
+            activity.properties.insert("link_values".into(), link_values.into());
+        }
 
         values::log_type(
             activity,

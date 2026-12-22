@@ -57,7 +57,26 @@ export type Property = {
     entity_type_id?: string | null;
     /** Whether an item may link to several entities through it. */
     multiple?: boolean;
+    /** What it associates with each entity, like the role of each actor; only when an item may link to several. */
+    link_value?: LinkValue | null;
 };
+
+export type LinkValueKind = Exclude<PropertyKind, 'long_text'>;
+
+export type LinkValue = {
+    label: string;
+    kind: LinkValueKind;
+    /** The type of the entities it can be, for the `entity` kind only. */
+    entity_type_id: string | null;
+    /** Whether each entity must have one. */
+    required: boolean;
+};
+
+/**
+ * One entity of an item, through a property: an object when the property associates a value with each, without `value`
+ * when it's empty; a plain id otherwise, or when the item was saved before its property associated one.
+ */
+export type StoredLink = string | { entity: string; value?: ItemValue };
 
 /** A property in a form: `id` is missing until it is saved, and `key` tells the rows apart. */
 export type PropertyDraft = Omit<Property, 'id'> & { id?: string; key: string };
@@ -118,11 +137,11 @@ export type EntityType = TypeName & {
 /** A value of an item or an entity: text, a whole number, or yes/no. An empty value is left out. */
 export type ItemValue = string | number | boolean;
 
-/** An item of the collection; its values are keyed by property id. An `entity` property lists the ids of its entities. */
+/** An item of the collection; its values are keyed by property id. An `entity` property lists its entities. */
 export type Item = {
     id: string;
     item_type_id: string;
-    values: Record<string, ItemValue | string[]>;
+    values: Record<string, ItemValue | StoredLink[]>;
     image: SavedImage | null;
     created_at: string;
     updated_at: string;

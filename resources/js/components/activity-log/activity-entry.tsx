@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
-import { entityName } from '@/lib/entity-links';
+import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
 import { themes } from '@/lib/theme';
-import type { ActivityChanges, ActivityEntry } from '@/types';
+import type { ActivityChanges, ActivityEntry, LinkValue } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
     name: 'profile.name',
@@ -22,6 +22,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     required: 'properties.required',
     entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
+    link_value: 'activity.field_link_value',
     allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
@@ -168,13 +169,33 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         if (field === 'entity_type_id' && typeof raw === 'string') {
             return entityTypes.get(raw) ?? t('activity.deleted_entity_type');
         }
-        if (Array.isArray(raw)) {
-            return raw.map((id) => entityTitle(record(props.entities)[String(id)], t)).join(', ');
+        if (field === 'link_value') {
+            // “Role (Entity: Characters, Required)”.
+            const { label, kind, entity_type_id: entityType, required } = record(raw);
+            const what = [
+                entityType
+                    ? t('activity.field_value', {
+                          field: value('kind', kind),
+                          value: value('entity_type_id', entityType),
+                      })
+                    : value('kind', kind),
+                ...(required ? [t('properties.required')] : []),
+            ];
+
+            return `${String(label)} (${what.join(', ')})`;
         }
         const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
         const label = valueLabels[field]?.[text];
 
         return label ? t(label) : text;
+    };
+
+    /** The value of an item or an entity: its entities as its card shows them, with the names they had. */
+    const itemValue = (property: string, raw: unknown): string => {
+        if (!Array.isArray(raw)) return value('', raw);
+        const linkValue = record(props.link_values)[property] as LinkValue | undefined;
+
+        return linksText(raw, null, (id) => entityTitle(record(props.entities)[id], t), linkValue);
     };
 
     if (!isCreation && !isDeletion) {
@@ -202,8 +223,8 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                     lines.push(
                         t('activity.change', {
                             field: typeof labels[id] === 'string' ? labels[id] : id,
-                            old: value('', before[id]),
-                            new: value('', after[id]),
+                            old: itemValue(id, before[id]),
+                            new: itemValue(id, after[id]),
                         }),
                     );
                 }
@@ -228,10 +249,19 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         lines.push(t(`activity.images_deleted_${props.images === 1 ? 'one' : 'other'}`, { count: props.images }));
     }
 
+    // Those that the entities of a property no longer have.
+    if (typeof props.values_deleted === 'number') {
+        lines.push(
+            t(`activity.values_deleted_${props.values_deleted === 1 ? 'one' : 'other'}`, {
+                count: props.values_deleted,
+            }),
+        );
+    }
+
     // What a property that links to entities was, once added or deleted.
     const property = isCreation ? attributes : isDeletion ? old : {};
     if (property.kind === 'entity') {
-        for (const field of ['entity_type_id', 'multiple']) {
+        for (const field of ['entity_type_id', 'multiple', ...(property.link_value ? ['link_value'] : [])]) {
             lines.push(
                 t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );

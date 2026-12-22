@@ -31,7 +31,25 @@ items](concepts.md#link-items-to-entities).
 | **Slug** | Identifies the property: lowercase letters and digits, in words joined by single hyphens, like `first-edition`. Unique within its type; two types may both have an `author` property. It follows the label until you change it |
 | **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. Until an administrator creates an entity type, **Entity** can’t be chosen |
 | **Several values** | For an **Entity** only: whether an item can link to several, like a book with two authors. Otherwise, it links to one |
+| **Associate a value with each entity** | For an **Entity** with **Several values** only: whether each item says something about each of its entities (see [A value for each entity](#a-value-for-each-entity)) |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
+
+## A value for each entity
+
+A film doesn’t only have actors: each one plays a role in it. With **Associate a value with each entity**, users fill in
+that role beside each actor. It has its own fields:
+
+| Field | What it does |
+| --- | --- |
+| **Value label** | What the value is called, like “Role” |
+| **Value kind** | **Text**, **Number**, **Entity** or **Yes/No**. An **Entity** also asks for its **Entity type**, like “Characters” |
+| **Value required for each entity** | Whether each entity must have a value |
+
+The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
+shows its label when it’s **Yes**, and nothing otherwise. Titles and subtitles show only the entities.
+
+A property has one such value at most. To change or remove it once items use it, see the help page **Manage item
+types**.
 
 ## In the form
 

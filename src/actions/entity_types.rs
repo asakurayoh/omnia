@@ -157,15 +157,14 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
     .await
 }
 
-/// Delete the type, its properties and its entities, unless a property of an item type links to them. The properties go
-/// one by one, before the type, so that the activity log records each rather than the database deleting them along with
-/// the type. The entities go with the type, by the foreign key: the type's entry gives their number, rather than an
-/// entry each, and the files of their images are deleted once it's committed.
+/// Delete the type, its properties and its entities, unless a property of an item type links to them or associates them
+/// with its entities. The properties go one by one, before the type, so that the activity log records each rather than
+/// the database deleting them along with the type. The entities go with the type, by the foreign key: the type's entry
+/// gives their number, rather than an entry each, and the files of their images are deleted once it's committed.
 pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         lock(&mut entity_type).await?;
-        let links = ItemTypeProperty::query().filter(ItemTypeProperty::entity_type_id.eq(entity_type.id));
-        if links.exists().await? {
+        if ItemTypeProperty::linking_to(entity_type.id).exists().await? {
             invalid!("entity_type" => "errors.entity_type_in_use");
         }
 
@@ -182,9 +181,9 @@ pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     .await
 }
 
-/// Read the type again and keep the writes to its entities waiting until the end of the transaction, so that none gets a
-/// title from the old header, a value for a property being deleted, an image no longer allowed, nor is left out of the
-/// count of a deleted type.
+/// Read the type again and keep the writes to its entities waiting until the end of the transaction, so that none gets
+/// a title from the old header, a value for a property being deleted, an image no longer allowed, nor is left out of
+/// the count of a deleted type.
 async fn lock(entity_type: &mut EntityType) -> laravel::Result<()> {
     *entity_type = EntityType::query()
         .lock_for_update()

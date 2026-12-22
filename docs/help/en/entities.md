@@ -65,7 +65,8 @@ The change shows for everyone, on every item that uses the entity too.
 Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then **Delete**:
 the entity is removed for everyone, with its image. This can’t be undone.
 
-An entity that items use can’t be deleted. A small dialog says how many use it, like “6 items use it.”, counting
-everyone’s collections. Select **OK**: nothing changes. The entity can be deleted once no item uses it anymore.
+An entity that items use, even only as the value of another one, like an actor’s character, can’t be deleted. A small
+dialog says how many use it, like “6 items use it.”, counting everyone’s collections. Select **OK**: nothing changes.
+The entity can be deleted once no item uses it anymore.
 
 If you don’t have the button, ask an administrator.

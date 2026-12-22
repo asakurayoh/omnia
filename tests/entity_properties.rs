@@ -280,19 +280,22 @@ async fn an_item_links_only_to_entities_its_property_accepts(app: Application) -
             .json(json!({ "item_type_id": books.id, "values": { id.to_string(): value } }))
     };
 
-    for refused in [
-        json!([deleted_id]),
-        json!([herbert.id, chilton.id]),
-        json!([herbert.id, herbert.id]),
-        json!([herbert.id.to_string().to_uppercase()]),
-        json!(["Frank Herbert"]),
-        json!([12]),
-        json!(herbert.id),
-        json!("Frank Herbert"),
+    // In a property that takes several, the error is under the row that has it.
+    let (whole, first, second) = (field.clone(), format!("{field}.0"), format!("{field}.1"));
+    for (refused, key) in [
+        (json!([deleted_id]), &first),
+        (json!([herbert.id, chilton.id]), &second),
+        (json!([herbert.id, herbert.id]), &second),
+        (json!([herbert.id.to_string().to_uppercase()]), &first),
+        (json!(["Frank Herbert"]), &first),
+        (json!([12]), &first),
+        (json!([{ "entity": herbert.id, "value": "A value" }]), &first),
+        (json!(herbert.id), &whole),
+        (json!("Frank Herbert"), &whole),
     ] {
         add(refused)
             .await
-            .assert_invalid_messages(&[(field.as_str(), "errors.invalid")]);
+            .assert_invalid_messages(&[(key.as_str(), "errors.invalid")]);
     }
 
     let mut author = author;
@@ -396,7 +399,8 @@ async fn the_options_are_the_first_twenty_matches_in_order(app: Application) -> 
     let user = User::factory().create().await?;
     let authors = authors().await?;
     let publishers = entity_type("Publisher").await?;
-    for number in 0..25 {
+    let first_writer = entity(&authors, "Writer 00").await?;
+    for number in 1..25 {
         entity(&authors, &format!("Writer {number:02}")).await?;
     }
     let zola = entity(&authors, "Émile Zola").await?;
@@ -419,6 +423,11 @@ async fn the_options_are_the_first_twenty_matches_in_order(app: Application) -> 
         .assert_json_path("0.id", zola.id.to_string());
     search("0%25%20r").await.assert_json_count(1);
     search("_").await.assert_json_count(0);
+    // Those left out make room for others.
+    search(&format!("&except[]={}", zola.id))
+        .await
+        .assert_json_count(20)
+        .assert_json_path("1.id", first_writer.id.to_string());
     search("nobody").await.assert_json_count(0);
     app.get("/entities/authors/options").await.assert_redirect_to("/login");
 

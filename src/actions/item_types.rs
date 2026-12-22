@@ -46,7 +46,7 @@ pub async fn create(
             layout,
         })
         .await?;
-        item_type.save_properties(properties, ids).await?;
+        item_type.save_properties(properties, ids, &[]).await?;
 
         Ok(item_type)
     })
@@ -54,14 +54,20 @@ pub async fn create(
 }
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
-/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged.
-pub async fn replace_properties(item_type: &mut ItemType, properties: Vec<PropertyFields>) -> laravel::Result<()> {
+/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
+/// that deletes values associated with entities, in the items of every user, needs the property's id in
+/// `delete_values`.
+pub async fn replace_properties(
+    item_type: &mut ItemType,
+    properties: Vec<PropertyFields>,
+    delete_values: &[Ulid],
+) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
         *item_type = ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
 
         let before = property_order(item_type).await?;
-        item_type.save_properties(properties, []).await?;
+        item_type.save_properties(properties, [], delete_values).await?;
         let after = property_order(item_type).await?;
 
         if is_reordered(&before, &after) {

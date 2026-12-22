@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityExamples, itemExamples, sampleValues } from '@/lib/sample-values';
+import { entityExamples, itemExamples, sampleValues, withLinkValues } from '@/lib/sample-values';
 import type { PropertyKind } from '@/types';
 
 const property = (key: string, kind: PropertyKind) => ({ key, kind });
@@ -54,5 +54,23 @@ describe('sampleValues', () => {
             'birth-year': '1920',
             biography: 'American science fiction writer, best known for Dune and its sequels.',
         });
+    });
+});
+
+describe('withLinkValues', () => {
+    it('adds an example after the entity of a property that associates a value, its label for a yes/no', () => {
+        const linkValue = { label: 'Lead', entity_type_id: null, required: false };
+        const samples = { title: 'Dune', actors: 'Frank Herbert', crew: 'Chilton Books' };
+
+        expect(
+            withLinkValues(
+                [
+                    { key: 'title' },
+                    { key: 'actors', link_value: { ...linkValue, kind: 'text' } },
+                    { key: 'crew', link_value: { ...linkValue, kind: 'boolean' } },
+                ],
+                samples,
+            ),
+        ).toEqual({ title: 'Dune', actors: 'Frank Herbert (Paul Atreides)', crew: 'Chilton Books (Lead)' });
     });
 });

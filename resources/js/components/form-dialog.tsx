@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,7 @@ export function FormDialogContent({
     wide,
     extraWide,
     narrow,
+    finalFocus,
     className,
 }: {
     title: string;
@@ -28,11 +29,14 @@ export function FormDialogContent({
     extraWide?: boolean;
     /** A small dialog, like the choice of an item's type. */
     narrow?: boolean;
+    /** Where the focus goes once it closes, when it isn't what opened it. */
+    finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
     /** Another width from a tablet up, like `sm:max-w-xl`. */
     className?: string;
 }) {
     return (
         <DialogContent
+            finalFocus={finalFocus}
             className={cn(
                 'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0',
                 extraWide ? 'sm:max-w-4xl' : wide ? 'sm:max-w-2xl' : narrow ? 'sm:max-w-sm' : 'sm:max-w-lg',

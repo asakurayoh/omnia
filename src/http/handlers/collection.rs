@@ -13,12 +13,15 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
         return Ok(last_page.into_response());
     }
 
+    let item_types = ItemType::ordered().await?;
+    let entity_titles = Entity::titles(items.items(), &item_types).await?;
+
     Ok(inertia::render(
         "Collection",
         props! {
-            itemTypes => ItemType::ordered().await?,
+            itemTypes => item_types,
             entityTypes => EntityType::ordered().await?,
-            entityTitles => Entity::titles(items.items()).await?,
+            entityTitles => entity_titles,
             items,
         },
     )

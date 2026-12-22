@@ -1,62 +1,128 @@
 import type { Translate, TranslationKey } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
-import type { ItemValue, Property } from '@/types';
+import type { ItemValue, Property, PropertyKind, StoredLink } from '@/types';
 
 /**
- * The value of each field as the form of an item or an entity holds it: the text typed, even for a number,
- * `yes`, `no` or `null` (not set) for a yes/no, and the ids of the entities it links to, in their order.
+ * The value of each field as the form of an item or an entity holds it: the text typed, even for a number, `yes`, `no`
+ * or `null` (not set) for a yes/no, the id of an entity or `null`, or a row for each entity when a property takes
+ * several.
  */
 export type Draft = Record<string, DraftValue>;
 
-export type DraftValue = string | string[] | null;
+export type DraftValue = string | null | LinkDraft[];
 
-export function draftOf(properties: Property[], values: Record<string, ItemValue | string[]>): Draft {
+/** A row of a property that takes several entities: `value` is what it associates with this one, if anything. */
+export type LinkDraft = { key: string; entity: string; value: string | null };
+
+/** The values of an item or an entity, as the server sends them and takes them. */
+export type StoredValues = Record<string, ItemValue | StoredLink[] | null>;
+
+/** A link in its full shape, whichever one it's stored in. */
+export function readLink(link: StoredLink): { entity: string; value?: ItemValue } {
+    return typeof link === 'string' ? { entity: link } : link;
+}
+
+function draftOfValue(kind: PropertyKind, value: ItemValue | null | undefined): string | null {
+    if (kind === 'boolean') return value === true ? 'yes' : value === false ? 'no' : null;
+    if (value === undefined || value === null) return kind === 'entity' ? null : '';
+
+    return String(value);
+}
+
+function valueOfDraft(kind: PropertyKind, text: string | null): ItemValue | null {
+    if (kind === 'boolean') return text === 'yes' ? true : text === 'no' ? false : null;
+    if (!text?.trim()) return null;
+
+    return kind === 'number' ? Number(text) : text;
+}
+
+/** A row's key is its position in the item: the same item always makes the same draft. */
+export function draftOf(properties: Property[], values: StoredValues): Draft {
     return Object.fromEntries(
-        properties.map(({ id, kind }) => {
+        properties.map(({ id, kind, multiple, link_value }) => {
             const value = values[id];
-            if (kind === 'entity') return [id, Array.isArray(value) ? value : []];
-            if (kind === 'boolean') return [id, value === true ? 'yes' : value === false ? 'no' : null];
+            if (kind !== 'entity') return [id, draftOfValue(kind, Array.isArray(value) ? null : value)];
 
-            return [id, value === undefined ? '' : String(value)];
+            const links = (Array.isArray(value) ? value : []).map(readLink);
+            if (!multiple) return [id, draftOfValue(kind, links[0]?.entity)];
+
+            return [
+                id,
+                links.map((link, index) => ({
+                    key: String(index),
+                    entity: link.entity,
+                    value: link_value ? draftOfValue(link_value.kind, link.value) : null,
+                })),
+            ];
         }),
     );
 }
 
-/** The values as the server takes them: `null` when empty, numbers as numbers, yes/no as booleans, entities as lists. */
-export function valuesOf(properties: Property[], draft: Draft): Record<string, ItemValue | string[] | null> {
+/** The values as the server takes them: `null` when empty, numbers and yes/no as such, entities as lists. */
+export function valuesOf(properties: Property[], draft: Draft): StoredValues {
     return Object.fromEntries(
-        properties.map(({ id, kind }) => {
-            const text = draft[id];
-            if (Array.isArray(text)) return [id, text.length > 0 ? text : null];
-            if (kind === 'boolean') return [id, text === 'yes' ? true : text === 'no' ? false : null];
-            if (!text?.trim()) return [id, null];
+        properties.map(({ id, kind, link_value }) => {
+            const field = draft[id] ?? null;
+            if (!Array.isArray(field)) {
+                const value = valueOfDraft(kind, field);
 
-            return [id, kind === 'number' ? Number(text) : text];
+                return [id, kind === 'entity' && value !== null ? [String(value)] : value];
+            }
+            if (field.length === 0) return [id, null];
+
+            return [
+                id,
+                field.map((row): StoredLink => {
+                    if (!link_value) return row.entity;
+                    const value = valueOfDraft(link_value.kind, row.value);
+
+                    return value === null ? { entity: row.entity } : { entity: row.entity, value };
+                }),
+            ];
         }),
     );
+}
+
+/** The name of the input of a row's number, for `draftErrors`. */
+export function linkInputName(property: string, row: number): string {
+    return `${property}.${row}`;
 }
 
 /**
- * What the form checks before sending, keyed `values.<property id>` like the server's errors, so that they all show at
- * once: a whole number in a number field, then a value in a required field, empty as the server sees it. A number
- * input reports text it can't read as empty: `unreadable` tells which ones hold such text.
+ * What the form checks before sending, keyed `values.<property id>` like the server's errors, or `values.<property
+ * id>.<row>` for a value associated with an entity, so that they all show at once: a whole number in a number field,
+ * then a value in a required field, empty as the server sees it. A number input reports text it can't read as empty:
+ * `unreadable` tells, by name, which ones hold such text.
  */
 export function draftErrors(
     properties: Property[],
     draft: Draft,
-    unreadable: (id: string) => boolean,
+    unreadable: (name: string) => boolean,
 ): Record<string, TranslationKey> {
     const values = valuesOf(properties, draft);
+    const check = (
+        name: string,
+        { kind, required }: Pick<Property, 'kind' | 'required'>,
+        value: StoredValues[string] | undefined,
+    ): [string, TranslationKey][] => {
+        const isEmpty = value === null || value === undefined;
+        if (kind === 'number' && (unreadable(name) || (!isEmpty && !Number.isSafeInteger(value)))) {
+            return [[`values.${name}`, 'errors.whole_number']];
+        }
+
+        return required && isEmpty ? [[`values.${name}`, 'errors.required']] : [];
+    };
 
     return Object.fromEntries(
-        properties.flatMap(({ id, kind, required }): [string, TranslationKey][] => {
-            const value = values[id];
-            if (kind === 'number' && (unreadable(id) || (value !== null && !Number.isSafeInteger(value)))) {
-                return [[`values.${id}`, 'errors.whole_number']];
-            }
-            if (required && value === null) return [[`values.${id}`, 'errors.required']];
+        properties.flatMap((property) => {
+            const value = values[property.id];
+            const { link_value: linkValue } = property;
+            const rows = Array.isArray(value) ? value.map(readLink) : [];
+            const ofRows = linkValue
+                ? rows.flatMap((link, row) => check(linkInputName(property.id, row), linkValue, link.value))
+                : [];
 
-            return [];
+            return [...check(property.id, property, value), ...ofRows];
         }),
     );
 }

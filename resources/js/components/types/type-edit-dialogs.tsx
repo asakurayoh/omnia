@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { StopImagesDialog } from '@/components/types/stop-images-dialog';
 import { TypeNameFields } from '@/components/types/type-name-fields';
 import { LayoutEditor } from '@/components/types/layout-editor';
@@ -15,6 +16,7 @@ import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { defaultTemplates } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
+import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
 import { clearPropertiesErrors } from '@/lib/property-errors';
 
 type DialogProps = {
@@ -146,10 +148,30 @@ function PropertiesForm({
     onSaved: () => void;
 }) {
     const t = useTranslation();
-    const { path } = useTypeFamily();
+    const { path, links } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({ properties: propertyDrafts(type.properties) });
-    form.transform((data) => ({ properties: propertyFields(data.properties) }));
+    /** The values associated with entities that saving would delete, while the dialog asks about them. */
+    const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
+    const lostWith = (counts?: Record<string, number>) =>
+        lostValues(type.properties, form.data.properties, { ...links?.linkValueCounts, ...counts });
+
+    const save = (accepted: LostValues[] = []) => {
+        form.transform((data) => ({
+            properties: propertyFields(data.properties),
+            ...(accepted.length > 0 ? { delete_values: accepted.map(({ property }) => property.id) } : {}),
+        }));
+        form.put(`${path}/${type.id}/properties`, {
+            onSuccess: onSaved,
+            onError: (errors) => {
+                // Items got such values since the page loaded: it asks with the server's numbers, and nothing in the
+                // form is wrong.
+                const refused = refusedCounts(errors);
+                if (Object.keys(refused).length > 0) setToDelete(lostWith(refused));
+                else shake();
+            },
+        });
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -160,7 +182,9 @@ function PropertiesForm({
             return;
         }
 
-        form.put(`${path}/${type.id}/properties`, { onSuccess: onSaved, onError: () => shake() });
+        const lost = lostWith();
+        if (lost.length > 0) setToDelete(lost);
+        else save();
     };
 
     return (
@@ -189,6 +213,12 @@ function PropertiesForm({
                 </Button>
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
             </FormDialogFooter>
+            <DeleteLinkValuesDialog
+                lost={toDelete}
+                type={type}
+                onClose={() => setToDelete(null)}
+                onConfirm={() => save(toDelete ?? [])}
+            />
         </form>
     );
 }

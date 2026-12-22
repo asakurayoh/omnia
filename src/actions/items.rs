@@ -14,7 +14,8 @@ use spatie_activitylog::without_logging;
 use crate::actions::activity_log;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::models::{
-    Entity, Item, ItemType, ItemTypeProperty, PropertyKind, PropertyValues, User, linked_ids, resolve_values,
+    Entity, Item, ItemType, ItemTypeProperty, Link, LinkValue, PropertyKind, PropertyValues, User, ValueError,
+    entity_id, is_empty, resolve_values,
 };
 
 /// A new item of the type `item_type_id` in the user's collection.
@@ -58,7 +59,8 @@ pub async fn update(item: &mut Item, fields: HashMap<String, Value>, image: Imag
         let values = checked_values(&item.item_type.properties, fields).await?;
         let (image, image_event) = images::apply(image, item.image.clone()).await?;
 
-        let old = item.clone();
+        let mut old = item.clone();
+        old.values = item.values_as_stored_now(&item.item_type.properties).into();
         without_logging(async { update!(item { values, image }).await }).await?;
         if item.values == old.values && image_event.is_none() {
             return Ok(());
@@ -115,30 +117,73 @@ async fn checked_values(
     properties: &[ItemTypeProperty],
     fields: HashMap<String, Value>,
 ) -> laravel::Result<PropertyValues> {
-    let ids: Vec<Ulid> = fields.values().filter_map(linked_ids).flatten().collect();
+    let ids: Vec<Ulid> = properties
+        .iter()
+        .filter_map(|property| Some(property.entities_in(fields.get(&property.id.to_string())?)))
+        .flatten()
+        .collect();
     let types = Entity::hold(&ids).await?;
 
     resolve_values(properties, fields, |property, value| match property.kind {
-        PropertyKind::Entity => check_links(property, value, &types),
-        kind => kind.check(value),
+        PropertyKind::Entity => checked_links(property, &value, &types),
+        kind => {
+            kind.check(&value)?;
+            Ok(value)
+        }
     })
 }
 
-/// A property links to entities of its own type, each once, and to a single one unless it takes several. `types` has the
-/// type of each entity that exists.
-fn check_links(property: &ItemTypeProperty, value: &Value, types: &HashMap<Ulid, Ulid>) -> Result<(), &'static str> {
-    let ids = linked_ids(value).ok_or("errors.invalid")?;
-    let are_of_type = ids.iter().all(|id| {
-        types
-            .get(id)
-            .is_some_and(|entity_type| Some(*entity_type) == property.entity_type_id)
-    });
-    let are_distinct = ids.iter().collect::<HashSet<_>>().len() == ids.len();
+/// The links of the form, as an item stores them, in their order. A property that takes a single entity has one at
+/// most. One that takes several has each once, unless it associates a value with them: its rows are then kept as they
+/// are, even identical ones. An error in a list of several is under its row. `types` has the type of each entity that
+/// exists.
+fn checked_links(property: &ItemTypeProperty, value: &Value, types: &HashMap<Ulid, Ulid>) -> Result<Value, ValueError> {
+    let rows = value.as_array().ok_or("errors.invalid")?;
+    let link_value = property.link_value.as_ref();
+    if !property.multiple && rows.len() > 1 {
+        return Err("errors.invalid".into());
+    }
 
-    if are_of_type && are_distinct && (property.multiple || ids.len() <= 1) {
-        Ok(())
-    } else {
-        Err("errors.invalid")
+    let mut linked = HashSet::new();
+    let mut stored = Vec::with_capacity(rows.len());
+    let mut errors = Vec::new();
+    for (position, row) in rows.iter().enumerate() {
+        match checked_link(property, row, types) {
+            Ok(link) if link_value.is_none() && !linked.insert(link.entity) => {
+                errors.push((position, "errors.invalid"));
+            }
+            Ok(link) => stored.push(link.stored(link_value.is_some())),
+            Err(message) => errors.push((position, message)),
+        }
+    }
+
+    match errors.first() {
+        None => Ok(stored.into()),
+        Some(_) if property.multiple => Err(ValueError::Rows(errors)),
+        Some((_, message)) => Err((*message).into()),
+    }
+}
+
+/// One link of the form: an entity of the property's type, with a value that fits what the property associates.
+fn checked_link(property: &ItemTypeProperty, row: &Value, types: &HashMap<Ulid, Ulid>) -> Result<Link, &'static str> {
+    let is_of_type =
+        |id: Ulid, entity_type: Option<Ulid>| entity_type.is_some() && types.get(&id).copied() == entity_type;
+
+    let mut link = Link::read(row).ok_or("errors.invalid")?;
+    if !is_of_type(link.entity, property.entity_type_id) {
+        return Err("errors.invalid");
+    }
+
+    link.value = link.value.filter(|value| !is_empty(value));
+    match (&property.link_value, &link.value) {
+        (None, Some(_)) => Err("errors.invalid"),
+        (Some(LinkValue { required: true, .. }), None) => Err("errors.required"),
+        (Some(expected), Some(value)) if expected.kind == PropertyKind::Entity => {
+            let is_expected = entity_id(value).is_some_and(|id| is_of_type(id, expected.entity_type_id));
+            is_expected.then_some(link).ok_or("errors.invalid")
+        }
+        (Some(expected), Some(value)) => expected.kind.check(value).map(|()| link),
+        (_, None) => Ok(link),
     }
 }
 
@@ -153,7 +198,7 @@ async fn record(
     let ids: Vec<Ulid> = [Some(item), old]
         .into_iter()
         .flatten()
-        .flat_map(Item::entity_ids)
+        .flat_map(|item| item.entity_ids(&item.item_type.properties))
         .collect();
     let entities: Map<String, Value> = Entity::query()
         .with(Entity::entity_type)

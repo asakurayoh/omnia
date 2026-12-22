@@ -1,18 +1,18 @@
 import { hasValue, type Values } from '@/lib/item-header';
-import type { ItemLayout, PropertyKind } from '@/types';
+import type { ItemLayout, LinkValue, PropertyKind } from '@/types';
 
 /**
- * Where a card shows its properties, under its header, from the layout of its type: the rules shared by the Layout step,
- * its preview and the cards of My collection. Properties are referenced by a key that the caller chooses (an id, or a
- * row's key in a form). Every property is in exactly one place: an area of the card, or Available properties, which is
- * every property in no area, in the type's order.
+ * Where a card shows its properties, under its header, from the layout of its type: the rules shared by the Layout
+ * step, its preview and the cards of My collection. Properties are referenced by a key that the caller chooses (an id,
+ * or a row's key in a form). Every property is in exactly one place: an area of the card, or Available properties,
+ * which is every property in no area, in the type's order.
  */
 
 /** The properties in each area of a card, by the area's name: an item's card has three, an entity's a single one. */
 export type Areas = Record<string, string[]>;
 
 /** A property as the Layout step and its preview show it. */
-export type LayoutProperty = { key: string; label: string; kind: PropertyKind };
+export type LayoutProperty = { key: string; label: string; kind: PropertyKind; link_value?: LinkValue | null };
 
 /** The lists of the Layout step: Available properties, then the card's areas. */
 export type Board = { available: string[] } & Areas;

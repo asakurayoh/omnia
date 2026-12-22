@@ -53,15 +53,17 @@ Each entry has:
   property's label, a user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their
   `email`. A property also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type
   exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`), and
-  the entry of an entity type that no longer allows an image, the number of images deleted (`images`). An item or entity
-  entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of its properties
-  by id, so it reads “Added a book” and names the changed values once the type or its properties are renamed or gone
-  (see [items](items.md#activity-log)). It also keeps what happened to the `image` (`added`, `replaced` or `removed`),
-  never the image itself, and an item entry, the titles of its `entities`, as they were. Sign-in, refused sign-in and
-  sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
-  `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
-  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
-  (`google_unlinked`).
+  the entry of an entity type that no longer allows an image, the number of images deleted (`images`). The entry of a
+  property that no longer [associates the same value](item-types.md#deleting-the-values) with its entities keeps the
+  number of items that lost theirs (`values_deleted`). An item or entity entry keeps its type's `item_type_id` or
+  `entity_type_id`, `singular` and `gender`, and the `labels` of its properties by id, so it reads “Added a book” and
+  names the changed values once the type or its properties are renamed or gone (see [items](items.md#activity-log)). It
+  also keeps what happened to the `image` (`added`, `replaced` or `removed`), never the image itself, and an item entry,
+  the titles of its `entities`, as they were, and the label and kind of the values associated with them (`link_values`).
+  Sign-in, refused sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the
+  `reason`: `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the
+  `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was
+  unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -74,7 +76,7 @@ Some things are never recorded:
   This is why removed properties, and the properties of a deleted type, are deleted one by one rather than by the
   database, and why reordering logs its own entry. The items or entities of a deleted type go by the foreign key's
   cascade: the type's entry gives their number instead of an entry each. So does the entry of an entity type that no
-  longer allows an image, for the images deleted.
+  longer allows an image, for the images deleted, and that of a property, for the values associated with entities.
 - **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
@@ -95,9 +97,9 @@ The **Activity** link sits after **Settings** in the application's header, for t
 The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
 date, the author and a sentence about what happened, with the changed values and the other properties under it. A
 property that [links to entities](item-types.md#properties-that-link-to-entities), once added or deleted, also shows its
-entity type and **Several values**. Two selects above the table filter by log (`?log=security`) and by author: the other
-authors first (`?author=console`), then the users (`?author=<id>`). They apply at once and stay in the address and in
-the page links. An unknown log or author in the address is ignored.
+entity type, **Several values** and the value it associates with each entity, if any. Two selects above the table filter
+by log (`?log=security`) and by author: the other authors first (`?author=console`), then the users (`?author=<id>`).
+They apply at once and stay in the address and in the page links. An unknown log or author in the address is ignored.
 
 The server sends events and properties, never sentences: the page words them in the application's language
 (`activity.*` keys in `resources/js/lib/i18n.ts`, built in

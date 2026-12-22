@@ -6,24 +6,15 @@ import { cn } from '@/lib/utils';
 
 const Combobox = ComboboxPrimitive.Combobox;
 
-const ComboboxValue = ComboboxPrimitive.ComboboxValue;
-
-const control =
-    'border-input focus-within:border-ring focus-within:ring-ring/50 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40 has-aria-invalid:border-destructive dark:bg-input/30 flex min-h-9 w-full min-w-0 items-center gap-1.5 rounded-md border bg-transparent py-1 pr-2 pl-3 text-base shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] md:text-sm';
-
-/** The bordered box around the input of a single value and its buttons. Give its element to the list as its `anchor`. */
+/** The bordered box around the input and its buttons. Give its element to the list as its `anchor`. */
 function ComboboxControl({ className, ...props }: React.ComponentProps<'div'>) {
-    return <div data-slot="combobox-control" className={cn(control, className)} {...props} />;
-}
-
-/** The bordered box around the chips of several values, the input and its buttons. The list opens against it. */
-function ComboboxChips({
-    className,
-    ...props
-}: Omit<React.ComponentProps<typeof ComboboxPrimitive.ComboboxChips>, 'className'> & { className?: string }) {
     return (
-        <ComboboxPrimitive.ComboboxChips
-            className={cn(control, 'has-data-[slot=combobox-chip]:pl-1.5', className)}
+        <div
+            data-slot="combobox-control"
+            className={cn(
+                'border-input focus-within:border-ring focus-within:ring-ring/50 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40 has-aria-invalid:border-destructive dark:bg-input/30 flex min-h-9 w-full min-w-0 items-center gap-1.5 rounded-md border bg-transparent py-1 pr-2 pl-3 text-base shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] md:text-sm',
+                className,
+            )}
             {...props}
         />
     );
@@ -70,36 +61,6 @@ function ComboboxClear({
         <ComboboxPrimitive.ComboboxClear className={cn(controlButton, className)} {...props}>
             <XIcon aria-hidden="true" />
         </ComboboxPrimitive.ComboboxClear>
-    );
-}
-
-function ComboboxChip({
-    className,
-    children,
-    removeLabel,
-    ...props
-}: Omit<React.ComponentProps<typeof ComboboxPrimitive.ComboboxChip>, 'className' | 'children'> & {
-    className?: string;
-    children: React.ReactNode;
-    /** What the button that removes the value is called. */
-    removeLabel: string;
-}) {
-    return (
-        <ComboboxPrimitive.ComboboxChip
-            className={cn(
-                'bg-secondary text-secondary-foreground focus-visible:ring-ring/50 flex min-h-6 max-w-full min-w-0 items-center gap-0.5 rounded-sm pr-0.5 pl-2 text-sm outline-none focus-visible:ring-[3px]',
-                className,
-            )}
-            {...props}
-        >
-            <span className="truncate">{children}</span>
-            <ComboboxPrimitive.ComboboxChipRemove
-                aria-label={removeLabel}
-                className="hover:bg-foreground/10 flex size-5 shrink-0 items-center justify-center rounded-xs opacity-70 outline-none hover:opacity-100 pointer-coarse:size-6 [&_svg]:size-3.5"
-            >
-                <XIcon aria-hidden="true" />
-            </ComboboxPrimitive.ComboboxChipRemove>
-        </ComboboxPrimitive.ComboboxChip>
     );
 }
 
@@ -167,8 +128,6 @@ function ComboboxEmpty({
 
 export {
     Combobox,
-    ComboboxChip,
-    ComboboxChips,
     ComboboxClear,
     ComboboxContent,
     ComboboxControl,
@@ -177,5 +136,4 @@ export {
     ComboboxItem,
     ComboboxList,
     ComboboxTrigger,
-    ComboboxValue,
 };

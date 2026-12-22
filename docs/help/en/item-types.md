@@ -22,8 +22,8 @@ are for, see [Item types, properties and items](concepts.md).
 3. Select **Properties →**. If the slug is already used, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
-   it takes **Several values**. The fields are described in [Property types](property-kinds.md). Drag the properties by
-   their grip to order them.
+   it takes **Several values**, each with a value of its own or not, like the role of each actor in a film. The fields
+   are described in [Property types](property-kinds.md). Drag the properties by their grip to order them.
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -152,8 +152,9 @@ A type whose properties are all available shows nothing under its items’ heade
 ### Check the card in the preview
 
 Select **Preview**, at the right of **Card**: it shows an item’s card with example values, the same as for the header,
-like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. The grey square at the left
-is where an item’s image goes. Select **Close** to return to the layout.
+like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. A property that associates a
+value with each entity also shows an example of it, in parentheses. The grey square at the left is where an item’s image
+goes. Select **Close** to return to the layout.
 
 ### When the properties change
 
@@ -199,6 +200,13 @@ item has more than one; otherwise, the dialog says how many do, like “3 books 
 If someone gives an item a value for the property while your **Properties** dialog is open, saving is refused in the
 same kind of dialog, titled “The properties can’t be saved”. Select **OK**, then **Cancel**, and open **Properties**
 again: it counts the items anew.
+
+You can change or remove the value that a property associates with each entity, like the role of each actor, even while
+items use it. When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s
+**Value kind** or **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says
+how many items have some: select **Save and delete** to delete these values, for every user, or **Cancel** to go back to
+the properties. The entities stay on the items. Deleted values can’t be recovered. Changing the **Value label** deletes
+nothing.
 
 ## Reorder the item types
 

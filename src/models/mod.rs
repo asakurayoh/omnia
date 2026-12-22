@@ -9,6 +9,7 @@ mod item;
 mod item_type;
 mod item_type_property;
 mod layout;
+mod link;
 pub mod permissions;
 mod property;
 mod setting;
@@ -26,9 +27,10 @@ pub use item::{Item, ItemFactory, ItemPolicy};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityTypeLayout, ItemTypeLayout, LayoutFields};
+pub use link::{Link, LinkValue, entity_id};
 pub use property::{
     NamedProperty, PropertyChanges, PropertyFields, PropertyKind, Slug, TypeProperty, is_reordered, named, named_fields,
 };
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use user::{Theme, User, UserFactory};
-pub use values::{PropertyValues, linked_ids, resolve_values};
+pub use values::{PropertyValues, ValueError, is_empty, resolve_values};

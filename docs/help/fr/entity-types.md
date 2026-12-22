@@ -137,7 +137,12 @@ Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Suppri
 entités sont aussi supprimées, pour tous les utilisateurs : la confirmation indique combien d’entités partent avec lui.
 C’est irréversible.
 
-Si une propriété d’un type d’item mène au type d’entité, Omnia refuse : une petite boîte de dialogue nomme les types
-d’items. Sélectionnez **OK**. Pour supprimer quand même le type, une personne qui gère les types d’items doit d’abord
-supprimer ces propriétés, ou changer leur **Type** ou leur **Type d’entité**, ce qui n’est possible qu’une fois
-qu’aucun item, dans la collection de n’importe qui, n’a de valeur pour elles.
+Si une propriété d’un type d’item mène au type d’entité, ou s’en sert pour la valeur de chaque entité, Omnia refuse :
+une petite boîte de dialogue nomme les types d’items. Sélectionnez **OK**. Pour supprimer quand même le type, une
+personne qui gère les types d’items doit d’abord changer ces propriétés :
+
+- Quand une propriété mène au type, la supprimer, ou changer son **Type** ou son **Type d’entité**. Ce n’est possible
+  qu’une fois qu’aucun item, dans la collection de n’importe qui, n’a de valeur pour elle.
+- Quand une propriété s’en sert seulement pour la valeur de chaque entité, décocher **Associer une valeur à chaque
+  entité**, ou changer le **Type de la valeur** ou son **Type d’entité**. C’est possible en tout temps, mais supprime
+  les valeurs déjà remplies.

@@ -8,12 +8,20 @@ type Props = {
     propertyItemCounts: Record<string, number>;
     /** How many items have several entities for each property, by property id; properties without any are left out. */
     severalValuesItemCounts: Record<string, number>;
+    /** How many items associate a value with an entity of each property, the same way. */
+    linkValueItemCounts: Record<string, number>;
     /** What the properties can link to, in the administrator's order. */
     entityTypes: Omit<EntityType, 'properties'>[];
 };
 
-export default function ItemTypes({ itemTypes, propertyItemCounts, severalValuesItemCounts, entityTypes }: Props) {
-    const links = { entityTypes, severalValuesCounts: severalValuesItemCounts };
+export default function ItemTypes({
+    itemTypes,
+    propertyItemCounts,
+    severalValuesItemCounts,
+    linkValueItemCounts,
+    entityTypes,
+}: Props) {
+    const links = { entityTypes, severalValuesCounts: severalValuesItemCounts, linkValueCounts: linkValueItemCounts };
 
     return <TypesPage family={{ ...family, links }} types={itemTypes} valueCounts={propertyItemCounts} />;
 }

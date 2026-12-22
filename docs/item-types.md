@@ -37,6 +37,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `required` | Whether every item must fill it |
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
+| `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `position` | The order of the properties within their type |
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
@@ -66,7 +67,9 @@ for each property that items use, the number of items, every user's, that have a
 (`Item::counts_by_property`, which counts the keys of `items.values`). A property without one is left out. The
 confirmation of a deletion and the Properties dialog word their messages with them (see [when items use a
 property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
-entities in each property (`Item::counts_with_several`), and `entityTypes`, which the property dialog offers.
+entities in each property (`Item::counts_with_several`), `linkValueItemCounts`, the number with a [value for an
+entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, which the property
+dialog offers.
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -92,7 +95,7 @@ Each change shows a toast, except reordering: the cards move at once, before the
    [Precognition](https://laravel.com/rust/docs/0.x/validation#precognition) (`POST /item-types` is
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
-   and the list reorders by dragging. [Entity](#properties-that-link-to-entities) properties have two more fields.
+   and the list reorders by dragging. [Entity](#properties-that-link-to-entities) properties have more fields.
 3. **Header**: the [templates](#header) and the subtitle position, prefilled with the
    [default](#default-and-generate-fallbacks), so the step works without a change. Its button to the next step checks
    that each template has a title.
@@ -138,6 +141,33 @@ of its entities.
 For the other kinds, it ignores `entity_type_id` and `multiple`, and stores `NULL` and `false`. Entity types don't have
 this kind: their requests refuse it, and their dialog doesn't offer it (see [entity types](entity-types.md#data)).
 
+### A value for each entity
+
+With **Several values**, a property can also associate one value with each entity, like the role of each actor in a film
+(**Associate a value with each entity**). `link_value` (`LinkValue`, in `src/models/link.rs`) says which:
+
+```json
+{ "label": "Role", "kind": "text", "entity_type_id": null, "required": false }
+```
+
+| Key | What |
+| --- | --- |
+| `label` | **Value label**: what the value is called in the form |
+| `kind` | **Value kind**: any [kind](#data) but `long_text` |
+| `entity_type_id` | For the `entity` kind only, the type of the entities it can be. Like the property's own, that type can't be deleted |
+| `required` | **Value required for each entity** |
+
+`ItemType::save_properties` checks it, under `properties.{i}.link_value.`:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| No label, or one of more than 255 characters | `label` | `errors.required`, `errors.too_long` |
+| `long_text` | `kind` | `errors.invalid` |
+| No entity type for the `entity` kind, or one that doesn't exist | `entity_type_id` | `errors.required`, `errors.invalid` |
+
+For another kind of property, or without **Several values**, it ignores `link_value` and stores `NULL`. How items hold
+the values is in [items](items.md#the-value-of-a-link).
+
 ## Editing a type
 
 Each step opens alone. Saving the properties sends the whole list in its order, saved in one transaction
@@ -179,6 +209,27 @@ value”, then “3 books have several.”. When the server refuses all the same
 opened, the refusal dialog is titled “The properties can’t be saved”, with the server's message as its description
 (`propertiesErrors`, in `resources/js/lib/property-errors.ts`, tells these refusals from the errors that show under the
 list). Renaming a property, label or slug, stays allowed, since items hold its id.
+
+### Deleting the values
+
+Unlike the changes above, a property that items use can stop [associating a value](#a-value-for-each-entity) with its
+entities, or associate one of another kind or entity type. The values no longer fit, so saving the properties deletes
+them, in the items of every user, after a confirmation:
+
+1. When items have such values, the request is refused on `link_values.<property id>`, whose message is their number
+   rather than a translation key.
+2. The page asks, in `DeleteLinkValuesDialog`: “Delete the Role values of Actors?”, with that number. When it already
+   knows it, from `linkValueItemCounts`, it asks before the first request. **Cancel** goes back to the unsaved
+   properties.
+3. **Save and delete** sends the same request with the ids of these properties in `delete_values`.
+
+`Item::delete_link_values` then turns the links back into plain ids, each entity once, at the place of its first row. It
+runs in the transaction that saves the properties, which holds the type's row: no value can slip in. When no item has a
+value, nothing is asked. The activity log has one entry, the property's, with the number of items (`values_deleted`).
+
+Another label, or requiring the value, deletes nothing. An item without a value that is now required keeps its links,
+and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same way, once no
+item has several entities: two rows of the same entity count as several.
 
 ## Deleting a type
 
@@ -278,7 +329,8 @@ these rules also goes in `Header::title` (see [the title of an entity](entities.
 - **Zones.** A zone renders its entries in order, each as prefix, value, suffix. A rendered template has no empty
   value, so an affix never shows without its value.
 - **Entities.** `renderHeader` knows nothing of links: the page turns the ids into titles first, as text (`withTitles`,
-  in `resources/js/lib/entity-links.ts`), so several entities make one value, like “Terry Pratchett, Neil Gaiman”.
+  in `resources/js/lib/entity-links.ts`), so several entities make one value, like “Terry Pratchett, Neil Gaiman”. The
+  [values associated with them](#a-value-for-each-entity) aren't in it, and an entity on several rows is there once.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the
@@ -430,7 +482,8 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
 come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
 nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
-for a long text and Yes for a yes/no.
+for a long text and Yes for a yes/no. On the card, a property that [associates a value](#a-value-for-each-entity) with
+its entities has one in parentheses, like the role Paul Atreides (`withLinkValues`).
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

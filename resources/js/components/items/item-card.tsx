@@ -15,13 +15,16 @@ import type { TypeHeader, ItemLayout, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
+    titleValues,
     values,
     image,
     itemType,
     onEdit,
     onDelete,
 }: {
-    /** Its values, with the names of its entities. */
+    /** Its values as its title and subtitle show them, with the names of its entities alone. */
+    titleValues: Values;
+    /** Its values as the rest of the card shows them, with those associated with its entities too. */
     values: Values;
     image: ShownImage | null;
     itemType: ItemType;
@@ -38,6 +41,7 @@ export function ItemCard({
                     header={itemType.header}
                     layout={itemType.layout}
                     labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
+                    titleValues={titleValues}
                     values={values}
                     image={image}
                 />
@@ -65,14 +69,15 @@ export function ItemCard({
  * What a card shows of an item, in My collection and in the Layout step's preview: its image at the left and, at the
  * right, its title and subtitle from its type's header, its type as a badge, then the properties its type's layout
  * places, those with a value. The left and right columns sit side by side, then the wide area across the card; on a
- * narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels` and
- * `values`.
+ * narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels`,
+ * `titleValues` and `values`.
  */
 export function ItemCardContent({
     singular,
     header,
     layout,
     labels,
+    titleValues,
     values,
     image,
 }: {
@@ -80,6 +85,7 @@ export function ItemCardContent({
     header: TypeHeader;
     layout: ItemLayout | null;
     labels: Map<string, string>;
+    titleValues: Values;
     values: Values;
     image?: ShownImage | null;
 }) {
@@ -92,7 +98,7 @@ export function ItemCardContent({
             <div className="flex items-start gap-4 @sm:gap-5">
                 <ItemImage image={image} />
                 <div className="@container flex min-w-0 flex-1 flex-col gap-4">
-                    <CardHeading singular={singular} header={header} values={values} badge={singular} />
+                    <CardHeading singular={singular} header={header} values={titleValues} badge={singular} />
                     {columns.length > 0 && (
                         <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
                             {columns.map((keys) => (

@@ -118,7 +118,10 @@ fn checked_values(
     properties: &[EntityTypeProperty],
     fields: HashMap<String, Value>,
 ) -> laravel::Result<PropertyValues> {
-    resolve_values(properties, fields, |property, value| property.kind().check(value))
+    resolve_values(properties, fields, |property, value| {
+        property.kind().check(&value)?;
+        Ok(value)
+    })
 }
 
 /// Refuse a new image for an entity whose type doesn't allow one.

@@ -11,7 +11,7 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{EntityType, Image, Item, LogName, PropertyValues, User, permissions, values};
+use crate::models::{EntityType, Image, Item, ItemType, LogName, PropertyValues, User, permissions, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -52,7 +52,7 @@ impl Entity {
 
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, in alphabetical order;
     /// the first of them all without a search.
-    pub async fn options(entity_type: &EntityType, search: &str) -> laravel::Result<Vec<Self>> {
+    pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
         let search = search
             .trim()
             .replace('\\', r"\\")
@@ -64,6 +64,7 @@ impl Entity {
         Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
             .filter(matches)
+            .filter(!Self::id.is_in(except))
             .order_by(Self::title)
             .order_by(Self::id)
             .limit(OPTIONS)
@@ -71,9 +72,17 @@ impl Entity {
             .await
     }
 
-    /// The title of each entity that `items` link to, by id; `None` for an untitled one.
-    pub async fn titles(items: &[Item]) -> laravel::Result<HashMap<Ulid, Option<String>>> {
-        let ids: Vec<Ulid> = items.iter().flat_map(Item::entity_ids).collect();
+    /// The title of each entity that `items` name, by id; `None` for an untitled one. `item_types` are all the types,
+    /// with their properties.
+    pub async fn titles(items: &[Item], item_types: &[ItemType]) -> laravel::Result<HashMap<Ulid, Option<String>>> {
+        let ids: Vec<Ulid> = items
+            .iter()
+            .filter_map(|item| {
+                let item_type = item_types.iter().find(|item_type| item_type.id == item.item_type_id)?;
+                Some(item.entity_ids(&item_type.properties))
+            })
+            .flatten()
+            .collect();
 
         Ok(Self::query()
             .filter(Self::id.is_in(&ids))
