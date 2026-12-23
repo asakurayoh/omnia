@@ -10,9 +10,9 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
 spatie-laravel-sluggable = { version = "0.1", features = ["postgres"] }
-spatie-laravel-permission = "=0.1.7"
+spatie-laravel-permission = "=0.1.8"
 spatie-laravel-honeypot = { version = "0.1", features = ["inertia"] }
 spatie-laravel-activitylog = "0.2"
 mimalloc = "0.1"
