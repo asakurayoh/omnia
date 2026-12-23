@@ -334,8 +334,11 @@ async fn the_collection_gets_the_entity_types_and_the_titles_of_its_own_entities
         .equals("entityTypes.0.plural", "Authors")
         .has_count("entityTypes.0.properties", 2)
         .equals(
-            "entityTitles",
-            json!({ herbert.id.to_string(): "Frank Herbert", untitled.id.to_string(): null }),
+            "linkedEntities",
+            json!({
+                herbert.id.to_string(): { "title": "Frank Herbert", "values": {} },
+                untitled.id.to_string(): { "title": null, "values": {} },
+            }),
         );
 
     Ok(())
@@ -360,13 +363,19 @@ async fn each_page_of_the_collection_gets_the_titles_of_its_own_items(app: Appli
         .assert_inertia()
         .has_count("items.data", 1)
         .equals("items.data.0.id", oldest.id.to_string())
-        .equals("entityTitles", json!({ herbert.id.to_string(): "Frank Herbert" }));
+        .equals(
+            "linkedEntities",
+            json!({ herbert.id.to_string(): { "title": "Frank Herbert", "values": {} } }),
+        );
     app.get("/")
         .acting_as(&user)
         .await
         .assert_inertia()
         .has_count("items.data", 30)
-        .equals("entityTitles", json!({ asimov.id.to_string(): "Isaac Asimov" }));
+        .equals(
+            "linkedEntities",
+            json!({ asimov.id.to_string(): { "title": "Isaac Asimov", "values": {} } }),
+        );
 
     Ok(())
 }
@@ -389,7 +398,7 @@ async fn renaming_an_entity_renames_it_on_the_items(app: Application) -> laravel
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals(&format!("entityTitles.{}", herbert.id), "Franklin Herbert");
+        .equals(&format!("linkedEntities.{}.title", herbert.id), "Franklin Herbert");
 
     Ok(())
 }

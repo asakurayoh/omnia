@@ -37,9 +37,10 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 9. Sélectionnez **Créer**.
 
 Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long** ou **Oui/Non**,
-l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. La disposition de la carte garde les
-propriétés là où vous les avez placées, même renommées : une propriété retirée quitte la carte, et une propriété ajoutée
-va dans **Propriétés disponibles**.
+l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les
+[champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type
+d’entité**. La disposition de la carte garde les propriétés là où vous les avez placées, même renommées : une propriété
+retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -73,8 +74,8 @@ Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 - Pour déplacer une propriété vers l’autre zone du même gabarit, glissez-la par sa poignée jusque dans cette zone.
   Lâchée sur une propriété, elle prend sa place parmi elles; lâchée sur l’espace libre de la zone, ou dans une zone
   vide, elle va à la fin. Le contour de la zone devient plein pendant que la propriété s’y trouve. La propriété garde
-  son préfixe, son suffixe et son affichage. Lâchée hors de son gabarit, elle revient à sa place. Un gabarit d’une seule
-  propriété n’a rien à déplacer : sa poignée est alors grisée.
+  son préfixe, son suffixe, son affichage et ses champs. Lâchée hors de son gabarit, elle revient à sa place. Un gabarit
+  d’une seule propriété n’a rien à déplacer : sa poignée est alors grisée.
 
 Omnia met une espace entre les valeurs d’une zone, comme « Frank Herbert 1965 ».
 
@@ -89,6 +90,33 @@ compris. La propriété les affiche autour de son nom, chaque espace en ␣.
 Omnia sépare déjà les valeurs par une espace; mettez toute autre ponctuation dans les préfixes et les suffixes. Un
 préfixe qui commence par une espace, ou un suffixe qui se termine par une espace, remplace cette espace au lieu d’en
 ajouter une autre.
+
+### Choisir ce qui s’affiche d’une entité
+
+Par défaut, une propriété **Entité**, comme l’auteur d’un livre, affiche le titre de chaque entité. Vous pouvez afficher
+d’autres propriétés de l’entité à la place, chacune avec son préfixe, son suffixe et son affichage. Par exemple, avec le
+Nom des auteurs d’un livre, puis leur Nationalité avec le préfixe `· `, Good Omens affiche « Terry Pratchett ·
+Britannique, Neil Gaiman · Britannique ».
+
+1. Sur la propriété, dans sa zone, sélectionnez l’icône à curseurs.
+2. Sélectionnez **Ajouter un champ**, puis choisissez une propriété. Le menu propose les propriétés **Texte** et
+   **Nombre** du type d’entité qui n’y sont pas encore.
+3. Remplissez son **Préfixe** et son **Suffixe** au besoin. Le bouton à deux lettres A, avant son ×, rend le champ plus
+   petit et plus pâle.
+4. Glissez les champs par leur poignée pour les ordonner. L’exemple sous la liste montre le résultat.
+
+- Une entité affiche seulement les champs pour lesquels elle a une valeur. Si elle n’en a aucune, elle affiche son
+  titre. Les champs ne changent jamais le gabarit utilisé.
+- Le préfixe et le suffixe sous **Autour de tous les auteurs** s’affichent une seule fois, autour de toute la liste,
+  comme `par ` devant le premier auteur. Une propriété sans **Plusieurs valeurs** indique plutôt **Autour de la
+  valeur**.
+- Avec des champs, chacun a son propre affichage : **Affichage** disparaît donc pour l’ensemble de la propriété. Retirez
+  tous les champs pour revenir aux titres.
+- Quand quelqu’un modifie une entité, comme la nationalité d’un auteur, tous les items qui l’affichent suivent.
+- Les champs valent seulement pour cette zone de ce gabarit : choisissez-les dans chaque gabarit qui en a besoin, ou
+  avant de générer les replis, qui les reprennent.
+- Si vous changez le **Type** ou le **Type d’entité** de la propriété, ses champs ne conviennent plus. Dans la boîte de
+  dialogue **Propriétés** d’un type existant, Omnia vous prévient, et l’enregistrement les retire.
 
 ### Rendre une valeur plus petite et plus pâle
 

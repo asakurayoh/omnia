@@ -81,16 +81,32 @@ pub trait TypeProperty {
     fn kind(&self) -> PropertyKind;
     fn required(&self) -> bool;
     fn rules(&self) -> Option<&PropertyRules>;
+
+    /// The type of the entities it links to, if it does.
+    fn entity_type(&self) -> Option<Ulid> {
+        None
+    }
 }
 
-/// A property as headers and layouts look it up: its slug, its kind and its id.
-pub type NamedProperty<'a> = (&'a str, PropertyKind, Ulid);
+/// A property as headers and layouts look it up, by its slug.
+pub struct NamedProperty<'a> {
+    pub slug: &'a str,
+    pub kind: PropertyKind,
+    pub id: Ulid,
+    /// The type of the entities it links to, if it does.
+    pub entity_type: Option<Ulid>,
+}
 
 /// The properties by slug, to resolve a header or a layout.
 pub fn named(properties: &[impl TypeProperty]) -> Vec<NamedProperty<'_>> {
     properties
         .iter()
-        .map(|property| (property.slug(), property.kind(), property.id()))
+        .map(|property| NamedProperty {
+            slug: property.slug(),
+            kind: property.kind(),
+            id: property.id(),
+            entity_type: property.entity_type(),
+        })
         .collect()
 }
 
@@ -99,7 +115,12 @@ pub fn named_fields<'a>(fields: &'a [PropertyFields], ids: &[Ulid]) -> Vec<Named
     fields
         .iter()
         .zip(ids)
-        .map(|(field, id)| (field.slug.as_str(), field.kind, *id))
+        .map(|(field, id)| NamedProperty {
+            slug: &field.slug,
+            kind: field.kind,
+            id: *id,
+            entity_type: field.entity_type_id.filter(|_| field.kind == PropertyKind::Entity),
+        })
         .collect()
 }
 

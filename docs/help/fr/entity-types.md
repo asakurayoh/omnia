@@ -125,10 +125,15 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
 - Sinon, la boîte de dialogue prévient que l’enregistrement retire aussi la propriété des gabarits où elle figure. Les
   gabarits qui deviennent identiques sont fusionnés.
 
+L’en-tête d’un type d’item peut aussi afficher la propriété, comme la nationalité d’un auteur sous le titre d’un livre.
+Quand vous supprimez une telle propriété, ou changez son type pour **Texte long** ou **Oui/Non**, Omnia nomme ces types
+d’items au moment d’enregistrer. Sélectionnez **Enregistrer et retirer** pour retirer aussi la propriété de leurs
+en-têtes, ou **Annuler** pour revenir aux propriétés.
+
 Une propriété supprimée quitte aussi la carte. Une propriété renommée, ou dont le type change, reste sur la carte.
 
 Changer l’en-tête, ou le format d’une propriété qui en fait partie, renomme aussitôt les entités du type, et leur liste
-suit le nouvel ordre alphabétique.
+suit le nouvel ordre alphabétique. Les items qui les affichent suivent aussi.
 
 ## Réordonner les types d’entités
 

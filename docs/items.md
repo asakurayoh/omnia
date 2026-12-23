@@ -51,8 +51,9 @@ Both pages render `Collection` (`collection::render`) with:
 - `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every signed-in user gets
   them, not only those with `manage item types`: they need them to add items;
 - `entityTypes`, the entity types with their properties and header, for the [links to entities](#links-to-entities);
-- `entityTitles`, the title of each entity that the items of the page link to, or have as the value of a link, by id
-  (`Entity::titles`), `null` for an untitled one.
+- `linkedEntities`, the entities that the items of the page link to, or have as the value of a link, by id
+  (`Entity::linked_to`, one query for the page). Each has its `title`, `null` when it's untitled, and in `values` only
+  the properties that a header shows as [fields](item-types.md#fields-of-an-entity).
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
@@ -133,8 +134,8 @@ property id, or `<property id>.<row>` for a value associated with an entity.
 ## Links to entities
 
 A property of the [`entity` kind](item-types.md#properties-that-link-to-entities) links an item to
-[entities](entities.md), like a book to its authors. The item holds their ids, and pages show their titles, so renaming
-an entity changes it on every item.
+[entities](entities.md), like a book to its authors. The item holds their ids, and pages show their titles or, in
+headers, their [fields](item-types.md#fields-of-an-entity), so changing an entity changes it on every item.
 
 ### The value of a link
 
@@ -193,8 +194,8 @@ they were added.
   without an Inertia visit, so the item's form keeps what was typed. The new entity is then chosen, and the search finds
   it at once.
 
-`useEntityLinks` (`resources/js/hooks/use-entity-links.ts`) holds what the page knows of the entities: the titles the
-server sent, and those of the entities chosen or added since. `EntityLinksContext` gives it to the fields.
+`useEntityLinks` (`resources/js/hooks/use-entity-links.ts`) holds what the page knows of the entities: the titles and
+values the server sent, and those of the entities chosen or added since. `EntityLinksContext` gives it to the fields.
 
 ## The page
 
@@ -233,16 +234,17 @@ to 88 px on a narrow card, and the areas, measured without the image, stack on a
 `cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each area shows, with its Vitest tests in
 `item-layout.test.ts`.
 
-Titles, cards and messages show the texts in the [format](item-types.md#formats) of their property and the entities by
-their titles, as text made before `renderHeader` and the card see them, with commas between several, and “Untitled
-author” for an entity without a title. `useEntityLinks` gives both forms:
+Titles, cards and messages show the texts in the [format](item-types.md#formats) of their property, and the entities
+with commas between several. An entity without a title is “Untitled author”. `useEntityLinks` prepares the values in two
+forms:
 
-- `named`, for titles, subtitles and messages: each entity once, by its name alone.
-- `detailed`, for the properties of the card: each entity once, at the place of its first row, followed by its values in
-  parentheses, like “Keanu Reeves (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)”. An entity without a value has
-  its name alone. A yes/no shows its label when it's yes, and nothing otherwise. A stand-in (`uncopiedHyphen`) replaces
-  the hyphens of an ISBN, which `ShownValue` shows as generated content: copying the ISBN gives its digits only, and a
-  screen reader still reads the hyphens.
+- `named`, for titles, subtitles and messages: each entity once, with its name and the values of its
+  [fields](item-types.md#fields-of-an-entity), which `renderHeader` chooses from.
+- `detailed`, for the properties of the card, as text: each entity once, at the place of its first row, followed by its
+  values in parentheses, like “Keanu Reeves (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)”. An entity without a
+  value has its name alone. A yes/no shows its label when it's yes, and nothing otherwise. A stand-in (`uncopiedHyphen`)
+  replaces the hyphens of an ISBN, which `ShownValue` shows as generated content: copying the ISBN gives its digits
+  only, and a screen reader still reads the hyphens.
 
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).

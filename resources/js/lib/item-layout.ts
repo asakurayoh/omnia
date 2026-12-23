@@ -16,6 +16,7 @@ export type LayoutProperty = {
     key: string;
     label: string;
     kind: PropertyKind;
+    entity_type_id?: string | null;
     link_value?: LinkValue | null;
     rules?: PropertyRules | null;
 };

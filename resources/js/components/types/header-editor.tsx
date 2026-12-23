@@ -21,7 +21,7 @@ import {
     untitled,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
-import { sampleValues } from '@/lib/sample-values';
+import { sampleValues, withEntityValues } from '@/lib/sample-values';
 import type { TypeHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
@@ -34,7 +34,7 @@ export function keyed(template: HeaderTemplate): TemplateDraft {
     return { ...template, key: crypto.randomUUID() };
 }
 
-/** The header as the server expects it: no keys, and each property by its slug. */
+/** The header as the server expects it: no keys, and each property by its slug; the fields of entities keep their ids. */
 export function headerFields(draft: HeaderDraft, properties: { key: string; slug: string }[]): TypeHeader {
     const slugs = new Map(properties.map(({ key, slug }) => [key, slug]));
     const entries = (zone: HeaderTemplate['title']) =>
@@ -76,14 +76,14 @@ type Props = {
 /** Step 3 of the wizard: the templates that give an item or an entity its title and subtitle, and their preview. */
 export function HeaderEditor({ value, onChange, properties, singular, errors }: Props) {
     const t = useTranslation();
-    const { texts, examples } = useTypeFamily();
+    const { texts, examples, links } = useTypeFamily();
     const [previewing, setPreviewing] = useState(false);
     const [emptied, setEmptied] = useState<string[]>([]);
     const [dragging, setDragging] = useState(false);
     useEscapeCancelsDrag(dragging);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
-    const samples = sampleValues(properties, examples);
+    const samples = withEntityValues(properties, sampleValues(properties, examples), links?.entityTypes);
     const untitledText = untitled(singular, t);
     const eligible = properties.filter(({ kind }) => fitsHeader(kind));
 

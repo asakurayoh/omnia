@@ -12,6 +12,7 @@ import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { fieldChoices } from '@/lib/entity-fields';
 import { pruneTemplates } from '@/lib/item-header';
 import { keepProperties, layoutFields } from '@/lib/item-layout';
 import { clearPropertiesErrors, propertiesErrorFields } from '@/lib/property-errors';
@@ -109,7 +110,12 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             // Step 3 keeps its templates, without what the properties no longer allow, or starts from the default.
             form.setData('header', {
                 subtitle_position: header?.subtitle_position ?? 'below',
-                templates: pruneTemplates(header?.templates ?? [], properties, keyed),
+                templates: pruneTemplates(
+                    header?.templates ?? [],
+                    properties,
+                    keyed,
+                    fieldChoices(family.links?.entityTypes),
+                ),
             });
             setStep(2);
             return;

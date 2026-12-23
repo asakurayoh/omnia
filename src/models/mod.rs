@@ -1,6 +1,7 @@
 mod activity;
 mod email_change;
 mod entity;
+mod entity_field;
 mod entity_type;
 mod entity_type_property;
 mod header;
@@ -20,6 +21,7 @@ mod values;
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogName};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
+pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
 pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
 pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};

@@ -9,8 +9,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    Entity, EntityTypeLayout, EntityTypeProperty, Gender, Header, LogName, PropertyChanges, PropertyFields,
-    PropertyKind, PropertyValues, User, permissions, shown_values,
+    Entity, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header, LinkedEntities, LogName,
+    PropertyChanges, PropertyFields, PropertyKind, PropertyValues, User, permissions, shown_values,
 };
 
 /// A kind of entity, the people, companies or places that items refer to, like authors or publishers, defined by an
@@ -46,6 +46,16 @@ impl EntityType {
     /// Every entity type in the administrator's order.
     pub fn in_order() -> Builder<Self> {
         Self::query().order_by(Self::position).order_by(Self::id)
+    }
+
+    /// The entity types with these `ids`, which can't change until the end of the transaction.
+    pub async fn hold(ids: &[Ulid]) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::id.is_in(ids))
+            .order_by(Self::id)
+            .shared_lock()
+            .get()
+            .await
     }
 
     /// The type's properties in their order, to load with it.
@@ -132,7 +142,8 @@ impl EntityType {
 
     /// The title that the type's header gives to an entity with these `values`, in the formats of its `properties`.
     pub fn title_of(&self, properties: &[EntityTypeProperty], values: &PropertyValues) -> Option<String> {
-        self.header.title(&shown_values(properties, values))
+        self.header
+            .title(&shown_values(properties, values), &LinkedEntities::new())
     }
 
     /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
@@ -141,7 +152,7 @@ impl EntityType {
         let properties = self.properties().get().await?;
 
         let mut header = self.header.clone();
-        let header_changed = header.keep_only(&properties)?;
+        let header_changed = header.keep_only(&properties, &FieldChoices::default())?;
         let layout = self.layout.clone().and_then(|layout| layout.keeping(&properties));
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;

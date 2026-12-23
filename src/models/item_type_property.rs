@@ -92,6 +92,10 @@ impl TypeProperty for ItemTypeProperty {
     fn rules(&self) -> Option<&PropertyRules> {
         self.rules.as_ref()
     }
+
+    fn entity_type(&self) -> Option<Ulid> {
+        self.entity_type_id
+    }
 }
 
 impl ActivityModel for ItemTypeProperty {

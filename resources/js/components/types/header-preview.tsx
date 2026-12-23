@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useTranslation } from '@/lib/i18n';
-import { type HeaderProperty, renderHeader, usedProperties, type Values } from '@/lib/item-header';
+import { type HeaderProperty, renderHeader, type TitleValues, usedProperties } from '@/lib/item-header';
 import { cn } from '@/lib/utils';
 import type { HeaderTemplate } from '@/types';
 
@@ -16,7 +16,7 @@ type Props = {
     /** The subtitle position: the subtitle shows first when it is above the title. */
     above: boolean;
     properties: HeaderProperty[];
-    samples: Values;
+    samples: TitleValues;
     untitledText: string;
     /** The properties Simulate empty empties, kept by the editor so they survive closing the preview. */
     emptied: string[];

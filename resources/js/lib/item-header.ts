@@ -1,6 +1,7 @@
 import type { Translate } from '@/lib/i18n';
+import type { FieldChoices } from '@/lib/entity-fields';
 import { capitalize, lowercaseName } from '@/lib/text';
-import type { HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules } from '@/types';
+import type { EntityField, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules } from '@/types';
 
 /**
  * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's preview
@@ -19,6 +20,8 @@ export type HeaderProperty = {
     kind: PropertyKind;
     required: boolean;
     rules?: PropertyRules | null;
+    entity_type_id?: string | null;
+    multiple?: boolean;
 };
 
 export type Zone = 'title' | 'subtitle';
@@ -26,9 +29,15 @@ export type Zone = 'title' | 'subtitle';
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
  * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, and the
- * entities of an item in their text form: see `withTitles` in `entity-links.ts`.
+ * entities of an item in their text form: see `withDetails` in `entity-links.ts`.
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
+
+/** An entity as a title shows it: its name, or its values by property id. */
+export type ShownEntity = { name: string; values: Values };
+
+/** The same values for a title and a subtitle, with the entities of each property: see `withTitles`. */
+export type TitleValues = Record<string, Values[string] | ShownEntity[]>;
 
 /** A piece of a title or a subtitle; a secondary one shows smaller and paler (`HeaderText`). */
 export type Segment = { text: string; secondary: boolean };
@@ -42,6 +51,11 @@ export function fitsHeader(kind: PropertyKind): boolean {
 
 /** A property just added to a zone: no affixes, and the normal display. */
 export function newEntry(property: string): HeaderEntry {
+    return { ...newField(property), fields: [] };
+}
+
+/** A field just added to what is shown of an entity, the same. */
+export function newField(property: string): EntityField {
     return { property, prefix: '', suffix: '', secondary: false };
 }
 
@@ -88,28 +102,58 @@ export function joinEntries(entries: Segment[][]): Segment[] {
 }
 
 /** Whether the property has a value: see `Values`. */
-export function hasValue(values: Values, key: string): boolean {
-    return valueOf(values, key) !== null;
+export function hasValue(values: TitleValues, key: string): boolean {
+    const value = values[key];
+
+    return Array.isArray(value) ? value.length > 0 : textOf(value) !== null;
 }
 
-function valueOf(values: Values, key: string): string | null {
-    const value = values[key];
+function textOf(value: Values[string]): string | null {
     if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
 
     return String(value);
 }
 
-function renderEntry({ property, prefix, suffix, secondary }: HeaderEntry, values: Values): Segment[] {
-    return [{ text: prefix + (valueOf(values, property) ?? '') + suffix, secondary }];
+/** Neighbors that look the same made one, without the empty ones. */
+function merged(segments: Segment[]): Segment[] {
+    return segments.reduce<Segment[]>((kept, { text, secondary }) => {
+        const last = kept.at(-1);
+        if (text === '') return kept;
+        if (last?.secondary !== secondary) return [...kept, { text, secondary }];
+
+        return [...kept.slice(0, -1), { text: last.text + text, secondary }];
+    }, []);
 }
 
-export function renderZone(entries: HeaderEntry[], values: Values): Segment[] {
+/** The fields of an entity that have a value, or its name when none has. */
+function renderEntity({ name, values }: ShownEntity, { fields, secondary }: HeaderEntry): Segment[] {
+    const filled = fields.filter(({ property }) => hasValue(values, property));
+    if (filled.length === 0) return [{ text: name, secondary }];
+
+    return joinEntries(
+        filled.map((field) => [
+            { text: field.prefix + textOf(values[field.property]) + field.suffix, secondary: field.secondary },
+        ]),
+    );
+}
+
+function renderEntry(entry: HeaderEntry, values: TitleValues): Segment[] {
+    const { property, prefix, suffix, secondary } = entry;
+    const value = values[property];
+    const shown = Array.isArray(value)
+        ? value.flatMap((entity, index) => [{ text: index > 0 ? ', ' : '', secondary }, ...renderEntity(entity, entry)])
+        : [{ text: textOf(value) ?? '', secondary }];
+
+    return merged([{ text: prefix, secondary }, ...shown, { text: suffix, secondary }]);
+}
+
+export function renderZone(entries: HeaderEntry[], values: TitleValues): Segment[] {
     return joinEntries(entries.map((entry) => renderEntry(entry, values)));
 }
 
 /** A template is usable when it has a title and every property in it has a value. */
-export function isUsable(template: HeaderTemplate, values: Values): boolean {
-    return template.title.length > 0 && entriesOf(template).every((entry) => valueOf(values, entry.property) !== null);
+export function isUsable(template: HeaderTemplate, values: TitleValues): boolean {
+    return template.title.length > 0 && entriesOf(template).every((entry) => hasValue(values, entry.property));
 }
 
 /** “Untitled book”: what an item or an entity shows when no template is usable. */
@@ -118,7 +162,7 @@ export function untitled(singular: string, t: Translate): string {
 }
 
 /** The first usable template, rendered, or null when none is usable. */
-export function renderHeader(templates: HeaderTemplate[], values: Values): Rendered | null {
+export function renderHeader(templates: HeaderTemplate[], values: TitleValues): Rendered | null {
     const index = templates.findIndex((template) => isUsable(template, values));
     if (index === -1) return null;
 
@@ -129,20 +173,24 @@ export function renderHeader(templates: HeaderTemplate[], values: Values): Rende
     };
 }
 
-function sameEntries(a: HeaderEntry[], b: HeaderEntry[]): boolean {
+function sameFields(a: EntityField[], b: EntityField[]): boolean {
     return (
         a.length === b.length &&
         a.every(
-            (entry, index) =>
-                entry.property === b[index].property &&
-                entry.prefix === b[index].prefix &&
-                entry.suffix === b[index].suffix &&
-                entry.secondary === b[index].secondary,
+            (field, index) =>
+                field.property === b[index].property &&
+                field.prefix === b[index].prefix &&
+                field.suffix === b[index].suffix &&
+                field.secondary === b[index].secondary,
         )
     );
 }
 
-/** Same title and subtitle entries, in order, affixes and display included. */
+function sameEntries(a: HeaderEntry[], b: HeaderEntry[]): boolean {
+    return sameFields(a, b) && a.every((entry, index) => sameFields(entry.fields, b[index].fields));
+}
+
+/** Same title and subtitle entries, in order, affixes, display and fields included. */
 export function sameTemplate(a: HeaderTemplate, b: HeaderTemplate): boolean {
     return sameEntries(a.title, b.title) && sameEntries(a.subtitle, b.subtitle);
 }
@@ -276,20 +324,44 @@ export function propertiesLeavingHeader(
     return new Set(usedProperties(templates).filter((key) => !fitting.has(key)));
 }
 
+/** The fields that `choices` don't have for the entity type of their property dropped, as `FieldChoices::keep` does. */
+export function withoutGoneFields<T extends HeaderTemplate>(
+    templates: T[],
+    properties: HeaderProperty[],
+    choices: FieldChoices,
+): T[] {
+    const allowed = new Map(
+        properties.map((property) => [property.key, new Set(choices(property).map(({ id }) => id))]),
+    );
+    const keep = (entries: HeaderEntry[]) =>
+        entries.map((entry) => ({
+            ...entry,
+            fields: entry.fields.filter((field) => allowed.get(entry.property)?.has(field.property)),
+        }));
+
+    return templates.map((template) => ({
+        ...template,
+        title: keep(template.title),
+        subtitle: keep(template.subtitle),
+    }));
+}
+
 /**
  * The templates once the properties have changed: entries whose property is gone or no longer fits a header are
- * dropped, then templates left without a title; if anything was dropped, copies too, as the server does when a
- * property goes. If no template is left, the default ones.
+ * dropped, and fields that their property no longer offers, then templates left without a title; if anything was
+ * dropped, copies too, as the server does when a property goes. If no template is left, the default ones.
  */
 export function pruneTemplates<T extends HeaderTemplate>(
     templates: T[],
     properties: HeaderProperty[],
     wrap: (template: HeaderTemplate) => T,
+    choices: FieldChoices,
 ): T[] {
     const gone = propertiesLeavingHeader(templates, properties);
     const removed = (key: string) => gone.has(key);
-    const changed = gone.size > 0;
-    const kept = templates
+    const fitting = withoutGoneFields(templates, properties, choices);
+    const changed = gone.size > 0 || !templates.every((template, index) => sameTemplate(template, fitting[index]));
+    const kept = fitting
         .map((template) => withoutEntries(template, removed))
         .filter((template) => template.title.length > 0);
     const pruned = changed ? mergeIdentical(kept) : kept;

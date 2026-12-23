@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::db;
 use laravel::prelude::*;
@@ -7,8 +7,9 @@ use laravel::validation::{InvalidInput, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::values::{is_empty, is_space};
-use crate::models::{NamedProperty, PropertyValues, TypeProperty};
+use crate::models::entity_field::{check_affixes, join, value_text};
+use crate::models::values::is_empty;
+use crate::models::{EntityField, FieldChoices, Link, LinkedEntities, NamedProperty, PropertyValues, TypeProperty};
 
 /// How the items, or the entities, of a type present themselves: the first template whose properties all have a value
 /// gives their title and subtitle. Properties are named by id, which stays the same when they're renamed.
@@ -43,6 +44,10 @@ pub struct HeaderEntry {
     /// Whether the page shows it smaller and paler, affixes included. Headers stored before this choice don't have it.
     #[serde(default)]
     pub secondary: bool,
+    /// What it shows of each entity, only when the property links to some; their titles when it's empty. The display is
+    /// then each field's, and `secondary` is `false`. Headers stored before this choice don't have it.
+    #[serde(default)]
+    pub fields: Vec<EntityField>,
 }
 
 /// The most characters of a title, so that it fits in an index whatever its characters: PostgreSQL refuses an index
@@ -50,32 +55,49 @@ pub struct HeaderEntry {
 const TITLE_LENGTH: usize = 500;
 
 impl Header {
-    /// The title of an item or an entity with these `values`, from the first template whose properties all have one, or
-    /// `None` when it's untitled. The page renders it with the same rules, in `resources/js/lib/item-header.ts`, but
-    /// whole; both are tested against `tests/fixtures/header-titles.json`.
-    pub fn title(&self, values: &PropertyValues) -> Option<String> {
+    /// The title of an item or an entity with these `values`, which link to `entities`, from the first template
+    /// whose properties all have one, or `None` when it's untitled. The page renders it with the same rules, in
+    /// `resources/js/lib/item-header.ts`, but whole; both are tested against `tests/fixtures/header-titles.json`.
+    pub fn title(&self, values: &PropertyValues, entities: &LinkedEntities) -> Option<String> {
         let template = self.templates.iter().find(|template| template.is_usable(values))?;
-        let title = join(&template.title, values);
+        let title = join(
+            template
+                .title
+                .iter()
+                .map(|entry| entry.text(values.get(&entry.property), entities)),
+        );
 
         Some(title.chars().take(TITLE_LENGTH).collect())
     }
 
-    /// Remove from every template the entries that aren't of one of `properties` that fits a header, then merge the
-    /// templates this made identical into the first of them. Returns whether anything was removed. Refuses, with an
-    /// error on `properties`, to leave a template without a title.
-    pub fn keep_only(&mut self, properties: &[impl TypeProperty]) -> laravel::Result<bool> {
-        let kept: HashSet<Ulid> = properties
+    /// The fields that the templates show of the entities they link to; one may be there several times.
+    pub fn fields(&self) -> impl Iterator<Item = &EntityField> {
+        self.templates
+            .iter()
+            .flat_map(|template| template.title.iter().chain(&template.subtitle))
+            .flat_map(|entry| &entry.fields)
+    }
+
+    /// Remove from every template the entries that aren't of one of `properties` that fits a header, and the fields
+    /// that aren't in `choices` for the entity type of their property, then merge the templates this made identical
+    /// into the first of them. Returns whether anything was removed. Refuses, with an error on `properties`, to leave a
+    /// template without a title.
+    pub fn keep_only(&mut self, properties: &[impl TypeProperty], choices: &FieldChoices) -> laravel::Result<bool> {
+        let kept: HashMap<Ulid, Option<Ulid>> = properties
             .iter()
             .filter(|property| property.kind().fits_header())
-            .map(TypeProperty::id)
+            .map(|property| (property.id(), property.entity_type()))
             .collect();
 
         let mut removed = false;
         for template in &mut self.templates {
             for zone in [&mut template.title, &mut template.subtitle] {
                 let before = zone.len();
-                zone.retain(|entry| kept.contains(&entry.property));
+                zone.retain(|entry| kept.contains_key(&entry.property));
                 removed |= zone.len() != before;
+                for entry in zone {
+                    removed |= choices.keep(kept[&entry.property], &mut entry.fields);
+                }
             }
 
             if template.title.is_empty() {
@@ -108,26 +130,31 @@ impl HeaderTemplate {
     }
 }
 
-/// The entries' values with their prefixes and suffixes, joined by a single space, unless the joint already has one.
-fn join(entries: &[HeaderEntry], values: &PropertyValues) -> String {
-    let mut text = String::new();
-    for (index, entry) in entries.iter().enumerate() {
-        let value = match values.get(&entry.property) {
-            Some(Value::String(value)) => value.clone(),
-            Some(value) => value.to_string(),
+impl HeaderEntry {
+    /// The value with its prefix and suffix. Links show each of their entities once, separated by commas.
+    fn text(&self, value: Option<&Value>, entities: &LinkedEntities) -> String {
+        let value = match value {
+            Some(Value::Array(links)) => {
+                let mut shown = HashSet::new();
+                links
+                    .iter()
+                    .filter_map(Link::read)
+                    .filter(|link| shown.insert(link.entity))
+                    .filter_map(|link| entities.get(&link.entity))
+                    .map(|entity| entity.text(&self.fields))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            }
+            Some(value) => value_text(value),
             None => String::new(),
         };
-        let part = format!("{}{value}{}", entry.prefix, entry.suffix);
-        if index > 0 && !text.ends_with(is_space) && !part.starts_with(is_space) {
-            text.push(' ');
-        }
-        text.push_str(&part);
-    }
 
-    text
+        format!("{}{value}{}", self.prefix, self.suffix)
+    }
 }
 
-/// A header as a form sends it, naming its properties by slug, since the properties of a new type have no id yet.
+/// A header as a form sends it, naming its properties by slug, since the properties of a new type have no id yet. The
+/// fields of their entities are named by id.
 #[laravel::input]
 pub struct HeaderFields {
     #[validate(required.message("errors.invalid"), invalid = "errors.invalid")]
@@ -158,20 +185,18 @@ pub struct EntryFields {
     pub suffix: String,
     #[serde(default)]
     pub secondary: bool,
+    #[serde(default)]
+    pub fields: Vec<EntityField>,
 }
-
-/// The most characters of a prefix or a suffix.
-const AFFIX_LENGTH: usize = 20;
 
 impl HeaderFields {
     /// The header with its slugs replaced by the ids of the type's `properties`. A type with a property that fits a
     /// header needs a template, and each template a title. Every property must fit a header and appear once per
-    /// template. Affixes are measured here, as validation rules skip text made only of spaces.
-    pub fn resolve(self, properties: &[NamedProperty<'_>]) -> laravel::Result<Header> {
-        let fit_for_header: Vec<(&str, Ulid)> = properties
+    /// template, and its fields must be in `choices`, for the entity type it links to.
+    pub fn resolve(self, properties: &[NamedProperty<'_>], choices: &FieldChoices) -> laravel::Result<Header> {
+        let fit_for_header: Vec<&NamedProperty<'_>> = properties
             .iter()
-            .filter(|(_, kind, _)| kind.fits_header())
-            .map(|(slug, _, id)| (*slug, *id))
+            .filter(|property| property.kind.fits_header())
             .collect();
 
         let mut errors = InvalidInput::new();
@@ -193,28 +218,29 @@ impl HeaderFields {
                 let mut resolved = Vec::with_capacity(entries.len());
                 for (position, entry) in entries.into_iter().enumerate() {
                     let path = format!("header.templates.{index}.{name}.{position}");
-                    for (affix, text) in [("prefix", &entry.prefix), ("suffix", &entry.suffix)] {
-                        if text.chars().count() > AFFIX_LENGTH {
-                            errors.add(format!("{path}.{affix}"), "errors.too_long");
-                        }
-                    }
+                    check_affixes(&entry.prefix, &entry.suffix, &path, &mut errors);
 
-                    let path = format!("{path}.property");
-                    let property = fit_for_header.iter().find(|(slug, _)| *slug == entry.property);
-                    match property {
-                        None => {
-                            errors.add(path, "errors.invalid");
-                        }
-                        Some((_, id)) if !used.insert(*id) => {
-                            errors.add(path, "errors.header_property_twice");
-                        }
-                        Some((_, id)) => resolved.push(HeaderEntry {
-                            property: *id,
-                            prefix: entry.prefix,
-                            suffix: entry.suffix,
-                            secondary: entry.secondary,
-                        }),
+                    let Some(property) = fit_for_header.iter().find(|known| known.slug == entry.property) else {
+                        errors.add(format!("{path}.property"), "errors.invalid");
+                        continue;
+                    };
+                    if !used.insert(property.id) {
+                        errors.add(format!("{path}.property"), "errors.header_property_twice");
+                        continue;
                     }
+                    choices.check(
+                        property.entity_type,
+                        &entry.fields,
+                        &format!("{path}.fields"),
+                        &mut errors,
+                    );
+                    resolved.push(HeaderEntry {
+                        property: property.id,
+                        prefix: entry.prefix,
+                        suffix: entry.suffix,
+                        secondary: entry.secondary && entry.fields.is_empty(),
+                        fields: entry.fields,
+                    });
                 }
                 resolved
             };

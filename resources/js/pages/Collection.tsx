@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import AppLayout from '@/layouts/app-layout';
-import type { EntityTitles } from '@/lib/entity-links';
+import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
 import type { EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
@@ -28,13 +28,13 @@ type Props = {
     entityTypes: EntityType[];
     /** A page of the user's items, newest first. */
     items: Paginator<Item>;
-    /** The titles of the entities of `items`. */
-    entityTitles: EntityTitles;
+    /** The entities of `items`, by id. */
+    linkedEntities: LinkedEntities;
 };
 
-export default function Collection({ itemTypeId, itemTypes, entityTypes, items, entityTitles }: Props) {
+export default function Collection({ itemTypeId, itemTypes, entityTypes, items, linkedEntities }: Props) {
     const t = useTranslation();
-    const links = useEntityLinks(entityTypes, entityTitles);
+    const links = useEntityLinks(entityTypes, linkedEntities);
     const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
     const { auth } = usePage<SharedProps>().props;
     const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;

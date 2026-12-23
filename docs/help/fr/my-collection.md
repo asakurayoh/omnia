@@ -153,9 +153,10 @@ Les items s’affichent du plus récent au plus ancien, une carte chacun. Une ca
   un téléphone, les colonnes s’empilent.
 
 Un auteur ou un éditeur qui est une entité s’affiche sous son nom actuel : quand quelqu’un le renomme, vos cartes
-suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ». La valeur
-remplie pour une entité la suit entre parenthèses, sauf dans le titre et le sous-titre; un Oui/Non affiche son libellé
-quand il vaut **Oui**, et rien autrement.
+suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ». Le titre et le
+sous-titre peuvent aussi montrer d’autres détails d’une entité, comme « Terry Pratchett · Britannique », qui suivent
+également ses modifications. La valeur remplie pour une entité la suit entre parenthèses, sauf dans le titre et le
+sous-titre; un Oui/Non affiche son libellé quand il vaut **Oui**, et rien autrement.
 
 Un ISBN s’affiche avec des traits d’union, comme « 978-2-07-036822-8 ». Copié depuis les propriétés d’une carte, il ne
 donne que ses chiffres, prêts à coller dans une recherche; copié depuis un titre ou un sous-titre, il garde ses traits

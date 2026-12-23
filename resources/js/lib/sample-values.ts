@@ -1,6 +1,8 @@
 import { linksText } from '@/lib/entity-links';
+import { fieldChoices } from '@/lib/entity-fields';
+import type { TitleValues } from '@/lib/item-header';
 import { showText } from '@/lib/property-rules';
-import type { ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules } from '@/types';
+import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules } from '@/types';
 
 /** The example values of a preview, by kind of property. */
 export type Examples = Record<PropertyKind, (string | boolean)[]>;
@@ -29,6 +31,21 @@ export const entityExamples: Examples = {
     entity: [],
 };
 
+/** The examples of Dune's publisher, with the properties of the demo data's Publishers first. */
+const publisherExamples: Examples = {
+    text: ['Chilton Books', 'Philadelphia', 'United States', 'Science fiction', 'Frank Herbert', 'Dune'],
+    long_text: ['American publisher, the first to publish Dune.'],
+    number: ['1904', '1965', '3', '12', '7', '24'],
+    boolean: [true],
+    entity: [],
+};
+
+/** What the entities of `itemExamples` are, by their names. */
+const linkedExamples = new Map<unknown, Examples>([
+    [itemExamples.entity[0], entityExamples],
+    [itemExamples.entity[1], publisherExamples],
+]);
+
 /** The example of a text with a format, whichever it is: the digits of an ISBN are those of its barcode. */
 const formatExample = '9782070368228';
 
@@ -55,6 +72,25 @@ export function sampleValues(
     }
 
     return values;
+}
+
+/** The example values with those of each entity too, as a title and a subtitle show them. */
+export function withEntityValues(
+    properties: { key: string; kind: PropertyKind; entity_type_id?: string | null }[],
+    samples: Record<string, string | boolean>,
+    entityTypes: Pick<EntityType, 'id' | 'properties'>[] = [],
+): TitleValues {
+    const choices = fieldChoices(entityTypes);
+    const entities = properties
+        .filter(({ kind }) => kind === 'entity')
+        .map((property) => {
+            const name = String(samples[property.key]);
+            const fields = choices(property).map((field) => ({ ...field, key: field.id }));
+
+            return [property.key, [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples) }]];
+        });
+
+    return { ...samples, ...Object.fromEntries(entities) };
 }
 
 /** What is associated with an entity, from the demo data's film Dune: the character of an actor, for one. */

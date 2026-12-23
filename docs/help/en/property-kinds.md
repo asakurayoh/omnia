@@ -19,9 +19,9 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
 **Header** of its type.
 
-An **Entity** in a title or a subtitle shows the entity’s own title. Several are separated by commas, like “Terry
-Pratchett, Neil Gaiman”. To choose between a **Text** and an **Entity**, see [Item types, properties and
-items](concepts.md#link-items-to-entities).
+An **Entity** in a title or a subtitle shows the entity’s own title, or the fields chosen in the **Header** of the item
+type, like an author’s name and nationality. Several are separated by commas, like “Terry Pratchett, Neil Gaiman”. To
+choose between a **Text** and an **Entity**, see [Item types, properties and items](concepts.md#link-items-to-entities).
 
 ## Other fields of a property
 

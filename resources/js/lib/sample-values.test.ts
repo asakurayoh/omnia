@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityExamples, itemExamples, sampleValues, withLinkValues } from '@/lib/sample-values';
+import { entityExamples, itemExamples, sampleValues, withEntityValues, withLinkValues } from '@/lib/sample-values';
 import type { PropertyKind } from '@/types';
 
 const property = (key: string, kind: PropertyKind) => ({ key, kind });
@@ -85,5 +85,39 @@ describe('withLinkValues', () => {
                 samples,
             ),
         ).toEqual({ title: 'Dune', actors: 'Frank Herbert (Paul Atreides)', crew: 'Chilton Books (Lead)' });
+    });
+});
+
+describe('withEntityValues', () => {
+    it('gives each entity the values of what it is in the demo data, for the fields of its type', () => {
+        const entityType = (id: string, ...fields: string[]) => ({
+            id,
+            properties: [
+                ...fields.map((field) => ({
+                    ...property(field, 'text'),
+                    id: field,
+                    label: field,
+                    slug: field,
+                    required: false,
+                })),
+                { ...property('biography', 'long_text'), id: 'biography', label: '', slug: '', required: false },
+            ],
+        });
+        const properties = [
+            property('title', 'text'),
+            { ...property('author', 'entity'), entity_type_id: 'authors' },
+            { ...property('publisher', 'entity'), entity_type_id: 'publishers' },
+        ];
+
+        expect(
+            withEntityValues(properties, sampleValues(properties, itemExamples), [
+                entityType('authors', 'name', 'nationality'),
+                entityType('publishers', 'company', 'city'),
+            ]),
+        ).toEqual({
+            title: 'Dune',
+            author: [{ name: 'Frank Herbert', values: { name: 'Frank Herbert', nationality: 'American' } }],
+            publisher: [{ name: 'Chilton Books', values: { company: 'Chilton Books', city: 'Philadelphia' } }],
+        });
     });
 });

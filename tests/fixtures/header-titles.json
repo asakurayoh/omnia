@@ -125,5 +125,106 @@
         ],
         "values": { "alias": "Franklin", "name": "Frank Herbert", "number": 1920 },
         "title": "Franklin, Frank Herbert (1920)"
+    },
+    {
+        "case": "entities show their titles, separated by commas, each once",
+        "templates": [
+            {
+                "title": [{ "property": "name" }, { "property": "authors", "prefix": "(", "suffix": ")" }],
+                "subtitle": []
+            }
+        ],
+        "values": { "name": "Good Omens", "authors": ["terry", { "entity": "neil", "value": "Notes" }, "terry"] },
+        "entities": {
+            "terry": { "title": "Terry Pratchett", "values": {} },
+            "neil": { "title": "Neil Gaiman", "values": {} }
+        },
+        "title": "Good Omens (Terry Pratchett, Neil Gaiman)"
+    },
+    {
+        "case": "each entity shows its fields, in their order, with their affixes, and the affixes of the list once",
+        "templates": [
+            {
+                "title": [
+                    {
+                        "property": "authors",
+                        "prefix": "by ",
+                        "suffix": ".",
+                        "fields": [
+                            { "property": "name" },
+                            { "property": "alias", "prefix": "· ", "suffix": "!", "secondary": true }
+                        ]
+                    }
+                ],
+                "subtitle": []
+            }
+        ],
+        "values": { "authors": ["terry", "neil"] },
+        "entities": {
+            "terry": { "title": "Sir Terry", "values": { "name": "Terry Pratchett", "alias": "British" } },
+            "neil": { "title": "Neil", "values": { "name": "Neil Gaiman", "alias": "British" } }
+        },
+        "title": "by Terry Pratchett · British!, Neil Gaiman · British!."
+    },
+    {
+        "case": "an empty field is left out with its affixes and its space",
+        "templates": [
+            {
+                "title": [
+                    {
+                        "property": "authors",
+                        "fields": [
+                            { "property": "number", "prefix": "(", "suffix": ")" },
+                            { "property": "name" },
+                            { "property": "alias", "prefix": "· " }
+                        ]
+                    }
+                ],
+                "subtitle": []
+            }
+        ],
+        "values": { "authors": ["frank"] },
+        "entities": { "frank": { "title": "Frank", "values": { "name": "Frank Herbert", "alias": " " } } },
+        "title": "Frank Herbert"
+    },
+    {
+        "case": "an entity whose fields are all empty shows its title, beside one that has some",
+        "templates": [
+            { "title": [{ "property": "authors", "fields": [{ "property": "alias", "prefix": "~" }] }], "subtitle": [] }
+        ],
+        "values": { "authors": ["frank", "neil"] },
+        "entities": {
+            "frank": { "title": "Frank Herbert", "values": { "name": "Frank" } },
+            "neil": { "title": "Neil Gaiman", "values": { "alias": "Neil" } }
+        },
+        "title": "Frank Herbert, ~Neil"
+    },
+    {
+        "case": "an empty field never rules its template out, but no entity does",
+        "templates": [
+            { "title": [{ "property": "authors", "fields": [{ "property": "alias" }] }], "subtitle": [] },
+            { "title": [{ "property": "name" }], "subtitle": [] }
+        ],
+        "values": { "name": "Beowulf", "authors": [] },
+        "entities": { "frank": { "title": "Frank Herbert", "values": {} } },
+        "title": "Beowulf"
+    },
+    {
+        "case": "a field shows zero, and a text in the format of its property",
+        "templates": [
+            {
+                "title": [
+                    {
+                        "property": "authors",
+                        "fields": [{ "property": "number" }, { "property": "alias", "prefix": "· " }]
+                    }
+                ],
+                "subtitle": []
+            }
+        ],
+        "formats": { "alias": "isbn" },
+        "values": { "authors": ["frank"] },
+        "entities": { "frank": { "title": "Frank", "values": { "number": 0, "alias": "9782070368228" } } },
+        "title": "0 · 978-2-07-036822-8"
     }
 ]

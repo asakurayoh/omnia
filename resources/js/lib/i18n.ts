@@ -60,6 +60,8 @@ const en = {
     'errors.header_templates_required': 'Add at least one template.',
     'errors.header_title_required': 'Add at least one property to the title.',
     'errors.header_property_twice': 'A property can appear only once per template.',
+    'errors.entity_field_twice': 'A field can appear only once.',
+    'errors.property_in_headers': 'The header of an item type shows this property.',
     'errors.layout_property_twice': 'A property can be placed only once on the card.',
     'errors.header_title_emptied':
         'This change would leave a header template without a title. Add another property to its title in Header first.',
@@ -402,6 +404,7 @@ const en = {
         '{name} is used in template {templates} of the header. Saving also removes it from there.',
     'properties.header_notice_other':
         '{name} is used in templates {templates} of the header. Saving also removes it from there.',
+    'properties.header_fields_notice': 'The fields chosen for {name} in the header no longer fit. Saving removes them.',
     'properties.header_merge_one':
         'Template {templates} then becomes identical to an earlier one and is merged into it.',
     'properties.header_merge_other':
@@ -435,6 +438,23 @@ const en = {
     'header.secondary': 'Secondary',
     'header.example': 'Example:',
     'header.space': 'Space',
+    'header.around_all_masculine': 'Around all the {names}',
+    'header.around_all_feminine': 'Around all the {names}',
+    'header.around_value': 'Around the value',
+    'entity_fields.fields': 'Fields',
+    'entity_fields.field': 'Field',
+    'entity_fields.add': 'Add a field',
+    'entity_fields.none': 'Without any field, the title of each entity shows.',
+    'entity_fields.prefix': 'Prefix of {name}',
+    'entity_fields.suffix': 'Suffix of {name}',
+    'entity_fields.secondary': 'Show {name} smaller and paler',
+    'entity_fields.remove_title': 'Remove {name} from the headers that show it?',
+    'entity_fields.remove_title_several': 'Remove several properties from the headers that show them?',
+    'entity_fields.remove_one':
+        '{name} is a field in the header of the item type {names}. Saving also removes it from there.',
+    'entity_fields.remove_other':
+        '{name} is a field in the headers of the item types {names}. Saving also removes it from there.',
+    'entity_fields.remove_confirm': 'Save and remove',
     'layout.available': 'Available properties',
     'layout.available_description':
         'A property left here doesn’t show on the card. It still shows in the header if a template uses it.',
@@ -688,6 +708,8 @@ const fr: Record<TranslationKey, string> = {
     'errors.header_templates_required': 'Ajoutez au moins un gabarit.',
     'errors.header_title_required': 'Ajoutez au moins une propriété au titre.',
     'errors.header_property_twice': 'Une propriété ne peut figurer qu’une fois par gabarit.',
+    'errors.entity_field_twice': 'Un champ ne peut figurer qu’une fois.',
+    'errors.property_in_headers': 'L’en-tête d’un type d’item affiche cette propriété.',
     'errors.layout_property_twice': 'Une propriété ne peut figurer qu’une fois sur la carte.',
     'errors.header_title_emptied':
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
@@ -1037,6 +1059,8 @@ const fr: Record<TranslationKey, string> = {
         'La propriété {name} figure dans le gabarit {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
     'properties.header_notice_other':
         'La propriété {name} figure dans les gabarits {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
+    'properties.header_fields_notice':
+        'Les champs choisis pour la propriété {name} dans l’en-tête ne conviennent plus. L’enregistrement les retire.',
     'properties.header_merge_one':
         'Le gabarit {templates} devient alors identique à un gabarit précédent et y est fusionné.',
     'properties.header_merge_other':
@@ -1070,6 +1094,23 @@ const fr: Record<TranslationKey, string> = {
     'header.secondary': 'Secondaire',
     'header.example': 'Exemple :',
     'header.space': 'Espace',
+    'header.around_all_masculine': 'Autour de tous les {names}',
+    'header.around_all_feminine': 'Autour de toutes les {names}',
+    'header.around_value': 'Autour de la valeur',
+    'entity_fields.fields': 'Champs',
+    'entity_fields.field': 'Champ',
+    'entity_fields.add': 'Ajouter un champ',
+    'entity_fields.none': 'Sans aucun champ, le titre de chaque entité s’affiche.',
+    'entity_fields.prefix': 'Préfixe de {name}',
+    'entity_fields.suffix': 'Suffixe de {name}',
+    'entity_fields.secondary': 'Afficher {name} plus petit et plus pâle',
+    'entity_fields.remove_title': 'Retirer {name} des en-têtes qui l’affichent?',
+    'entity_fields.remove_title_several': 'Retirer plusieurs propriétés des en-têtes qui les affichent?',
+    'entity_fields.remove_one':
+        'La propriété {name} est un champ dans l’en-tête du type d’item {names}. L’enregistrement l’en retire aussi.',
+    'entity_fields.remove_other':
+        'La propriété {name} est un champ dans les en-têtes des types d’items {names}. L’enregistrement l’en retire aussi.',
+    'entity_fields.remove_confirm': 'Enregistrer et retirer',
     'layout.available': 'Propriétés disponibles',
     'layout.available_description':
         'Une propriété laissée ici ne s’affiche pas sur la carte. Elle s’affiche quand même dans l’en-tête si un gabarit l’utilise.',

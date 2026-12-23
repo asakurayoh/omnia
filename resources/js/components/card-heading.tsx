@@ -1,7 +1,7 @@
 import { HeaderText } from '@/components/header-text';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/lib/i18n';
-import { renderHeader, untitled, type Values } from '@/lib/item-header';
+import { renderHeader, type TitleValues, untitled } from '@/lib/item-header';
 import { cn } from '@/lib/utils';
 import type { TypeHeader } from '@/types';
 
@@ -19,7 +19,7 @@ export function CardHeading({
 }: {
     singular: string;
     header: TypeHeader;
-    values: Values;
+    values: TitleValues;
     badge?: string;
     inRow?: boolean;
 }) {

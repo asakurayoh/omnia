@@ -8,8 +8,8 @@ use serde_json::json;
 use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
-    Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields, is_reordered, named,
-    named_fields,
+    FieldChoices, Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields,
+    is_reordered, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -31,7 +31,8 @@ pub async fn create(
 
     db::transaction(async move |_| {
         let named = named_fields(&properties, &ids);
-        let header = header.resolve(&named)?;
+        let choices = FieldChoices::linked_by(&named).await?;
+        let header = header.resolve(&named, &choices)?;
         let layout = match layout {
             Some(layout) => layout.resolve(&named)?,
             None => None,
@@ -64,7 +65,7 @@ pub async fn replace_properties(
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
-        *item_type = ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
+        lock(item_type).await?;
 
         let before = property_order(item_type).await?;
         item_type.save_properties(properties, [], delete_values).await?;
@@ -86,8 +87,11 @@ pub async fn replace_properties(
 /// Replace the type's header, whose properties are named by slug.
 pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        // Keeps the properties it names as they are, and those of the entity types they link to.
+        lock(item_type).await?;
         let properties = item_type.properties().get().await?;
-        let header = header.resolve(&named(&properties))?;
+        let named = named(&properties);
+        let header = header.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(item_type { header }).await?;
 
         Ok(())
@@ -114,7 +118,7 @@ pub async fn replace_layout(item_type: &mut ItemType, layout: LayoutFields) -> l
 pub async fn delete(mut item_type: ItemType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // Keeps the items being saved waiting: none gets another image after these are read.
-        ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
+        lock(&mut item_type).await?;
         images::delete_after_commit(Item::images_of(item_type.id).await?).await?;
 
         item_type.load_count(ItemType::items).await?;
@@ -138,6 +142,13 @@ async fn property_order(item_type: &ItemType) -> laravel::Result<Vec<Ulid>> {
         .into_iter()
         .map(|property| property.id)
         .collect())
+}
+
+/// Read the type again and keep its other changes, and the saves of its items, waiting until the end of the transaction.
+async fn lock(item_type: &mut ItemType) -> laravel::Result<()> {
+    *item_type = ItemType::query().lock_for_update().find_or_fail(item_type.id).await?;
+
+    Ok(())
 }
 
 /// Put the types in the order of `ids`; types left out keep their position. The activity log gets one line, since

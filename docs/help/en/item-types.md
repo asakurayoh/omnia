@@ -36,8 +36,10 @@ are for, see [Item types, properties and items](concepts.md).
 9. Select **Create**.
 
 If you go back to **Properties** and remove a property, or change its type to **Long text** or **Yes/No**, the header
-drops it; when no template is left, the suggested header comes back. The card layout keeps its properties where you put
-them, even renamed: a property you remove leaves the card, and a property you add goes to **Available properties**.
+drops it; when no template is left, the suggested header comes back. The header also drops the [fields chosen for an
+entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**. The card layout
+keeps its properties where you put them, even renamed: a property you remove leaves the card, and a property you add
+goes to **Available properties**.
 
 ## Set up the header
 
@@ -70,9 +72,9 @@ Each template has two zones, **Title** and **Subtitle**.
 - To remove a property, select its ×. To reorder them, drag them by their grip.
 - To move a property to the other zone of the same template, drag it by its grip into that zone. Dropped on a property,
   it takes its place among them; dropped on the zone’s free space, or into an empty zone, it goes at the end. The zone’s
-  outline turns solid while the property is in it. The property keeps its prefix, suffix and display. Dropped outside
-  its template, it goes back to where it was. A template with a single property has nothing to move, so its grip is
-  greyed out.
+  outline turns solid while the property is in it. The property keeps its prefix, suffix, display and fields. Dropped
+  outside its template, it goes back to where it was. A template with a single property has nothing to move, so its grip
+  is greyed out.
 
 Omnia puts a space between the values of a zone, like “Frank Herbert 1965”.
 
@@ -85,6 +87,31 @@ elsewhere. Each holds up to 20 characters, spaces included. The property shows t
 
 Omnia already separates the values with a space; put any other punctuation in the prefixes and suffixes. A prefix that
 starts with a space, or a suffix that ends with one, replaces that space rather than adding another.
+
+### Choose what shows of an entity
+
+By default, an **Entity** property, like the author of a book, shows the title of each entity. You can show other
+properties of it instead, each with its own prefix, suffix and display. For example, with the Name of a book’s authors,
+then their Nationality with the prefix `· `, Good Omens shows “Terry Pratchett · British, Neil Gaiman · British”.
+
+1. On the property in its zone, select the sliders icon.
+2. Select **Add a field**, then choose a property. The menu lists the **Text** and **Number** properties of the entity
+   type that aren’t there yet.
+3. Fill in its **Prefix** and its **Suffix** if needed. The button with two letters A, before its ×, makes the field
+   smaller and paler.
+4. Drag the fields by their grip to order them. The example under the list shows the result.
+
+- An entity shows only the fields it has a value for. With none, it shows its title. The fields never change which
+  template is used.
+- The prefix and suffix under **Around all the authors** go once around the whole list, like `by ` before the first
+  author. A property without **Several values** says **Around the value** instead.
+- With fields, each one has its own display, so **Display** disappears for the property as a whole. Remove every field
+  to go back to the titles.
+- When someone changes an entity, like an author’s nationality, every item that shows it follows.
+- The fields are only for that zone of that template: choose them in each template that needs them, or before you
+  generate the fallbacks, which copy them.
+- If you change the **Type** or the **Entity type** of the property, its fields no longer fit. In the **Properties**
+  dialog of an existing type, Omnia warns you, and saving removes them.
 
 ### Make a value smaller and paler
 

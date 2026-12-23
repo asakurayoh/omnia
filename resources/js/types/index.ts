@@ -112,8 +112,18 @@ export type TypeName = {
 /** The whole step: an entity type also says whether its entities can have an image. */
 export type TypeDefinition = TypeName & { allows_image?: boolean };
 
-/** A property in a zone of a header template, with the text around its value; `secondary` shows it smaller and paler. */
-export type HeaderEntry = { property: string; prefix: string; suffix: string; secondary: boolean };
+/**
+ * A property of an entity type, by id, that what links to an entity shows of it, with the text around its value;
+ * `secondary` shows it smaller and paler.
+ */
+export type EntityField = { property: string; prefix: string; suffix: string; secondary: boolean };
+
+/**
+ * A property in a zone of a header template, with the text around its value; `secondary` shows it smaller and paler.
+ * `fields` are what a property that links to entities shows of each, in place of its title: the display is then each
+ * field's, and `secondary` is `false`.
+ */
+export type HeaderEntry = EntityField & { fields: EntityField[] };
 
 export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
 
@@ -180,6 +190,9 @@ export type Entity = {
     created_at: string;
     updated_at: string;
 };
+
+/** What a page of items gets of an entity they link to: its values are only those that a header shows. */
+export type LinkedEntity = { title: string | null } & Pick<Entity, 'values'>;
 
 /** One page of a Laravel paginator, as the server sends it. */
 export type Paginator<T> = {
