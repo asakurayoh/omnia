@@ -9,10 +9,12 @@ import {
     insertFallbacks,
     fitsHeader,
     joinEntries,
+    plainText,
     pruneTemplates,
     usedProperties,
     renderHeader,
     renderZone,
+    type Segment,
     templatesMergedWithout,
     templatesTitledOnlyBy,
     templatesUsing,
@@ -33,7 +35,11 @@ const books: HeaderProperty[] = [
 ];
 
 function entry(property: string, prefix = '', suffix = ''): HeaderEntry {
-    return { property, prefix, suffix };
+    return { property, prefix, suffix, secondary: false };
+}
+
+function secondary(entry: HeaderEntry): HeaderEntry {
+    return { ...entry, secondary: true };
 }
 
 function template(title: HeaderEntry[], subtitle: HeaderEntry[] = []): HeaderTemplate {
@@ -41,6 +47,8 @@ function template(title: HeaderEntry[], subtitle: HeaderEntry[] = []): HeaderTem
 }
 
 const dune = { title: 'Dune', author: 'Frank Herbert', year: 1965, series: 'Dune', volume: 3 };
+
+const normal = (text: string): Segment => ({ text, secondary: false });
 
 describe('fitsHeader', () => {
     it('accepts text, numbers and entities only', () => {
@@ -54,24 +62,32 @@ describe('fitsHeader', () => {
 
 describe('joining', () => {
     it('puts a single space between entries', () => {
-        expect(renderZone([entry('author'), entry('year', '(', ')')], dune)).toBe('Frank Herbert (1965)');
+        expect(plainText(renderZone([entry('author'), entry('year', '(', ')')], dune))).toBe('Frank Herbert (1965)');
     });
 
     it('keeps punctuation in the affixes', () => {
-        expect(renderZone([entry('author', '', ','), entry('year')], dune)).toBe('Frank Herbert, 1965');
-        expect(renderZone([entry('author'), entry('year', '· ')], dune)).toBe('Frank Herbert · 1965');
-        expect(renderZone([entry('series'), entry('volume', 'Vol. ')], dune)).toBe('Dune Vol. 3');
+        expect(plainText(renderZone([entry('author', '', ','), entry('year')], dune))).toBe('Frank Herbert, 1965');
+        expect(plainText(renderZone([entry('author'), entry('year', '· ')], dune))).toBe('Frank Herbert · 1965');
+        expect(plainText(renderZone([entry('series'), entry('volume', 'Vol. ')], dune))).toBe('Dune Vol. 3');
     });
 
     it('adds no space where an affix already has one', () => {
-        expect(renderZone([entry('author'), entry('year', ' (', ')')], dune)).toBe('Frank Herbert (1965)');
-        expect(renderZone([entry('author', '', ', '), entry('year')], dune)).toBe('Frank Herbert, 1965');
+        expect(plainText(renderZone([entry('author'), entry('year', ' (', ')')], dune))).toBe('Frank Herbert (1965)');
+        expect(plainText(renderZone([entry('author', '', ', '), entry('year')], dune))).toBe('Frank Herbert, 1965');
     });
 
     it('adds nothing at the ends', () => {
-        expect(joinEntries(['Dune'])).toBe('Dune');
-        expect(joinEntries([])).toBe('');
-        expect(renderZone([entry('year', ' (', ') ')], dune)).toBe(' (1965) ');
+        expect(joinEntries([[normal('Dune')]])).toEqual([normal('Dune')]);
+        expect(joinEntries([])).toEqual([]);
+        expect(plainText(renderZone([entry('year', ' (', ') ')], dune))).toBe(' (1965) ');
+    });
+
+    it('sets a secondary value apart with its affixes, and leaves the space outside', () => {
+        expect(renderZone([entry('title'), secondary(entry('year', '(', ')'))], dune)).toEqual([
+            normal('Dune'),
+            normal(' '),
+            { text: '(1965)', secondary: true },
+        ]);
     });
 });
 
@@ -85,23 +101,23 @@ describe('renderHeader', () => {
     it('uses the first template whose properties all have a value', () => {
         expect(renderHeader(templates, dune)).toEqual({
             template: 0,
-            title: 'Dune',
-            subtitle: 'Frank Herbert (1965)',
+            title: [normal('Dune')],
+            subtitle: [normal('Frank Herbert'), normal(' '), normal('(1965)')],
         });
         expect(renderHeader(templates, { ...dune, year: '' })).toEqual({
             template: 1,
-            title: 'Dune',
-            subtitle: 'Frank Herbert',
+            title: [normal('Dune')],
+            subtitle: [normal('Frank Herbert')],
         });
         expect(renderHeader(templates, { ...dune, author: null })).toEqual({
             template: 2,
-            title: 'Dune',
-            subtitle: '',
+            title: [normal('Dune')],
+            subtitle: [],
         });
     });
 
     it('counts zero as a value', () => {
-        expect(renderHeader([template([entry('year')])], { year: 0 })?.title).toBe('0');
+        expect(renderHeader([template([entry('year')])], { year: 0 })?.title).toEqual([normal('0')]);
     });
 
     it('is null when no template is usable', () => {
@@ -116,8 +132,8 @@ describe('renderHeader', () => {
 
 // `tests/header_titles.rs` runs the same cases against `Header::title`, which orders the entities.
 describe('the titles the server renders too', () => {
-    type Entry = { property: string; prefix?: string; suffix?: string };
-    const entries = (zone: Entry[]) => zone.map(({ property, prefix, suffix }) => entry(property, prefix, suffix));
+    type Entry = Partial<HeaderEntry> & { property: string };
+    const entries = (zone: Entry[]) => zone.map((shape) => ({ ...entry(shape.property), ...shape }));
 
     type Case = {
         case: string;
@@ -138,12 +154,12 @@ describe('the titles the server renders too', () => {
         }));
         const header = templates.map((shape) => template(entries(shape.title), entries(shape.subtitle)));
 
-        expect(
-            renderHeader(
-                header,
-                withTitles(properties, values, (id) => id),
-            )?.title ?? null,
-        ).toBe(title);
+        const rendered = renderHeader(
+            header,
+            withTitles(properties, values, (id) => id),
+        );
+
+        expect(rendered && plainText(rendered.title)).toBe(title);
     });
 });
 
@@ -167,6 +183,19 @@ describe('generateFallbacks', () => {
 
     it('tells templates apart by their affixes', () => {
         expect(generateFallbacks(full, books, [template([entry('title')], [entry('year')])])).toHaveLength(3);
+    });
+
+    it('keeps the display of each property, which tells templates apart too', () => {
+        const title = entry('title');
+        const year = secondary(entry('year'));
+
+        expect(generateFallbacks(template([title, year], [entry('author')]), books, [template([title])])).toEqual([
+            template([title, year]),
+            template([title], [entry('author')]),
+        ]);
+        expect(
+            generateFallbacks(template([title, year], [entry('author')]), books, [template([title, entry('year')])]),
+        ).toHaveLength(3);
     });
 
     it('skips variants with an empty title', () => {

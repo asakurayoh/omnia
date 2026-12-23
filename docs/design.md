@@ -122,6 +122,15 @@ whole, the links and the avatar menu.
   card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps
   the texts of all the cards aligned. Its `alt` is empty, since the title beside it says what it is.
 
+## Cards and headings
+
+- **`CardHeading` names an item or an entity** (`resources/js/components/card-heading.tsx`): the title in semibold on a
+  card, in medium weight in a [table's row](#tables), and the subtitle in small muted text.
+- **A secondary value is smaller and paler than the text around it:** 85% of its size, normal weight, muted
+  (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
+  smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
+  tone or an opacity would go under it. Never put secondary text on a muted background, where it would too.
+
 ## Dialogs
 
 - **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it. The

@@ -64,7 +64,9 @@ With his nationality empty, he would use template 2. When no template can be use
 - Drag a property by its grip to reorder it, or to move it to the other zone of the same template. Select its × to
   remove it.
 - The sliders icon on a property adds text around its value: a **Prefix**, a **Suffix**, or both, like `(` and `)`
-  around a year. Each holds up to 20 characters, spaces included. Omnia already puts a space between two values.
+  around a year. Each holds up to 20 characters, spaces included. Omnia already puts a space between two values. Under
+  **Display**, **Secondary** makes the value smaller and paler, with its prefix and suffix, in the list of entities and
+  in the **Preview**; in a subtitle, already pale, it only gets smaller. **Normal** is the default.
 - **Generate fallbacks** adds, after a template, copies of it without one or more of its optional properties. **Add a
   template** adds an empty one. A template’s buttons duplicate it or delete it. A type holds up to 100 templates. Drag
   the templates by their grip: Omnia tries them from top to bottom.

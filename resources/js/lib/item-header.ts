@@ -30,11 +30,19 @@ export type Zone = 'title' | 'subtitle';
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 
-export type Rendered = { template: number; title: string; subtitle: string };
+/** A piece of a title or a subtitle; a secondary one shows smaller and paler (`HeaderText`). */
+export type Segment = { text: string; secondary: boolean };
+
+export type Rendered = { template: number; title: Segment[]; subtitle: Segment[] };
 
 /** Whether a property of this kind can be in a title or a subtitle. */
 export function fitsHeader(kind: PropertyKind): boolean {
     return kind === 'text' || kind === 'number' || kind === 'entity';
+}
+
+/** A property just added to a zone: no affixes, and the normal display. */
+export function newEntry(property: string): HeaderEntry {
+    return { property, prefix: '', suffix: '', secondary: false };
 }
 
 export function entriesOf(template: HeaderTemplate): HeaderEntry[] {
@@ -65,12 +73,18 @@ export function needsSpace(before: string, after: string): boolean {
     return !/\s$/.test(before) && !/^\s/.test(after);
 }
 
+/** The segments as plain text, for every place that can't format them. */
+export function plainText(segments: Segment[]): string {
+    return segments.map(({ text }) => text).join('');
+}
+
 /** Entries already rendered (prefix, value, suffix), joined by a single space, with nothing at the ends. */
-export function joinEntries(parts: string[]): string {
-    return parts.reduce(
-        (text, part, index) => (index > 0 && needsSpace(text, part) ? `${text} ${part}` : text + part),
-        '',
-    );
+export function joinEntries(entries: Segment[][]): Segment[] {
+    return entries.reduce((joined, segments, index) => {
+        const spaced = index > 0 && needsSpace(plainText(joined), plainText(segments));
+
+        return [...joined, ...(spaced ? [{ text: ' ', secondary: false }] : []), ...segments];
+    }, []);
 }
 
 /** Whether the property has a value: see `Values`. */
@@ -85,8 +99,12 @@ function valueOf(values: Values, key: string): string | null {
     return String(value);
 }
 
-export function renderZone(entries: HeaderEntry[], values: Values): string {
-    return joinEntries(entries.map((entry) => entry.prefix + (valueOf(values, entry.property) ?? '') + entry.suffix));
+function renderEntry({ property, prefix, suffix, secondary }: HeaderEntry, values: Values): Segment[] {
+    return [{ text: prefix + (valueOf(values, property) ?? '') + suffix, secondary }];
+}
+
+export function renderZone(entries: HeaderEntry[], values: Values): Segment[] {
+    return joinEntries(entries.map((entry) => renderEntry(entry, values)));
 }
 
 /** A template is usable when it has a title and every property in it has a value. */
@@ -118,12 +136,13 @@ function sameEntries(a: HeaderEntry[], b: HeaderEntry[]): boolean {
             (entry, index) =>
                 entry.property === b[index].property &&
                 entry.prefix === b[index].prefix &&
-                entry.suffix === b[index].suffix,
+                entry.suffix === b[index].suffix &&
+                entry.secondary === b[index].secondary,
         )
     );
 }
 
-/** Same title and subtitle entries, in order, affixes included. */
+/** Same title and subtitle entries, in order, affixes and display included. */
 export function sameTemplate(a: HeaderTemplate, b: HeaderTemplate): boolean {
     return sameEntries(a.title, b.title) && sameEntries(a.subtitle, b.subtitle);
 }
@@ -220,7 +239,7 @@ export function defaultTemplates(properties: HeaderProperty[]): HeaderTemplate[]
     const property = defaultTitleProperty(properties);
     if (!property) return [];
 
-    const template = { title: [{ property: property.key, prefix: '', suffix: '' }], subtitle: [] };
+    const template = { title: [newEntry(property.key)], subtitle: [] };
 
     return [template, ...generateFallbacks(template, properties)];
 }

@@ -464,6 +464,7 @@ async fn titled_by_number(rules: Option<PropertyRules>) -> laravel::Result<(Enti
                 property: property.id,
                 prefix: String::new(),
                 suffix: String::new(),
+                secondary: false,
             }],
             subtitle: vec![],
         }],

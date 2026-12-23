@@ -34,12 +34,15 @@ pub struct HeaderTemplate {
     pub subtitle: Vec<HeaderEntry>,
 }
 
-/// A property in a title or a subtitle, with the text around its value there.
+/// A property in a title or a subtitle, with the text around its value there, and how it looks.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HeaderEntry {
     pub property: Ulid,
     pub prefix: String,
     pub suffix: String,
+    /// Whether the page shows it smaller and paler, affixes included. Headers stored before this choice don't have it.
+    #[serde(default)]
+    pub secondary: bool,
 }
 
 /// The most characters of a title, so that it fits in an index whatever its characters: PostgreSQL refuses an index
@@ -153,6 +156,8 @@ pub struct EntryFields {
     pub prefix: String,
     #[serde(default)]
     pub suffix: String,
+    #[serde(default)]
+    pub secondary: bool,
 }
 
 /// The most characters of a prefix or a suffix.
@@ -207,6 +212,7 @@ impl HeaderFields {
                             property: *id,
                             prefix: entry.prefix,
                             suffix: entry.suffix,
+                            secondary: entry.secondary,
                         }),
                     }
                 }

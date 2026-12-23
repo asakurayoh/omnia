@@ -112,8 +112,8 @@ export type TypeName = {
 /** The whole step: an entity type also says whether its entities can have an image. */
 export type TypeDefinition = TypeName & { allows_image?: boolean };
 
-/** A property in a zone of a header template, with the text shown around its value. */
-export type HeaderEntry = { property: string; prefix: string; suffix: string };
+/** A property in a zone of a header template, with the text around its value; `secondary` shows it smaller and paler. */
+export type HeaderEntry = { property: string; prefix: string; suffix: string; secondary: boolean };
 
 export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
 

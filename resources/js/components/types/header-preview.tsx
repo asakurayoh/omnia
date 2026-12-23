@@ -1,4 +1,5 @@
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { HeaderText } from '@/components/header-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -64,9 +65,13 @@ export function HeaderPreviewDialog({
                     >
                         {rendered ? (
                             <>
-                                <p className="font-semibold">{rendered.title}</p>
-                                {rendered.subtitle && (
-                                    <p className="text-muted-foreground text-sm">{rendered.subtitle}</p>
+                                <p className="font-semibold">
+                                    <HeaderText segments={rendered.title} />
+                                </p>
+                                {rendered.subtitle.length > 0 && (
+                                    <p className="text-muted-foreground text-sm">
+                                        <HeaderText segments={rendered.subtitle} />
+                                    </p>
                                 )}
                             </>
                         ) : (

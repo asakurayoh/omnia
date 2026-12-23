@@ -1,3 +1,4 @@
+import { HeaderText } from '@/components/header-text';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/lib/i18n';
 import { renderHeader, untitled, type Values } from '@/lib/item-header';
@@ -43,11 +44,15 @@ export function CardHeading({
                         !rendered && 'text-muted-foreground italic',
                     )}
                 >
-                    {rendered?.title ?? untitled(singular, t)}
+                    {rendered ? <HeaderText segments={rendered.title} /> : untitled(singular, t)}
                 </Title>
                 {badge && <Badge variant="secondary">{badge}</Badge>}
             </div>
-            {rendered?.subtitle && <p className="text-muted-foreground text-sm">{rendered.subtitle}</p>}
+            {rendered && rendered.subtitle.length > 0 && (
+                <p className="text-muted-foreground text-sm">
+                    <HeaderText segments={rendered.subtitle} />
+                </p>
+            )}
         </div>
     );
 }

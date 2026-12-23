@@ -223,7 +223,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             },
         ]),
         json!([
-            { "title": [entry("title"), year()], "subtitle": [] },
+            { "title": [entry("title"), secondary(year())], "subtitle": [] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
         json!({ "left": [], "right": [], "wide": ["actors"] }),
@@ -366,6 +366,12 @@ fn entry(slug: &str) -> Value {
 /// The year in brackets after what comes before it, like “Frank Herbert (1965)”.
 fn year() -> Value {
     json!({ "property": "year", "prefix": "(", "suffix": ")" })
+}
+
+/// The same property, smaller and paler than the rest.
+fn secondary(mut entry: Value) -> Value {
+    entry["secondary"] = json!(true);
+    entry
 }
 
 async fn item_type(

@@ -38,6 +38,7 @@ async fn templates(item_type: &ItemType, templates: &[(&[&str], &[&str])]) -> la
                     .id,
                 prefix: String::new(),
                 suffix: String::new(),
+                secondary: false,
             })
             .collect()
     };
@@ -127,7 +128,7 @@ async fn administrators_change_the_header_of_an_item_type(app: Application) -> l
                     "title": zone(&["titre"]),
                     "subtitle": [
                         { "property": "auteur", "prefix": "", "suffix": "," },
-                        { "property": "annee", "prefix": " (", "suffix": ") " },
+                        { "property": "annee", "prefix": " (", "suffix": ") ", "secondary": true },
                     ],
                 },
                 { "title": [{ "property": "titre" }] },
@@ -143,12 +144,15 @@ async fn administrators_change_the_header_of_an_item_type(app: Application) -> l
         .has_count("itemTypes.0.header.templates", 2)
         .equals("itemTypes.0.header.templates.0.subtitle.1.prefix", " (")
         .equals("itemTypes.0.header.templates.0.subtitle.1.suffix", ") ")
+        .equals("itemTypes.0.header.templates.0.subtitle.1.secondary", true)
+        .equals("itemTypes.0.header.templates.0.title.0.secondary", false)
         .equals("itemTypes.0.header.templates.1.subtitle", json!([]));
 
     let mut expected = templates(&books, &[(&["titre"], &["auteur", "annee"]), (&["titre"], &[])]).await?;
     expected[0].subtitle[0].suffix = ",".into();
     expected[0].subtitle[1].prefix = " (".into();
     expected[0].subtitle[1].suffix = ") ".into();
+    expected[0].subtitle[1].secondary = true;
     let saved = reloaded(&books).await?;
     assert_eq!(saved.subtitle_position, SubtitlePosition::Above);
     assert_eq!(saved.templates, expected);
@@ -422,6 +426,30 @@ async fn properties_leaving_the_header_merge_the_templates_they_told_apart(app: 
         reloaded(&books).await?.templates,
         templates(&books, &[(&["titre"], &[])]).await?
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn templates_with_different_displays_are_not_merged(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let mut books = books().await?;
+    let mut shown = templates(&books, &[(&["titre"], &["auteur", "annee"]), (&["titre"], &["auteur"])]).await?;
+    shown[1].subtitle[0].secondary = true;
+    let header = Header {
+        subtitle_position: SubtitlePosition::Below,
+        templates: shown.clone(),
+    };
+    update!(books { header }).await?;
+
+    app.put(format!("/item-types/{}/properties", books.id))
+        .acting_as(&admin)
+        .json(fields(&books, without("annee")).await?)
+        .await
+        .assert_redirect_to("/item-types");
+
+    shown[0].subtitle.pop();
+    assert_eq!(reloaded(&books).await?.templates, shown);
 
     Ok(())
 }
