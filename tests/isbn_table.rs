@@ -324,10 +324,14 @@ async fn an_entity_saved_after_an_update_has_its_hyphens(app: Application) -> la
 #[laravel::test]
 async fn a_page_gets_the_table_once_and_again_after_an_update(app: Application) -> laravel::Result<()> {
     let user = User::factory().admin().create().await?;
+    // Once the frontend assets are built, an Inertia visit without their version is refused as outdated.
+    let first_visit = app.get("/").acting_as(&user).await.assert_ok().assert_inertia();
+    let asset_version = &first_visit.page().version;
     let visit = async |known: &str| -> Value {
         app.get("/")
             .acting_as(&user)
             .header("X-Inertia", "true")
+            .header("X-Inertia-Version", asset_version)
             .header("X-Inertia-Except-Once-Props", known)
             .await
             .assert_ok()
