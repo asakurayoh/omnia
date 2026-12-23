@@ -431,5 +431,5 @@ Pages that show text to read rather than a form, like the help.
 - **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like
   Dune by Frank Herbert, published by Chilton Books. The previews take theirs from `sampleValues` (see [the Layout
   step](item-types.md#the-layout-step)); a new example goes in the demo data first, except the number of a text with a
-  [format](item-types.md#formats), as the demo data has none. Those of an entity type describe Dune's author, Frank
-  Herbert, instead.
+  [format](item-types.md#formats): every format shows the same example, which isn't Dune's. Those of an entity
+  type describe Dune's author, Frank Herbert, instead.

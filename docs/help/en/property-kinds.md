@@ -56,7 +56,7 @@ this error** already checked.
 | Format | What it accepts | How it shows |
 | --- | --- | --- |
 | **Any text** | Anything | As written |
-| **ISBN** | The number of a book: 13 digits that start with 978 or 979, or 10 digits, the last of which can be an X | `978-2-07-036822-8` or `2-070-36822-X` |
+| **ISBN** | The number of a book: 13 digits that start with 978 or 979, or 10 digits, the last of which can be an X | `978-2-07-036822-8` or `2-07-036822-X` |
 | **Barcode** | The number under a barcode: a UPC of 12 digits, or an EAN of 8 or 13 | `9782070368228` |
 
 Users can write an **ISBN** or a **Barcode** with or without spaces and hyphens: cards, titles and lists show it the
@@ -64,7 +64,9 @@ same way. Omnia checks its last digit, which reveals most typing mistakes. When 
 wrong, users can save it anyway (see [Correct a value that is
 refused](my-collection.md#correct-a-value-that-is-refused)).
 
-The hyphens of an ISBN are always at the same places, which can differ from those printed on the book.
+The hyphens of an ISBN are at their official places, which depend on its country and its publisher. Omnia gets them from
+the International ISBN Agency, and updates them every week. An ISBN that the agency hasn’t assigned to a publisher shows
+without hyphens.
 
 ## A value for each entity
 

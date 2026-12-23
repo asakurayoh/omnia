@@ -10,7 +10,7 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Image, Item, ItemType, LinkedEntities, SentValues, User, as_stored_now};
+use crate::models::{Image, IsbnRanges, Item, ItemType, LinkedEntities, SentValues, User, as_stored_now};
 
 /// A new item of the type `item_type_id` in the user's collection. Without a file in `image`, it gets a copy of the
 /// image of `copy_image_from`, another of the user's items.
@@ -135,7 +135,7 @@ async fn record(
 ) -> laravel::Result<()> {
     let properties = &item.item_type.properties;
 
-    let title = |linked: &LinkedEntities| item.item_type.title_of(&item.values, linked);
+    let title = |linked: &LinkedEntities, ranges: &IsbnRanges| item.item_type.title_of(&item.values, linked, ranges);
 
     values::record(
         item,

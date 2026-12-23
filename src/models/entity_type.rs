@@ -14,8 +14,8 @@ use crate::models::item_type::names_by;
 use crate::models::link;
 use crate::models::property::{check_entity_types, path_in_list};
 use crate::models::{
-    Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header, LinkedEntities, LogName,
-    PropertyChanges, PropertyFields, PropertyValues, User, named, permissions, shown_values,
+    Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header, IsbnRanges,
+    LinkedEntities, LogName, PropertyChanges, PropertyFields, PropertyValues, User, named, permissions, shown_values,
 };
 
 /// A kind of entity, the people, companies or places that items refer to, like authors or publishers, defined by an
@@ -213,8 +213,9 @@ impl EntityType {
 
     /// The title that the type's header gives to an entity with these `values`, which link to `linked`, in the formats
     /// of its properties, which are loaded.
-    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities) -> Option<String> {
-        self.header.title(&shown_values(&self.properties, values), linked)
+    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, ranges: &IsbnRanges) -> Option<String> {
+        self.header
+            .title(&shown_values(&self.properties, values, ranges), linked)
     }
 
     /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types

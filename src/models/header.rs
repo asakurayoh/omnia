@@ -89,6 +89,14 @@ impl Header {
             .any(|entry| entry.property == property)
     }
 
+    /// Whether the title of a template has one of `properties`, or shows one of an entity it links to.
+    pub fn titles_show_any(&self, properties: &HashSet<Ulid>) -> bool {
+        self.templates.iter().flat_map(|template| &template.title).any(|entry| {
+            properties.contains(&entry.property)
+                || entry.fields.iter().any(|field| properties.contains(&field.property))
+        })
+    }
+
     /// Refuse a header whose title needs itself through `property`, with an error where it's first in a title.
     pub fn refuse_loop(&self, property: &impl TypeProperty) -> laravel::Result<()> {
         for (index, template) in self.templates.iter().enumerate() {

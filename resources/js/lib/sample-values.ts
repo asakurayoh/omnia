@@ -2,6 +2,7 @@ import { linkSegments } from '@/lib/entity-links';
 import { fieldChoices } from '@/lib/entity-fields';
 import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
 import type { CardFields } from '@/lib/item-layout';
+import type { IsbnRanges } from '@/lib/isbn';
 import { showText } from '@/lib/property-rules';
 import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
@@ -73,13 +74,14 @@ const formatExample = '9782070368228';
 export function sampleValues(
     properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
     samples: Examples,
+    ranges: IsbnRanges,
 ): Record<string, string | boolean | WebAddress> {
     const counts: Partial<Record<PropertyKind, number>> = {};
     const values: Record<string, string | boolean | WebAddress> = {};
 
     for (const property of properties) {
         if (property.rules?.format) {
-            values[property.key] = showText(property.rules.format, formatExample);
+            values[property.key] = showText(property.rules.format, formatExample, ranges);
             continue;
         }
         const examples = samples[property.kind];
@@ -95,9 +97,10 @@ export function sampleValues(
 export function sampleTitleValues(
     properties: { key: string; kind: PropertyKind; entity_type_id?: string | null; rules?: PropertyRules | null }[],
     examples: Examples,
+    ranges: IsbnRanges,
     entityTypes: Pick<EntityType, 'id' | 'properties'>[] = [],
 ): TitleValues {
-    const samples = sampleValues(properties, examples);
+    const samples = sampleValues(properties, examples, ranges);
     const choices = fieldChoices(entityTypes);
     const entities = properties
         .filter(({ kind }) => kind === 'entity')
@@ -106,7 +109,10 @@ export function sampleTitleValues(
             const name = typeof example === 'string' ? example : '';
             const fields = choices(property).map((field) => ({ ...field, key: field.id }));
 
-            return [property.key, [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples) }]];
+            return [
+                property.key,
+                [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples, ranges) }],
+            ];
         });
 
     return { ...samples, ...Object.fromEntries(entities) };
@@ -127,6 +133,7 @@ const linkValueExamples: Record<LinkValueKind, ItemValue> = {
 export function withCardValues(
     properties: { key: string; kind: PropertyKind; link_value?: LinkValue | null }[],
     titleValues: TitleValues,
+    ranges: IsbnRanges,
     fields: CardFields = {},
 ): CardValues {
     const entities = properties.flatMap(({ key, link_value: linkValue }) => {
@@ -138,7 +145,7 @@ export function withCardValues(
         const value = linkValue && (linkValue.rules?.format ? formatExample : linkValueExamples[linkValue.kind]);
         const links = shown.map(({ name }) => ({ entity: name, ...(value ? { value } : {}) }));
 
-        return [[key, linkSegments(links, null, entityOf, linkValue, fields[key])]];
+        return [[key, linkSegments(links, null, entityOf, ranges, linkValue, fields[key])]];
     });
 
     return { ...titleValues, ...Object.fromEntries(entities) };

@@ -14,8 +14,8 @@ use spatie_permission::HasRoles;
 use crate::models::filters::containing;
 use crate::models::rules::searched_number;
 use crate::models::{
-    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters, PropertyValues, User,
-    entity_ids, permissions, records, shown_values, values,
+    EntityType, Image, IsbnRanges, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters,
+    PropertyValues, User, entity_ids, permissions, records, shown_values, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -136,10 +136,10 @@ impl Entity {
 
     /// The entity as the title of another one, or of an item, shows it, with its texts in the formats of the properties
     /// of `entity_type`, its type, which are loaded.
-    pub fn shown(&self, entity_type: &EntityType) -> LinkedEntity {
+    pub fn shown(&self, entity_type: &EntityType, ranges: &IsbnRanges) -> LinkedEntity {
         LinkedEntity {
             title: self.title.clone(),
-            values: shown_values(&entity_type.properties, &self.values),
+            values: shown_values(&entity_type.properties, &self.values, ranges),
         }
     }
 

@@ -190,9 +190,9 @@ Une adresse web s’affiche comme un lien, avec une icône qui indique qu’elle
 son propre texte, sur un ordinateur, placez le pointeur dessus ou allez-y avec Tab pour voir le domaine où elle mène
 vraiment.
 
-Un ISBN s’affiche avec des traits d’union, comme « 978-2-07-036822-8 ». Copié depuis les propriétés d’une carte, il ne
-donne que ses chiffres, prêts à coller dans une recherche; copié depuis un titre ou un sous-titre, il garde ses traits
-d’union.
+Un ISBN s’affiche avec des traits d’union, comme « 978-2-07-036822-8 », ou sans aucun quand l’Agence internationale de
+l’ISBN ne l’a pas attribué à un éditeur. Copié depuis les propriétés d’une carte, il ne donne que ses chiffres, prêts à
+coller dans une recherche; copié depuis un titre ou un sous-titre, il garde ses traits d’union.
 
 Les propriétés qu’affiche une carte, et leur emplacement, forment la disposition de la carte du type d’item, que les
 administrateurs choisissent sous **Types d’items**. Un type dont la disposition ne place rien n’affiche que le titre et

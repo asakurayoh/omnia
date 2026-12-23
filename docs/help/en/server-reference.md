@@ -24,6 +24,7 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 | `user:email <current> <new>` | Gives the account using the current address the new one, after a confirmation, for someone who lost their email and can’t sign in anymore. Unlinks its Google account and signs it out everywhere. See [Get back into Omnia](recover-access.md#someone-lost-their-email-or-google-account) |
 | `user:email <current> <new> --force` | The same, without confirmation |
 | `images:regenerate` | Makes again, from the originals, the reduced images that the pages show, for instance after [restoring a backup](backup.md#restore) without them. It can run while Omnia is in use |
+| `isbn:update` | Downloads the table that places the hyphens of ISBNs right away, instead of waiting for the scheduler’s weekly run. When it changed, corrects the titles that show an ISBN |
 | `migrate --force` | Updates the database’s tables, after installing or updating Omnia |
 | `key:generate --show` | Prints a new encryption key, for `APP_KEY` |
 | `queue:work` | Runs the queue worker, which sends the emails |
@@ -35,7 +36,8 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 `google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation was
 declined. `setup:token` ends with status `1` once the administrator exists, or when it can’t read the token, which
 `--regenerate` fixes. `images:regenerate` ends with status `1` when an original is missing or can’t be read: it names
-the item or the entity and the file, keeps the reduced images it had, and goes on with the others.
+the item or the entity and the file, keeps the reduced images it had, and goes on with the others. `isbn:update` ends
+with status `1` when the table can’t be downloaded, or when Omnia refuses the file: it keeps the one it has.
 
 Never run `db:seed` on a server: it fills Omnia with demo data and a demo administrator, skipping setup. It is for
 development only.
@@ -46,7 +48,7 @@ development only.
 | --- | --- | --- |
 | Web server | `./omnia` | Serves the application |
 | Queue worker | `./omnia queue:work` | Sends the emails: sign-in codes and email changes |
-| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year, except those of the items and entities that still exist |
+| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year, except those of the items and entities that still exist. Downloads, every week, the table that places the hyphens of ISBNs, from `www.isbn-international.org`; without access to that site, Omnia keeps the table it has |
 
 ## Environment variables
 

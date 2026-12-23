@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use app::models::{
-    EntityField, EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, LinkedEntities, LinkedEntity,
-    PropertyKind, PropertyRules, PropertyValues, SubtitlePosition, TextFormat, shown_values,
+    EntityField, EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, IsbnRanges, LinkedEntities,
+    LinkedEntity, PropertyKind, PropertyRules, PropertyValues, SubtitlePosition, TextFormat, shown_values,
 };
 use laravel::model::create;
 use laravel::str::{self, Ulid};
@@ -127,12 +127,14 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
             .map(|(name, entity)| {
                 let linked = LinkedEntity {
                     title: Some(entity.title),
-                    values: shown_values(&properties, &by_id(entity.values)),
+                    values: shown_values(&properties, &by_id(entity.values), IsbnRanges::shipped()),
                 };
                 (entity_ids[name.as_str()], linked)
             })
             .collect();
-        let title = entity_type.header.title(&shown_values(&properties, &values), &entities);
+        let title = entity_type
+            .header
+            .title(&shown_values(&properties, &values, IsbnRanges::shipped()), &entities);
 
         assert_eq!(title, case.title, "{}", case.case);
     }

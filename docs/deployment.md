@@ -16,8 +16,9 @@ cargo build --release   # the binary: target/release/omnia
 npm ci && npm run build # the frontend assets, in public/build/
 ```
 
-The binary holds the migrations and the [help pages](help-pages.md), so the server only needs it next to `public/`,
-`resources/views/` and `storage/`. Server-side rendering is off (`INERTIA_SSR=false`), so `npm run build` is enough.
+The binary holds the migrations, the [help pages](help-pages.md) and a [table of
+ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `public/`, `resources/views/` and
+`storage/`. Server-side rendering is off (`INERTIA_SSR=false`), so `npm run build` is enough.
 
 ## What production changes
 
@@ -45,7 +46,9 @@ The binary holds the migrations and the [help pages](help-pages.md), so the serv
   everyone out once.
 - **The scheduler** runs the daily cleanups of expired [email changes](profile.md) and of
   [activity log](activity-log.md#retention) entries older than a year, except the history of the items and
-  entities that still exist; `./omnia schedule:list` shows the tasks.
+  entities that still exist. Every week, it also updates the [table of
+  ISBNs](item-types.md#updating-the-table), for which it needs to reach `www.isbn-international.org`.
+  `./omnia schedule:list` shows the tasks.
 - **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data), with
   demo item types, entity types, entities and items in their collection, instead of yours, skipping setup.
 - Google sign-in is not configured in the environment: an administrator enters the OAuth client in the

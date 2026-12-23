@@ -176,8 +176,9 @@ all otherwise.
 A web address shows as a link, with an icon that says it opens in a new tab. When it has its own text, on a computer,
 point to it or reach it with Tab to see the domain it really leads to.
 
-An ISBN shows with hyphens, like “978-2-07-036822-8”. Copied from the properties of a card, it gives its digits only,
-ready to paste in a search; copied from a title or a subtitle, it keeps its hyphens.
+An ISBN shows with hyphens, like “978-2-07-036822-8”, or without any when the International ISBN Agency hasn’t assigned
+it to a publisher. Copied from the properties of a card, it gives its digits only, ready to paste in a search; copied
+from a title or a subtitle, it keeps its hyphens.
 
 Which properties a card shows, and where, is the item type’s card layout, which administrators choose under **Item
 types**. A type whose layout places nothing shows only the title and subtitle.

@@ -5,9 +5,12 @@ use std::collections::HashMap;
 use std::io::Cursor;
 
 use app::actions::images::ImageChange;
+use app::actions::isbn_table::{self, Updated};
 use app::actions::{activity_log, entities, entity_types};
-use app::models::{Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind};
-use app::testing::image_files;
+use app::models::{
+    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind, PropertyRules, TextFormat,
+};
+use app::testing::{image_files, isbn_agency, isbn_file, isbn_file_date};
 use image::{ImageFormat, RgbImage};
 use laravel::model::{create, update};
 use laravel::storage;
@@ -33,6 +36,10 @@ fn loops() -> Application {
 
 fn mutual() -> Application {
     app::testing::committing("mutual")
+}
+
+fn isbns() -> Application {
+    app::testing::committing("isbns")
 }
 
 fn copies() -> Application {
@@ -191,6 +198,39 @@ async fn a_title_never_keeps_the_former_name_of_an_entity(app: Application) -> l
         for id in [publisher.id, added?.id] {
             assert_eq!(Entity::find_or_fail(id).await?.title.as_deref(), Some("After"));
         }
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = isbns)]
+async fn a_title_never_keeps_the_hyphens_of_a_former_table(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let editions = entity_type("editions").await?;
+    let mut isbn = name_of(&editions).await?;
+    let rules = PropertyRules {
+        format: Some(TextFormat::Isbn),
+        ..PropertyRules::default()
+    };
+    update!(isbn { rules: Some(rules) }).await?;
+    save_title(&editions, &["name"]).await?;
+
+    for round in 0..ROUNDS {
+        let (publisher_length, title) = if round % 2 == 0 {
+            (3, "978-2-764-62279-7")
+        } else {
+            (4, "978-2-7646-2279-7")
+        };
+        let rules = [("0000000-9999999", publisher_length)];
+        let _agency = isbn_agency(&isbn_file(&isbn_file_date(0), "978-2", &rules));
+
+        let (updated, added) = join!(as_console(isbn_table::update()), async {
+            sleep((round % 8).milliseconds()).await;
+            add(&editions, [(&isbn, json!("9782764622797"))]).await
+        });
+
+        assert!(matches!(updated?, Ok(Updated::Replaced)));
+        assert_eq!(Entity::find_or_fail(added?.id).await?.title.as_deref(), Some(title));
     }
 
     Ok(())

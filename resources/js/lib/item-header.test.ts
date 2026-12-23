@@ -24,6 +24,7 @@ import {
 } from '@/lib/item-header';
 import { shownTexts, withTitles } from '@/lib/entity-links';
 import type { StoredValues } from '@/lib/item-values';
+import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
 import type { HeaderEntry, HeaderTemplate, Property, TextFormat } from '@/types';
 
 import titleCases from '../../../tests/fixtures/header-titles.json';
@@ -224,10 +225,15 @@ describe('the titles the server renders too', () => {
 
         const rendered = renderHeader(
             header,
-            withTitles(properties, values, (id) => ({
-                name: entities[id].title,
-                values: shownTexts(properties, entities[id].values),
-            })),
+            withTitles(
+                properties,
+                values,
+                (id) => ({
+                    name: entities[id].title,
+                    values: shownTexts(properties, entities[id].values, shippedIsbnRanges),
+                }),
+                shippedIsbnRanges,
+            ),
         );
 
         expect(rendered && plainText(rendered.title)).toBe(title);

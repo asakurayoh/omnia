@@ -58,7 +58,7 @@ nouveau format peut rester : son formulaire montre l’erreur, avec **Enregistre
 | Format | Ce qu’il accepte | Comment il s’affiche |
 | --- | --- | --- |
 | **Texte libre** | N’importe quoi | Tel qu’il est écrit |
-| **ISBN** | Le numéro d’un livre : 13 chiffres qui commencent par 978 ou 979, ou 10 chiffres, dont le dernier peut être un X | `978-2-07-036822-8` ou `2-070-36822-X` |
+| **ISBN** | Le numéro d’un livre : 13 chiffres qui commencent par 978 ou 979, ou 10 chiffres, dont le dernier peut être un X | `978-2-07-036822-8` ou `2-07-036822-X` |
 | **Code-barres** | Le numéro sous un code-barres : un UPC de 12 chiffres, ou un EAN de 8 ou 13 | `9782070368228` |
 
 Les utilisateurs peuvent écrire un **ISBN** ou un **Code-barres** avec ou sans espaces et traits d’union : les cartes,
@@ -66,7 +66,9 @@ les titres et les listes l’affichent de la même façon. Omnia vérifie son de
 fautes de frappe. Quand le numéro imprimé sur un item est vraiment erroné, les utilisateurs peuvent l’enregistrer quand
 même (voir [Corriger une valeur refusée](my-collection.md#corriger-une-valeur-refusée)).
 
-Les traits d’union d’un ISBN sont toujours aux mêmes endroits, qui peuvent différer de ceux imprimés sur le livre.
+Les traits d’union d’un ISBN sont à leurs places officielles, qui dépendent de son pays et de son éditeur. Omnia les
+obtient de l’Agence internationale de l’ISBN, et les met à jour chaque semaine. Un ISBN que l’agence n’a pas attribué à
+un éditeur s’affiche sans traits d’union.
 
 ## Une valeur pour chaque entité
 

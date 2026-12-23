@@ -100,8 +100,9 @@ sudo chmod 600 /opt/omnia/.env
 ## 5. Le faire tourner comme service
 
 Omnia a besoin de trois processus en marche : le serveur Web, le processus de file d’attente, qui envoie les courriels,
-et le planificateur, qui lance les nettoyages quotidiens (voir [Processus](server-reference.md#processus)). Ces unités
-systemd les démarrent avec le serveur et les redémarrent quand ils s’arrêtent, sous l’utilisateur `omnia`.
+et le planificateur, qui lance les nettoyages quotidiens et la mise à jour hebdomadaire de la table des ISBN (voir
+[Processus](server-reference.md#processus)). Ces unités systemd les démarrent avec le serveur et les redémarrent quand
+ils s’arrêtent, sous l’utilisateur `omnia`.
 
 Le serveur Web, dans `/etc/systemd/system/omnia.service` :
 
@@ -186,6 +187,8 @@ Ouvrez l’adresse d’Omnia : la page de configuration s’affiche. Pour créer
 4. Remplacez le programme et les dossiers `public/` et `resources/views/`. Gardez `storage/`, qui contient les images,
    et `.env`. Rendez-les ensuite à l’utilisateur `omnia` : `sudo chown -R omnia: /opt/omnia`.
 5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`.
-6. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
+6. Corrigez les traits d’union dans les titres qui affichent un ISBN : `sudo -u omnia ./omnia isbn:update`. Si la
+   commande échoue, faute d’accès à `www.isbn-international.org`, continuez : Omnia réessaie chaque semaine.
+7. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
    images ont besoin.
-7. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+8. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

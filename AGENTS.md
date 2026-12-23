@@ -10,7 +10,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`, `images:regenerate`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
+- `src/console/` — Console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`, `images:regenerate`, `isbn:update`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
 - `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
 - `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`, French `typography`, shared with `build.rs`).
 - `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
