@@ -185,9 +185,9 @@ A web address that a user entered shows on a card, and in its preview, as a `Web
   and the buttons always stay in view. Build every dialog with `FormDialogContent`, `FormDialogBody` and
   `FormDialogFooter` (`resources/js/components/form-dialog.tsx`), which apply the frame, and never copy its classes.
   A form wraps both the body and the footer, with `flex min-h-0 flex-1 flex-col`, so its primary action stays a
-  submit button. A dialog without buttons, like the dev toolbar's value dialog, has no footer; a choice, like the item
-  type picker, has only **Cancel** in its footer. A badge about the whole dialog, like the template the header preview
-  uses, sits beside the title (`badge`).
+  submit button. A dialog with nothing to confirm, like the dev toolbar's value dialog or a history, has no footer; a
+  choice, like the item type picker, has only **Cancel** in its footer. A badge about the whole dialog, like the
+  template the header preview uses, sits beside the title (`badge`).
 - **The frame is compact:** the header `pt-5 pb-3 pl-5`, as much space above the title as to its left, with `pr-10` so
   a long title stays clear of the close button; the body `px-5 py-4` with `gap-4` between its parts; the footer
   `px-5 py-2.5`. On a phone, the header's top margin and the side margins narrow to 12 px: `pt-3 pl-3` for the header,
@@ -242,7 +242,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **A card with more than three actions groups them in a menu,** on every screen size: the most used action and the
   delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each
   item with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
-  **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`).
+  **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`). An item's card is the exception, with
+  four actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their labels, and the
+  history and delete buttons at the right, as muted icons close together (`item-card.tsx`).
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
@@ -324,12 +326,12 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the room they
   need.
 - **A table whose rows have actions** puts them in a last column, at the right, close together: a small ghost button
-  with its icon and label, like **Edit**, then the others as icon buttons, like **Copy**, and last the delete button, a
-  muted bin icon. The column's header is for screen readers only (`sr-only`). The first column takes the rest of the
-  width; it shows a title in medium weight with its subtitle in muted text (`CardHeading` with `inRow`), and breaks a
-  long word (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of reading width,
-  `w-full max-w-prose` around the title, its button, the table and the page links, or beside its [filters](#filters),
-  like the entities.
+  with its icon and label, like **Edit**, then the others as icon buttons, like **Copy** and a muted **History**, and
+  last the delete button, a muted bin icon. The column's header is for screen readers only (`sr-only`). The first column
+  takes the rest of the width; it shows a title in medium weight with its subtitle in muted text (`CardHeading` with
+  `inRow`), and breaks a long word (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of
+  reading width, `w-full max-w-prose` around the title, its button, the table and the page links, or beside its
+  [filters](#filters), like the entities.
 - **On a phone, a row that can have more than two actions** keeps the first one, as its icon alone, like the pencil of
   **Edit**. A button with three vertical dots opens the others in a `DropdownMenu`, each with its icon and label, the
   destructive one last, in red. An action the user can't take isn't in it. `EntityActions`
@@ -361,6 +363,10 @@ grouped by day, newest first, on every screen size (`Days` and `Entry`, in `reso
   through and an `<ins>`, each with “removed” or “added” for screen readers, and the text keeps a contrast of at least
   4.5:1 in both themes.
 - **Other details,** like an IP address, are small muted lines under the changes.
+- **The history of one item or entity** is the same list in a dialog (`HistoryDialog`). Its title names the item, so an
+  entry only says **Edited** or **Added**, in bold, then “by” its author in muted text for those who may know it. Older
+  entries load under the others with **Show more**, an outline button, rather than on another page. When there are none,
+  a muted sentence says so, as while they load; when they don't load, a sentence in red says it, over **Try again**.
 
 ## Feedback
 

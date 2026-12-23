@@ -18,6 +18,7 @@ import {
 import { useFormLevel, ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { entityName, type Heading, type LinkedEntities, titleTextProperty } from '@/lib/entity-links';
+import { fetchJson } from '@/lib/fetch-json';
 import { useTranslation } from '@/lib/i18n';
 import type { Entity, EntityType } from '@/types';
 
@@ -62,15 +63,10 @@ type Options = {
 /** An entity of the list, with what it shows of it. */
 type Option = Entity & { heading: Heading };
 
-async function loadOptions(type: EntityType, search: string, except: string[], signal: AbortSignal): Promise<Options> {
+function loadOptions(type: EntityType, search: string, except: string[], signal: AbortSignal): Promise<Options> {
     const query = new URLSearchParams([['search', search], ...except.map((id) => ['except[]', id])]);
-    const response = await fetch(`/entities/${type.slug}/options?${query}`, {
-        headers: { Accept: 'application/json' },
-        signal,
-    });
-    if (!response.ok) throw new Error(`The entities didn’t load: ${response.status}`);
 
-    return response.json();
+    return fetchJson(`/entities/${type.slug}/options?${query}`, signal);
 }
 
 function TypeCombobox({

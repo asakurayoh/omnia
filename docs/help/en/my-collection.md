@@ -242,6 +242,25 @@ The values are checked like those of any new item. One that is no longer accepte
 lost its image or was deleted in the meantime, Omnia says so when you select **Add**: remove the image, or choose
 another one.
 
+## See the history of an item
+
+To see what you changed in an item, and when, select the history button (the clock with an arrow) at the bottom right of
+its card, beside the bin.
+
+The changes are grouped by day, newest first:
+
+- **Edited** shows each value that changed: the old one struck through on red, the new one on green. In a text, only the
+  words that changed are colored, unless almost all of it was rewritten.
+- **Added** shows the values the item started with.
+- An image shows as **Added**, **Replaced** or **Removed**, without the image itself.
+
+When there are many changes, select **Show more**, at the bottom, for the older ones. The history can’t bring back an
+old value: to use it again, [edit the item](#edit-an-item).
+
+Only you can open the history of your items. It lasts as long as the item. “No changes recorded yet.” means that Omnia
+has none for this item. The oldest changes can be missing, when the activity log no longer has them. A change that
+an administrator makes to the item type doesn’t show in it.
+
 ## Delete an item
 
 1. On the item’s card, select the delete button (the bin).

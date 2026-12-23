@@ -29,7 +29,8 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 | `queue:work` | Runs the queue worker, which sends the emails |
 | `schedule:run` | Runs the scheduled tasks that are due; run it every minute |
 | `schedule:list` | Lists the scheduled tasks |
-| `activitylog:clean --force` | Deletes the activity log entries older than a year right away, instead of waiting for the scheduler’s daily run. `--days=30` keeps only the last 30 days |
+| `activitylog:clean --force` | Deletes every activity log entry older than a year right away. Unlike the scheduler’s daily run, it also deletes the old changes in the history of the items and entities that still exist. `--days=30` keeps only the last 30 days |
+| `activitylog:clean <log> --force` | The same, for one log only, which spares the histories: `security`, `users`, `settings`, `item_types` or `entity_types` |
 
 `google:configure`, `google:disable` and `user:email` end with status `1` when nothing was saved or the confirmation was
 declined. `setup:token` ends with status `1` once the administrator exists, or when it can’t read the token, which
@@ -45,7 +46,7 @@ development only.
 | --- | --- | --- |
 | Web server | `./omnia` | Serves the application |
 | Queue worker | `./omnia queue:work` | Sends the emails: sign-in codes and email changes |
-| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year |
+| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year, except those of the items and entities that still exist |
 
 ## Environment variables
 

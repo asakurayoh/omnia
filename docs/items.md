@@ -3,8 +3,8 @@
 An item is one thing of a user's collection, like a particular book: a value for some of the properties of its [item
 type](item-types.md), and an optional [image](images.md). Every signed-in user adds, copies, edits and deletes their own
 items on **My collection** (`/`, or `/collection/{slug}` for those of one type), with a form built from the properties
-of the type. Nobody else sees or changes them; administrators read what happens to them in the [activity
-log](activity-log.md).
+of the type, and reads the [history](#history) of each. Nobody else sees or changes them; administrators read what
+happens to them in the [activity log](activity-log.md).
 
 ## Data
 
@@ -43,6 +43,7 @@ entity](#the-items-of-an-entity).
 | Add an item | `POST /items` | `items::store` |
 | Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
+| Show its history | `GET /items/{item}/history` | `item_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
 Both pages render `Collection` (`collection::render`) with:
@@ -65,7 +66,7 @@ Both pages render `Collection` (`collection::render`) with:
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
 the values to [save despite their format](#saving-despite-the-format), and `image`, a file. `POST` also takes
 `copy_image_from`, and `PUT` `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
-(`ItemPolicy::manage`).
+(`ItemPolicy::manage`), but `404` for its [history](#history).
 
 Adding, a copy included, redirects to the first page of the list the form was opened from, without its filters, so the
 new item is there: the page of its type when the request comes from there, by its `Referer`, `/` otherwise. Editing and
@@ -395,6 +396,13 @@ edit that changes nothing has none.
 The [activity log](activity-log.md#how-an-entry-is-shown) page shows them as “Demo User added **Dune** `Book`”, with the
 values it starts with, or “edited”, with what changed in each value. An entity has the values associated with it, like
 “Keanu Reeves (Neo)”, and the image is a line like the others: **Added**, **Replaced** or **Removed**.
+
+## History
+
+The history button of a card, before the delete button, opens every change of the item, from these entries, for its
+owner only: see [the history of an item or an entity](activity-log.md#the-history-of-an-item-or-an-entity). They are
+[kept as long as the item](activity-log.md#retention). An item without entries, like those of the demo data, says “No
+changes recorded yet.”
 
 ## What item types do with items
 

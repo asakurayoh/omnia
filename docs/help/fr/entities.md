@@ -101,6 +101,18 @@ Pour ajouter une entité qui ressemble à une autre, partez d’une copie.
 Rien n’est ajouté avant, et l’original ne change jamais. Une valeur ou une image peut être refusée, comme dans la copie
 d’un item : voir [Copier un item](my-collection.md#copier-un-item).
 
+## Voir l’historique d’une entité
+
+Tout le monde peut modifier une entité, et tout le monde peut voir ce qui y a changé, et quand.
+
+Sur sa ligne, sélectionnez le bouton d’historique (l’horloge avec une flèche). Sur un téléphone, sélectionnez les trois
+points, puis **Historique**.
+
+Les modifications s’affichent comme dans l’historique d’un item : voir [Voir l’historique d’un
+item](my-collection.md#voir-lhistorique-dun-item). L’historique d’une entité n’indique pas qui les a faites, sauf aux
+administrateurs qui peuvent consulter le journal d’activité. Il dure aussi longtemps que l’entité. Un changement apporté
+au type d’entité par un administrateur n’y figure pas.
+
 ## Supprimer une entité
 
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne;

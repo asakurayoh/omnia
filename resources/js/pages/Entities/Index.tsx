@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { LibraryIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/history-dialog';
 import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -56,10 +57,12 @@ export default function Entities({
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [undeletable, setUndeletable] = useState<Entity | null>(null);
+    const [history, setHistory] = useState<HistoryTarget | null>(null);
     const { gender } = entityType;
     const links = useEntityLinks(entityTypes, linkedEntities);
     /** The values as titles show them. */
     const titleValues = ({ values }: Entity) => links.named(entityType.properties, values);
+    const nameOf = (entity: Entity) => itemTitle(entityType, titleValues(entity), t);
 
     const addButton = (
         <Button onClick={() => setEditing({ type: entityType })}>
@@ -95,7 +98,7 @@ export default function Entities({
         ];
 
         return {
-            title: t('entities.delete_refused_title', { name: itemTitle(entityType, titleValues(entity), t) }),
+            title: t('entities.delete_refused_title', { name: nameOf(entity) }),
             description: sentences.length > 0 ? sentences.join(' ') : t('errors.entity_in_use'),
         };
     };
@@ -132,15 +135,21 @@ export default function Entities({
                             <TableCell className="pr-4 text-right align-top sm:pr-10">
                                 <OwnItemCount
                                     entity={entity.id}
-                                    name={itemTitle(entityType, titleValues(entity), t)}
+                                    name={nameOf(entity)}
                                     count={ownItemCounts[entity.id] ?? 0}
                                 />
                             </TableCell>
                             <TableCell className="align-top">
                                 <EntityActions
-                                    name={itemTitle(entityType, titleValues(entity), t)}
+                                    name={nameOf(entity)}
                                     onEdit={() => setEditing({ type: entityType, record: entity })}
                                     onCopy={() => setEditing({ type: entityType, original: entity })}
+                                    onShowHistory={() =>
+                                        setHistory({
+                                            path: `/entities/${entity.id}`,
+                                            name: nameOf(entity),
+                                        })
+                                    }
                                     onDelete={
                                         canDelete
                                             ? () => (isUsed(entity) ? setUndeletable(entity) : setDeleting(entity))
@@ -194,11 +203,12 @@ export default function Entities({
             </EntityLinksContext>
             <DeleteDialog
                 target={deleting}
-                title={(entity) => t('items.delete_title', { name: itemTitle(entityType, titleValues(entity), t) })}
+                title={(entity) => t('items.delete_title', { name: nameOf(entity) })}
                 description={() => t('entities.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}
             />
+            <HistoryDialog target={history} onClose={() => setHistory(null)} />
             <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
         </>
     );

@@ -12,7 +12,7 @@ import { readLink } from '@/lib/item-values';
 import { filterableByDefault } from '@/lib/property-filters';
 import { themes } from '@/lib/theme';
 import { addressText, isWebAddress } from '@/lib/web-address';
-import type { ActivityChanges, ActivityEntry, LinkValue, PropertyKind, StoredLink } from '@/types';
+import type { ActivityChanges, ActivityEntry, LinkValue, LoggedChange, PropertyKind, StoredLink } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
     name: 'profile.name',
@@ -90,12 +90,12 @@ const signInMethods: Record<string, TranslationKey> = {
     google: 'activity.with_google',
 };
 
-function properties(entry: ActivityEntry): Record<string, unknown> {
+function properties(entry: LoggedChange): Record<string, unknown> {
     return Array.isArray(entry.properties) ? {} : entry.properties;
 }
 
 /** Whether the entry is about an item or an entity. */
-function isRecord({ subject_type }: ActivityEntry): boolean {
+function isRecord({ subject_type }: LoggedChange): boolean {
     return subject_type === 'item' || subject_type === 'entity';
 }
 
@@ -103,7 +103,7 @@ function record(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function changesOf(entry: ActivityEntry): ActivityChanges {
+function changesOf(entry: LoggedChange): ActivityChanges {
     return Array.isArray(entry.changes) ? {} : entry.changes;
 }
 
@@ -186,7 +186,7 @@ export type FieldChange = { key: string; label: string } & ({ parts: Part[] } | 
 
 /** What is under the sentence: the values that changed, then what else the entry recorded. */
 export function details(
-    entry: ActivityEntry,
+    entry: LoggedChange,
     t: Translate,
     { entityTypes }: Pick<TypeNames, 'entityTypes'>,
 ): { changes: FieldChange[]; notes: string[] } {

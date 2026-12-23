@@ -266,6 +266,25 @@ Les valeurs sont vérifiées comme celles de tout nouvel item. Une valeur qui n�
 perdu son image ou a été supprimé entre-temps, Omnia l’indique quand vous sélectionnez **Ajouter** : retirez l’image, ou
 choisissez-en une autre.
 
+## Voir l’historique d’un item
+
+Pour voir ce que vous avez changé dans un item, et quand, sélectionnez le bouton d’historique (l’horloge avec une
+flèche) en bas à droite de sa carte, à côté de la corbeille.
+
+Les modifications sont regroupées par jour, de la plus récente à la plus ancienne :
+
+- **Modification** montre chaque valeur changée : l’ancienne barrée sur fond rouge, la nouvelle sur fond vert. Dans un
+  texte, seuls les mots changés sont colorés, sauf s’il a été presque entièrement réécrit.
+- **Ajout** montre les valeurs de départ de l’item.
+- Une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même.
+
+S’il y a beaucoup de modifications, sélectionnez **Afficher plus**, en bas, pour voir les plus anciennes. L’historique
+ne permet pas de rétablir une ancienne valeur : pour la reprendre, [modifiez l’item](#modifier-un-item).
+
+Vous seul pouvez ouvrir l’historique de vos items. Il dure aussi longtemps que l’item. « Aucune modification enregistrée
+pour l’instant. » signifie qu’Omnia n’en a aucune pour cet item. Les plus anciennes peuvent manquer, quand le journal
+d’activité ne les a plus. Un changement apporté au type d’item par un administrateur n’y figure pas.
+
 ## Supprimer un item
 
 1. Sur la carte de l’item, sélectionnez le bouton de suppression (la corbeille).

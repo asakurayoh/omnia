@@ -8,7 +8,10 @@ permission: view activity log
 
 Le journal d’activité montre qui a fait quoi dans Omnia : connexions, utilisateurs et leurs adresses courriel,
 paramètres, types d’items, items, types d’entités et entités. Ouvrez-le depuis **Activité**, dans l’en-tête de
-l’application (sur un téléphone ou une tablette, sous son bouton de menu, à gauche). Les entrées sont conservées un an.
+l’application (sur un téléphone ou une tablette, sous son bouton de menu, à gauche).
+
+Les entrées sont conservées un an. Celles qui portent sur un item ou une entité restent tant que cet item ou cette
+entité existe, puis suivent la même règle après sa suppression.
 
 ## Le consulter
 
@@ -54,6 +57,13 @@ correspondre à tous :
 
 **Tout effacer** retire tous les filtres. L’adresse filtrée peut être mise en favori ou transmise à un autre
 administrateur, qui voit alors les mêmes entrées, même dans un autre fuseau horaire.
+
+## L’historique d’un item ou d’une entité
+
+Les modifications d’une seule entité s’affichent aussi dans [son historique](entities.md#voir-lhistorique-dune-entité),
+sur sa ligne dans la liste. Comme vous pouvez consulter le journal d’activité, vous y voyez qui a fait chacune, comme
+« **Modification** par Camille Roy »; les autres ne le voient pas. L’[historique d’un
+item](my-collection.md#voir-lhistorique-dun-item) ne s’ouvre que pour son propriétaire.
 
 ## Auteurs
 

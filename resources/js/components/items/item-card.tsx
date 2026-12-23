@@ -1,6 +1,7 @@
 import { CopyIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { Fragment } from 'react';
 
+import { HistoryButton } from '@/components/activity-log/history-button';
 import { CardHeading } from '@/components/card-heading';
 import { ItemImage } from '@/components/items/item-image';
 import { Button } from '@/components/ui/button';
@@ -20,8 +21,10 @@ export function ItemCard({
     image,
     itemType,
     hideType,
+    name,
     onEdit,
     onCopy,
+    onShowHistory,
     onDelete,
 }: {
     /** Its values as its title and subtitle show them, with the entities it links to alone. */
@@ -32,8 +35,11 @@ export function ItemCard({
     itemType: ItemType;
     /** On the page of its type, which already says it. */
     hideType?: boolean;
+    /** Its title, which tells its history button from those of the other cards. */
+    name: string;
     onEdit: () => void;
     onCopy: () => void;
+    onShowHistory: () => void;
     onDelete: () => void;
 }) {
     const t = useTranslation();
@@ -60,15 +66,18 @@ export function ItemCard({
                         <CopyIcon />
                         {t('common.copy')}
                     </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('common.delete')}
-                        onClick={onDelete}
-                        className="text-muted-foreground hover:text-destructive ml-auto size-8"
-                    >
-                        <Trash2Icon />
-                    </Button>
+                    <div className="ml-auto flex">
+                        <HistoryButton name={name} onClick={onShowHistory} />
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('common.delete')}
+                            onClick={onDelete}
+                            className="text-muted-foreground hover:text-destructive size-8"
+                        >
+                            <Trash2Icon />
+                        </Button>
+                    </div>
                 </div>
             </Card>
         </li>

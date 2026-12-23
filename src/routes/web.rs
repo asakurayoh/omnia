@@ -2,11 +2,12 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, collection_types, email_confirmations, email_reversions, entities, entity_images,
-    entity_lists, entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties,
-    entity_types, general_settings, google_sessions, google_settings, help_pages, item_images, item_type_headers,
-    item_type_layouts, item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile,
-    profile_themes, sessions, settings, setup, setup_tokens, shared_properties, shared_property_sharing,
+    activity_log, collection, collection_types, email_confirmations, email_reversions, entities, entity_histories,
+    entity_images, entity_lists, entity_options, entity_type_headers, entity_type_layouts, entity_type_order,
+    entity_type_properties, entity_types, general_settings, google_sessions, google_settings, help_pages,
+    item_histories, item_images, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
+    item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
+    shared_properties, shared_property_sharing,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -97,10 +98,12 @@ pub fn routes(route: &mut Router) {
             route.post("/items", items::store);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);
+            route.get("/items/{item}/history", item_histories::show);
             route.get("/items/{item}/images/{image}/{width}", item_images::show);
             route.get("/entities", entity_lists::index);
             route.get("/entities/{entity_type:slug}", entities::index);
             route.get("/entities/{entity_type:slug}/options", entity_options::index);
+            route.get("/entities/{entity}/history", entity_histories::show);
             route.get("/entities/{entity}/images/{image}/{width}", entity_images::show);
             route.post("/entities", entities::store);
             route.put("/entities/{entity}", entities::update);
