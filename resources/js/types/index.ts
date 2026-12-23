@@ -64,6 +64,8 @@ export type Property = {
     link_value?: LinkValue | null;
     /** What its values must respect. */
     rules?: PropertyRules | null;
+    /** Whether the lists have a filter for it. */
+    filterable?: boolean;
     /** How the filter of a number starts; the other kinds always have `exactly`. */
     default_filter?: NumberFilter;
     /** The shared property it uses, if any: all but `required` is then the same for every item type that uses it. */

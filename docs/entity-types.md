@@ -26,7 +26,7 @@ shared:
 | Module | What both kinds of types use |
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs, foreign ids and rules that make no sense |
-| `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts |
+| `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts. Whether a property has one is its [`filterable`](item-types.md#filterable) |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
 | `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |
 | `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that another type shows, and `LinkedEntity`, the entity it takes them from |

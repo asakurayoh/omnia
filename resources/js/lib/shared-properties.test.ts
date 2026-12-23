@@ -23,6 +23,14 @@ describe('withShared', () => {
     });
 });
 
+describe('sharedPartOf', () => {
+    it('says whether the property is filterable, as its kind usually is unless it says otherwise', () => {
+        expect(sharedPartOf(year).filterable).toBe(true);
+        expect(sharedPartOf({ ...year, kind: 'long_text' }).filterable).toBe(false);
+        expect(sharedPartOf({ ...year, filterable: false }).filterable).toBe(false);
+    });
+});
+
 describe('addableShared', () => {
     it('leaves out what the type uses already', () => {
         expect(addableShared([year, rating], [draft])).toEqual([rating]);

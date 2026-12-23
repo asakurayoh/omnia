@@ -171,6 +171,7 @@ impl ItemType {
                     create!(self.properties() {
                         id: new_ids.next().unwrap_or_else(str::ulid),
                         shared_property_id: field.shared_property_id,
+                        filterable: field.is_filterable(),
                         label: field.label,
                         slug: field.slug,
                         kind: field.kind,

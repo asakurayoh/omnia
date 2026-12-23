@@ -29,9 +29,9 @@ the entities on the item itself: a book counts for its author, not for the autho
 
 ## Filter a list of entities
 
-Each list has a filter for each property of its type, like the nationality of the authors; only **Link** properties have
-none. Fill in one or more: the list keeps the entities that match them all. On a phone or a tablet, select **Filters**,
-under the title, to see them. **Clear all** removes them.
+Each list has a filter for each property that the administrators chose to filter by, like the nationality of the
+authors. Fill in one or more: the list keeps the entities that match them all. On a phone or a tablet, select
+**Filters**, under the title, to see them. **Clear all** removes them.
 
 They work like those of your collection: see [Filter a list](my-collection.md#filter-a-list) for each kind of property.
 

@@ -577,6 +577,22 @@ describe('details', () => {
         expect(lines(added('exactly'))).toEqual([]);
     });
 
+    it('says whether a property is filterable when it changes, or when an added one isn’t as its kind usually is', () => {
+        const property = (fields: Partial<ActivityEntry>) =>
+            entry({ log: 'item_types', subject_type: 'item_type_property', ...fields });
+        const added = (attributes: Record<string, unknown>) => property({ event: 'created', changes: { attributes } });
+
+        expect(lines(property({ changes: { old: { filterable: true }, attributes: { filterable: false } } }))).toEqual([
+            'Filterable: [-Yes-]{+No+}',
+        ]);
+        expect(lines(added({ kind: 'text', filterable: false }))).toEqual(['Filterable: No']);
+        expect(lines(added({ kind: 'long_text', filterable: true }))).toEqual(['Filterable: Yes']);
+        expect(lines(added({ kind: 'text', filterable: true }))).toEqual([]);
+        expect(lines(added({ kind: 'long_text', filterable: false }))).toEqual([]);
+        // Recorded before properties said it.
+        expect(lines(added({ kind: 'text' }))).toEqual([]);
+    });
+
     it('says that a property became shared, without the id of the shared one', () => {
         const changed = entry({
             log: 'item_types',

@@ -33,6 +33,9 @@ pub struct ItemTypeProperty {
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
+    /// Whether the lists have a filter for it.
+    #[default]
+    pub filterable: bool,
     /// How the filter of a number starts; the other kinds keep the default.
     #[default]
     pub default_filter: NumberFilter,
@@ -64,6 +67,7 @@ impl ItemTypeProperty {
             multiple: fields.multiple,
             link_value: &fields.link_value,
             rules: &fields.rules,
+            filterable: fields.is_filterable(),
             default_filter: fields.default_filter,
             position,
         })
@@ -94,6 +98,10 @@ impl TypeProperty for ItemTypeProperty {
 
     fn rules(&self) -> Option<&PropertyRules> {
         self.rules.as_ref()
+    }
+
+    fn filterable(&self) -> bool {
+        self.filterable
     }
 
     fn entity_type(&self) -> Option<Ulid> {
@@ -145,6 +153,7 @@ impl ActivityModel for ItemTypeProperty {
             "multiple",
             "link_value",
             "rules",
+            "filterable",
             "default_filter",
         ])
     }

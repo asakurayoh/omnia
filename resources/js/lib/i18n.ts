@@ -472,6 +472,8 @@ const en = {
     'properties.min': 'Minimum',
     'properties.max': 'Maximum',
     'properties.no_limit': 'None',
+    'properties.filterable': 'Filterable',
+    'properties.filterable_description': 'Whether the lists have a filter for this property.',
     'properties.default_filter': 'Default filter',
     'properties.default_filter_description':
         'How the filter of this property starts, in the lists. Users can switch to the other one.',
@@ -1223,6 +1225,8 @@ const fr: Record<TranslationKey, string> = {
     'properties.min': 'Minimum',
     'properties.max': 'Maximum',
     'properties.no_limit': 'Aucun',
+    'properties.filterable': 'Filtrable',
+    'properties.filterable_description': 'Indique si les listes ont un filtre pour cette propriété.',
     'properties.default_filter': 'Filtre par défaut',
     'properties.default_filter_description':
         'La façon dont le filtre de cette propriété commence, dans les listes. Les utilisateurs peuvent passer à l’autre.',

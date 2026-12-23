@@ -9,9 +9,10 @@ import { diffEntities, diffText, type NamedEntity, type Part, replaced } from '@
 import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { readLink } from '@/lib/item-values';
+import { filterableByDefault } from '@/lib/property-filters';
 import { themes } from '@/lib/theme';
 import { addressText, isWebAddress } from '@/lib/web-address';
-import type { ActivityChanges, ActivityEntry, LinkValue, StoredLink } from '@/types';
+import type { ActivityChanges, ActivityEntry, LinkValue, PropertyKind, StoredLink } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
     name: 'profile.name',
@@ -33,6 +34,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     link_value: 'activity.field_link_value',
     rules: 'activity.field_rules',
     ...limitLabels,
+    filterable: 'properties.filterable',
     default_filter: 'properties.default_filter',
     allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
@@ -342,7 +344,18 @@ export function details(
         notes.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
     }
 
-    // Only when it isn't the usual one.
+    // Only when they aren't the usual ones. An older entry doesn't say whether the property was filterable.
+    if (
+        typeof property.filterable === 'boolean' &&
+        property.filterable !== filterableByDefault(property.kind as PropertyKind)
+    ) {
+        notes.push(
+            t('activity.field_value', {
+                field: t(fieldLabels.filterable),
+                value: value('filterable', property.filterable),
+            }),
+        );
+    }
     if (property.default_filter === 'between') {
         notes.push(
             t('activity.field_value', {

@@ -6,7 +6,7 @@ import { countText, noMatchTitle } from '@/components/items/item-title';
 import { EntityLinksContext, type EntityLinks } from '@/hooks/use-entity-links';
 import { usePropertyFilters } from '@/hooks/use-property-filters';
 import { type Translate, useTranslation } from '@/lib/i18n';
-import { filterable } from '@/lib/property-filters';
+import { isFilterable } from '@/lib/property-filters';
 import type { AppliedFilter, AppliedFilters, Property, TypeName } from '@/types';
 
 /** What the chip of a filter says of it: “2018”, “from 2000”, “Yes” or “Frank Herbert”. */
@@ -40,9 +40,9 @@ type Props = {
     children: ReactNode;
 };
 
-/** A list of items or entities, with a filter for each property of their type that can have one. */
+/** A list of items or entities, with a filter for each filterable property of their type. */
 export function PropertyFilteredList({ type, links, heading, children, ...props }: Props) {
-    const properties = filterable(type?.properties ?? []);
+    const properties = (type?.properties ?? []).filter(isFilterable);
     if (!type || properties.length === 0) {
         return (
             <div className="flex w-full max-w-prose flex-col gap-6">

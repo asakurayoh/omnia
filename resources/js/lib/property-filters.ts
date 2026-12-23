@@ -1,8 +1,8 @@
-import type { AppliedFilter, AppliedFilters, NumberFilter, Property } from '@/types';
+import type { AppliedFilter, AppliedFilters, NumberFilter, Property, PropertyKind } from '@/types';
 
 /**
- * The filters of a list, one per property: what their fields hold, and what the address says of them. The server reads
- * the address the same way, in `src/models/filters.rs`.
+ * The filters of a list, one per filterable property: what their fields hold, and what the address says of them. The
+ * server reads the address the same way, in `src/models/filters.rs`.
  */
 
 /** Both ways to filter a number keep what was typed, whichever shows. */
@@ -17,9 +17,14 @@ export type FilterDrafts = Record<string, FilterDraft>;
 /** The most characters of a text to look for, as `SEARCH_LENGTH` on the server. */
 export const maxSearchLength = 255;
 
-/** The properties that have a filter: every one but the web addresses. */
-export function filterable(properties: Property[]): Property[] {
-    return properties.filter(({ kind }) => kind !== 'url');
+/** Whether a property of this kind has a filter until its administrator says otherwise, as on the server. */
+export function filterableByDefault(kind: PropertyKind): boolean {
+    return kind !== 'long_text' && kind !== 'url';
+}
+
+/** Whether the lists have a filter for a property, which a web address never has. */
+export function isFilterable({ kind, filterable }: Pick<Property, 'kind' | 'filterable'>): boolean {
+    return kind !== 'url' && (filterable ?? filterableByDefault(kind));
 }
 
 function draftOf(property: Property, applied: AppliedFilter | undefined): FilterDraft {

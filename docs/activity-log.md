@@ -142,7 +142,8 @@ components of `resources/js/components/activity-log/`:
 - **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, or what a
   property that [links to entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules)
   was, once added or deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then
-  too, and a property that is no longer shared names the types that kept it.
+  too, and so does a property that is [filterable](item-types.md#filterable), or not, unlike others of its kind. A
+  property that is no longer shared names the types that kept it.
 
 ## Recording something new
 

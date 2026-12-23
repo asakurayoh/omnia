@@ -1,5 +1,6 @@
 import type { FieldChoices } from '@/lib/entity-fields';
 import { entriesOf, fitsHeader, keepFields } from '@/lib/item-header';
+import { isFilterable } from '@/lib/property-filters';
 import type { EntityField, Property, PropertyDraft, SharedProperty, TypeHeader } from '@/types';
 
 /** The common part of a shared property: the only place that lists what every type that uses it has the same. */
@@ -15,6 +16,7 @@ export function sharedPartOf(property: SharedPart): SharedPart {
         multiple: property.multiple ?? false,
         link_value: property.link_value ?? null,
         rules: property.rules ?? null,
+        filterable: isFilterable(property),
         default_filter: property.default_filter ?? 'exactly',
     };
 }
