@@ -1,3 +1,4 @@
+use app::actions::setup::{self, Rejected};
 use app::models::{Locale, Setting, Unreadable, User, permissions};
 use app::testing::{lose_app_key, with_google};
 use laravel::model::update;
@@ -115,6 +116,21 @@ async fn token_guesses_are_throttled(app: Application) -> laravel::Result<()> {
         .assert_invalid_messages(&[("token", "errors.too_many_attempts")]);
 
     app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn addresses_of_one_ipv6_network_share_the_limit_of_token_guesses(_app: Application) -> laravel::Result<()> {
+    with_setup_token(TOKEN).await?;
+    let guess = async |ip: &str| setup::check_token(ip.parse().unwrap(), "WRONGTOKEN22").await;
+
+    for host in 1..=5 {
+        assert_eq!(guess(&format!("2001:db8::{host}")).await?, Err(Rejected::WrongToken));
+    }
+
+    assert_eq!(guess("2001:db8::6").await?, Err(Rejected::TooManyAttempts));
+    assert_eq!(guess("2001:db8:0:1::1").await?, Err(Rejected::WrongToken));
 
     Ok(())
 }

@@ -12,6 +12,7 @@ use serde_json::json;
 
 use crate::actions::activity_log::Entry;
 use crate::models::{LogName, User};
+use crate::support::network::network;
 
 const REFUSALS_PER_ADDRESS: Limit = Limit::per_hour(20);
 
@@ -40,9 +41,12 @@ pub async fn signed_in(user: &User, method: Method, ip: IpAddr) -> laravel::Resu
 
 /// A sign-in refused for `reason`, as `email` if known: a line of the server's logs, not an entry of the activity log.
 pub async fn sign_in_refused(email: Option<&str>, method: Method, reason: Reason, ip: IpAddr) -> laravel::Result<()> {
-    if rate_limit::attempt(&format!("sign-in-refusals-logged:{ip}"), REFUSALS_PER_ADDRESS)
-        .await?
-        .is_ok()
+    if rate_limit::attempt(
+        &format!("sign-in-refusals-logged:{}", network(ip)),
+        REFUSALS_PER_ADDRESS,
+    )
+    .await?
+    .is_ok()
     {
         tracing::warn!(email, ?method, ?reason, %ip, "Sign-in refused");
     }

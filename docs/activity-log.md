@@ -102,9 +102,9 @@ address, never the code:
 WARN request{method="POST" path="/login" …}: app::actions::security_log: Sign-in refused email="ada@example.com" method=Code reason=CodeInvalid ip=203.0.113.7
 ```
 
-The reason is `CodeInvalid`, `GoogleDomain` or `GoogleUnknown`. Visitors can't fill the logs: each network address gets at
-most 20 lines an hour, whatever the email tried, and once an email address has had 5 wrong codes in an hour, its next
-attempts are refused without a line.
+The reason is `CodeInvalid`, `GoogleDomain` or `GoogleUnknown`. Visitors can't fill the logs: each network address, or
+`/64` network for IPv6, gets at most 20 lines an hour, whatever the email tried, and once an email address has had 5
+wrong codes in an hour, its next attempts are refused without a line.
 
 ## The page
 

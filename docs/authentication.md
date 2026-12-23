@@ -97,10 +97,12 @@ Limits, all in `laravel::rate_limit` (so in the cache store):
 | What | Limit | When reached |
 | --- | --- | --- |
 | Codes sent to one address | 1 a minute and 5 an hour | No email; the page counts down to the next allowed send |
-| Code requests from one network address, any email | 30 an hour | `errors.too_many_attempts` on the email field |
+| Code requests from one visitor, any email | 30 an hour | `errors.too_many_attempts` on the email field |
 | Wrong codes for one address | 5 an hour | The code is discarded: `errors.code_attempts` |
 
-Unknown addresses are counted the same way as known ones. Sending a new code resets the wrong-code count.
+Limits count a visitor by IPv4 address, or by the whole `/64` network of an IPv6 one, which a single connection gets
+(`support::network`); the activity log and the server's logs keep the exact address. Unknown email addresses are
+counted the same way as known ones. Sending a new code resets the wrong-code count.
 
 Emails are queued, so a queue worker must run (`ddev start` starts one; in production, run `queue:work`). Locally,
 `MAIL_MAILER=mailpit` delivers them to [Mailpit](installation.md#email) (`ddev mailpit`); with `MAIL_MAILER=log`, they

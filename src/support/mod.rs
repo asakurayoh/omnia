@@ -4,6 +4,7 @@ pub mod honeypot;
 pub mod mail;
 pub mod mailpit;
 pub mod messages;
+pub mod network;
 pub mod pagination;
 pub mod reduced_images;
 pub mod toast;
