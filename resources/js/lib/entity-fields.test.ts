@@ -18,6 +18,7 @@ const authors = {
         property('biography', 'long_text'),
         property('born', 'number'),
         property('alive', 'boolean'),
+        property('website', 'url'),
         property('publisher', 'entity'),
     ],
 };

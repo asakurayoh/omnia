@@ -51,11 +51,22 @@ Each field depends on the type of its property:
 | **Text** | A line | Up to 255 characters, or a number like an ISBN or a barcode when the property asks for one |
 | **Long text** | A box for paragraphs | Any length. Line breaks are kept |
 | **Number** | A number | A whole number, like `1965`: no decimals |
+| **Link** | **Address**, and **Text to show** | An `http` or `https` address of up to 2,048 characters, and an optional text of up to 255 (see [Add a web address](#add-a-web-address)) |
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
 A property can also ask for a certain length, or for a number within limits, like a year between 1450 and 2100. An ISBN
 or a barcode can be written with or without spaces and hyphens: Omnia shows it its own way.
+
+### Add a web address
+
+A **Link** property has two fields, one beside the other, or one under the other on a phone:
+
+- **Address**: the address of the page, like `https://example.com`. If you leave out `https://` before a
+  domain, as in `example.com/page`, Omnia adds it. An address of another kind than `http` or `https`, such as `mailto:`,
+  is refused, and so is one that contains a user name or a password.
+- **Text to show**: what the card shows in place of the address, like “Publisher’s page”. Without it, the card shows the
+  site’s domain, like “example.com”.
 
 ### Correct a value that is refused
 
@@ -145,6 +156,9 @@ Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”.
 entity, like “Terry Pratchett · British”, which follow its changes too. A value filled in for an entity follows it in
 parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s **Yes**, and not at
 all otherwise.
+
+A web address shows as a link, with an icon that says it opens in a new tab. When it has its own text, on a computer,
+point to it or reach it with Tab to see the domain it really leads to.
 
 An ISBN shows with hyphens, like “978-2-07-036822-8”. Copied from the properties of a card, it gives its digits only,
 ready to paste in a search; copied from a title or a subtitle, it keeps its hyphens.

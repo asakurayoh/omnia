@@ -1,22 +1,25 @@
 import type { Translate } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
-import { formatError, isFormatError, ruleError } from '@/lib/property-rules';
-import type { ItemValue, Property, PropertyKind, StoredLink } from '@/types';
+import { formatError, isFormatError, maxTextLength, ruleError } from '@/lib/property-rules';
+import { addressText, isWebAddress, maxAddressLength, typedUrl } from '@/lib/web-address';
+import type { ItemValue, Property, PropertyKind, StoredLink, WebAddress } from '@/types';
 
 /**
  * The value of each field as the form of an item or an entity holds it: the text typed, even for a number, `yes`, `no`
- * or `null` (not set) for a yes/no, the id of an entity or `null`, or a row for each entity when a property takes
- * several.
+ * or `null` (not set) for a yes/no, both texts of a web address, the id of an entity or `null`, or a row for each entity
+ * when a property takes several.
  */
 export type Draft = Record<string, DraftValue>;
 
-export type DraftValue = string | null | LinkDraft[];
+export type DraftValue = string | null | AddressDraft | LinkDraft[];
+
+export type AddressDraft = Required<WebAddress>;
 
 /** A row of a property that takes several entities: `value` is what it associates with this one, if anything. */
 export type LinkDraft = { key: string; entity: string; value: string | null };
 
 /** The values of an item or an entity, as the server sends them and takes them. */
-export type StoredValues = Record<string, ItemValue | StoredLink[] | null>;
+export type StoredValues = Record<string, ItemValue | WebAddress | StoredLink[] | null>;
 
 /** A link in its full shape, whichever one it's stored in. */
 export function readLink(link: StoredLink): { entity: string; value?: ItemValue } {
@@ -37,12 +40,21 @@ function valueOfDraft(kind: PropertyKind, text: string | null): ItemValue | null
     return kind === 'number' ? Number(text) : text;
 }
 
+/** The address as typed, which the server completes; one without a text or a text without an address isn't empty. */
+function addressOfDraft(draft: AddressDraft): WebAddress | null {
+    const [url, text] = [draft.url.trim(), draft.text.trim()];
+    if (!url && !text) return null;
+
+    return text ? { url, text } : { url };
+}
+
 /** A row's key is its position in the item: the same item always makes the same draft. */
 export function draftOf(properties: Property[], values: StoredValues): Draft {
     return Object.fromEntries(
         properties.map(({ id, kind, multiple, link_value }) => {
             const value = values[id];
-            if (kind !== 'entity') return [id, draftOfValue(kind, Array.isArray(value) ? null : value)];
+            if (kind === 'url') return [id, { url: '', text: '', ...(isWebAddress(value) ? value : {}) }];
+            if (kind !== 'entity') return [id, draftOfValue(kind, typeof value === 'object' ? null : value)];
 
             const links = (Array.isArray(value) ? value : []).map(readLink);
             if (!multiple) return [id, draftOfValue(kind, links[0]?.entity)];
@@ -64,6 +76,7 @@ export function valuesOf(properties: Property[], draft: Draft): StoredValues {
     return Object.fromEntries(
         properties.map(({ id, kind, link_value }) => {
             const field = draft[id] ?? null;
+            if (isWebAddress(field)) return [id, addressOfDraft(field)];
             if (!Array.isArray(field)) {
                 const value = valueOfDraft(kind, field);
 
@@ -116,10 +129,10 @@ export function stillAccepted(
     before: DraftValue | undefined,
     after: DraftValue,
 ): Accepted {
-    const valuesByKey = (field: DraftValue | undefined): Map<string, string | null> =>
+    const valuesByKey = (field: DraftValue | undefined): Map<string, DraftValue> =>
         Array.isArray(field)
             ? new Map(field.map((row) => [rowAcceptance(property, row.key), row.value]))
-            : new Map([[property, field ?? null]]);
+            : new Map<string, DraftValue>([[property, field ?? null]]);
     const [old, current] = [valuesByKey(before), valuesByKey(after)];
 
     return accepted.filter((key) => !old.has(key) || (current.has(key) && current.get(key) === old.get(key)));
@@ -142,7 +155,8 @@ export function acceptedNames(properties: Property[], draft: Draft, accepted: Ac
  * id>.<row>` for a value associated with an entity, so that they all show at once: a whole number in a number field,
  * then a value in a required field, empty as the server sees it, then the rules of the property. A number input reports
  * text it can't read as empty: `unreadable` tells, by name, which ones hold such text. A value in `accepted` may have
- * the wrong format, and nothing else wrong.
+ * the wrong format, and nothing else wrong. The errors of a web address are under `values.<property id>.url` and
+ * `values.<property id>.text`.
  */
 export function draftErrors(
     properties: Property[],
@@ -164,7 +178,7 @@ export function draftErrors(
 
         if (isEmpty) return required ? [[`values.${name}`, 'errors.required']] : [];
 
-        const error = Array.isArray(value) ? undefined : ruleError(rules, value);
+        const error = typeof value === 'object' ? undefined : ruleError(rules, value);
 
         return error && !(isFormatError(error) && acceptedHere.has(name)) ? [[`values.${name}`, error]] : [];
     };
@@ -172,6 +186,7 @@ export function draftErrors(
     return Object.fromEntries(
         properties.flatMap((property) => {
             const value = values[property.id];
+            if (isWebAddress(value)) return addressErrors(property.id, value);
             const { link_value: linkValue } = property;
             const rows = Array.isArray(value) ? value.map(readLink) : [];
             const ofRows = linkValue
@@ -183,8 +198,22 @@ export function draftErrors(
     );
 }
 
-/** A value as a card shows it. */
+function addressErrors(property: string, { url: typed, text = '' }: WebAddress): [string, string][] {
+    const url = typedUrl(typed);
+    const checks: [keyof WebAddress, boolean, string][] = [
+        ['url', !typed, 'errors.required'],
+        ['url', !!typed && !url, 'errors.url'],
+        ['url', !!url && url.href.length > maxAddressLength, 'errors.too_long'],
+        // Characters as the server counts them, not UTF-16 units.
+        ['text', Array.from(text).length > maxTextLength, 'errors.too_long'],
+    ];
+
+    return checks.flatMap(([part, isWrong, error]) => (isWrong ? [[`values.${property}.${part}`, error]] : []));
+}
+
+/** A value as a card shows it, without the link of a web address: see `ShownValue`. */
 export function shownValue(value: Values[string], t: Translate): string {
+    if (isWebAddress(value)) return addressText(value);
     if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no');
 
     return String(value);

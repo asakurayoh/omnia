@@ -138,6 +138,18 @@ describe('details', () => {
         ).toEqual(['Entity type: a deleted type → Authors', 'Item type: Books']);
     });
 
+    it('shows a web address after its text, neither being a link', () => {
+        const changed = entry({
+            changes: {
+                old: { values: { site: { url: 'https://example.com' } } },
+                attributes: { values: { site: { url: 'https://example.com', text: 'Publisher' } } },
+            },
+            properties: { labels: { site: 'Website' } },
+        });
+
+        expect(details(changed, t, names)).toEqual(['Website: https://example.com → Publisher (https://example.com)']);
+    });
+
     it('shows the rules of a property, and those of the value of each entity', () => {
         const changed = entry({
             log: 'item_types',

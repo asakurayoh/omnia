@@ -1,7 +1,8 @@
 import type { Translate } from '@/lib/i18n';
 import type { FieldChoices } from '@/lib/entity-fields';
+import { addressText, isWebAddress } from '@/lib/web-address';
 import { capitalize, lowercaseName } from '@/lib/text';
-import type { EntityField, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules } from '@/types';
+import type { EntityField, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
 /**
  * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's
@@ -29,9 +30,9 @@ export type Zone = 'title' | 'subtitle';
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
  * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, and the
- * entities of an item apart: see `TitleValues` and `CardValues`.
+ * entities of an item apart: see `TitleValues` and `CardValues`. No title has a web address.
  */
-export type Values = Record<string, string | number | boolean | null | undefined>;
+export type Values = Record<string, string | number | boolean | WebAddress | null | undefined>;
 
 /** An entity as a title shows it: its name, or its values by property id. */
 export type ShownEntity = { name: string; values: Values };
@@ -113,6 +114,7 @@ export function hasValue(values: TitleValues | CardValues, key: string): boolean
 
 function textOf(value: Values[string]): string | null {
     if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
+    if (isWebAddress(value)) return addressText(value);
 
     return String(value);
 }

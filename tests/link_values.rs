@@ -122,6 +122,7 @@ async fn a_property_associates_a_value_with_each_entity(app: Application) -> lar
             "kind",
             "errors.invalid",
         ),
+        (json!({ "label": "Role", "kind": "url" }), "kind", "errors.invalid"),
         (
             json!({ "label": "Role", "kind": "entity" }),
             "entity_type_id",

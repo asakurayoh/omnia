@@ -50,7 +50,7 @@ export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
 
 export type Gender = 'masculine' | 'feminine';
 
-export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'entity';
+export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'url' | 'entity';
 
 export type Property = {
     id: string;
@@ -79,7 +79,7 @@ export type PropertyRules = {
     max?: number | null;
 };
 
-export type LinkValueKind = Exclude<PropertyKind, 'long_text'>;
+export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url'>;
 
 export type LinkValue = {
     label: string;
@@ -170,11 +170,14 @@ export type EntityType = TypeName & {
 /** A value of an item or an entity: text, a whole number, or yes/no. An empty value is left out. */
 export type ItemValue = string | number | boolean;
 
+/** The value of a `url` property: `text` shows in place of the address, and is left out when it's empty. */
+export type WebAddress = { url: string; text?: string };
+
 /** An item of the collection; its values are keyed by property id. An `entity` property lists its entities. */
 export type Item = {
     id: string;
     item_type_id: string;
-    values: Record<string, ItemValue | StoredLink[]>;
+    values: Record<string, ItemValue | WebAddress | StoredLink[]>;
     image: SavedImage | null;
     created_at: string;
     updated_at: string;
@@ -187,7 +190,7 @@ export type SavedImage = { id: string; width: number; height: number };
 export type Entity = {
     id: string;
     entity_type_id: string;
-    values: Record<string, ItemValue>;
+    values: Record<string, ItemValue | WebAddress>;
     /** Only when its type allows one. */
     image: SavedImage | null;
     created_at: string;

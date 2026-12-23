@@ -57,7 +57,7 @@ impl PropertyRules {
                 max: self.max,
                 ..Self::default()
             },
-            PropertyKind::Boolean | PropertyKind::Entity => Self::default(),
+            PropertyKind::Boolean | PropertyKind::Url | PropertyKind::Entity => Self::default(),
         };
 
         (rules != Self::default()).then_some(rules)

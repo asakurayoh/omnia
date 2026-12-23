@@ -92,9 +92,10 @@ whole, the links and the avatar menu.
   should not stretch, like a segmented control, in a `<div>`.
 - **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
   from the properties of its type. Fields stay one per row, never side by side, except the two ends of a range, like
-  **Minimum** and **Maximum** in the property dialog, which share a row in any form. The switch follows the width of the
-  `FieldGroup`, not of the screen, so a dialog on a phone keeps its labels above its fields: from `@md/field-group`
-  (28rem), the `Field` gets
+  **Minimum** and **Maximum** in the property dialog, which share a row in any form, and the two parts of a web address,
+  **Address** and **Text to show**, which share one when their own container is wide enough (`AddressField`), each with
+  a small muted label. The switch follows the width of the `FieldGroup`, not of the screen, so a dialog on a phone keeps
+  its labels above its fields: from `@md/field-group` (28rem), the `Field` gets
   `@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2`,
   its `FieldLabel` `@md/field-group:pt-2` to line up with the control's text, and its `FieldError`
   `@md/field-group:col-start-2` to sit under the control. A form with an [image](#images), like the item form or that of
@@ -130,6 +131,18 @@ whole, the links and the avatar menu.
   (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
   smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
   tone or an opacity would go under it. Never put secondary text on a muted background, where it would too.
+
+## Links to other sites
+
+A web address that a user entered shows on a card, and in its preview, as a `WebLink`
+(`resources/js/components/web-link.tsx`). The activity log shows it as plain text.
+
+- **It's underlined, and opens in a new tab,** which an external link icon says, and a hidden text for screen readers.
+  It has `rel="noopener noreferrer"`.
+- **Its text can say anything, so a tooltip shows its real domain** on hover and on focus. Without a text, the domain
+  is what shows.
+- **Only `openableUrl` gives it an address:** what it refuses is plain text (see [web
+  addresses](items.md#web-addresses)).
 
 ## Dialogs
 

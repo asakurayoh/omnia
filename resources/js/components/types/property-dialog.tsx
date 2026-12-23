@@ -1,4 +1,4 @@
-import { AlignLeftIcon, HashIcon, LinkIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
+import { AlignLeftIcon, GlobeIcon, HashIcon, LinkIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
@@ -39,12 +39,13 @@ export const propertyKinds: KindOption[] = [
     },
     { kind: 'number', icon: HashIcon, label: 'properties.kind_number', hint: 'properties.kind_number_hint' },
     { kind: 'boolean', icon: ToggleRightIcon, label: 'properties.kind_boolean', hint: 'properties.kind_boolean_hint' },
+    { kind: 'url', icon: GlobeIcon, label: 'properties.kind_url', hint: 'properties.kind_url_hint' },
     { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
 ];
 
-/** What can be associated with an entity: anything but a long text. */
+/** What can be associated with an entity: anything but a long text or a web address. */
 const linkValueKinds = propertyKinds.filter(
-    (option): option is KindOption<LinkValueKind> => option.kind !== 'long_text',
+    (option): option is KindOption<LinkValueKind> => option.kind !== 'long_text' && option.kind !== 'url',
 );
 
 /** The kind's option, its icon and its label. */

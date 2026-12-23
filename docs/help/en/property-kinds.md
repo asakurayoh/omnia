@@ -14,6 +14,7 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | **Long text** | Paragraphs | A description, notes | No, too long |
 | **Number** | A whole number | A number of pages, a year | Yes |
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
+| **Link** | A web address, with an optional text to show in its place | A publisher’s website, a page about the item | No |
 | **Entity** | A link to one or several shared entities. For item types only | The authors of a book, its publisher | Yes |
 
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
@@ -23,6 +24,10 @@ An **Entity** in a title or a subtitle shows the entity’s own title, or the fi
 type, like an author’s name and nationality. Several are separated by commas, like “Terry Pratchett, Neil Gaiman”.
 Elsewhere on the card, the fields are chosen in the **Layout**. To choose between a **Text** and an **Entity**, see
 [Item types, properties and items](concepts.md#link-items-to-entities).
+
+A **Link** opens in a new tab from the card (see [Add a web address](my-collection.md#add-a-web-address)). A property
+that has values can’t change between **Text** and **Link**: to turn the addresses of a **Text** into links, add a
+**Link** property and fill it in.
 
 ## Other fields of a property
 

@@ -33,7 +33,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `id`, `item_type_id` | ULIDs, like the type's |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
-| `kind` | `text`, `long_text`, `number`, `boolean` or `entity` (`PropertyKind`) |
+| `kind` | `text`, `long_text`, `number`, `boolean`, `url` or `entity` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
@@ -155,7 +155,7 @@ With **Several values**, a property can also associate one value with each entit
 | Key | What |
 | --- | --- |
 | `label` | **Value label**: what the value is called in the form |
-| `kind` | **Value kind**: any [kind](#data) but `long_text` |
+| `kind` | **Value kind**: any [kind](#data) but `long_text` and `url` (`PropertyKind::fits_link_value`) |
 | `entity_type_id` | For the `entity` kind only, the type of the entities it can be. Like the property's own, that type can't be deleted |
 | `required` | **Value required for each entity** |
 | `rules` | [What each value must respect](#rules), left out without any |
@@ -165,7 +165,7 @@ With **Several values**, a property can also associate one value with each entit
 | Refused | Error on | Key |
 | --- | --- | --- |
 | No label, or one of more than 255 characters | `label` | `errors.required`, `errors.too_long` |
-| `long_text` | `kind` | `errors.invalid` |
+| `long_text` or `url` | `kind` | `errors.invalid` |
 | No entity type for the `entity` kind, or one that doesn't exist | `entity_type_id` | `errors.required`, `errors.invalid` |
 
 For another kind of property, or without **Several values**, it ignores `link_value` and stores `NULL`. How items hold
@@ -374,6 +374,7 @@ Only short values fit a title or a subtitle:
 | `entity` | yes: the titles of the entities, or their [fields](#fields-of-an-entity), separated by commas |
 | `long_text` | no (too long) |
 | `boolean` | no |
+| `url` | no: a link can’t be opened from there |
 
 `PropertyKind::fits_header` holds the rule on the server, and `fitsHeader` in `resources/js/lib/item-header.ts`
 in the interface. A new property kind states its eligibility when it is introduced: add its row here, its case to
@@ -617,10 +618,10 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
 come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
 nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
-for a long text and Yes for a yes/no. A text with a [format](#formats) gets a number in it instead. An entity has
-example values for its [fields](#fields-of-an-entity), like American for an author's nationality (`sampleTitleValues`).
-On the card, a property that [associates a value](#a-value-for-each-entity) with its entities also has one in
-parentheses, like the role Paul Atreides (`withCardValues`).
+for a long text, Yes for a yes/no and a page of `example.com` for a web address. A text with a [format](#formats) gets a
+number in it instead. An entity has example values for its [fields](#fields-of-an-entity), like American for an author's
+nationality (`sampleTitleValues`). On the card, a property that [associates a value](#a-value-for-each-entity) with its
+entities also has one in parentheses, like the role Paul Atreides (`withCardValues`).
 
 The rules of the layout (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

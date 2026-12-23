@@ -36,11 +36,11 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
    dans **Propriétés disponibles** : si vous les y laissez, les cartes n’affichent que leur en-tête.
 9. Sélectionnez **Créer**.
 
-Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long** ou **Oui/Non**,
-l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les [champs choisis
-pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type d’entité**, tout
-comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées, même renommées : une
-propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
+Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long**, **Oui/Non** ou
+**Lien**, l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les
+[champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type
+d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées, même
+renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -159,15 +159,15 @@ tant que vous restez sur l’en-tête.
 
 ### Quand aucune propriété ne peut servir de titre
 
-Si le type n’a que des propriétés **Texte long** et **Oui/Non**, l’étape n’a aucun gabarit, et les items affichent
-« Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre** ou **Entité** au type pour donner un titre à ses
-items.
+Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, l’étape n’a aucun gabarit, et les items
+affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre** ou **Entité** au type pour donner un titre à
+ses items.
 
 ## Configurer la disposition de la carte
 
-Dans **Ma collection**, la carte d’un item affiche son titre et son sous-titre, tirés de l’[en-tête](#configurer-len-tête),
-puis les propriétés que la disposition de la carte place sous eux. L’étape et la boîte de dialogue **Disposition** ont
-deux parties :
+Dans **Ma collection**, la carte d’un item affiche son titre et son sous-titre, tirés de
+l’[en-tête](#configurer-len-tête), puis les propriétés que la disposition de la carte place sous eux. L’étape et la
+boîte de dialogue **Disposition** ont deux parties :
 
 - **Propriétés disponibles**, d’abord : les propriétés que la carte n’affiche pas. Une propriété laissée là s’affiche
   quand même dans l’en-tête si un gabarit l’utilise.
@@ -256,8 +256,8 @@ Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dial
 
 ### Supprimer une propriété utilisée dans l’en-tête
 
-Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long** ou
-**Oui/Non**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**
+ou **Lien**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme
   les gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.

@@ -14,7 +14,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 use spatie_activitylog::Activity;
 
-/// Entities with a name, a nationality, a birth year and a biography.
+/// Entities with a name, a nationality, a birth year, a biography and a website.
 async fn entity_type(plural: &str) -> laravel::Result<EntityType> {
     let entity_type = create!(EntityType::factory() { plural, slug: plural.to_lowercase() }).await?;
     for (position, (slug, kind)) in (0..).zip([
@@ -22,6 +22,7 @@ async fn entity_type(plural: &str) -> laravel::Result<EntityType> {
         ("nationality", PropertyKind::Text),
         ("born", PropertyKind::Number),
         ("biography", PropertyKind::LongText),
+        ("website", PropertyKind::Url),
     ]) {
         create!(entity_type.properties() { label: slug, slug, kind, required: false, position }).await?;
     }
@@ -149,7 +150,7 @@ async fn a_header_shows_chosen_fields_of_its_entities(app: Application) -> larav
         )
         .equals("itemTypes.0.header.templates.0.subtitle.0.secondary", false)
         .equals("itemTypes.0.header.templates.1.subtitle.0.fields", json!([]))
-        .has_count("entityTypes.0.properties", 4);
+        .has_count("entityTypes.0.properties", 5);
 
     Ok(())
 }
@@ -161,12 +162,13 @@ async fn a_header_refuses_fields_that_its_entities_cannot_show(app: Application)
     let publishers = entity_type("Publishers").await?;
     let books = item_type("Books", &authors).await?;
     let (name, biography) = (field(&authors, "name").await?, field(&authors, "biography").await?);
-    let elsewhere = field(&publishers, "name").await?;
+    let (website, elsewhere) = (field(&authors, "website").await?, field(&publishers, "name").await?);
     let path = format!("/item-types/{}/header", books.id);
     let save = |form: Value| app.put(&path).acting_as(&admin).json(form);
 
     for (fields, key, message) in [
         (json!([{ "property": biography.id }]), "0.property", "errors.invalid"),
+        (json!([{ "property": website.id }]), "0.property", "errors.invalid"),
         (json!([{ "property": elsewhere.id }]), "0.property", "errors.invalid"),
         (json!([{ "property": "name" }]), "0.property", "errors.invalid"),
         (json!([{ "prefix": "(" }]), "0.property", "errors.invalid"),
@@ -372,7 +374,7 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
         .json(json!({ "properties": without }))
         .await
         .assert_invalid_messages(&[(key.as_str(), "errors.property_in_item_types")]);
-    assert_eq!(authors.properties().count().await?, 4, "nothing is saved");
+    assert_eq!(authors.properties().count().await?, 5, "nothing is saved");
     assert_eq!(subtitle(&books).await?[0]["fields"].as_array().map(Vec::len), Some(2));
     assert_eq!(Activity::query().count().await?, entries);
 
@@ -387,14 +389,14 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
         .await
         .assert_invalid(&[format!("item_type_fields.{}", name.id).as_str()])
         .assert_valid(&[key.as_str()]);
-    assert_eq!(authors.properties().count().await?, 4);
+    assert_eq!(authors.properties().count().await?, 5);
 
     app.put(&path)
         .acting_as(&admin)
         .json(json!({ "properties": without, "remove_fields": [nationality.id] }))
         .await
         .assert_redirect_to("/entity-types");
-    assert_eq!(authors.properties().count().await?, 3);
+    assert_eq!(authors.properties().count().await?, 4);
     let left = subtitle(&books).await?[0]["fields"].clone();
     assert_eq!(left.as_array().map(Vec::len), Some(1));
     assert_eq!(left[0]["property"], json!(name.id));
@@ -562,12 +564,13 @@ async fn a_layout_refuses_fields_that_the_card_cannot_show(app: Application) -> 
     let publishers = entity_type("Publishers").await?;
     let books = item_type("Books", &authors).await?;
     let (name, biography) = (field(&authors, "name").await?, field(&authors, "biography").await?);
-    let elsewhere = field(&publishers, "name").await?;
+    let (website, elsewhere) = (field(&authors, "website").await?, field(&publishers, "name").await?);
     let path = format!("/item-types/{}/layout", books.id);
     let save = |form: Value| app.put(&path).acting_as(&admin).json(form);
 
     for (fields, key, message) in [
         (json!([{ "property": biography.id }]), "0.property", "errors.invalid"),
+        (json!([{ "property": website.id }]), "0.property", "errors.invalid"),
         (json!([{ "property": elsewhere.id }]), "0.property", "errors.invalid"),
         (json!([{ "prefix": "(" }]), "0.property", "errors.invalid"),
         (

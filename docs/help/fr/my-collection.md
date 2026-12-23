@@ -56,11 +56,22 @@ Chaque champ dépend du type de sa propriété :
 | **Texte** | Une ligne | Jusqu’à 255 caractères, ou un numéro comme un ISBN ou un code-barres quand la propriété en demande un |
 | **Texte long** | Une zone pour des paragraphes | Toute longueur. Les sauts de ligne sont conservés |
 | **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
+| **Lien** | **Adresse** et **Texte à afficher** | Une adresse `http` ou `https` d’au plus 2048 caractères, et un texte facultatif d’au plus 255 (voir [Ajouter une adresse web](#ajouter-une-adresse-web)) |
 | **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
 Une propriété peut aussi demander une certaine longueur, ou un nombre entre deux limites, comme une année entre 1450 et
 2100. Un ISBN ou un code-barres peut s’écrire avec ou sans espaces et traits d’union : Omnia l’affiche à sa façon.
+
+### Ajouter une adresse web
+
+Une propriété **Lien** a deux champs, côte à côte, ou l’un sous l’autre sur un téléphone :
+
+- **Adresse** : l’adresse de la page, comme `https://example.com`. Si vous omettez `https://` devant un domaine,
+  comme dans `example.com/page`, Omnia l’ajoute. Une adresse d’un autre type que `http` ou `https`, comme `mailto:`, est
+  refusée, tout comme celle qui contient un nom d’utilisateur ou un mot de passe.
+- **Texte à afficher** : ce que la carte montre à la place de l’adresse, comme « Page de l’éditeur ». Sans lui, la carte
+  montre le domaine du site, comme « example.com ».
 
 ### Corriger une valeur refusée
 
@@ -157,6 +168,10 @@ suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pra
 aussi montrer d’autres détails d’une entité, comme « Terry Pratchett · Britannique », qui suivent également ses
 modifications. La valeur remplie pour une entité la suit entre parenthèses, sauf dans le titre et le sous-titre; un
 Oui/Non affiche son libellé quand il vaut **Oui**, et rien autrement.
+
+Une adresse web s’affiche comme un lien, avec une icône qui indique qu’elle s’ouvre dans un nouvel onglet. Quand elle a
+son propre texte, sur un ordinateur, placez le pointeur dessus ou allez-y avec Tab pour voir le domaine où elle mène
+vraiment.
 
 Un ISBN s’affiche avec des traits d’union, comme « 978-2-07-036822-8 ». Copié depuis les propriétés d’une carte, il ne
 donne que ses chiffres, prêts à coller dans une recherche; copié depuis un titre ou un sous-titre, il garde ses traits

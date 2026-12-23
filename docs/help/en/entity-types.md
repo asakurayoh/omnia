@@ -40,8 +40,8 @@ Each type has its own page, in the header’s **Entities** menu, where every use
 9. Select **Create**.
 
 You can go back a step at any time without losing what you filled in. A property you remove leaves the header and the
-card; one you change to **Long text** or **Yes/No** leaves the header only. When no template is left, the suggested
-header comes back. A property you add goes to **Available properties**.
+card; one you change to **Long text**, **Yes/No** or **Link** leaves the header only. When no template is left, the
+suggested header comes back. A property you add goes to **Available properties**.
 
 ## Set up the header
 
@@ -75,8 +75,8 @@ With his nationality empty, he would use template 2. When no template can be use
   over without it.
 
 When the last template has an optional property, a warning says that some entities may show “Untitled author”: generate
-its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text** and
-**Yes/No** properties, no property can be the title: add a **Text** or **Number** property.
+its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
+**Yes/No** and **Link** properties, no property can be the title: add a **Text** or **Number** property.
 
 ## Choose the displayed properties
 
@@ -109,8 +109,8 @@ until you select **Save**, which stays disabled until you change something.
 A property that entities have a value for can’t be deleted, nor change type: a small dialog says how many use it. You
 can still rename it.
 
-When you delete a property that the header uses, or change its type to **Long text** or **Yes/No**, which can’t be in a
-title or a subtitle:
+When you delete a property that the header uses, or change its type to **Long text**, **Yes/No** or **Link**, which
+can’t be in a title or a subtitle:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.
@@ -118,9 +118,9 @@ title or a subtitle:
   become identical are merged into one.
 
 An item type can also show the property, in its header or on its cards, like the nationality of an author under the
-title of a book. When you delete such a property, or change its type to **Long text** or **Yes/No**, Omnia names these
-item types when you save. Select **Save and remove** to take the property out of them too, or **Cancel** to go back to
-the properties.
+title of a book. When you delete such a property, or change its type to **Long text**, **Yes/No** or **Link**, Omnia
+names these item types when you save. Select **Save and remove** to take the property out of them too, or **Cancel** to
+go back to the properties.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 
