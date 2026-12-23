@@ -162,3 +162,23 @@ async fn each_network_address_gets_at_most_twenty_logged_refusals_an_hour(app: A
 
     Ok(())
 }
+
+#[laravel::test]
+async fn addresses_of_one_ipv6_network_share_the_limit_of_logged_refusals(_app: Application) -> laravel::Result<()> {
+    let refuse = |ip: String| async move {
+        security_log::sign_in_refused(None, Method::Code, Reason::CodeInvalid, ip.parse().unwrap()).await
+    };
+
+    let logged = refusals(async {
+        for host in 1..=25 {
+            refuse(format!("2001:db8::{host}")).await?;
+        }
+        refuse("2001:db8:0:1::1".into()).await
+    })
+    .await?;
+
+    assert_eq!(logged.len(), 21);
+    assert!(logged[1].contains("ip=2001:db8::2"), "the line keeps the exact address");
+
+    Ok(())
+}

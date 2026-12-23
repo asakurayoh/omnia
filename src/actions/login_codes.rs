@@ -16,6 +16,7 @@ use crate::actions::security_log::{self, Method, Reason};
 use crate::mail::{LOGIN_CODE_MINUTES, LoginCode};
 use crate::models::{Setting, User};
 use crate::support::codes;
+use crate::support::network::network;
 
 const CODE_LENGTH: usize = 6;
 
@@ -41,7 +42,7 @@ pub enum Rejected {
 /// Email a new code to `email` if it belongs to a user and the address may receive one now. Only `ip` asking too often
 /// is rejected, so the answer never reveals which accounts exist.
 pub async fn send(ip: IpAddr, email: &str) -> laravel::Result<Result<(), Rejected>> {
-    if rate_limit::attempt(&format!("login-code-requests:{ip}"), REQUESTS_PER_ADDRESS)
+    if rate_limit::attempt(&format!("login-code-requests:{}", network(ip)), REQUESTS_PER_ADDRESS)
         .await?
         .is_err()
     {

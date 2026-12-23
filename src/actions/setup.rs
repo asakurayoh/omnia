@@ -9,6 +9,7 @@ use spatie_activitylog::without_logging;
 use spatie_permission::HasRoles;
 
 use crate::models::{Locale, Setting, Unreadable, User, permissions};
+use crate::support::network::network;
 
 /// Wrong tokens allowed per minute and address, so the token can't be guessed.
 const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
@@ -119,7 +120,7 @@ pub async fn complete(
 
 /// Count a token attempt from `ip`, and whether it's still allowed.
 async fn attempt(ip: IpAddr) -> laravel::Result<bool> {
-    Ok(rate_limit::attempt(&format!("setup:{ip}"), TOKEN_ATTEMPTS)
+    Ok(rate_limit::attempt(&format!("setup:{}", network(ip)), TOKEN_ATTEMPTS)
         .await?
         .is_ok())
 }

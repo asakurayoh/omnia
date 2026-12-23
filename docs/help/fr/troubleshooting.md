@@ -25,8 +25,8 @@ niveau `debug` écrit beaucoup.
 Chaque connexion refusée y est une ligne, au niveau `warn`, qui indique « Sign-in refused ». Elle donne l’adresse
 courriel essayée, la méthode (`Code` ou `Google`), l’adresse IP et la raison : `CodeInvalid` pour un code erroné ou
 expiré, `GoogleUnknown` pour un compte Google qu’aucun utilisateur n’a, ou `GoogleDomain` pour un compte hors du domaine
-Workspace. Pour que personne ne puisse remplir les journaux, il y en a au plus 20 par heure pour une adresse IP, et plus
-aucune après 5 codes erronés en une heure pour une adresse courriel.
+Workspace. Pour que personne ne puisse remplir les journaux, il y en a au plus 20 par heure pour une adresse IP (un
+réseau `/64` en IPv6), et plus aucune après 5 codes erronés en une heure pour une adresse courriel.
 
 ## La page de connexion ne propose pas de code
 
@@ -58,9 +58,9 @@ compte Omnia.
 
 ## Tout le monde voit « Trop de tentatives »
 
-Omnia limite les tentatives de connexion par adresse IP de visiteur. Derrière un proxy inverse sans
-`TRUSTED_PROXIES`, tous les visiteurs semblent venir du proxy et partagent une seule limite. Inscrivez l’adresse du
-proxy dans `TRUSTED_PROXIES`. Voir la [Référence du serveur](server-reference.md#variables-denvironnement).
+Omnia limite les tentatives de connexion par adresse IP de visiteur, ou par réseau `/64` en IPv6. Derrière un proxy
+inverse sans `TRUSTED_PROXIES`, tous les visiteurs semblent venir du proxy et partagent une seule limite. Inscrivez
+l’adresse du proxy dans `TRUSTED_PROXIES`. Voir la [Référence du serveur](server-reference.md#variables-denvironnement).
 
 ## Les liens des courriels pointent vers la mauvaise adresse
 

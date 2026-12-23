@@ -154,6 +154,20 @@ async fn the_emailed_code_signs_the_user_in(app: Application) -> laravel::Result
 }
 
 #[laravel::test]
+async fn addresses_of_one_ipv6_network_share_the_limit_of_code_requests(_app: Application) -> laravel::Result<()> {
+    let ask = async |ip: &str| login_codes::send(ip.parse().unwrap(), "stranger@example.com").await;
+
+    for host in 1..=30 {
+        assert_eq!(ask(&format!("2001:db8::{host}")).await?, Ok(()));
+    }
+
+    assert_eq!(ask("2001:db8::31").await?, Err(Rejected::TooManyAttempts));
+    assert_eq!(ask("2001:db8:0:1::1").await?, Ok(()));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_code_works_only_once(app: Application) -> laravel::Result<()> {
     ada().await?;
     let mail = mail::fake();

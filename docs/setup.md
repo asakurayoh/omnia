@@ -26,7 +26,7 @@ In production, run the binary as the user Omnia runs as: `sudo -u omnia ./omnia 
   settings fail.
 - It is never written to the logs.
 - No token is accepted before one has been generated.
-- Each address may try 5 tokens a minute, on "Continue" and on the final submit together.
+- Each address, or `/64` network for IPv6, may try 5 tokens a minute, on "Continue" and on the final submit together.
 - Once an administrator exists, the command refuses to run and `/setup` redirects to `/login`.
 
 ## The flow
