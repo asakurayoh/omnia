@@ -3,15 +3,15 @@ import { Fragment, type ReactNode } from 'react';
 
 import { entriesByDay } from '@/components/activity-log/entries-by-day';
 import { dateLocales, type Locale } from '@/lib/i18n';
-import type { ActivityEntry } from '@/types';
+import type { LoggedChange } from '@/types';
 
 /** The entries grouped by day, in their order, each as `children` shows it: a list item, like `Entry`. */
-export function Days({
+export function Days<T extends LoggedChange>({
     entries,
     children,
 }: {
-    entries: ActivityEntry[];
-    children: (entry: ActivityEntry) => ReactNode;
+    entries: T[];
+    children: (entry: T) => ReactNode;
 }) {
     const { locale } = usePage<{ locale: Locale }>().props;
 

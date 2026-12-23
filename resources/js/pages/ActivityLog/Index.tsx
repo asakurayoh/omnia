@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { HistoryIcon } from 'lucide-react';
 
 import { sentenceOf, tagOf } from '@/components/activity-log/activity-entry';
+import { authorName, authors } from '@/components/activity-log/author';
 import { Days } from '@/components/activity-log/days';
 import { Entry } from '@/components/activity-log/entry';
 import { EmptyState } from '@/components/empty-state';
@@ -37,11 +38,6 @@ const logNames: Record<ActivityLogName, TranslationKey> = {
     entities: 'nav.entities',
 };
 
-/** The authors that are not users. */
-const authors: Record<string, TranslationKey> = {
-    console: 'activity.console',
-};
-
 const actionNames: Record<ActivityAction, TranslationKey> = {
     added: 'activity.action_added',
     edited: 'activity.action_edited',
@@ -72,11 +68,7 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
     };
     const applied = filtersOf(draftsOf(filters));
     const { drafts, apply } = useFilterDrafts(applied, { draftsOf, filtersOf }, (filters) => filters);
-    const authorOf = ({ causer_type: type, causer_id: id }: ActivityEntry) => {
-        if (type === 'user' && id) return names.get(id) ?? t('activity.deleted_user', { id });
-
-        return t(authors[type ?? ''] ?? 'activity.unknown_author');
-    };
+    const authorOf = (entry: ActivityEntry) => authorName(entry, names.get(entry.causer_id ?? ''), t);
     const sentence = (entry: ActivityEntry) => {
         const tag = tagOf(entry, t, typeNames);
 

@@ -33,6 +33,7 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | Add an entity | `POST /entities` | `entities::store` |
 | Replace its values, and its image if asked | `PUT /entities/{entity}` | `entities::update` |
 | Delete it | `DELETE /entities/{entity}` | `entities::destroy` |
+| Show its history | `GET /entities/{entity}/history` | `entity_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` (see [images](images.md#showing)) |
 
 - **The list of the types** renders `EntityLists/Index`, for every signed-in user, with `entityTypes`: the types in the
@@ -163,8 +164,8 @@ those who can manage them.
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
 its title and subtitle (`CardHeading`), how many of the user's own items use it, then `EntityActions`: **Edit**,
-**Copy** and, with `manage entity types`, the delete button; on a phone, a pencil and a menu with the others. The
-number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), links to [those
+**Copy**, **History** and, with `manage entity types`, the delete button; on a phone, a pencil and a menu with the
+others. The number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), links to [those
 items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the [image](images.md)
 are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
 [filters](items.md#the-filters-on-the-page) as an item type's, for the [filterable](item-types.md#filterable) properties
@@ -181,6 +182,13 @@ Entities have their own log, `entities` (`LogName::Entities`), with the events a
 log](items.md#activity-log): `title`, `entity_type_id`, `singular`, `gender`, `labels`, `image`, `link_values` and
 `entities`, the titles of the entities it links to. A change of the type's header, or of an entity [that the title
 shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
+
+## History
+
+Every signed-in user opens the changes of an entity from its row, since everyone may edit it. Only those with the
+`view activity log` permission see, and receive, who made each one: see [the history of an item or an
+entity](activity-log.md#the-history-of-an-item-or-an-entity). The changes are [kept as long as the
+entity](activity-log.md#retention).
 
 ## What entity types do with entities
 

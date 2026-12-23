@@ -1,5 +1,6 @@
-import { CopyIcon, EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, EllipsisVerticalIcon, HistoryIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
+import { HistoryButton } from '@/components/activity-log/history-button';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -14,12 +15,13 @@ type Props = {
     name: string;
     onEdit: () => void;
     onCopy: () => void;
+    onShowHistory: () => void;
     /** Left out for those who can't delete. */
     onDelete?: () => void;
 };
 
 /** The actions of an entity's row: side by side or, on a phone, a pencil and a menu with the others. */
-export function EntityActions({ name, onEdit, onCopy, onDelete }: Props) {
+export function EntityActions({ name, onEdit, onCopy, onShowHistory, onDelete }: Props) {
     const t = useTranslation();
 
     return (
@@ -38,6 +40,7 @@ export function EntityActions({ name, onEdit, onCopy, onDelete }: Props) {
                 >
                     <CopyIcon />
                 </Button>
+                <HistoryButton name={name} onClick={onShowHistory} />
                 {onDelete && (
                     <Button
                         variant="ghost"
@@ -77,6 +80,10 @@ export function EntityActions({ name, onEdit, onCopy, onDelete }: Props) {
                         <DropdownMenuItem onSelect={onCopy}>
                             <CopyIcon />
                             {t('common.copy')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={onShowHistory}>
+                            <HistoryIcon />
+                            {t('history.label')}
                         </DropdownMenuItem>
                         {onDelete && (
                             <DropdownMenuItem variant="destructive" onSelect={onDelete}>

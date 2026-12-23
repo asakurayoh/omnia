@@ -24,7 +24,7 @@ mod user;
 mod values;
 mod web_address;
 
-pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogName};
+pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, History, LogName};
 pub use activity_filters::{ActivityAction, ActivityFilters};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};

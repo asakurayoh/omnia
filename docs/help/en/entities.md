@@ -91,6 +91,17 @@ To add an entity that looks like another one, start from a copy.
 Nothing is added before that, and the original never changes. A value or an image can be refused, as in the copy of an
 item: see [Copy an item](my-collection.md#copy-an-item).
 
+## See the history of an entity
+
+Everyone can edit an entity, and everyone can see what changed in it, and when.
+
+On its row, select the history button (the clock with an arrow). On a phone, select the three dots, then **History**.
+
+The changes show as in the history of an item: see [See the history of an
+item](my-collection.md#see-the-history-of-an-item). An entity’s history doesn’t say who made them, except to the
+administrators who can read the activity log. It lasts as long as the entity. A change that an administrator makes to
+the entity type doesn’t show in it.
+
 ## Delete an entity
 
 Only administrators, who manage entity types, have the delete button (the bin) on each row; on a phone, it’s **Delete**,

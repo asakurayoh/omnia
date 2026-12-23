@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use laravel::auth::policy;
+use laravel::auth::{Access, policy};
 use laravel::db;
 use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
@@ -170,5 +170,14 @@ pub struct ItemPolicy;
 impl ItemPolicy {
     pub fn manage(user: &User, item: &Item) -> bool {
         item.user_id == user.id
+    }
+
+    /// Someone else's item answers as if it didn't exist.
+    pub fn view_history(user: &User, item: &Item) -> Access {
+        if Self::manage(user, item) {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 }

@@ -30,7 +30,8 @@ s’affichent en anglais.
 | `queue:work` | Lance le processus de file d’attente, qui envoie les courriels |
 | `schedule:run` | Exécute les tâches planifiées dues; à lancer toutes les minutes |
 | `schedule:list` | Liste les tâches planifiées |
-| `activitylog:clean --force` | Supprime dès maintenant les entrées du journal d’activité de plus d’un an, sans attendre le passage quotidien du planificateur. `--days=30` ne garde que les 30 derniers jours |
+| `activitylog:clean --force` | Supprime dès maintenant toutes les entrées du journal d’activité de plus d’un an. Contrairement au passage quotidien du planificateur, elle supprime aussi les anciennes modifications dans l’historique des items et des entités qui existent encore. `--days=30` ne garde que les 30 derniers jours |
+| `activitylog:clean <journal> --force` | La même chose, pour un seul journal, ce qui épargne les historiques : `security`, `users`, `settings`, `item_types` ou `entity_types` |
 
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
 que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou quand
@@ -47,7 +48,7 @@ administrateur de démonstration, sans passer par la configuration. Elle sert au
 | --- | --- | --- |
 | Serveur Web | `./omnia` | Sert l’application |
 | Processus de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
-| Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an |
+| Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an, sauf celles des items et des entités qui existent encore |
 
 ## Variables d’environnement
 

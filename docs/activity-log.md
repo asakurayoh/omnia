@@ -2,7 +2,9 @@
 
 The activity log records who did what: sign-ins and sign-outs, users and their email changes, settings changes, changes
 to item types, entity types and their properties, and the items and entities users add, edit and delete. Users with the
-`view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for a year.
+`view activity log` permission read it on [`/activity-log`](#the-page), and every user reads the changes of their own
+items, and of any entity, in its [history](#the-history-of-an-item-or-an-entity). Entries are kept for a year, those of
+items and entities [as long as these exist](#retention).
 
 It is built on [`spatie-laravel-activitylog`](https://spatie.be/docs/laravel-activitylog-rust/v1/introduction), whose
 provider is registered in `src/app.rs`. The package owns the `activity_log` table, its migration and its `Activity`
@@ -150,8 +152,10 @@ components of `resources/js/components/activity-log/`:
 | File | What |
 | --- | --- |
 | `days.tsx`, `entries-by-day.ts` | `Days`, the groups by day, around whatever shows an entry, and the function that makes them |
-| `entry.tsx` | `Entry`, one entry: its icon, a `heading` given by the page, its time and its details |
+| `entry.tsx` | `Entry`, one entry: its icon, a `heading` given by the page or the dialog, its time and its details |
 | `activity-entry.tsx` | `sentenceOf` and `tagOf`, the heading of the log's page, and `details`, what changed |
+| `history-dialog.tsx`, `history-button.tsx` | `HistoryDialog`, [the history of an item or an entity](#the-history-of-an-item-or-an-entity), and `HistoryButton`, which opens it |
+| `author.ts` | `authorName`, what an author is called |
 | `action.ts` | `actionOf`, the action of an event, which is also a [filter](#the-filters), and the color and the icon it gives |
 | `change.tsx`, `diff.ts` | `Change`, which shows a value's old and new parts, and the functions that compare them |
 
@@ -172,6 +176,33 @@ components of `resources/js/components/activity-log/`:
   was, once added or deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then
   too, and so does a property that is [filterable](item-types.md#filterable), or not, unlike others of its kind. A
   property that is no longer shared names the types that kept it.
+
+## The history of an item or an entity
+
+The **History** button of an item's card and of an entity's row opens the changes of that item or entity alone, from its
+own entries. `HistoryDialog` (`resources/js/components/activity-log/history-dialog.tsx`) shows them like the page does,
+with another heading, since its title already names the item: **Edited** or **Added**. It fetches them when it opens,
+without a visit, so the list behind keeps its page and its filters.
+
+| Route | Handler | For |
+| --- | --- | --- |
+| `GET /items/{item}/history` | `item_histories::show` | Its owner. For anyone else, administrators included, it answers `404`, as if the item didn't exist (`ItemPolicy::view_history`) |
+| `GET /entities/{entity}/history` | `entity_histories::show` | Every signed-in user |
+
+Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 30 changes, newest first, and `next`, the
+`?cursor=` of the older ones, `null` when there are none, which **Show more** sends.
+
+Their readers may not view the log, so an entry holds only what the dialog shows:
+
+- its `id`, `event`, `subject_type`, `changes` and `created_at`;
+- of its `properties`, only `labels`, `entities`, `link_values` and `image` (`HISTORY_PROPERTIES`). A property that the
+  dialog must show has to be added there; one that identifies someone never is;
+- its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the
+  `view activity log` permission. Otherwise the key itself is missing. An item's history never has it, since only its
+  owner changes it.
+
+What a type does to its items or entities isn't in their entries, so it isn't in their history: a deleted property, for
+example.
 
 ## Recording something new
 
@@ -199,7 +230,11 @@ with it.
 
 ## Retention
 
-A [scheduled task](help/en/server-reference.md#processes) runs `actions::activity_log::prune` daily at midnight UTC:
-it deletes the entries older than 365 days, the package's `clean_after_days` default. The package's
-`activitylog:clean --force` command does the same at once, and `--days=30` keeps less (see the
-[server reference](help/en/server-reference.md#commands)).
+A [scheduled task](help/en/server-reference.md#processes) runs `actions::activity_log::prune` daily at midnight UTC: it
+deletes the entries older than 365 days, the package's `clean_after_days` default, except those about an item or an
+entity that still exists: its [history](#the-history-of-an-item-or-an-entity) lasts as long as it does. Once it's
+deleted, alone or with its type, its entries follow the same retention as the others.
+
+The package's `activitylog:clean --force` command doesn't make that exception: it deletes every entry older than 365
+days, or than `--days=30`, histories included. A log's name limits it to that log, like
+`activitylog:clean security --force` (see the [server reference](help/en/server-reference.md#commands)).

@@ -262,15 +262,28 @@ export type ActivityChanges = {
     attributes?: Record<string, unknown>;
 };
 
-export type ActivityEntry = {
+/** What an entry shows under its heading, in the activity log and in a history. */
+export type LoggedChange = {
     id: number;
-    log: string | null;
     event: string | null;
     subject_type: string | null;
-    /** `user`, or `console`. */
-    causer_type: string | null;
-    causer_id: string | null;
     changes: ActivityChanges | [];
     properties: Record<string, unknown> | [];
     created_at: string;
+};
+
+export type ActivityCauser = {
+    /** `user`, or `console`. */
+    causer_type: string | null;
+    causer_id: string | null;
+};
+
+export type ActivityEntry = LoggedChange & ActivityCauser & { log: string | null };
+
+/** A change of an item or an entity, with its author only for those who may view the activity log. */
+export type HistoryEntry = LoggedChange & {
+    author?: ActivityCauser & {
+        /** The user's name, or `null` for a deleted user and for the authors that aren't users. */
+        name: string | null;
+    };
 };

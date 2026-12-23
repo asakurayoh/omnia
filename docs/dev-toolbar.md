@@ -29,7 +29,7 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
 | Language | Always | Switches the application language. |
 | Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu but without an entry in the activity log. Signed out, forces light or dark in this browser, or follows the device again. |
-| Clear the activity log | Always | Empties the [activity log](activity-log.md), after a confirmation, then says so in its dialog. |
+| Clear the activity log | Always | Empties the [activity log](activity-log.md), the histories of items and entities included, after a confirmation, then says so in its dialog. |
 | Fill with demo data | Always | Empties the database and the uploaded images like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
 | Reset the application | Always | Empties the database and the uploaded images, signs everyone out, then shows a new setup token on `/setup`. |
 

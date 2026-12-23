@@ -2,12 +2,14 @@
 
 use std::future::Future;
 
+use laravel::db::{self, Condition, col};
+use laravel::prelude::*;
 use serde_json::{Map, Value};
 use spatie_activitylog::{
     Activity, ActivityLog, ActivityModel, Attributes, Model, ModelRef, ModelSnapshot, with_causer,
 };
 
-use crate::models::{Author, LogName, User};
+use crate::models::{Author, Entity, Item, LogName, User};
 
 /// One entry to record: `event` in `log`, about `subject` if any.
 pub struct Entry<'a> {
@@ -123,10 +125,29 @@ pub async fn clear() -> laravel::Result<()> {
     Ok(())
 }
 
-/// Delete the activities older than the retention period, a year by default. The scheduler runs it daily.
+/// Delete the activities older than the retention period, a year by default, but for those of the items and entities
+/// that still exist: their history lasts as long as they do. The scheduler runs it daily.
 pub async fn prune() -> laravel::Result<()> {
-    let logger = ActivityLog::default();
-    logger.clean(logger.config().clean_after_days, None).await?;
+    let days = ActivityLog::default().config().clean_after_days;
+
+    Activity::query()
+        .filter(Activity::created_at.lt(laravel::now() - i64::from(days).days()))
+        .filter(!about_existing::<Item>())
+        .filter(!about_existing::<Entity>())
+        .delete()
+        .await?;
 
     Ok(())
+}
+
+/// Whether an activity is about an `M` that still exists.
+fn about_existing<M: Model>() -> Condition {
+    let (activities, table) = (Activity::META.table, M::META.table);
+
+    db::exists(
+        db::table(table)
+            .select([format!("{table}.id")])
+            .filter(col(format!("{activities}.subject_type")).eq(M::META.morph))
+            .filter(col(format!("{table}.id")).eq(col(format!("{activities}.subject_id")))),
+    )
 }

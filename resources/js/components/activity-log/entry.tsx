@@ -6,17 +6,20 @@ import { details, type TypeNames } from '@/components/activity-log/activity-entr
 import { Change, ImageChange } from '@/components/activity-log/change';
 import { dateLocales, type Locale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { ActivityEntry } from '@/types';
+import type { LoggedChange } from '@/types';
+
+const noTypeNames: TypeNames = { itemTypes: new Map(), entityTypes: new Map() };
 
 /** An entry in its day: an icon in the color of its action, `heading`, its time, and what changed under them. */
 export function Entry({
     entry,
     heading,
-    typeNames,
+    typeNames = noTypeNames,
 }: {
-    entry: ActivityEntry;
+    entry: LoggedChange;
     heading: ReactNode;
-    typeNames: TypeNames;
+    /** Only for the entries about types and properties: those of an item or an entity keep the names they need. */
+    typeNames?: TypeNames;
 }) {
     const t = useTranslation();
     const { locale } = usePage<{ locale: Locale }>().props;
