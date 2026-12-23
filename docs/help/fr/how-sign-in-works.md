@@ -49,6 +49,6 @@ connecté, la page d’aide **Changer son nom, son courriel ou son thème** expl
 
 ## Ce qu’Omnia consigne
 
-Omnia consigne chaque connexion, tentative refusée et déconnexion, avec l’adresse IP d’où elle vient, dans un
-journal d’activité que les administrateurs peuvent consulter. Les changements de votre adresse courriel y sont aussi
-consignés.
+Omnia consigne chaque connexion et déconnexion, avec l’adresse IP d’où elle vient, dans un journal d’activité que les
+administrateurs peuvent consulter. Les changements de votre adresse courriel y sont aussi consignés. Une tentative
+refusée va plutôt dans les journaux du serveur, avec l’adresse courriel essayée et l’adresse IP, jamais le code.

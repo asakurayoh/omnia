@@ -349,23 +349,25 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 
 | Property | What |
 | --- | --- |
+| `title` | The title that the type's header gives the item, after the change; `null` when it's untitled. Missing from the entries recorded before it was kept |
 | `item_type_id` | The item's type |
-| `singular`, `gender` | The type's singular name, for “Added a book”, and its gender, which picks the French article: « A ajouté une figurine » |
+| `singular`, `gender` | The type's singular name, for the tag after the title and for “Untitled book”, and its gender |
 | `labels` | Every property's label, by property id, to name the changed values |
 | `image` | What happened to the image: `added`, `replaced` or `removed`. Left out when it didn't change, and for a deletion |
 | `link_values` | The `label` and the `kind` of the value that each property [associates with its entities](#the-value-of-a-link), by property id. Left out when none does |
 | `entities` | The `title` of each entity the item links to or has as the value of a link, before or after the change, with the `singular` name of its type, by entity id |
 
-`Item::before_activity_logged` reads all but `image` and `entities` from the item's type, so each write loads it first,
-with its properties. The titles of the entities take a query, which that function can't make: `actions::items` writes
-the item `without_logging`, and records the entry itself, with the titles and the image's change (`record`, through
-`actions::activity_log::record_event`). An edit of the image alone has an entry too, with no changed value
-(`log_empty_changes`); an edit that changes nothing has none.
+`Item::before_activity_logged` reads all but `title`, `image` and `entities` from the item's type, so each write loads
+it first, with its properties. The titles of the entities take a query, which that function can't make: `actions::items`
+writes the item `without_logging`, and records the entry itself, with the titles and the image's change
+(`actions::values::record`, which entities use too). The item's own title comes from `ItemType::title_of`, with the
+entities as [the header shows them](item-types.md#header), by their chosen fields or by their title; an entity with
+neither is left out of it. An edit of the image alone has an entry too, with no changed value (`log_empty_changes`); an
+edit that changes nothing has none.
 
-The [activity log](activity-log.md) page shows them as “Added a book”, “Edited a book”, with each changed value as
-“Label: old → new”, like “Author: — → Frank Herbert” or, with the values of the links, “Actors: Keanu Reeves → Keanu
-Reeves (Neo)”, “Image: added”, “Image: replaced” or “Image: removed”, and “Deleted a book”; the article agrees with the
-name, as in “Added an album” (see [agreeing with a type's name](localization.md#agreeing-with-a-types-name)).
+The [activity log](activity-log.md#how-an-entry-is-shown) page shows them as “Demo User added **Dune** `Book`”, with the
+values it starts with, or “edited”, with what changed in each value. An entity has the values associated with it, like
+“Keanu Reeves (Neo)”, and the image is a line like the others: **Added**, **Replaced** or **Removed**.
 
 ## What item types do with items
 

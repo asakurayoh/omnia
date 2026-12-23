@@ -12,20 +12,32 @@ l’application (sur un téléphone ou une tablette, sous son bouton de menu, à
 
 ## Le consulter
 
-Le tableau liste les entrées de la plus récente à la plus ancienne, 50 par page; **Précédent** et **Suivant**
-passent d’une page à l’autre. Chaque ligne indique :
+Les entrées sont regroupées par jour, de la plus récente à la plus ancienne, avec l’heure à droite, dans le fuseau
+horaire de votre navigateur. Il y en a 50 par page; **Précédent** et **Suivant** passent d’une page à l’autre.
 
-| Colonne | Description |
-| --- | --- |
-| **Quand** | La date et l’heure |
-| **Qui** | L’utilisateur qui l’a fait, ou un des auteurs ci-dessous |
-| **Quoi** | Une phrase qui décrit ce qui s’est passé, avec dessous les valeurs changées et d’autres détails |
+Chaque entrée est une phrase qui dit qui a fait quoi, comme « Demo User a ajouté **Dune** `Livre` » : le titre est en
+gras, et l’étiquette qui le suit donne son type. Une entrée garde le titre du moment, même une fois l’item renommé ou
+supprimé. Une entrée consignée avant qu’Omnia conserve les titres dit plutôt « un item » ou « une entité ».
 
-Deux filtres au-dessus du tableau le restreignent aussitôt :
+La couleur de l’icône indique l’action : vert pour un ajout, bleu pour une modification, rouge pour une suppression,
+gris pour le reste.
+
+Sous la phrase, chaque valeur changée a sa ligne :
+
+- l’ancienne valeur est barrée sur fond rouge, et la nouvelle suit une flèche, sur fond vert. Une valeur ajoutée ou
+  retirée s’affiche seule;
+- dans un texte, seuls les mots changés sont colorés, sauf s’il a été presque entièrement réécrit. Dans une liste, comme
+  les auteurs d’un livre, seuls ceux qui ont changé le sont; « (nouvel ordre) » indique qu’ils ont seulement
+  été déplacés;
+- une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même;
+- un item ou une entité qui vient d’être ajouté montre toutes ses valeurs de départ. L’entrée d’une suppression
+  n’en montre aucune.
+
+Deux filtres au-dessus de la liste la restreignent aussitôt :
 
 - **Journal** : **Sécurité**, **Utilisateurs**, **Paramètres**, **Types d’items**, **Items**, **Types
   d’entités** ou **Entités**.
-- **Auteur** : un utilisateur, ou un des auteurs entre crochets.
+- **Auteur** : un utilisateur, ou **[Console]**.
 
 L’adresse filtrée peut être mise en favori ou transmise à un autre administrateur.
 
@@ -34,27 +46,23 @@ L’adresse filtrée peut être mise en favori ou transmise à un autre administ
 | Auteur | Qui |
 | --- | --- |
 | Le nom d’un utilisateur | La personne connectée, ou celle à qui appartient la connexion ou le lien courriel |
-| **[Configuration initiale]** | La page de configuration, qui a créé le premier administrateur |
-| **[Console]** | Une commande lancée sur le serveur, comme `setup:token`, `google:configure` ou `user:email` |
-| **[Visiteur]** | Une personne non connectée, pour une connexion refusée |
-| **[Dev toolbar]** | La barre de développement, des raccourcis pour les développeurs; jamais sur un serveur de production |
+| **[Console]** | Une commande lancée sur le serveur, comme `google:configure` ou `user:email` |
 
 ## Ce qui est consigné
 
 | Journal | Entrées |
 | --- | --- |
-| **Sécurité** | Les connexions (par code ou Google), les connexions refusées avec l’adresse essayée et la raison, les déconnexions, la configuration initiale et les jetons de configuration, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions, les refus et les déconnexions gardent l’adresse IP |
-| **Utilisateurs** | Un utilisateur créé, renommé ou qui change de thème, comme « Thème : Système → Sombre », ou son compte Google associé |
+| **Sécurité** | Les connexions (par code ou Google), les déconnexions, chaque étape d’un changement de courriel, et un courriel changé depuis le serveur. Les connexions et les déconnexions gardent l’adresse IP |
+| **Utilisateurs** | Un utilisateur renommé ou qui change de thème, ou son compte Google associé |
 | **Paramètres** | La langue ou la connexion Google modifiée |
-| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition de la carte d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’items supprimés avec lui, comme « Items supprimés avec lui : 12 ». Une propriété **Entité** ajoutée ou supprimée donne aussi son **Type d’entité**, indique si elle accepte **Plusieurs valeurs** et donne la valeur de chaque entité, s’il y en a une. Quand un changement de cette valeur a supprimé celles d’items, l’entrée donne le nombre d’items, comme « Valeurs supprimées dans 12 items ». Le format, les longueurs ou les limites d’une propriété s’affichent comme ses règles, par exemple « Règles : — → Minimum : 1450, Maximum : 2100 ». Le filtre par défaut d’un **Nombre** s’affiche quand il change, ou quand il vaut **Entre** dans une propriété ajoutée ou supprimée, comme « Filtre par défaut : Exactement → Entre ». Une propriété partagée entre des types d’items a une seule entrée quand elle est créée, modifiée ou supprimée, plutôt qu’une par type, sauf si le changement touche aussi l’en-tête ou la carte d’un type. L’ajouter à un type, ou l’en retirer, donne une entrée à part, et la fin du partage nomme les types qui ont gardé la propriété |
-| **Items** | Un item ajouté, modifié ou supprimé par son propriétaire, comme « A ajouté un livre », avec les valeurs changées, et « Image : ajoutée », « Image : remplacée » ou « Image : retirée », sans montrer l’image. Ses entités gardent le nom qu’elles avaient alors, comme « Auteur : — → Frank Herbert », même une fois renommées, avec leurs valeurs, comme « Acteurs : Keanu Reeves → Keanu Reeves (Neo) ». Une adresse web s’affiche après son texte, sans être un lien, comme « Site web : — → Page de l’éditeur (https://example.com) ». Les items supprimés avec leur type n’ont pas chacun leur entrée |
-| **Types d’entités** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’entités supprimées avec lui. Un type qui commence ou cesse de permettre une image l’indique, comme « Permettre une image : Oui → Non », et, quand la désactivation a supprimé des images, leur nombre, comme « 4 images supprimées ». Les règles et le filtre par défaut d’une propriété, et ce à quoi mène une propriété **Entité**, s’affichent comme pour un type d’item, et un changement qui a supprimé les valeurs des entités liées donne le nombre d’entités qui en ont perdu, comme « Valeurs supprimées dans 3 entités » |
-| **Entités** | Une entité ajoutée ou modifiée, par n’importe quel utilisateur, ou supprimée, par un administrateur, comme « A ajouté un auteur », avec les valeurs changées, et « Image : ajoutée », « Image : remplacée » ou « Image : retirée », sans montrer l’image. Les entités auxquelles une entité est liée gardent le nom qu’elles avaient alors. Une entité dont le nom dépend d’une autre n’a pas d’entrée quand cette autre change. Les entités supprimées avec leur type n’ont pas chacune leur entrée |
+| **Types d’items** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition de la carte d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’items supprimés avec lui, comme « Items supprimés avec lui : 12 ». Une propriété **Entité** ajoutée ou supprimée donne aussi son **Type d’entité**, indique si elle accepte **Plusieurs valeurs** et donne la valeur de chaque entité, s’il y en a une. Quand un changement de cette valeur a supprimé celles d’items, l’entrée donne le nombre d’items, comme « Valeurs supprimées dans 12 items ». Le format, les longueurs ou les limites d’une propriété s’affichent comme ses règles, par exemple « Minimum : 1450, Maximum : 2100 ». Le filtre par défaut d’un **Nombre** s’affiche quand il change, ou quand il vaut **Entre** dans une propriété ajoutée ou supprimée. Une propriété partagée entre des types d’items a une seule entrée quand elle est créée, modifiée ou supprimée, plutôt qu’une par type, sauf si le changement touche aussi l’en-tête ou la carte d’un type. L’ajouter à un type, ou l’en retirer, donne une entrée à part, et la fin du partage nomme les types qui ont gardé la propriété |
+| **Items** | Un item ajouté, modifié ou supprimé par son propriétaire. Ses entités gardent le nom qu’elles avaient alors, même une fois renommées, avec leurs valeurs, comme « Keanu Reeves (Neo) ». Une adresse web s’affiche après son texte, sans être un lien, comme « Page de l’éditeur (https://example.com) ». Les items supprimés avec leur type n’ont pas chacun leur entrée |
+| **Types d’entités** | Un type ou une propriété créé, modifié, supprimé ou réordonné, et l’en-tête ou la disposition d’un type modifiés (« En-tête modifié », « Disposition modifiée »); l’entrée d’un type supprimé donne le nombre d’entités supprimées avec lui. Un type qui commence ou cesse de permettre une image l’indique, et, quand la désactivation a supprimé des images, leur nombre, comme « 4 images supprimées ». Les règles et le filtre par défaut d’une propriété, et ce à quoi mène une propriété **Entité**, s’affichent comme pour un type d’item, et un changement qui a supprimé les valeurs des entités liées donne le nombre d’entités qui en ont perdu, comme « Valeurs supprimées dans 3 entités » |
+| **Entités** | Une entité ajoutée ou modifiée, par n’importe quel utilisateur, ou supprimée, par un administrateur. Les entités auxquelles une entité est liée gardent le nom qu’elles avaient alors. Une entité dont le nom dépend d’une autre n’a pas d’entrée quand cette autre change. Les entités supprimées avec leur type n’ont pas chacune leur entrée |
 
 Certaines choses ne sont jamais consignées :
 
-- les secrets : le code secret du client Google et le jeton de configuration n’apparaissent jamais, seulement le fait
-  qu’ils ont été enregistrés ou générés;
-- les connexions refusées au-delà d’une limite, pour que personne ne puisse remplir le journal : après 5 codes erronés
-  en une heure pour une adresse, et au-delà de 20 refus par heure depuis une même adresse IP;
+- les secrets : le code secret du client Google n’apparaît jamais, seulement le fait qu’il a été enregistré;
+- la configuration initiale d’Omnia, avec ses jetons de configuration et son premier administrateur;
+- les connexions refusées, qui sont plutôt dans les journaux du serveur;
 - les connexions mémorisées par le navigateur, et une connexion Google annulée par son utilisateur.

@@ -1,7 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::actions::{activity_log, setup};
-use crate::models::Author;
+use crate::actions::setup;
 use crate::support::codes;
 
 /// Show the token that unlocks the setup page, until the first administrator exists.
@@ -18,14 +17,11 @@ pub async fn setup_token(
         return Ok(1);
     }
 
-    let token = activity_log::as_author(Author::Console, async {
-        if regenerate {
-            setup::new_token().await.map(Ok)
-        } else {
-            setup::token().await
-        }
-    })
-    .await?;
+    let token = if regenerate {
+        Ok(setup::new_token().await?)
+    } else {
+        setup::token().await?
+    };
 
     let Ok(token) = token else {
         console.error("The setup token can't be decrypted: APP_KEY changed since it was generated.");

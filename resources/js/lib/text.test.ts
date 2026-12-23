@@ -40,7 +40,8 @@ describe('nameForm', () => {
     const en = translator('en');
     const newItem = (name: string, gender: 'masculine' | 'feminine') =>
         fr(`items.new_${nameForm(name, gender, 'fr')}`, { name });
-    const added = (name: string) => en(`activity.item_created_${nameForm(name, 'masculine', 'en')}`, { name });
+    const add = (name: string, gender: 'masculine' | 'feminine') =>
+        en(`entities.add_${nameForm(name, gender, 'en')}`, { name });
 
     it('agrees the French adjective with the name', () => {
         expect(newItem('album', 'masculine')).toBe('Nouvel album');
@@ -51,10 +52,8 @@ describe('nameForm', () => {
     });
 
     it('agrees the English article with the name', () => {
-        expect(added('book')).toBe('Added a book');
-        expect(added('album')).toBe('Added an album');
-        expect(en(`activity.item_updated_${nameForm('hourglass', 'feminine', 'en')}`, { name: 'hourglass' })).toBe(
-            'Edited an hourglass',
-        );
+        expect(add('book', 'masculine')).toBe('Add a book');
+        expect(add('album', 'masculine')).toBe('Add an album');
+        expect(add('hourglass', 'feminine')).toBe('Add an hourglass');
     });
 });

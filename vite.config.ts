@@ -42,7 +42,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         ],
     },
     test: {
-        include: ['resources/js/**/*.test.ts'],
+        include: ['resources/js/**/*.test.{ts,tsx}'],
     },
     plugins: lazyPlugins(() => [
         laravel({

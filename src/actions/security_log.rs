@@ -1,8 +1,8 @@
-//! The `security` activity log: sign-ins, refused sign-ins and sign-outs, with the network address they came from.
+//! Sign-ins and sign-outs, in the `security` activity log, and refused sign-ins, in the server's logs, with the network
+//! address they came from.
 //!
-//! Refusals come from visitors, so each network address gets at most 20 recorded refusals an hour, and an email
-//! address locked out after too many wrong codes gets none: anyone can try codes, but nobody can fill the log with
-//! them.
+//! Refusals come from visitors, so each network address gets at most 20 logged refusals an hour, and an email address
+//! locked out after too many wrong codes gets none: anyone can try codes, but nobody can fill the logs with them.
 
 use std::net::IpAddr;
 
@@ -10,8 +10,8 @@ use laravel::rate_limit::{self, Limit};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::activity_log::{self, Entry};
-use crate::models::{Author, LogName, User};
+use crate::actions::activity_log::Entry;
+use crate::models::{LogName, User};
 
 const REFUSALS_PER_ADDRESS: Limit = Limit::per_hour(20);
 
@@ -21,13 +21,10 @@ const REFUSALS_PER_ADDRESS: Limit = Limit::per_hour(20);
 pub enum Method {
     Code,
     Google,
-    /// Only locally, as any user.
-    DevToolbar,
 }
 
 /// Why a sign-in was refused.
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug)]
 pub enum Reason {
     /// A wrong or expired code.
     CodeInvalid,
@@ -38,40 +35,29 @@ pub enum Reason {
 }
 
 pub async fn signed_in(user: &User, method: Method, ip: IpAddr) -> laravel::Result<()> {
-    record("signed_in", Some(user), json!({ "method": method, "ip": ip })).await
+    record("signed_in", user, json!({ "method": method, "ip": ip })).await
 }
 
-/// A sign-in refused for `reason`, as `email` if known.
+/// A sign-in refused for `reason`, as `email` if known: a line of the server's logs, not an entry of the activity log.
 pub async fn sign_in_refused(email: Option<&str>, method: Method, reason: Reason, ip: IpAddr) -> laravel::Result<()> {
     if rate_limit::attempt(&format!("sign-in-refusals-logged:{ip}"), REFUSALS_PER_ADDRESS)
         .await?
-        .is_err()
+        .is_ok()
     {
-        return Ok(());
+        tracing::warn!(email, ?method, ?reason, %ip, "Sign-in refused");
     }
 
-    activity_log::as_author(
-        Author::Visitor,
-        record(
-            "sign_in_refused",
-            None,
-            json!({ "method": method, "email": email, "reason": reason, "ip": ip }),
-        ),
-    )
-    .await
+    Ok(())
 }
 
 pub async fn signed_out(user: &User, ip: IpAddr) -> laravel::Result<()> {
-    record("signed_out", Some(user), json!({ "ip": ip })).await
+    record("signed_out", user, json!({ "ip": ip })).await
 }
 
-async fn record(event: &str, user: Option<&User>, properties: serde_json::Value) -> laravel::Result<()> {
-    let entry = Entry::new(LogName::Security, event).with(properties);
-
-    match user {
-        Some(user) => entry.by(user),
-        None => entry,
-    }
-    .record()
-    .await
+async fn record(event: &str, user: &User, properties: serde_json::Value) -> laravel::Result<()> {
+    Entry::new(LogName::Security, event)
+        .by(user)
+        .with(properties)
+        .record()
+        .await
 }

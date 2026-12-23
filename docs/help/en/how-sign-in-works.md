@@ -46,5 +46,6 @@ page **Change your name, email or theme** explains how.
 
 ## What Omnia records
 
-Omnia records each sign-in, refused attempt and sign-out, with the IP address it came from, in an activity log
-that administrators can read. Changes to your email address are recorded there too.
+Omnia records each sign-in and sign-out, with the IP address it came from, in an activity log that administrators can
+read. Changes to your email address are recorded there too. A refused attempt goes to the server’s logs instead, with the
+email address tried and the IP address, never the code.

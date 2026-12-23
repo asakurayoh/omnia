@@ -5,10 +5,10 @@ use std::net::IpAddr;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
+use spatie_activitylog::without_logging;
 use spatie_permission::HasRoles;
 
-use crate::actions::activity_log::{self, Entry};
-use crate::models::{Author, Locale, LogName, Setting, Unreadable, User, permissions};
+use crate::models::{Locale, Setting, Unreadable, User, permissions};
 
 /// Wrong tokens allowed per minute and address, so the token can't be guessed.
 const TOKEN_ATTEMPTS: Limit = Limit::per_minute(5);
@@ -45,13 +45,9 @@ pub async fn token() -> laravel::Result<Result<String, Unreadable>> {
     }
 }
 
-/// A new setup token, replacing the one before, for instance if it leaked or no key decrypts it. The activity log
-/// records that it changed, never the token.
+/// A new setup token, replacing the one before, for instance if it leaked or no key decrypts it.
 pub async fn new_token() -> laravel::Result<String> {
-    let token = Setting::regenerate_setup_token().await?;
-    Entry::new(LogName::Security, "setup_token_generated").record().await?;
-
-    Ok(token)
+    Setting::regenerate_setup_token().await
 }
 
 /// Check `token` without completing setup, so the page catches a wrong one before the administrator step. Counts as
@@ -73,7 +69,7 @@ pub async fn check_token(ip: IpAddr, token: &str) -> laravel::Result<Result<(), 
 }
 
 /// Create the first administrator with `token`, and save the application's language. Locks the settings row, so two
-/// concurrent submits can't both create one.
+/// concurrent submits can't both create one. The activity log starts after it: none of this is an entry.
 pub async fn complete(
     ip: IpAddr,
     token: &str,
@@ -86,7 +82,6 @@ pub async fn complete(
     // Make sure the row exists before locking it...
     let settings = Setting::current().await?;
 
-    // The administrator doesn't exist yet when they're created: setup is the author of that...
     let completing = db::transaction(async |_| {
         let mut settings = Setting::query()
             .filter(Setting::id.eq(settings.id))
@@ -110,22 +105,16 @@ pub async fn complete(
         .await?;
         admin.assign_role(permissions::ADMIN).await?;
 
-        // ...and then the administrator, of the rest.
-        activity_log::as_user(&admin, async {
-            update!(settings {
-                locale: administrator.locale,
-                setup_token: None
-            })
-            .await?;
-
-            Entry::new(LogName::Security, "setup_completed").record().await
+        update!(settings {
+            locale: administrator.locale,
+            setup_token: None
         })
         .await?;
 
         Ok(Ok(()))
     });
 
-    activity_log::as_author(Author::Setup, completing).await
+    without_logging(completing).await
 }
 
 /// Count a token attempt from `ip`, and whether it's still allowed.

@@ -270,7 +270,7 @@ function DevToolbar() {
                                 value={auth.user?.theme ?? forcedTheme}
                                 onValueChange={(value) => {
                                     if (auth.user) {
-                                        saveTheme(value as Theme);
+                                        saveTheme(value as Theme, '/_dev/theme');
                                     } else {
                                         setForcedTheme(value as Theme);
                                         storeTheme(value as Theme);

@@ -76,11 +76,12 @@ export function applyTheme(userTheme: Theme | null) {
 
 /**
  * Save the signed-in user's theme. The shared user takes it at once, so the page and every control showing it change
- * before the server answers, and take the old one back if it refuses.
+ * before the server answers, and take the old one back if it refuses. The dev toolbar has its own `address`, which
+ * leaves the activity log alone.
  */
-export function saveTheme(theme: Theme) {
+export function saveTheme(theme: Theme, address = '/profile/theme') {
     router.put(
-        '/profile/theme',
+        address,
         { theme },
         {
             preserveScroll: true,

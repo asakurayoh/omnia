@@ -1,7 +1,10 @@
 use std::cmp::Reverse;
 
-use app::models::{Gender, Item, ItemType, ItemTypeProperty, LogName, PropertyKind, User};
-use laravel::model::create;
+use app::models::{
+    Entity, EntityField, EntityType, Gender, Header, HeaderEntry, HeaderTemplate, Item, ItemType, ItemTypeProperty,
+    LogName, PropertyKind, PropertyRules, PropertyValues, TextFormat, User,
+};
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 use spatie_activitylog::Activity;
@@ -78,6 +81,25 @@ async fn items(user: &User, item_type: &ItemType, count: usize) -> laravel::Resu
     items.sort_by_key(|item| Reverse(item.id));
 
     Ok(items)
+}
+
+/// A header whose title is the property.
+fn titled_by(property: &ItemTypeProperty) -> Header {
+    let entry = HeaderEntry {
+        property: property.id,
+        prefix: String::new(),
+        suffix: String::new(),
+        secondary: false,
+        fields: Vec::new(),
+    };
+
+    Header {
+        templates: vec![HeaderTemplate {
+            title: vec![entry],
+            subtitle: Vec::new(),
+        }],
+        ..Header::default()
+    }
 }
 
 async fn item_entries() -> laravel::Result<Vec<Activity>> {
@@ -527,7 +549,9 @@ async fn users_cannot_change_the_items_of_others(app: Application) -> laravel::R
 #[laravel::test]
 async fn adding_editing_and_deleting_an_item_are_logged(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
-    let (books, properties) = books().await?;
+    let (mut books, properties) = books().await?;
+    let header = titled_by(&properties[0]);
+    update!(books { header }).await?;
     let title = properties[0].id.to_string();
     let year = properties[2].id.to_string();
 
@@ -559,6 +583,11 @@ async fn adding_editing_and_deleting_an_item_are_logged(app: Application) -> lar
         ]
     );
 
+    let titles: Vec<_> = logged
+        .iter()
+        .map(|activity| activity.properties["title"].clone())
+        .collect();
+    assert_eq!(titles, ["Dune", "Dune Messiah", "Dune Messiah"]);
     for activity in &logged {
         assert_eq!(activity.causer_id.as_deref(), Some(user.id.to_string().as_str()));
         assert_eq!(activity.properties["item_type_id"], json!(books.id));
@@ -572,6 +601,105 @@ async fn adding_editing_and_deleting_an_item_are_logged(app: Application) -> lar
             "old": { "values": { &title: "Dune", &year: 1965 } },
             "attributes": { "values": { &title: "Dune Messiah", &year: 1965 } },
         })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_entry_titles_an_item_by_its_entities(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let authors = EntityType::factory().create().await?;
+    let mut ids = Vec::new();
+    for title in [Some("Neil Gaiman"), None, Some("Terry Pratchett")] {
+        let entity = create!(Entity::factory() { entity_type_id: authors.id, title }).await?;
+        ids.push(entity.id);
+    }
+    let mut books = ItemType::factory().create().await?;
+    let author = create!(books.properties() {
+        label: "Author",
+        slug: "author",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(authors.id),
+        multiple: true,
+        position: 0,
+    })
+    .await?;
+    let header = titled_by(&author);
+    update!(books { header }).await?;
+
+    for linked in [&ids[..], &ids[1..2], &[]] {
+        app.post("/items")
+            .acting_as(&user)
+            .json(json!({ "item_type_id": books.id, "values": { author.id.to_string(): linked } }))
+            .await
+            .assert_redirect_to("/");
+    }
+
+    let titles: Vec<_> = item_entries()
+        .await?
+        .iter()
+        .map(|activity| activity.properties["title"].clone())
+        .collect();
+    assert_eq!(
+        titles,
+        [json!("Neil Gaiman, Terry Pratchett"), Value::Null, Value::Null],
+        "an untitled entity is left out, and an untitled item says so"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_entry_titles_an_item_by_the_fields_of_its_entities(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let publishers = EntityType::factory().create().await?;
+    let number = create!(publishers.properties() {
+        label: "ISBN",
+        slug: "isbn",
+        kind: PropertyKind::Text,
+        rules: Some(PropertyRules { format: Some(TextFormat::Isbn), ..PropertyRules::default() }),
+        required: false,
+        position: 0,
+    })
+    .await?;
+    let publisher = create!(Entity::factory() {
+        entity_type_id: publishers.id,
+        title: Some("Gollancz"),
+        values: PropertyValues::from([(number.id, json!("9780306406157"))]),
+    })
+    .await?;
+    let mut books = ItemType::factory().create().await?;
+    let property = create!(books.properties() {
+        label: "Publisher",
+        slug: "publisher",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(publishers.id),
+        position: 0,
+    })
+    .await?;
+    let mut header = titled_by(&property);
+    header.templates[0].title[0].fields = vec![EntityField {
+        property: number.id,
+        prefix: "no. ".to_owned(),
+        suffix: String::new(),
+        secondary: true,
+    }];
+    update!(books { header }).await?;
+
+    app.post("/items")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": { property.id.to_string(): [publisher.id] } }))
+        .await
+        .assert_redirect_to("/");
+
+    let logged = &item_entries().await?[0];
+    assert_eq!(logged.properties["title"], json!("no. 978-0-30-640615-7"));
+    assert_eq!(
+        logged.properties["entities"][publisher.id.to_string()]["title"],
+        json!("Gollancz")
     );
 
     Ok(())

@@ -1,8 +1,8 @@
-//! What the activity log records about accounts: users, email changes, setup, and who the console and the dev toolbar
-//! act as.
+//! What the activity log records about accounts: users, email changes and what the console does, and what it leaves out:
+//! setup, the demo data and the dev toolbar.
 
 use app::actions::activity_log;
-use app::models::{Author, Locale, Setting, User};
+use app::models::{Author, Item, Locale, Setting, Theme, User};
 use app::testing::{activities, google_accepts, last_activity, lose_app_key, request_change, revert_link, with_google};
 use laravel::auth::social::{self, Provider};
 use laravel::db::{self, col};
@@ -198,58 +198,7 @@ async fn cancelling_without_a_pending_change_logs_nothing(app: Application) -> l
 }
 
 #[laravel::test]
-async fn setup_is_logged_as_the_first_administrator(app: Application) -> laravel::Result<()> {
-    let mut settings = Setting::current().await?;
-    update!(settings {
-        setup_token: "4Q7PK2ZD9XWM"
-    })
-    .await?;
-
-    app.post("/setup")
-        .form([
-            ("locale", "fr"),
-            ("token", "4Q7PK2ZD9XWM"),
-            ("name", "Ada Lovelace"),
-            ("email", "ada@example.com"),
-        ])
-        .await
-        .assert_redirect_to("/setup");
-
-    let admin = User::first_where(User::email.eq("ada@example.com"))
-        .await?
-        .expect("the administrator");
-    let completed = activities()
-        .await?
-        .into_iter()
-        .find(|activity| activity.event.as_deref() == Some("setup_completed"))
-        .expect("the setup");
-    assert_eq!(completed.log_name.as_deref(), Some("security"));
-    assert_eq!(completed.causer_id.as_deref(), Some(admin.id.to_string().as_str()));
-
-    let logged = activities().await?;
-    let created = logged
-        .iter()
-        .find(|activity| activity.log_name.as_deref() == Some("users"))
-        .expect("the administrator's creation");
-    assert_eq!(created.causer_type.as_deref(), Some("setup"));
-    let language = logged
-        .iter()
-        .find(|activity| activity.log_name.as_deref() == Some("settings"))
-        .expect("the language");
-    assert_eq!(language.causer_id.as_deref(), Some(admin.id.to_string().as_str()));
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn console_commands_are_logged_as_the_console(app: Application) -> laravel::Result<()> {
-    app.command("setup:token").await.assert_successful();
-
-    let generated = last_activity().await?;
-    assert_eq!(generated.event.as_deref(), Some("setup_token_generated"));
-    assert_eq!(generated.causer_type.as_deref(), Some("console"));
-    assert_eq!(generated.properties, json!([]), "the token is never logged");
-
     with_google(None).await?;
     app.command("google:disable --force").await.assert_successful();
 
@@ -325,93 +274,109 @@ async fn recovering_from_a_lost_app_key_is_logged_as_the_settings_model_logs_it(
     .await?;
     assert_erased_as_the_model_logs_it(&app, Some("example.com")).await?;
 
-    app.command("setup:token --regenerate").await.assert_successful();
+    Ok(())
+}
 
-    let generated = last_activity().await?;
-    assert_eq!(generated.event.as_deref(), Some("setup_token_generated"));
-    assert_eq!(generated.causer_type.as_deref(), Some("console"));
-    assert_eq!(generated.properties, json!([]), "the token is never logged");
+#[laravel::test]
+async fn setup_logs_nothing(app: Application) -> laravel::Result<()> {
+    app.command("setup:token").await.assert_successful();
+    app.command("setup:token --regenerate").await.assert_successful();
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        setup_token: "4Q7PK2ZD9XWM"
+    })
+    .await?;
+
+    app.post("/setup")
+        .form([
+            ("locale", "fr"),
+            ("token", "4Q7PK2ZD9XWM"),
+            ("name", "Ada Lovelace"),
+            ("email", "ada@example.com"),
+        ])
+        .await
+        .assert_redirect_to("/setup");
+
+    assert_eq!(User::query().count().await?, 1);
+    assert_eq!(Setting::current().await?.locale, Locale::Fr);
+    assert!(events().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_seeded_demo_data_logs_nothing(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    app.command("db:seed").await.assert_successful();
+
+    assert!(Item::query().exists().await?);
+    assert!(events().await?.is_empty());
 
     Ok(())
 }
 
 #[laravel::test(app = app::testing::local)]
-async fn dev_toolbar_shortcuts_are_logged_as_the_dev_toolbar(app: Application) -> laravel::Result<()> {
+async fn no_shortcut_of_the_dev_toolbar_is_logged(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
     app.post("/_dev/setup-token").await.assert_redirect_to("/setup");
-
-    let generated = last_activity().await?;
-    assert_eq!(generated.event.as_deref(), Some("setup_token_generated"));
-    assert_eq!(generated.causer_type.as_deref(), Some("dev_toolbar"));
 
     let ada = User::factory().create().await?;
     app.post("/_dev/sessions")
         .form([("user", ada.id.to_string())])
         .await
         .assert_authenticated_as(&ada);
+    app.put("/_dev/google").acting_as(&ada).await.assert_redirect();
+    app.delete("/_dev/google").acting_as(&ada).await.assert_redirect();
+    app.put("/_dev/locale")
+        .acting_as(&ada)
+        .form([("locale", "fr")])
+        .await
+        .assert_redirect();
+    app.put("/_dev/theme")
+        .acting_as(&ada)
+        .form([("theme", "dark")])
+        .await
+        .assert_redirect();
+    assert_eq!(Setting::current().await?.locale, Locale::Fr);
+    assert_eq!(User::find_or_fail(ada.id).await?.theme, Theme::Dark);
+    assert_eq!(events().await?, ["users.created"], "only the factory's user");
 
-    let signed_in = last_activity().await?;
-    assert_eq!(signed_in.event.as_deref(), Some("signed_in"));
-    assert_eq!(signed_in.properties["method"], json!("dev_toolbar"));
-    assert_eq!(signed_in.causer_type.as_deref(), Some("user"));
-    assert_eq!(signed_in.causer_id.as_deref(), Some(ada.id.to_string().as_str()));
-
-    Ok(())
-}
-
-#[laravel::test(app = app::testing::local)]
-async fn demo_data_is_logged_as_the_dev_toolbar_whoever_is_signed_in(app: Application) -> laravel::Result<()> {
-    let _disk = storage::fake("local")?;
-    User::factory().create().await?;
-    let grace = User::factory().create().await?;
-    let mut settings = Setting::current().await?;
-    update!(settings { locale: Locale::Fr }).await?;
-
+    // Both empty the log first.
     app.post("/_dev/demo-data")
-        .acting_as(&grace)
+        .acting_as(&ada)
         .await
         .assert_redirect_to("/");
-
-    // The demo item types, items, entity types and entities come between the administrator's creation and their sign-in.
-    let events = events().await?;
-    assert_eq!(events[..2], ["settings.updated", "users.created"]);
-    assert_eq!(events.last().map(String::as_str), Some("security.signed_in"));
-    assert!(events[2..events.len() - 1].iter().all(|event| {
-        [
-            "item_types.created",
-            "items.created",
-            "entity_types.created",
-            "entities.created",
-        ]
-        .contains(&event.as_str())
-    }));
-    let logged = activities().await?;
-    assert!(
-        logged[1..logged.len() - 1]
-            .iter()
-            .all(|activity| activity.causer_type.as_deref() == Some("dev_toolbar"))
-    );
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_seeded_demo_administrator_is_logged_as_the_console(app: Application) -> laravel::Result<()> {
-    let _disk = storage::fake("local")?;
-    app.command("db:seed").await.assert_successful();
-
-    let logged = activities().await?;
-    assert_eq!(logged[0].log_name.as_deref(), Some("users"));
-    assert!(
-        logged
-            .iter()
-            .all(|activity| activity.causer_type.as_deref() == Some("console"))
-    );
+    assert!(events().await?.is_empty());
+    let demo = User::query().first_or_fail().await?;
+    app.post("/_dev/reset")
+        .acting_as(&demo)
+        .await
+        .assert_redirect_to("/setup");
+    assert!(events().await?.is_empty());
 
     Ok(())
 }
 
 #[laravel::test(app = app::testing::local)]
-async fn the_dev_toolbar_clears_the_log_but_for_one_entry(app: Application) -> laravel::Result<()> {
+async fn what_follows_a_sign_in_by_the_dev_toolbar_is_logged(app: Application) -> laravel::Result<()> {
+    let ada = User::factory().create().await?;
+    let signed_in = app.post("/_dev/sessions").form([("user", ada.id.to_string())]).await;
+
+    app.put("/profile/theme")
+        .with_cookies_from(&signed_in)
+        .form([("theme", "dark")])
+        .await
+        .assert_redirect();
+
+    let activity = last_activity().await?;
+    assert_eq!(activity.event.as_deref(), Some("updated"));
+    assert_eq!(activity.causer_id.as_deref(), Some(ada.id.to_string().as_str()));
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::local)]
+async fn the_dev_toolbar_empties_the_log(app: Application) -> laravel::Result<()> {
     User::factory().count(3).create().await?;
 
     app.delete("/_dev/activity-log")
@@ -422,11 +387,7 @@ async fn the_dev_toolbar_clears_the_log_but_for_one_entry(app: Application) -> l
         .component("Auth/Login")
         .flash("devToolbar.message", "dev_toolbar.activity_log_cleared");
 
-    let logged = activities().await?;
-    assert_eq!(logged.len(), 1);
-    assert_eq!(logged[0].event.as_deref(), Some("activity_log_cleared"));
-    assert_eq!(logged[0].log_name.as_deref(), Some("security"));
-    assert_eq!(logged[0].causer_type.as_deref(), Some("dev_toolbar"));
+    assert!(events().await?.is_empty());
 
     Ok(())
 }

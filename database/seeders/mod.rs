@@ -1,22 +1,24 @@
 use std::collections::HashMap;
+use std::pin::Pin;
 
 use laravel::db::seeder;
 use laravel::model::create;
 use laravel::str::Ulid;
 use serde_json::{Value, json};
+use spatie_activitylog::without_logging;
 
 use crate::actions::entity_types::Names;
 use crate::actions::images::ImageChange;
-use crate::actions::{activity_log, entities, entity_types, item_types, items};
-use crate::models::{Author, EntityType, Gender, ItemType, TypeProperty, User};
+use crate::actions::{entities, entity_types, item_types, items};
+use crate::models::{EntityType, Gender, ItemType, TypeProperty, User};
 
 /// The demo administrator's address.
 pub const DEMO_EMAIL: &str = "demo@example.com";
 
-/// Fill the database with the demo data, as the console. Model events stay on: the activity log records through them.
+/// Fill the database with the demo data.
 #[seeder(default)]
 pub async fn database() -> laravel::Result<()> {
-    activity_log::as_author(Author::Console, demo_data()).await?;
+    demo_data().await?;
 
     Ok(())
 }
@@ -25,8 +27,16 @@ pub async fn database() -> laravel::Result<()> {
 /// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a card
 /// layout and a few items in their collection, some with an image. Authors can have one too, and one does. Publishers
 /// link to their country, books to their authors and to their publisher, and films to their actors, with the role of
-/// each. The dev toolbar's shortcut fills the application with it too.
+/// each. The dev toolbar's shortcut fills the application with it too. The activity log records none of it.
 pub async fn demo_data() -> laravel::Result<User> {
+    // On the heap, since a scope around this many steps overflows a thread's stack in a debug build, and without its own
+    // type, which is too deep for the compiler to check.
+    let filling: Pin<Box<dyn Future<Output = laravel::Result<User>> + Send>> = Box::pin(fill());
+
+    without_logging(filling).await
+}
+
+async fn fill() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
         email: DEMO_EMAIL,

@@ -4,12 +4,14 @@ import { numberFilters } from '@/components/filters/range-filter';
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
 import { limitLabels, textFormats } from '@/components/types/rules-fields';
+import { actionOf, type ImageEvent, isImageEvent } from '@/components/activity-log/action';
+import { diffEntities, diffText, type NamedEntity, type Part, replaced } from '@/components/activity-log/diff';
 import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
-import { lowercaseName, nameForm } from '@/lib/text';
+import { readLink } from '@/lib/item-values';
 import { themes } from '@/lib/theme';
 import { addressText, isWebAddress } from '@/lib/web-address';
-import type { ActivityChanges, ActivityEntry, LinkValue } from '@/types';
+import type { ActivityChanges, ActivityEntry, LinkValue, StoredLink } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
     name: 'profile.name',
@@ -46,73 +48,51 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
+/** The sentences that aren't about something added, edited or deleted, by subject type, or by log without a subject. */
 const sentences: Record<string, TranslationKey> = {
-    'item_type.created': 'activity.item_type_created',
-    'item_type.updated': 'activity.item_type_updated',
-    'item_type.deleted': 'activity.item_type_deleted',
-    'item_type_property.created': 'activity.property_created',
-    'item_type_property.updated': 'activity.property_updated',
-    'item_type_property.deleted': 'activity.property_deleted',
-    'item_type.shared_property_added': 'activity.shared_property_added',
-    'item_type.shared_property_removed': 'activity.shared_property_removed',
-    'shared_property.created': 'activity.shared_property_created',
-    'shared_property.updated': 'activity.shared_property_updated',
-    'shared_property.deleted': 'activity.shared_property_deleted',
-    'shared_property.unshared': 'activity.shared_property_unshared',
     'item_types.reordered': 'activity.item_types_reordered',
-    'entity_type.created': 'activity.entity_type_created',
-    'entity_type.updated': 'activity.entity_type_updated',
-    'entity_type.deleted': 'activity.entity_type_deleted',
-    'entity_type.properties_reordered': 'activity.properties_reordered',
-    'entity_type_property.created': 'activity.property_created',
-    'entity_type_property.updated': 'activity.property_updated',
-    'entity_type_property.deleted': 'activity.property_deleted',
-    'entity_types.reordered': 'activity.entity_types_reordered',
-    'setting.updated': 'activity.settings_updated',
     'item_type.properties_reordered': 'activity.properties_reordered',
-    'user.created': 'activity.user_created',
+    'item_type.shared_property_added': 'activity.added',
+    'item_type.shared_property_removed': 'activity.removed',
+    'shared_property.unshared': 'activity.unshared',
+    'entity_types.reordered': 'activity.entity_types_reordered',
+    'entity_type.properties_reordered': 'activity.properties_reordered',
+    'setting.updated': 'activity.settings_updated',
     'user.updated': 'activity.user_updated',
     'user.email_change_requested': 'activity.email_change_requested',
     'user.email_change_cancelled': 'activity.email_change_cancelled',
     'user.email_change_confirmed': 'activity.email_change_confirmed',
     'user.email_change_reverted': 'activity.email_change_reverted',
     'user.email_replaced': 'activity.email_replaced',
-    'security.setup_completed': 'activity.setup_completed',
-    'security.setup_token_generated': 'activity.setup_token_generated',
-    'security.activity_log_cleared': 'activity.activity_log_cleared',
-    'security.sign_in_refused': 'activity.sign_in_refused',
+    'security.signed_in': 'activity.signed_in',
     'security.signed_out': 'activity.signed_out',
 };
 
+/** An item, an entity or a property is added; what defines them, and a user, is created. */
+const verbs: Record<string, TranslationKey> = {
+    created: 'activity.added',
+    updated: 'activity.edited',
+    deleted: 'activity.deleted',
+};
+
+/** The tag after a type or a user. That of an item, an entity or a property says more. */
+const subjectTags: Record<string, TranslationKey> = {
+    item_type: 'activity.tag_item_type',
+    entity_type: 'activity.tag_entity_type',
+    shared_property: 'activity.tag_shared_property',
+    user: 'activity.tag_user',
+};
+
 const signInMethods: Record<string, TranslationKey> = {
-    code: 'activity.signed_in_code',
-    google: 'activity.signed_in_google',
-    dev_toolbar: 'activity.signed_in_dev_toolbar',
-};
-
-const imageEvents: Record<string, TranslationKey> = {
-    added: 'activity.image_added',
-    replaced: 'activity.image_replaced',
-    removed: 'activity.image_removed',
-};
-
-const reasons: Record<string, TranslationKey> = {
-    code_invalid: 'activity.reason_code_invalid',
-    google_domain: 'activity.reason_google_domain',
-    google_unknown: 'activity.reason_google_unknown',
+    code: 'activity.with_code',
+    google: 'activity.with_google',
 };
 
 function properties(entry: ActivityEntry): Record<string, unknown> {
     return Array.isArray(entry.properties) ? {} : entry.properties;
 }
 
-const recordEvents = ['created', 'updated', 'deleted'] as const;
-
-function isRecordEvent(event: string | null): event is (typeof recordEvents)[number] {
-    return recordEvents.some((recordEvent) => recordEvent === event);
-}
-
-/** Whether the entry is about an item or an entity, whose sentence names its type. */
+/** Whether the entry is about an item or an entity. */
 function isRecord({ subject_type }: ActivityEntry): boolean {
     return subject_type === 'item' || subject_type === 'entity';
 }
@@ -121,34 +101,8 @@ function record(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function changes(entry: ActivityEntry): ActivityChanges {
+function changesOf(entry: ActivityEntry): ActivityChanges {
     return Array.isArray(entry.changes) ? {} : entry.changes;
-}
-
-/** What happened, as a sentence naming its subject, like “Created the item type **Books**”. */
-export function describe(entry: ActivityEntry, t: Translate): ReactNode {
-    const props = properties(entry);
-
-    if (entry.log === 'security' && entry.event === 'signed_in') {
-        return t(signInMethods[String(props.method)] ?? 'activity.signed_in_code');
-    }
-
-    // “Added a book”: an item or an entity is named by its type, which the entry keeps in case the type is gone.
-    if (isRecord(entry) && isRecordEvent(entry.event)) {
-        const gender = props.gender === 'feminine' ? 'feminine' : 'masculine';
-        const singular = typeof props.singular === 'string' ? lowercaseName(props.singular.trim()) : '';
-
-        return t(`activity.item_${entry.event}_${nameForm(singular, gender, t.locale)}`, { name: singular });
-    }
-
-    const key = sentences[`${entry.subject_type ?? entry.log}.${entry.event}`];
-    if (!key) {
-        return [entry.log, entry.event].filter(Boolean).join(' – ');
-    }
-
-    return t.rich(key, {
-        name: <strong className="font-semibold">{typeof props.name === 'string' ? props.name : ''}</strong>,
-    });
 }
 
 /** The title an entity had when the entry was recorded, or “Untitled author”. */
@@ -165,23 +119,90 @@ function entityTitle(entity: unknown, t: Translate): string {
 /** The names of the types that exist, by id, to tell which one a property belongs to. */
 export type TypeNames = { itemTypes: Map<string, string>; entityTypes: Map<string, string> };
 
-/** The lines under the sentence: the values that changed, and what else the entry recorded. */
-export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityTypes }: TypeNames): string[] {
+/** What an item, an entity or anything else is called in its sentence, in bold unless the entry doesn't name it. */
+function subjectName(entry: ActivityEntry, t: Translate): ReactNode {
     const props = properties(entry);
-    const { old = {}, attributes = {} } = changes(entry);
-    const lines: string[] = [];
-    // A type that starts or stops using a shared property gets or loses one of its own.
-    const isCreation = entry.event === 'created' || entry.event === 'shared_property_added';
-    const isDeletion = entry.event === 'deleted' || entry.event === 'shared_property_removed';
+    // An entry recorded before the titles were kept has none, not even an empty one.
+    if (isRecord(entry) && !('title' in props)) {
+        return t(entry.subject_type === 'item' ? 'activity.an_item' : 'activity.an_entity');
+    }
+    const name = isRecord(entry) ? entityTitle(props, t) : props.name;
+
+    return <Name>{typeof name === 'string' ? name : ''}</Name>;
+}
+
+function Name({ children }: { children: string }) {
+    return <strong className="font-semibold">{children}</strong>;
+}
+
+/** What the tag after the sentence says, if any: the type of an item or an entity, what a property belongs to… */
+export function tagOf(entry: ActivityEntry, t: Translate, { itemTypes, entityTypes }: TypeNames): string | undefined {
+    const props = properties(entry);
+    if (entry.log === 'security' && entry.event === 'signed_in') {
+        const method = signInMethods[String(props.method)];
+
+        return method && t(method);
+    }
+    // The entry is about the type that gets or loses it.
+    if (entry.event === 'shared_property_added' || entry.event === 'shared_property_removed') {
+        const type = itemTypes.get(String(props.item_type_id));
+
+        return type ? t('activity.tag_shared_property_of', { name: type }) : t('activity.tag_shared_property');
+    }
+    if (entry.event === 'unshared') return t('activity.tag_shared_property');
+    if (!entry.event || !(entry.event in verbs) || !entry.subject_type) return undefined;
+    if (isRecord(entry)) return typeof props.singular === 'string' ? props.singular : undefined;
+    if (entry.subject_type === 'item_type_property' || entry.subject_type === 'entity_type_property') {
+        const type = itemTypes.get(String(props.item_type_id)) ?? entityTypes.get(String(props.entity_type_id));
+
+        return type ? t('activity.tag_property_of', { name: type }) : t('activity.tag_property');
+    }
+    if (entry.subject_type === 'user' && entry.event === 'updated') return undefined;
+
+    return subjectTags[entry.subject_type] && t(subjectTags[entry.subject_type]);
+}
+
+/** What happened, as a sentence that starts with `author`, like “Demo User added **Dune**”. */
+export function sentenceOf(entry: ActivityEntry, author: string, t: Translate): ReactNode {
+    const { subject_type: subject, log, event } = entry;
+    const special = sentences[`${subject ?? log}.${event}`];
+    const isDefined = event === 'created' && subject !== null && subject in subjectTags;
+    const key = special ?? (subject && event ? (isDefined ? 'activity.created' : verbs[event]) : undefined);
+    if (!key) {
+        return t('activity.unknown', { author, what: [log, event].filter(Boolean).join(' – ') });
+    }
+
+    return t.rich(key, {
+        author,
+        name: subjectName(entry, t),
+        settings: <Name>{t('activity.the_settings')}</Name>,
+    });
+}
+
+/** What changed in one field: its old and new values, or what happened to the image. */
+export type FieldChange = { key: string; label: string } & ({ parts: Part[] } | { image: ImageEvent });
+
+/** What is under the sentence: the values that changed, then what else the entry recorded. */
+export function details(
+    entry: ActivityEntry,
+    t: Translate,
+    { entityTypes }: Pick<TypeNames, 'entityTypes'>,
+): { changes: FieldChange[]; notes: string[] } {
+    const props = properties(entry);
+    const { old = {}, attributes = {} } = changesOf(entry);
+    const changes: FieldChange[] = [];
+    const notes: string[] = [];
+    const isCreation = actionOf(entry.event) === 'added';
+    const isDeletion = actionOf(entry.event) === 'deleted';
+    const push = (key: string, label: string, parts: Part[]) => {
+        if (parts.length > 0) changes.push({ key, label, parts });
+    };
 
     const value = (field: string, raw: unknown): string => {
         // Whether it's shared says enough: the other properties of the shared one have entries of their own.
-        if (field === 'shared_property_id') {
-            return t(raw ? 'common.yes' : 'common.no');
-        }
-        if (raw === null || raw === undefined || raw === '') {
-            return t('activity.empty_value');
-        }
+        if (field === 'shared_property_id') return t(raw ? 'common.yes' : 'common.no');
+        if (raw === null || raw === undefined) return '';
+        if (isWebAddress(raw)) return addressText(raw);
         if (typeof raw === 'boolean') {
             return t(raw ? 'common.yes' : 'common.no');
         }
@@ -223,24 +244,42 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         return label ? t(label) : text;
     };
 
-    /** The value of an item or an entity: its entities as its card shows them, with the names they had. */
-    const itemValue = (property: string, raw: unknown): string => {
-        if (isWebAddress(raw)) return addressText(raw);
-        if (!Array.isArray(raw)) return value('', raw);
+    /** The entities of a property as a card shows them, each once, with the names they had. */
+    const entitiesOf = (property: string, raw: unknown): NamedEntity[] => {
+        const links = (Array.isArray(raw) ? raw : []) as StoredLink[];
         const linkValue = record(props.link_values)[property] as LinkValue | undefined;
+        const nameOf = (id: string) => entityTitle(record(props.entities)[id], t);
 
-        return linksText(raw, null, (id) => entityTitle(record(props.entities)[id], t), linkValue);
+        return [...new Set(links.map((link) => readLink(link).entity))].map((id) => {
+            const own = links.filter((link) => readLink(link).entity === id);
+
+            return { id, text: linksText(own, null, nameOf, linkValue) };
+        });
     };
 
-    if (!isCreation && !isDeletion) {
+    /** The change of a value of an item or an entity, from its old one, if any, to its new one, if any. */
+    const itemChange = (property: string, before: unknown, after: unknown): Part[] => {
+        if (Array.isArray(before) || Array.isArray(after)) {
+            const parts = diffEntities(entitiesOf(property, before), entitiesOf(property, after));
+            const isReordered = parts.every(({ type }) => type === 'same');
+
+            return isReordered ? [...parts, { type: 'same', text: ` ${t('activity.new_order')}` }] : parts;
+        }
+        const [oldText, newText] = [value('', before), value('', after)];
+        const areTexts = typeof before === 'string' && typeof after === 'string';
+
+        return areTexts ? diffText(oldText, newText) : replaced(oldText, newText);
+    };
+
+    if ((isCreation && isRecord(entry)) || (!isCreation && !isDeletion)) {
         for (const field of Object.keys(attributes)) {
             // A header and a layout are whole structures: the entry says they changed rather than dumping them.
             if (field === 'header') {
-                lines.push(t('activity.header_changed'));
+                notes.push(t('activity.header_changed'));
                 continue;
             }
             if (field === 'layout') {
-                lines.push(t('activity.layout_changed'));
+                notes.push(t('activity.layout_changed'));
                 continue;
             }
             // The values of an item or an entity are keyed by property id: one line per property that changed, with its
@@ -254,39 +293,34 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
                 for (const id of ids) {
                     // The server compares too, but a list of entities is another one each time.
                     if (JSON.stringify(before[id]) === JSON.stringify(after[id])) continue;
-                    lines.push(
-                        t('activity.change', {
-                            field: typeof labels[id] === 'string' ? labels[id] : id,
-                            old: itemValue(id, before[id]),
-                            new: itemValue(id, after[id]),
-                        }),
-                    );
+                    push(id, typeof labels[id] === 'string' ? labels[id] : id, itemChange(id, before[id], after[id]));
                 }
                 continue;
             }
-            const name = fieldLabels[field] ? t(fieldLabels[field]) : field;
-            lines.push(
-                t('activity.change', {
-                    field: name,
-                    old: value(field, old[field]),
-                    new: value(field, attributes[field]),
-                }),
+            push(
+                field,
+                fieldLabels[field] ? t(fieldLabels[field]) : field,
+                replaced(value(field, old[field]), value(field, attributes[field])),
             );
         }
     }
 
-    if (typeof props.image === 'string' && imageEvents[props.image]) {
-        lines.push(t(imageEvents[props.image]));
+    if (isImageEvent(props.image)) {
+        changes.push({ key: 'image', label: t('activity.field_image'), image: props.image });
     }
+    if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {
+        push('email', t('common.email'), replaced(props.old_email, props.new_email));
+    }
+
     // Those of the entities of a type that no longer allows one.
     if (typeof props.images === 'number') {
-        lines.push(t(`activity.images_deleted_${props.images === 1 ? 'one' : 'other'}`, { count: props.images }));
+        notes.push(t(`activity.images_deleted_${props.images === 1 ? 'one' : 'other'}`, { count: props.images }));
     }
 
     // Those that the entities of a property no longer have.
     if (typeof props.values_deleted === 'number') {
         const key = entry.subject_type === 'entity_type_property' ? 'entity_values_deleted' : 'values_deleted';
-        lines.push(
+        notes.push(
             t(`activity.${key}_${props.values_deleted === 1 ? 'one' : 'other'}`, {
                 count: props.values_deleted,
             }),
@@ -298,19 +332,19 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
     if (property.kind === 'entity') {
         const linked = 'linked_entity_type_id' in property ? 'linked_entity_type_id' : 'entity_type_id';
         for (const field of [linked, 'multiple', ...(property.link_value ? ['link_value'] : [])]) {
-            lines.push(
+            notes.push(
                 t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );
         }
     }
 
     if (property.rules) {
-        lines.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
+        notes.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
     }
 
     // Only when it isn't the usual one.
     if (property.default_filter === 'between') {
-        lines.push(
+        notes.push(
             t('activity.field_value', {
                 field: t(fieldLabels.default_filter),
                 value: value('default_filter', property.default_filter),
@@ -320,34 +354,22 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     // The types whose property is now their own.
     if (Array.isArray(props.item_types)) {
-        lines.push(t('activity.of_item_types', { names: props.item_types.join(', ') }));
+        notes.push(t('activity.of_item_types', { names: props.item_types.join(', ') }));
     }
 
-    if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {
-        lines.push(t('activity.change', { field: t('common.email'), old: props.old_email, new: props.new_email }));
-    }
     if (['email_change_confirmed', 'email_change_reverted', 'email_replaced'].includes(entry.event ?? '')) {
-        lines.push(t('activity.signed_out_everywhere'));
+        notes.push(t('activity.signed_out_everywhere'));
     }
     if (props.google_unlinked) {
-        lines.push(t('activity.google_unlinked'));
+        notes.push(t('activity.google_unlinked'));
     }
 
     if (props.google_secret_changed) {
-        lines.push(t('activity.google_secret_changed'));
-    }
-
-    const itemType = typeof props.item_type_id === 'string' ? itemTypes.get(props.item_type_id) : undefined;
-    if (itemType && !isRecord(entry)) {
-        lines.push(t('activity.of_item_type', { name: itemType }));
-    }
-    const entityType = typeof props.entity_type_id === 'string' ? entityTypes.get(props.entity_type_id) : undefined;
-    if (entityType && !isRecord(entry)) {
-        lines.push(t('activity.of_entity_type', { name: entityType }));
+        notes.push(t('activity.google_secret_changed'));
     }
 
     if (entry.subject_type === 'item_type' && isDeletion && typeof props.items === 'number' && props.items > 0) {
-        lines.push(t('activity.items_deleted', { count: props.items }));
+        notes.push(t('activity.items_deleted', { count: props.items }));
     }
     if (
         entry.subject_type === 'entity_type' &&
@@ -355,18 +377,15 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         typeof props.entities === 'number' &&
         props.entities > 0
     ) {
-        lines.push(t('activity.entities_deleted', { count: props.entities }));
+        notes.push(t('activity.entities_deleted', { count: props.entities }));
     }
 
     if (typeof props.email === 'string') {
-        lines.push(props.email);
-    }
-    if (typeof props.reason === 'string' && reasons[props.reason]) {
-        lines.push(t(reasons[props.reason]));
+        notes.push(props.email);
     }
     if (typeof props.ip === 'string') {
-        lines.push(t('activity.ip', { ip: props.ip }));
+        notes.push(t('activity.ip', { ip: props.ip }));
     }
 
-    return lines;
+    return { changes, notes };
 }

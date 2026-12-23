@@ -12,7 +12,7 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Entity, EntityType, Image, Item, SentValues, Titles, as_stored_now};
+use crate::models::{Entity, EntityType, Image, Item, LinkedEntities, SentValues, Titles, as_stored_now};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
 /// refused (see [`refuse_duplicate`]). Without a file in `image`, it gets a copy of the image of the entity
@@ -172,7 +172,7 @@ async fn load_type(entity: &mut Entity) -> laravel::Result<()> {
         .await
 }
 
-/// Log the write with the entities that the entity links to, and those of its `old` values.
+/// Log the write with the title of the entity, and with the entities it links to and those of its `old` values.
 async fn record(
     entity: &Entity,
     event: &str,
@@ -181,5 +181,16 @@ async fn record(
 ) -> laravel::Result<()> {
     let properties = &entity.entity_type.properties;
 
-    values::record(entity, event, old, properties, |written| &written.values, image_event).await
+    let title = |_: &LinkedEntities| entity.title.clone();
+
+    values::record(
+        entity,
+        event,
+        old,
+        properties,
+        |written| &written.values,
+        title,
+        image_event,
+    )
+    .await
 }

@@ -652,6 +652,11 @@ async fn adding_editing_and_deleting_an_entity_are_logged(app: Application) -> l
         .await?;
     let events: Vec<_> = logged.iter().filter_map(|activity| activity.event.as_deref()).collect();
     assert_eq!(events, ["created", "updated", "deleted"]);
+    let titles: Vec<_> = logged
+        .iter()
+        .map(|activity| activity.properties["title"].clone())
+        .collect();
+    assert_eq!(titles, ["Frank", "Frank Herbert", "Frank Herbert"]);
     for activity in &logged {
         assert_eq!(activity.subject_type.as_deref(), Some("entity"));
         assert_eq!(activity.causer_id.as_deref(), Some(admin.id.to_string().as_str()));

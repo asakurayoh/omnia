@@ -22,6 +22,12 @@ gestionnaire de services recueille cette sortie :
 Pour en voir plus, mettez `LOG_LEVEL=debug` dans le fichier `.env` et redémarrez Omnia. Remettez ensuite `info` : le
 niveau `debug` écrit beaucoup.
 
+Chaque connexion refusée y est une ligne, au niveau `warn`, qui indique « Sign-in refused ». Elle donne l’adresse
+courriel essayée, la méthode (`Code` ou `Google`), l’adresse IP et la raison : `CodeInvalid` pour un code erroné ou
+expiré, `GoogleUnknown` pour un compte Google qu’aucun utilisateur n’a, ou `GoogleDomain` pour un compte hors du domaine
+Workspace. Pour que personne ne puisse remplir les journaux, il y en a au plus 20 par heure pour une adresse IP, et plus
+aucune après 5 codes erronés en une heure pour une adresse courriel.
+
 ## La page de connexion ne propose pas de code
 
 Omnia propose des codes seulement s’il peut envoyer des courriels : `MAIL_MAILER` doit valoir `resend`. Voir
