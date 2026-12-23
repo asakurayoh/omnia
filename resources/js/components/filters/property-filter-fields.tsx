@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
+import { FilterSelect } from '@/components/filters/filter-select';
 import { RangeFilter } from '@/components/filters/range-filter';
 import { EntityCombobox } from '@/components/items/entity-combobox';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PropertyFilters } from '@/hooks/use-property-filters';
 import { useTranslation } from '@/lib/i18n';
 import { type FilterDraft, maxSearchLength } from '@/lib/property-filters';
@@ -26,8 +26,6 @@ export function PropertyFilterFields({ filters }: { filters: PropertyFilters }) 
     );
 }
 
-const ALL = 'all';
-
 function PropertyFilter({
     property: { kind, label, entity_type_id: entityType },
     draft,
@@ -41,35 +39,27 @@ function PropertyFilter({
     const id = useId();
     if (typeof draft !== 'string') return <RangeFilter label={label} value={draft} onChange={onChange} />;
 
-    const choices = [
-        { value: ALL, label: t('filters.all') },
-        { value: 'yes', label: t('common.yes') },
-        { value: 'no', label: t('common.no') },
-    ];
+    if (kind === 'boolean') {
+        return (
+            <FilterSelect
+                label={label}
+                allLabel={t('filters.all')}
+                value={draft}
+                choices={[
+                    { value: 'yes', label: t('common.yes') },
+                    { value: 'no', label: t('common.no') },
+                ]}
+                onChange={onChange}
+            />
+        );
+    }
 
     return (
         <Field>
-            <FieldLabel {...(kind === 'boolean' ? { id } : { htmlFor: id })} className="wrap-anywhere">
+            <FieldLabel htmlFor={id} className="wrap-anywhere">
                 {label}
             </FieldLabel>
-            {kind === 'boolean' ? (
-                <Select<string>
-                    value={draft || ALL}
-                    items={choices}
-                    onValueChange={(chosen) => onChange(chosen && chosen !== ALL ? chosen : '')}
-                >
-                    <SelectTrigger aria-labelledby={id} className="w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {choices.map((choice) => (
-                            <SelectItem key={choice.value} value={choice.value}>
-                                {choice.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            ) : kind === 'entity' ? (
+            {kind === 'entity' ? (
                 <EntityCombobox
                     entityType={entityType}
                     id={id}

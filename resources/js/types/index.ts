@@ -237,6 +237,25 @@ export type Paginator<T> = {
 
 export type ActivityLogName = 'security' | 'users' | 'settings' | 'item_types' | 'items' | 'entity_types' | 'entities';
 
+/** What an entry did, which gives its icon its color. Every event has exactly one. */
+export type ActivityAction = 'added' | 'edited' | 'deleted' | 'other';
+
+/** The filters of the activity log's address, `null` or left out without one. */
+export type ActivityFilters = {
+    log?: ActivityLogName | null;
+    /** The id of an item type or an entity type. */
+    type?: string | null;
+    action?: ActivityAction | null;
+    /** A user's id, or `console`. */
+    author?: string | null;
+    /** One day, like `2026-12-18`, or else those between `from` and `to`. */
+    date?: string | null;
+    from?: string | null;
+    to?: string | null;
+    /** The time zone of these days. */
+    tz?: string | null;
+};
+
 /** Values before (`old`) and after (`attributes`) a change; the server sends `[]` when there are none. */
 export type ActivityChanges = {
     old?: Record<string, unknown>;

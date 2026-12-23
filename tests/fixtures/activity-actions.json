@@ -1,0 +1,17 @@
+{
+    "created": "added",
+    "shared_property_added": "added",
+    "updated": "edited",
+    "deleted": "deleted",
+    "shared_property_removed": "deleted",
+    "unshared": "other",
+    "reordered": "other",
+    "properties_reordered": "other",
+    "signed_in": "other",
+    "signed_out": "other",
+    "email_change_requested": "other",
+    "email_change_cancelled": "other",
+    "email_change_confirmed": "other",
+    "email_change_reverted": "other",
+    "email_replaced": "other"
+}

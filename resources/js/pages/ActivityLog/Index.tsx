@@ -1,27 +1,30 @@
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { HistoryIcon } from 'lucide-react';
 
 import { sentenceOf, tagOf } from '@/components/activity-log/activity-entry';
 import { Days } from '@/components/activity-log/days';
 import { Entry } from '@/components/activity-log/entry';
 import { EmptyState } from '@/components/empty-state';
+import { type Choice, FilterSelect } from '@/components/filters/filter-select';
+import { type ActiveFilter, FilteredList } from '@/components/filters/filtered-list';
+import { RangeFilter } from '@/components/filters/range-filter';
 import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldGroup } from '@/components/ui/field';
+import { useFilterDrafts } from '@/hooks/use-filter-drafts';
 import { appLayout } from '@/layouts/page-layouts';
-import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import type { ActivityEntry, ActivityLogName, Paginator } from '@/types';
+import { daysText, draftsOf, filtersOf, noDrafts, withDays } from '@/lib/activity-filters';
+import { dateLocales, isOne, type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
+import type { ActivityAction, ActivityEntry, ActivityFilters, ActivityLogName, Paginator } from '@/types';
 
-type Filters = { log: ActivityLogName | null; author: string | null };
+type Type = { id: string; plural: string };
 
 type Props = {
     entries: Paginator<ActivityEntry>;
-    filters: Filters;
+    filters: ActivityFilters;
     users: { id: string; name: string }[];
-    itemTypes: { id: string; plural: string }[];
-    entityTypes: { id: string; plural: string }[];
+    itemTypes: Type[];
+    entityTypes: Type[];
 };
 
 const logNames: Record<ActivityLogName, TranslationKey> = {
@@ -39,14 +42,26 @@ const authors: Record<string, TranslationKey> = {
     console: 'activity.console',
 };
 
-/** The filters apply at once and stay in the address, so a filtered page can be bookmarked or shared. */
-function applyFilters(filters: Filters) {
-    router.get('/activity-log', Object.fromEntries(Object.entries(filters).filter(([, value]) => value)), {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
+const actionNames: Record<ActivityAction, TranslationKey> = {
+    added: 'activity.action_added',
+    edited: 'activity.action_edited',
+    deleted: 'activity.action_deleted',
+    other: 'activity.action_other',
+};
+
+const filterNames = {
+    log: 'activity.filter_log',
+    type: 'activity.filter_type',
+    action: 'activity.filter_action',
+    author: 'activity.filter_author',
+} as const satisfies Record<string, TranslationKey>;
+
+/** The choices of a select, by value. */
+function choicesOf(names: Record<string, TranslationKey>, t: Translate): Choice[] {
+    return Object.entries(names).map(([value, label]) => ({ value, label: t(label) }));
 }
+
+const namesOf = (types: Type[]): Choice[] => types.map(({ id, plural }) => ({ value: id, label: plural }));
 
 export default function Index({ entries, filters, users, itemTypes, entityTypes }: Props) {
     const t = useTranslation();
@@ -55,13 +70,14 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
         itemTypes: new Map(itemTypes.map(({ id, plural }) => [id, plural])),
         entityTypes: new Map(entityTypes.map(({ id, plural }) => [id, plural])),
     };
-    const filtered = Boolean(filters.log || filters.author);
+    const applied = filtersOf(draftsOf(filters));
+    const { drafts, apply } = useFilterDrafts(applied, { draftsOf, filtersOf }, (filters) => filters);
     const authorOf = ({ causer_type: type, causer_id: id }: ActivityEntry) => {
         if (type === 'user' && id) return names.get(id) ?? t('activity.deleted_user', { id });
 
         return t(authors[type ?? ''] ?? 'activity.unknown_author');
     };
-    const heading = (entry: ActivityEntry) => {
+    const sentence = (entry: ActivityEntry) => {
         const tag = tagOf(entry, t, typeNames);
 
         return (
@@ -82,101 +98,105 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
         );
     };
 
+    const choices = {
+        log: choicesOf(logNames, t),
+        type: [...namesOf(itemTypes), ...namesOf(entityTypes)],
+        action: choicesOf(actionNames, t),
+        author: [...choicesOf(authors, t), ...users.map(({ id, name }) => ({ value: id, label: name }))],
+    };
+    const { author } = applied;
+    if (author && !choices.author.some(({ value }) => value === author)) {
+        choices.author.push({ value: author, label: t('activity.deleted_user', { id: author }) });
+    }
+    const chip = (name: TranslationKey, value: string) => t('filters.chip', { name: t(name), value });
+    const active: ActiveFilter[] = (['log', 'type', 'action', 'author'] as const).flatMap((key) => {
+        const chosen = choices[key].find(({ value }) => value === applied[key]);
+
+        return chosen
+            ? [{ key, label: chip(filterNames[key], chosen.label), onRemove: () => apply({ ...drafts, [key]: '' }) }]
+            : [];
+    });
+    const days = appliedDays(applied, t);
+    if (days) {
+        active.push({
+            key: 'date',
+            label: chip('activity.filter_date', days),
+            onRemove: () => apply(withDays(drafts, noDrafts.days)),
+        });
+    }
+
+    const select = (key: keyof typeof filterNames) => ({
+        label: t(filterNames[key]),
+        value: drafts[key],
+        onChange: (value: string) => apply({ ...drafts, [key]: value }),
+    });
+    const fields = (
+        <FieldGroup>
+            <FilterSelect {...select('log')} allLabel={t('activity.all_logs')} choices={choices.log} />
+            <FilterSelect
+                {...select('type')}
+                allLabel={t('activity.all_types')}
+                groups={[
+                    { label: t('nav.item_types'), choices: namesOf(itemTypes) },
+                    { label: t('nav.entity_types'), choices: namesOf(entityTypes) },
+                ]}
+            />
+            <FilterSelect {...select('action')} allLabel={t('activity.all_actions')} choices={choices.action} />
+            <FilterSelect {...select('author')} allLabel={t('activity.all_authors')} choices={choices.author} />
+            <RangeFilter
+                type="date"
+                label={t('activity.filter_date')}
+                value={drafts.days}
+                onChange={(days, typing) => apply(withDays(drafts, days), typing)}
+            />
+        </FieldGroup>
+    );
+
     return (
         <>
             <Head title={t('activity.title')} />
-            <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold">{t('activity.title')}</h1>
-                <p className="text-muted-foreground">{t('activity.description')}</p>
-            </div>
-            <div className="flex flex-col gap-4 sm:flex-row">
-                <FilterSelect
-                    id="activity-log-filter"
-                    label={t('activity.filter_log')}
-                    allLabel={t('activity.all_logs')}
-                    value={filters.log}
-                    items={Object.entries(logNames).map(([value, label]) => ({ value, label: t(label) }))}
-                    onChange={(log) => applyFilters({ ...filters, log: log as ActivityLogName | null })}
-                />
-                <FilterSelect
-                    id="activity-author-filter"
-                    label={t('activity.filter_author')}
-                    allLabel={t('activity.all_authors')}
-                    value={filters.author}
-                    items={[
-                        ...Object.entries(authors).map(([value, label]) => ({ value, label: t(label) })),
-                        ...users.map((user) => ({ value: user.id, label: user.name })),
-                    ]}
-                    onChange={(author) => applyFilters({ ...filters, author })}
-                />
-            </div>
-            {entries.data.length === 0 ? (
-                <EmptyState
-                    icon={HistoryIcon}
-                    title={t(filtered ? 'activity.no_match_title' : 'activity.empty_title')}
-                    description={t(filtered ? 'activity.no_match_description' : 'activity.empty_description')}
-                >
-                    {filtered && (
-                        <Button variant="outline" onClick={() => applyFilters({ log: null, author: null })}>
-                            {t('activity.clear_filters')}
-                        </Button>
-                    )}
-                </EmptyState>
-            ) : (
-                <>
-                    <Days entries={entries.data}>
-                        {(entry) => <Entry entry={entry} typeNames={typeNames} heading={heading(entry)} />}
-                    </Days>
-                    <Pagination paginator={entries} />
-                </>
-            )}
+            <FilteredList
+                heading={
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-2xl font-semibold">{t('activity.title')}</h1>
+                        <p className="text-muted-foreground">{t('activity.description')}</p>
+                    </div>
+                }
+                fields={fields}
+                active={active}
+                onClear={() => apply(noDrafts)}
+                results={t(isOne(entries.total, t) ? 'activity.results_one' : 'activity.results_other', {
+                    count: entries.total,
+                })}
+                noMatch={entries.total === 0 && active.length > 0 ? t('activity.no_match_title') : null}
+            >
+                {entries.total === 0 ? (
+                    <EmptyState
+                        icon={HistoryIcon}
+                        title={t('activity.empty_title')}
+                        description={t('activity.empty_description')}
+                    />
+                ) : (
+                    <>
+                        <Days entries={entries.data}>
+                            {(entry) => <Entry entry={entry} typeNames={typeNames} heading={sentence(entry)} />}
+                        </Days>
+                        <Pagination paginator={entries} />
+                    </>
+                )}
+            </FilteredList>
         </>
     );
 }
 
 Index.layout = appLayout;
 
-const ALL = 'all';
+/** What the chip of the days says: “Dec 18, 2026”, “Dec 1 – 18, 2026”, “from Dec 1, 2026” or “until Dec 18, 2026”. */
+function appliedDays({ date, from, to }: ActivityFilters, t: Translate): string | undefined {
+    const locale = dateLocales[t.locale];
+    if (date) return daysText(locale, date);
+    if (from && to) return daysText(locale, from, to);
+    if (from) return t('activity.date_from', { date: daysText(locale, from) });
 
-/** A labelled select whose first choice, “All …”, clears the filter. */
-function FilterSelect({
-    id,
-    label,
-    allLabel,
-    value,
-    items,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    allLabel: string;
-    value: string | null;
-    items: { value: string; label: string }[];
-    onChange: (value: string | null) => void;
-}) {
-    const choices = [{ value: ALL, label: allLabel }, ...items];
-
-    return (
-        <Field className="sm:w-56">
-            <FieldLabel id={id}>{label}</FieldLabel>
-            <Select<string>
-                value={value ?? ALL}
-                items={choices}
-                onValueChange={(chosen) => onChange(chosen && chosen !== ALL ? chosen : null)}
-            >
-                <SelectTrigger aria-labelledby={id} className="w-full">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        {choices.map((choice) => (
-                            <SelectItem key={choice.value} value={choice.value}>
-                                {choice.label}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-        </Field>
-    );
+    return to ? t('activity.date_until', { date: daysText(locale, to) }) : undefined;
 }

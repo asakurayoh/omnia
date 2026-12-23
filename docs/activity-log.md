@@ -10,7 +10,7 @@ model.
 
 ## What is recorded
 
-Each entry belongs to a log, which the page filters by (`LogName` in `src/models/activity.rs`):
+Each entry belongs to a log, one of the page's [filters](#the-filters) (`LogName` in `src/models/activity.rs`):
 
 | Log | Event | When | Recorded by |
 | --- | --- | --- | --- |
@@ -109,10 +109,38 @@ attempts are refused without a line.
 The **Activity** link sits after **Settings** in the application's header, for those with the permission.
 
 The entries are in a list grouped by day, newest first, 50 a page, with **Previous** and **Next** links under it. A day
-cut by the pagination shows its date again on the next page. Days and times are in the browser's time zone. Two selects
-above the list filter by log (`?log=security`) and by author: **[Console]** first (`?author=console`), then the users
-(`?author=<id>`). They apply at once and stay in the address and in the page links. An unknown log or author in the
-address is ignored.
+cut by the pagination shows its date again on the next page. Days and times are in the browser's time zone.
+
+### The filters
+
+The filters are in the frame of every filtered list, `FilteredList` (see the [design rules](design.md#filters)). An entry
+must match them all:
+
+| Filter | In the address | Matches |
+| --- | --- | --- |
+| **Log** | `log=items` | The entries of that [log](#what-is-recorded) |
+| **Type** | `type=<id>`, of an item type or an entity type | What happened to its items or entities, to the type itself and to its properties |
+| **Action** | `action=added`, `edited`, `deleted` or `other` | The entries whose [icon](#how-an-entry-is-shown) has the color of that action; `other` is any other event, or none |
+| **Author** | `author=<user id>`, or `author=console` | What they did |
+| **Date** | `date=2026-12-18`, or `from=2026-12-01`, `to=2026-12-18` or both, with `tz=America/Toronto` | That day, or from one day to the other, both included, in that time zone |
+
+`ActivityFilters` (`src/models/activity_filters.rs`) reads them and gives the query of `ActivityEntry::page`. A value that
+makes no sense or a type that is gone is ignored, never an error, and the page links leave it out. The id of a user who is
+gone still filters: the page calls them a deleted user.
+
+- **A type** matches the `item_type_id` or the `entity_type_id` of an entry's [properties](#what-is-recorded), or its
+  subject. The type that a property links to is in the changes, so the entry isn't listed under it; nor is an item under
+  the types of the entities it links to. The entries about a [shared property](item-types.md#shared-properties) itself
+  are under no type, since it belongs to none. What changes in one type only is under that type, like adding the
+  property, removing it or making it required.
+- **An action** groups events. The server filters by them (`ActivityAction`) and the page colors them (`actionOf`), so
+  `tests/fixtures/activity-actions.json` lists every recorded event with its action, and the tests of both sides check it.
+- **A day** goes from its start to the start of the next one, so it's complete when the clocks change. The page sends the
+  browser's time zone with the dates, so that a bookmark gives the same list elsewhere. Without `tz`, or with an unknown
+  one, it's UTC. With `date`, `from` and `to` are ignored.
+
+On the page, `resources/js/lib/activity-filters.ts` turns the fields into the address and back, and `useFilterDrafts`
+applies them, as for the [items' filters](items.md#the-filters-on-the-page).
 
 ### How an entry is shown
 
@@ -124,7 +152,7 @@ components of `resources/js/components/activity-log/`:
 | `days.tsx`, `entries-by-day.ts` | `Days`, the groups by day, around whatever shows an entry, and the function that makes them |
 | `entry.tsx` | `Entry`, one entry: its icon, a `heading` given by the page, its time and its details |
 | `activity-entry.tsx` | `sentenceOf` and `tagOf`, the heading of the log's page, and `details`, what changed |
-| `action.ts` | `actionOf`, the action of an event, and the color and the icon it gives |
+| `action.ts` | `actionOf`, the action of an event, which is also a [filter](#the-filters), and the color and the icon it gives |
 | `change.tsx`, `diff.ts` | `Change`, which shows a value's old and new parts, and the functions that compare them |
 
 - **The heading** is a sentence that starts with the author, then a tag: “Demo User added **Dune** `Book`”. An item or
@@ -132,7 +160,7 @@ components of `resources/js/components/activity-log/`:
   all, it is “an item” or “an entity”. An event without a sentence shows its log and its name.
 - **The icon** has the color of the entry's action: `created` is green, `updated` blue, `deleted` red, and every other
   event gray. A type that gets or loses a shared property (`shared_property_added`, `shared_property_removed`) gets or
-  loses a property of its own: green or red. `actionOf` is the only place that decides it.
+  loses a property of its own: green or red. `actionOf` decides it, and the [**Action** filter](#the-filters) agrees.
 - **Each changed value** is a line, its label at the left: the old value, an arrow, then the new one. A value added or
   removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost all
   of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities` marks
@@ -162,8 +190,12 @@ components of `resources/js/components/activity-log/`:
   `activity_log::as_user` and `as_author` attribute everything a piece of code records, model events included: a new
   console command or scheduled task that writes runs its writes in `as_author(Author::Console, …)`.
 
-In both cases, add the log to `LogName` if it's new, and add the sentence, its translations and, for a new event, its icon
-to [the page](#how-an-entry-is-shown). An entry written in a transaction is rolled back with it.
+In both cases, add the log to `LogName` if it's new, and add the sentence and its translations to
+[the page](#how-an-entry-is-shown). A new event also needs its icon, and its action in
+`tests/fixtures/activity-actions.json`; when it isn't `other`, in `eventActions` (`action.ts`) and `ActivityAction` too.
+For the **Type** filter, an entry about an item, an entity or a property keeps the `item_type_id` or `entity_type_id` of
+its type in its properties, and one about a type has it as its subject. An entry written in a transaction is rolled back
+with it.
 
 ## Retention
 

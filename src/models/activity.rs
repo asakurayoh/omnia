@@ -7,10 +7,10 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use spatie_activitylog::{Activity, LogOptions, Model, ModelKey};
+use spatie_activitylog::{Activity, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{User, permissions};
+use crate::models::{ActivityFilters, User, permissions};
 
 const PER_PAGE: u64 = 50;
 
@@ -103,17 +103,10 @@ pub struct ActivityEntry {
 }
 
 impl ActivityEntry {
-    /// A page of the log, newest first, of the `log` and the `author` given.
-    pub async fn page(log: Option<LogName>, author: Option<AuthorFilter>) -> laravel::Result<Paginator<Self>> {
-        Ok(Activity::query()
-            .filter(Activity::log_name.eq_if_some(log.map(LogName::as_str)))
-            .filter(author.map(|author| match author {
-                AuthorFilter::User(user) => {
-                    Activity::causer_type.eq(User::META.morph)
-                        & Activity::causer_id.eq(ModelKey::from(user.to_string()))
-                }
-                AuthorFilter::Other(author) => Activity::causer_type.eq(author.as_str()),
-            }))
+    /// A page of the log, newest first, of the entries that match the `filters`.
+    pub async fn page(filters: &ActivityFilters) -> laravel::Result<Paginator<Self>> {
+        Ok(filters
+            .query()
             .order_by(Activity::id.desc())
             .paginate(PER_PAGE)
             .await?

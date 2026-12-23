@@ -33,13 +33,27 @@ Sous la phrase, chaque valeur changée a sa ligne :
 - un item ou une entité qui vient d’être ajouté montre toutes ses valeurs de départ. L’entrée d’une suppression
   n’en montre aucune.
 
-Deux filtres au-dessus de la liste la restreignent aussitôt :
+## Le filtrer
+
+Les filtres sont dans une colonne à droite de la liste. Sur un téléphone ou une tablette, le bouton **Filtres** les ouvre,
+et chaque filtre actif s’affiche à côté, avec une croix qui le retire. Ils s’appliquent aussitôt, et une entrée doit
+correspondre à tous :
 
 - **Journal** : **Sécurité**, **Utilisateurs**, **Paramètres**, **Types d’items**, **Items**, **Types
   d’entités** ou **Entités**.
+- **Type** : un type d’items ou un type d’entités, pour voir ce qui est arrivé à ses items ou à ses entités, au type
+  lui-même et à ses propriétés. Un item ne figure pas sous les types des entités auxquelles il est lié. Une modification
+  d’une propriété partagée entre des types d’items ne figure sous aucun d’eux, mais l’ajout de la propriété à un type, son
+  retrait, ou le fait de l’y rendre obligatoire figure sous ce type. Un type
+  supprimé ne peut plus être choisi, mais ses entrées restent dans le journal.
+- **Action**, selon la couleur de l’icône : **Ajout** (vert), **Modification** (bleu), **Suppression** (rouge) ou
+  **Autre** (gris), comme un nouvel ordre, une connexion ou une étape d’un changement de courriel.
 - **Auteur** : un utilisateur, ou **[Console]**.
+- **Date** : **Exactement** un jour, ou **Entre** deux, tous deux inclus. Laissez **De** ou **À** vide pour ne pas mettre de
+  limite de ce côté. Les jours sont ceux du fuseau horaire de votre navigateur, comme dans la liste.
 
-L’adresse filtrée peut être mise en favori ou transmise à un autre administrateur.
+**Tout effacer** retire tous les filtres. L’adresse filtrée peut être mise en favori ou transmise à un autre
+administrateur, qui voit alors les mêmes entrées, même dans un autre fuseau horaire.
 
 ## Auteurs
 

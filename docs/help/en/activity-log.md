@@ -31,12 +31,25 @@ Under the sentence, each changed value has its line:
 - an item or an entity just added shows all the values it started with. The entry of a
   deletion shows none.
 
-Two filters above the list narrow it down, at once:
+## Filtering it
+
+The filters are in a column at the right of the list. On a phone or a tablet, the **Filters** button opens them, and each
+active one shows beside it, with a cross that removes it. They apply at once, and an entry must match them all:
 
 - **Log**: **Security**, **Users**, **Settings**, **Item types**, **Items**, **Entity types** or **Entities**.
+- **Type**: an item type or an entity type, for what happened to its items or entities, to the type itself and to its
+  properties. An item isn’t listed under the types of the entities it links to. A change to a property shared between item
+  types is listed under none of them, but adding the property to a type, removing it, or making it required there is
+  listed under that type. A deleted type can’t be chosen anymore, but its
+  entries stay in the log.
+- **Action**, by the color of the icon: **Added** (green), **Edited** (blue), **Deleted** (red) or **Other** (gray), like
+  a new order, a sign-in or a step of an email change.
 - **Author**: one user, or **[Console]**.
+- **Date**: **Exactly** one day, or **Between** two, both included. Leave **From** or **To** empty for no limit on that
+  side. The days are those of your browser’s time zone, like in the list.
 
-The filtered address can be bookmarked or shared with another administrator.
+**Clear all** removes every filter. The filtered address can be bookmarked or shared with another administrator, who then
+sees the same entries, even in another time zone.
 
 ## Authors
 
