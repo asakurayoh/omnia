@@ -36,6 +36,14 @@ pub(super) fn entity_types(linked: Option<Ulid>, value: Option<&LinkValue>) -> i
         .flatten()
 }
 
+/// What holds for a property that names an entity type, given what holds when it links to it: that type can't be
+/// deleted.
+pub(super) fn names_entity_type(links: db::Condition, entity_type: Ulid) -> db::Condition {
+    let id = entity_type.to_string();
+
+    links | db::raw!("link_value ->> 'entity_type_id' = {id}")
+}
+
 impl LinkValue {
     /// The error, a translation key, when it has no label or one too long.
     pub(super) fn check_label(&self) -> Result<(), &'static str> {

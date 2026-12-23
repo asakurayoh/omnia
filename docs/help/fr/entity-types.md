@@ -155,3 +155,7 @@ personne qui gère les types d’items doit d’abord changer ces propriétés :
 - Quand une propriété s’en sert seulement pour la valeur de chaque entité, décocher **Associer une valeur à chaque
   entité**, ou changer le **Type de la valeur** ou son **Type d’entité**. C’est possible en tout temps, mais supprime
   les valeurs déjà remplies.
+
+Une propriété partagée entre des types d’items peut aussi mener au type, ou s’en servir pour la valeur de chaque
+entité, même si aucun d’eux n’a la propriété. Une personne qui gère les types d’items doit alors la modifier ou la
+supprimer dans **Propriétés partagées**, sur la page **Types d’items**.

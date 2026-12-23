@@ -11,7 +11,7 @@ use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
     Entity, EntityType, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, HeaderFields, ItemType,
-    ItemTypeProperty, LogName, PropertyFields, is_reordered, named, named_fields,
+    ItemTypeProperty, LogName, PropertyFields, SharedProperty, is_reordered, named, named_fields,
 };
 
 /// What the first step of the wizard names a type with.
@@ -207,14 +207,18 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
 }
 
 /// Delete the type, its properties and its entities, unless a property of an item type links to them or associates them
-/// with its entities. The properties go one by one, before the type, so that the activity log records each rather than
-/// the database deleting them along with the type. The entities go with the type, by the foreign key: the type's entry
-/// gives their number, rather than an entry each, and the files of their images are deleted once it's committed.
+/// with its entities, or a shared property does, even one that no type uses. The properties go one by one, before the
+/// type, so that the activity log records each rather than the database deleting them along with the type. The entities
+/// go with the type, by the foreign key: the type's entry gives their number, rather than an entry each, and the files
+/// of their images are deleted once it's committed.
 pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         lock(&mut entity_type).await?;
         if ItemTypeProperty::linking_to(entity_type.id).exists().await? {
             invalid!("entity_type" => "errors.entity_type_in_use");
+        }
+        if SharedProperty::linking_to(entity_type.id).exists().await? {
+            invalid!("entity_type" => "errors.entity_type_in_shared_property");
         }
 
         let images = Entity::hold_images_of(entity_type.id).await?;

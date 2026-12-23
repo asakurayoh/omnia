@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { propertiesErrorFields, propertiesErrors } from '@/lib/property-errors';
+import { propertiesErrorFields, propertiesErrors, sharedErrors } from '@/lib/property-errors';
 
 describe('propertiesErrors', () => {
     it('sends a refusal to the dialog', () => {
@@ -44,5 +44,31 @@ describe('propertiesErrorFields', () => {
                 singular: 'errors.required',
             }),
         ).toEqual(['properties', 'properties.1.slug']);
+    });
+});
+
+describe('sharedErrors', () => {
+    it('sends what the types prevent to the dialog, and the rest under the fields', () => {
+        expect(
+            sharedErrors({
+                'property.kind': 'errors.shared_property_in_use?names=Books',
+                'property.slug': 'errors.slug_taken_in?names=Films',
+            }),
+        ).toEqual({
+            fields: { slug: 'errors.slug_taken_in?names=Films' },
+            refusal: { field: 'kind', message: 'errors.shared_property_in_use?names=Books' },
+            losingValues: undefined,
+        });
+    });
+
+    it('keeps an entity type left out under its field', () => {
+        expect(sharedErrors({ 'property.entity_type_id': 'errors.required' })).toMatchObject({
+            fields: { entity_type_id: 'errors.required' },
+            refusal: undefined,
+        });
+    });
+
+    it('reads how many items would lose values', () => {
+        expect(sharedErrors({ link_values: '12' })).toMatchObject({ fields: {}, losingValues: 12 });
     });
 });

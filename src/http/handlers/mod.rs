@@ -31,3 +31,5 @@ pub mod sessions;
 pub mod settings;
 pub mod setup;
 pub mod setup_tokens;
+pub mod shared_properties;
+pub mod shared_property_sharing;

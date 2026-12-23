@@ -1,6 +1,6 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ChevronDownIcon, InfoIcon, ListPlusIcon, PencilIcon, PlusIcon, Share2Icon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
@@ -10,6 +10,12 @@ import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { type Translate, useTranslation } from '@/lib/i18n';
@@ -26,18 +32,24 @@ import {
 } from '@/lib/item-header';
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
+import { addableShared, draftOfShared, sharedPartOf } from '@/lib/shared-properties';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import type { HeaderTemplate, Property, PropertyDraft } from '@/types';
+import type { HeaderTemplate, Property, PropertyDraft, SharedProperty } from '@/types';
 
 /** The properties of a type, ready to edit in a form. */
 export function propertyDrafts(properties: Property[]): PropertyDraft[] {
     return properties.map((property) => ({ ...property, key: property.id }));
 }
 
-/** The properties as the server expects them, without the keys of their rows. */
-export function propertyFields(drafts: PropertyDraft[]): Omit<PropertyDraft, 'key'>[] {
-    return drafts.map(({ key: _key, ...fields }) => fields);
+/** The properties as the server expects them: only what belongs to the type for a shared one. */
+export function propertyFields(drafts: PropertyDraft[]): object[] {
+    return drafts.map((draft) => {
+        const { id, required, shared_property_id, share } = draft;
+        if (shared_property_id) return { id, shared_property_id, required };
+
+        return { id, required, ...sharedPartOf(draft), ...(share ? { share } : {}) };
+    });
 }
 
 /** “templates 1, 2 and 3”, with the key ending in `_one` or `_other`. */
@@ -57,6 +69,8 @@ function fieldsOf(templates: HeaderTemplate[], property: string): number {
 }
 
 type Props = {
+    /** The plural name of the type, as typed so far in the wizard. */
+    typeName: string;
     properties: PropertyDraft[];
     onChange: (properties: PropertyDraft[]) => void;
     /** The errors of the form, from the server or translation keys: a refusal opens a dialog, the rest shows under the list. */
@@ -73,9 +87,17 @@ type Props = {
 };
 
 /** Step 2 of the wizard: the properties of the type, added in a dialog and reordered by dragging. */
-export function PropertyList({ properties, onChange, errors, onRefusalSeen, saved, valueCounts = {} }: Props) {
+export function PropertyList({
+    typeName,
+    properties,
+    onChange,
+    errors,
+    onRefusalSeen,
+    saved,
+    valueCounts = {},
+}: Props) {
     const t = useTranslation();
-    const { texts, links } = useTypeFamily();
+    const { texts, links, sharing } = useTypeFamily();
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<PropertyDraft | null>(null);
     const [refused, setRefused] = useState<Refusal | null>(null);
@@ -198,6 +220,42 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
         );
     };
 
+    const addable = addableShared(sharing?.properties ?? [], properties);
+
+    const addShared = (shared: SharedProperty) => {
+        if (properties.some(({ slug }) => slug === shared.slug)) {
+            setRefused({
+                title: t('shared_properties.add_refused_title', { name: shared.label }),
+                description: t('shared_properties.add_refused', { slug: shared.slug, name: typeName }),
+            });
+            return;
+        }
+
+        onChange([...properties, draftOfShared(shared, saved?.properties)]);
+    };
+
+    const addSharedMenu = addable.length > 0 && (
+        <DropdownMenu>
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+                <Share2Icon />
+                {t('shared_properties.add')}
+                <ChevronDownIcon data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-w-(--available-width) min-w-56">
+                {addable.map((shared) => {
+                    const { icon: Icon } = kindOf(shared.kind);
+
+                    return (
+                        <DropdownMenuItem key={shared.id} onSelect={() => addShared(shared)}>
+                            <Icon />
+                            <span className="truncate">{shared.label}</span>
+                        </DropdownMenuItem>
+                    );
+                })}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
     return (
         <div className="flex flex-col gap-3">
             {properties.length === 0 ? (
@@ -215,6 +273,7 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
                         <PlusIcon />
                         {t('properties.add')}
                     </Button>
+                    {addSharedMenu}
                 </div>
             ) : (
                 <>
@@ -238,10 +297,13 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
                             ))}
                         </ul>
                     </DragDropProvider>
-                    <Button type="button" variant="outline" className="self-start" onClick={() => edit(null)}>
-                        <PlusIcon />
-                        {t('properties.add')}
-                    </Button>
+                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap">
+                        <Button type="button" variant="outline" onClick={() => edit(null)}>
+                            <PlusIcon />
+                            {t('properties.add')}
+                        </Button>
+                        {addSharedMenu}
+                    </div>
                 </>
             )}
             {notices.length > 0 && (
@@ -271,6 +333,7 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
                 open={open}
                 onOpenChange={setOpen}
                 property={editing}
+                typeName={typeName}
                 takenSlugs={properties.filter(({ key }) => key !== editing?.key).map(({ slug }) => slug)}
                 refuse={saved ? refuse : undefined}
                 onSubmit={save}
@@ -306,9 +369,12 @@ function PropertyRow({
         >
             <DragHandle ref={handleRef} disabled={!sortable} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="truncate text-sm font-medium">{property.label}</span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="max-w-full truncate text-sm font-medium">{property.label}</span>
                     {property.required && <Badge variant="secondary">{t('properties.required')}</Badge>}
+                    {(property.shared_property_id || property.share) && (
+                        <Badge variant="outline">{t('shared_properties.badge')}</Badge>
+                    )}
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
                     <kind.icon className="size-3.5 sm:size-4" />

@@ -81,11 +81,12 @@ impl EntityType {
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. A property that an entity has a value for can't be
-    /// deleted nor change kind, and none can link to other entities. The header drops the properties deleted or no
-    /// longer fit for it, unless that leaves a template without a title, and the layout drops the properties deleted; a
-    /// new property isn't placed. A header that changes, or a format, gives the entities their new titles. Run it in a
-    /// transaction, as `actions::entity_types` does: a field that fails returns the validation error after earlier
-    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// deleted nor change kind, and none can link to other entities or be shared. The header drops the properties
+    /// deleted or no longer fit for it, unless that leaves a template without a title, and the layout drops the
+    /// properties deleted; a new property isn't placed. A header that changes, or a format, gives the entities their
+    /// new titles. Run it in a transaction, as `actions::entity_types` does: a field that fails returns the validation
+    /// error after earlier fields were written. New properties take their ids from `new_ids`, in their order, then
+    /// fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
@@ -94,8 +95,19 @@ impl EntityType {
         if let Some(index) = fields.iter().position(|field| field.kind == PropertyKind::Entity) {
             invalid!(format!("properties.{index}.kind") => "errors.invalid");
         }
+        if let Some(index) = fields.iter().position(PropertyFields::is_shared) {
+            invalid!(format!("properties.{index}.shared_property_id") => "errors.invalid");
+        }
         let used = Entity::counts_by_property(Some(self.id)).await?.into_keys().collect();
         let changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
+        for (index, (field, property)) in changes.saved.iter().enumerate() {
+            if property
+                .as_ref()
+                .is_some_and(|property| property.kind != field.kind && used.contains(&property.id))
+            {
+                invalid!(format!("properties.{index}.kind") => "errors.property_in_use");
+            }
+        }
         let formats_changed = changes.change_formats();
 
         // One by one rather than in one query, so that the activity log records each deletion...

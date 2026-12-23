@@ -1,4 +1,4 @@
-import { fieldsUnder } from '@/lib/field-errors';
+import { errorsUnder, fieldsUnder } from '@/lib/field-errors';
 import type { TranslationKey } from '@/lib/i18n';
 
 /** The server's errors that refuse a change of the properties because of what is saved, not because of a value. */
@@ -37,4 +37,32 @@ export function propertiesErrors(errors: Record<string, string | undefined>): Pr
 /** The fields of every error about the properties: the list's own, and those of its entries. */
 export function propertiesErrorFields<E extends object>(errors: E): (keyof E & string)[] {
     return fieldsUnder(Object.keys(errors), 'properties') as (keyof E & string)[];
+}
+
+/** What the items or the headers of the types that share a property prevent, by its field. */
+export type SharedRefusal = { field: 'kind' | 'entity_type_id' | 'multiple'; message: string };
+
+export type SharedErrors = {
+    /** The errors to show under the fields. */
+    fields: Record<string, string>;
+    /** The refusal to show in a dialog. */
+    refusal?: SharedRefusal;
+    /** How many items would lose the values associated with their entities: it asks before it sends the change again. */
+    losingValues?: number;
+};
+
+/** Sorts the server's errors about a shared property, whose refusals name the types that prevent the change. */
+export function sharedErrors(errors: Record<string, string>): SharedErrors {
+    const entries = Object.entries(errorsUnder(errors, 'property'));
+    const refused = (['kind', 'entity_type_id', 'multiple'] as const).flatMap((field) =>
+        entries
+            .filter(([name, message]) => name === field && message.startsWith('errors.shared_property_'))
+            .map(([, message]) => ({ field, message })),
+    );
+
+    return {
+        fields: Object.fromEntries(entries.filter(([field]) => !refused.some((refusal) => refusal.field === field))),
+        refusal: refused[0],
+        losingValues: errors.link_values ? Number(errors.link_values) : undefined,
+    };
 }

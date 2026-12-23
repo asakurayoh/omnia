@@ -17,6 +17,7 @@ import { clearErrorsUnder } from '@/lib/field-errors';
 import { pruneTemplates } from '@/lib/item-header';
 import { keepLayout, layoutFields } from '@/lib/item-layout';
 import { propertiesErrorFields } from '@/lib/property-errors';
+import { withShared } from '@/lib/shared-properties';
 import type { TypeName, PropertyDraft } from '@/types';
 
 type Props = {
@@ -63,11 +64,13 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         // By the keys of the properties' rows, so that it survives renaming a slug or going back a step.
         layout: family.emptyLayout(),
     });
+    // What a shared property has in common with other types may change on the way.
+    const properties = withShared(form.data.properties, family.sharing?.properties);
     form.transform((data) => ({
         ...data,
-        properties: propertyFields(data.properties),
-        header: data.header ? headerFields(data.header, data.properties) : undefined,
-        layout: family.layoutField(layoutFields(data.layout, data.properties)),
+        properties: propertyFields(properties),
+        header: data.header ? headerFields(data.header, properties) : undefined,
+        layout: family.layoutField(layoutFields(data.layout, properties)),
     }));
 
     // Each step has a title for the dialog's header and a short name for the buttons that lead to it.
@@ -99,7 +102,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
             return;
         }
 
-        const { properties, header } = form.data;
+        const { header } = form.data;
 
         if (step === 1) {
             if (properties.length === 0) {
@@ -177,7 +180,8 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                     )}
                     {step === 1 && (
                         <PropertyList
-                            properties={form.data.properties}
+                            typeName={form.data.plural}
+                            properties={properties}
                             onChange={(properties) => {
                                 form.setData('properties', properties);
                                 clearErrorsUnder(form, 'properties');
@@ -190,7 +194,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                         <HeaderEditor
                             value={form.data.header}
                             onChange={(header) => form.setData('header', header)}
-                            properties={form.data.properties}
+                            properties={properties}
                             singular={form.data.singular}
                             errors={form.errors}
                         />
@@ -202,7 +206,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                                 form.setData('layout', layout);
                                 clearErrorsUnder(form, 'layout');
                             }}
-                            properties={form.data.properties}
+                            properties={properties}
                             singular={form.data.singular}
                             gender={form.data.gender}
                             header={form.data.header}

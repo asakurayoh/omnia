@@ -22,6 +22,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     label: 'properties.label',
     kind: 'properties.kind',
     required: 'properties.required',
+    shared_property_id: 'shared_properties.badge',
     entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
     link_value: 'activity.field_link_value',
@@ -47,6 +48,12 @@ const sentences: Record<string, TranslationKey> = {
     'item_type_property.created': 'activity.property_created',
     'item_type_property.updated': 'activity.property_updated',
     'item_type_property.deleted': 'activity.property_deleted',
+    'item_type.shared_property_added': 'activity.shared_property_added',
+    'item_type.shared_property_removed': 'activity.shared_property_removed',
+    'shared_property.created': 'activity.shared_property_created',
+    'shared_property.updated': 'activity.shared_property_updated',
+    'shared_property.deleted': 'activity.shared_property_deleted',
+    'shared_property.unshared': 'activity.shared_property_unshared',
     'item_types.reordered': 'activity.item_types_reordered',
     'entity_type.created': 'activity.entity_type_created',
     'entity_type.updated': 'activity.entity_type_updated',
@@ -158,10 +165,15 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
     const props = properties(entry);
     const { old = {}, attributes = {} } = changes(entry);
     const lines: string[] = [];
-    const isCreation = entry.event === 'created';
-    const isDeletion = entry.event === 'deleted';
+    // A type that starts or stops using a shared property gets or loses one of its own.
+    const isCreation = entry.event === 'created' || entry.event === 'shared_property_added';
+    const isDeletion = entry.event === 'deleted' || entry.event === 'shared_property_removed';
 
     const value = (field: string, raw: unknown): string => {
+        // Whether it's shared says enough: the other properties of the shared one have entries of their own.
+        if (field === 'shared_property_id') {
+            return t(raw ? 'common.yes' : 'common.no');
+        }
         if (raw === null || raw === undefined || raw === '') {
             return t('activity.empty_value');
         }
@@ -287,6 +299,11 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     if (property.rules) {
         lines.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
+    }
+
+    // The types whose property is now their own.
+    if (Array.isArray(props.item_types)) {
+        lines.push(t('activity.of_item_types', { names: props.item_types.join(', ') }));
     }
 
     if (typeof props.old_email === 'string' && typeof props.new_email === 'string') {

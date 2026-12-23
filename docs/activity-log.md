@@ -27,8 +27,10 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `users` | `created`, `updated` | A user is created, renamed or chooses another [theme](profile.md#the-theme), or their Google account is linked | `User` model events |
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
+| `item_types` | `shared_property_added`, `shared_property_removed` | A [shared property](item-types.md#shared-properties) is added to a type or removed from it; the entry is about the type. A property of a type that becomes shared has an `updated` entry instead | `ItemTypeProperty` model events, renamed by `before_activity_logged` |
+| `item_types` | `created`, `updated`, `deleted`, `unshared` | A shared property is created, changed for every type, deleted or no longer shared; the types get no entry of their own, unless the change takes something out of their header or their card (`updated`) | `SharedProperty` model events for `created` and `deleted`; `actions::shared_properties` |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
-| `entity_types` | The same events as `item_types` | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
+| `entity_types` | The same events as `item_types`, except those of shared properties | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
 | `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged, and whether its image was added, replaced or removed | `actions::entities`; `Entity` model events for `deleted` |
 
@@ -50,20 +52,22 @@ Each entry has:
 - **The changes,** for model events: the values before (`old`) and after (`attributes`), limited to the columns that
   changed. A creation records the new values, a deletion the last ones.
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
-  property's label, a user's name), so the log names it even once it's renamed or deleted; a user entry also keeps their
-  `email`. A property also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type
-  exists. A deleted type's entry keeps the number of its items or entities deleted with it (`items`, `entities`), and
-  the entry of an entity type that no longer allows an image, the number of images deleted (`images`). The entry of a
-  property that no longer [associates the same value](item-types.md#deleting-the-values) with its entities keeps the
-  number of items that lost theirs (`values_deleted`). An item or entity entry keeps its type's `item_type_id` or
-  `entity_type_id`, `singular` and `gender`, and the `labels` of its properties by id, so it reads “Added a book” and
-  names the changed values once the type or its properties are renamed or gone (see [items](items.md#activity-log)). It
-  also keeps what happened to the `image` (`added`, `replaced` or `removed`), never the image itself, and an item entry,
-  the titles of its `entities`, as they were, and the label and kind of the values associated with them (`link_values`).
-  Sign-in, refused sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the
-  `reason`: `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the
-  `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was
-  unlinked (`google_unlinked`).
+  property's label, a user's name), so the log names it even once it's renamed or deleted; an entry about a type that
+  gets or loses a shared property keeps the property's label instead. A user entry also keeps their `email`. A property
+  also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's
+  entry keeps the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type
+  that no longer allows an image, the number of images deleted (`images`). The entry of a property that no longer
+  [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items that lost
+  theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types that got their own
+  (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`,
+  and the `labels` of its properties by id, so it reads “Added a book” and names the changed values once the type or its
+  properties are renamed or gone (see [items](items.md#activity-log)). It also keeps what happened to the `image`
+  (`added`, `replaced` or `removed`), never the image itself, and an item entry, the titles of its `entities`, as they
+  were, and the label and kind of the values associated with them (`link_values`). Sign-in, refused sign-in and sign-out
+  entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
+  `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
+  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 
 Some things are never recorded:
 

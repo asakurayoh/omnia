@@ -16,7 +16,8 @@ image](#allowing-an-image)). Its `slug` is unique among entity types only, so an
 `entity_type_id` instead of `item_type_id`, and the same deferrable unique constraint, on `(entity_type_id, slug)`. It
 has neither the columns nor the kind of the [properties that link to
 entities](item-types.md#properties-that-link-to-entities): `EntityType::save_properties` refuses the `entity` kind
-(`errors.invalid` on `properties.{i}.kind`).
+(`errors.invalid` on `properties.{i}.kind`). It refuses `shared_property_id` and `share` too: only item types [share
+properties](item-types.md#shared-properties).
 
 The tables are separate from the item types' because the two will grow apart. What doesn't depend on the table is
 shared:
@@ -105,8 +106,10 @@ A type that a property of an item type links to, or whose entities are the
 [value](item-types.md#a-value-for-each-entity) it associates with others, can't be deleted, whether items use the
 property or not: `actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). The page
 refuses it first, in a [refusal dialog](design.md#feedback) that names the item types from `linkedItemTypes`: “The
-Authors entity type can’t be deleted”, then “A property of the item type Books links to it.” Otherwise, deleting works
-as for an [item type](item-types.md#deleting-a-type).
+Authors entity type can’t be deleted”, then “A property of the item type Books links to it.” A [shared
+property](item-types.md#shared-properties) that no item type uses refuses it too, with
+`errors.entity_type_in_shared_property`, which the page shows in the same dialog. Otherwise, deleting works as for an
+[item type](item-types.md#deleting-a-type).
 
 ## Card layout
 
@@ -150,6 +153,7 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `card` | The card of the layout's preview |
 | `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
 | `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities, and with values for them, in each property. Without it, the property dialog doesn't offer the kind |
+| `sharing` | For item types only, the [shared properties](item-types.md#shared-properties), and the item types to tell which use each. Without it, nothing about sharing shows |
 | `fieldItemTypes` | For entity types only, the names of the item types that [show each property](#properties-shown-by-item-types) |
 
 In these components, a layout is a `Layout` (`resources/js/lib/item-layout.ts`): named areas (`Areas`), and apart from

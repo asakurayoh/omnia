@@ -28,6 +28,10 @@ slug and a type (text, long text, number, yes/no, link or entity), and may be re
 Defining the properties once, on the type, keeps the items of that type consistent: every book has the same fields, in
 the same order.
 
+A property that several types need, like a year for books, records and films, can be **shared**: you define it once, and
+each of these types uses it. Changing its label or its limits then changes it everywhere. Each type still decides
+whether it is required and where it shows.
+
 The type also chooses the properties that make the **header** of its items, their title and subtitle, like a book’s
 title with its author below. The header names each item, at the top of its page and in lists. Its **card layout**
 chooses which other properties an item’s card shows under the header, and where, like a book’s publisher and summary.

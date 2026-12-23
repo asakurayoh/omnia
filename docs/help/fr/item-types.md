@@ -26,7 +26,8 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
    son **Type d’entité** et si elle accepte **Plusieurs valeurs**, chacune accompagnée ou non d’une valeur, comme le
    rôle de chaque acteur dans un film. Un **Texte** peut demander un ISBN ou un code-barres, et un **Nombre** peut avoir
    des limites. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez les propriétés par leur
-   poignée pour les ordonner.
+   poignée pour les ordonner. **Ajouter une propriété partagée** apparaît quand il y en a une à ajouter : voir [Partager
+   une propriété entre des types d’items](#partager-une-propriété-entre-des-types-ditems).
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -247,7 +248,8 @@ fonctionnent plus.
 Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dialogue :
 
 - **Propriétés** : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, puis sélectionnez **Enregistrer**. Rien
-  ne change tant que vous n’enregistrez pas.
+  ne change tant que vous n’enregistrez pas, sauf ce que vous modifiez dans une propriété [partagée avec d’autres types
+  d’items](#la-modifier-pour-tous-les-types).
 - **En-tête** : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête), puis sélectionnez
   **Enregistrer**.
 - **Disposition** : modifiez-la comme l’explique [Configurer la disposition de la
@@ -290,6 +292,76 @@ enregistrez les propriétés, Omnia indique combien d’items en ont : sélectio
 supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propriétés. Les entités restent dans les
 items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur**, ou son format, ses
 longueurs et ses limites, ne supprime rien.
+
+## Partager une propriété entre des types d’items
+
+Quand plusieurs types ont besoin de la même propriété, comme l’année des livres, des disques et des films,
+définissez-la une seule fois et partagez-la. Un changement à son libellé ou à ses limites s’applique alors à tous les
+types qui l’utilisent.
+
+Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité, **Plusieurs valeurs**, la
+valeur de chaque entité, ainsi que le format, les longueurs et les limites. Chaque type garde son propre choix
+**Obligatoire**, l’ordre de ses propriétés, son en-tête et sa carte.
+
+### Créer une propriété partagée
+
+1. Dans **Types d’items**, sous les types, repérez **Propriétés partagées**. Chacune indique les types d’items qui
+   l’utilisent, ou **Pas encore utilisée**.
+2. Sélectionnez **Nouvelle propriété partagée**, remplissez-la comme toute [propriété](property-kinds.md), puis
+   sélectionnez **Ajouter**.
+
+### L’utiliser dans un type d’item
+
+1. Sur la carte du type, sélectionnez **Configurer**, puis **Propriétés**.
+2. Sélectionnez **Ajouter une propriété partagée**, puis choisissez-en une. Le menu propose seulement celles que le type
+   n’utilise pas encore.
+3. Sélectionnez **Enregistrer**. La propriété porte l’étiquette **Partagée**. Placez-la dans l’**En-tête** ou la
+   **Disposition** si vous voulez qu’elle s’affiche.
+
+Pour la rendre **Obligatoire** dans ce type seulement, ouvrez-la avec son crayon, cochez **Obligatoire**, puis
+sélectionnez **Enregistrer** dans cette boîte de dialogue, et de nouveau dans **Propriétés**.
+
+Si une autre propriété du type a le même slug, Omnia refuse. Changez le slug de l’une d’elles, puis réessayez.
+
+### Partager une propriété qui existe déjà
+
+1. Dans **Propriétés**, ouvrez la propriété avec son crayon.
+2. Cochez **Partager avec d’autres types d’items**, puis sélectionnez **Enregistrer** dans cette boîte de dialogue, et
+   de nouveau dans **Propriétés**.
+
+Les items gardent leurs valeurs, et l’en-tête et la carte ne changent pas. La propriété n’est pas fusionnée avec celles
+d’autres types, même si elles ont le même libellé : un type qui a déjà sa propre **Année** la garde.
+
+### La modifier pour tous les types
+
+Ouvrez-la depuis **Propriétés partagées**, ou depuis les propriétés de n’importe quel type qui l’utilise. Une note nomme
+les types d’items qui changent avec elle, comme « Partagée par Livres, Disques et Films. » Quand vous sélectionnez
+**Enregistrer**, le changement s’applique aussitôt à tous. Seul **Obligatoire**, quand vous l’ouvrez depuis un type,
+attend que vous enregistriez les propriétés du type.
+
+Les règles d’une [propriété utilisée par des items](#supprimer-ou-modifier-une-propriété-utilisée-par-des-items)
+s’appliquent aux items de tous ces types : quand l’un d’eux empêche le changement, Omnia le nomme. Omnia refuse aussi
+un nouveau **Type** qui ne peut pas faire partie d’un titre quand la propriété forme à elle seule le titre d’un gabarit,
+et nomme les types d’items dont l’en-tête a ce gabarit.
+
+Quand un nouveau **Type** ou **Type d’entité** ne convient plus aux en-têtes ou aux cartes de certains types d’items,
+une note les nomme avant que vous enregistriez. L’enregistrement retire alors la propriété de leurs en-têtes, ou les
+champs qu’ils affichent de chaque entité.
+
+### La retirer ou la supprimer
+
+- **D’un seul type** : supprimez-la dans les **Propriétés** du type, comme toute propriété. Les autres types la gardent.
+- **Pour de bon** : dans **Propriétés partagées**, sélectionnez son bouton de suppression (la corbeille), puis
+  **Supprimer**. Omnia refuse tant qu’un type d’item l’utilise, et nomme ces types.
+
+### Ne plus partager
+
+1. Ouvrez la propriété, puis sélectionnez **Ne plus partager**. Le bouton est là dès qu’un type d’item utilise la
+   propriété. Si vous venez de l’ajouter à un type, enregistrez d’abord les propriétés de ce type.
+2. Sélectionnez de nouveau **Ne plus partager** pour confirmer.
+
+Chaque type qui l’utilisait garde sa propre propriété, avec les mêmes réglages et les valeurs de ses items. Un
+changement à l’une ne change plus les autres.
 
 ## Réordonner les types d’items
 

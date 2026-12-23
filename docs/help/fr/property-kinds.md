@@ -44,6 +44,7 @@ remplissez-la.
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si chaque item précise quelque chose sur chacune de ses entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
 | **Obligatoire** | Si la propriété doit avoir une valeur. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
+| **Partager avec d’autres types d’items** | Pour une propriété d’un type d’item seulement : si d’autres types d’items peuvent aussi l’utiliser |
 
 Les formats, les longueurs et les limites sont facultatifs. Vous pouvez les changer en tout temps, même quand des items
 ou des entités ont des valeurs : celles déjà là restent telles quelles. Celle qui ne respecte plus une longueur ou une

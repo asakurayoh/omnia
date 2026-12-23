@@ -11,3 +11,4 @@ pub mod items;
 pub mod login_codes;
 pub mod security_log;
 pub mod setup;
+pub mod shared_properties;

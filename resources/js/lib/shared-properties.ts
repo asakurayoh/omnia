@@ -1,0 +1,90 @@
+import type { FieldChoices } from '@/lib/entity-fields';
+import { entriesOf, fitsHeader, keepFields } from '@/lib/item-header';
+import type { EntityField, Property, PropertyDraft, SharedProperty, TypeHeader } from '@/types';
+
+/** The common part of a shared property: the only place that lists what every type that uses it has the same. */
+export type SharedPart = Omit<SharedProperty, 'id'>;
+
+/** What of a property is common to every type once it's shared, as the server takes it. */
+export function sharedPartOf(property: SharedPart): SharedPart {
+    return {
+        label: property.label,
+        slug: property.slug,
+        kind: property.kind,
+        entity_type_id: property.entity_type_id ?? null,
+        multiple: property.multiple ?? false,
+        link_value: property.link_value ?? null,
+        rules: property.rules ?? null,
+    };
+}
+
+/** The properties of a form with the common part of those that are shared as it is now. */
+export function withShared(drafts: PropertyDraft[], properties: SharedProperty[] = []): PropertyDraft[] {
+    const byId = new Map(properties.map((shared) => [shared.id, shared]));
+
+    return drafts.map((draft) => {
+        const shared = byId.get(draft.shared_property_id ?? '');
+
+        return shared ? { ...draft, ...sharedPartOf(shared) } : draft;
+    });
+}
+
+/** The shared properties that a type doesn't use yet. */
+export function addableShared(properties: SharedProperty[], drafts: PropertyDraft[]): SharedProperty[] {
+    const used = new Set(drafts.map((draft) => draft.shared_property_id));
+
+    return properties.filter(({ id }) => !used.has(id));
+}
+
+/**
+ * A shared property as a new property of a type. One that the type has saved, and that the form took out, comes back as
+ * it was, or its header and its layout would lose it.
+ */
+export function draftOfShared(shared: SharedProperty, saved: Property[] = []): PropertyDraft {
+    const before = saved.find((property) => property.shared_property_id === shared.id);
+
+    return {
+        ...sharedPartOf(shared),
+        id: before?.id,
+        key: before?.id ?? crypto.randomUUID(),
+        required: before?.required ?? false,
+        shared_property_id: shared.id,
+    };
+}
+
+type UsingType = {
+    properties: Property[];
+    header: TypeHeader;
+    layout: { fields: Record<string, EntityField[]> } | null;
+};
+
+/** The types that use a shared property, in their order. */
+export function typesUsing<T extends Pick<UsingType, 'properties'>>(itemTypes: T[], shared: string): T[] {
+    return itemTypes.filter(({ properties }) =>
+        properties.some(({ shared_property_id }) => shared_property_id === shared),
+    );
+}
+
+/**
+ * The types that use a shared property whose header or card would lose what it shows of it, once it has another kind or
+ * links to other entities: `forget_properties_gone` in `src/models/item_type.rs` takes it out.
+ */
+export function typesLosingDisplay<T extends UsingType>(
+    itemTypes: T[],
+    shared: string,
+    changed: SharedPart,
+    choices: FieldChoices,
+): T[] {
+    return typesUsing(itemTypes, shared).filter(({ properties, header, layout }) => {
+        const own = properties.find(({ shared_property_id }) => shared_property_id === shared);
+        if (!own) return false;
+
+        const entries = header.templates.flatMap(entriesOf).filter(({ property }) => property === own.id);
+        const shown = [...entries.map(({ fields }) => fields), layout?.fields[own.id] ?? []];
+
+        return (
+            (entries.length > 0 && !fitsHeader(changed.kind)) ||
+            shown.some((fields) => keepFields(fields, changed, choices).length < fields.length)
+        );
+    });
+}

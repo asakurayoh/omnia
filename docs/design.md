@@ -231,6 +231,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   short description and a button to create the first one. On a page it sits in a dashed-border block; in a dialog,
   without a border. A list nobody creates from, like the activity log, has no button, unless filters hide everything:
   it then says so and offers to clear them.
+- **A second list under the page's own,** like the shared properties under the item types, has an `h2`, a muted
+  sentence, its rows in one bordered block and an outline button under them that adds one. Without any row, the title,
+  the sentence and the button are enough.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
   button in the page header. It doesn't move when the list is reordered. A list with an order of its own is the
   exception, newest first like **My collection** or alphabetical like the entities: a new item doesn't go at the end,
@@ -278,6 +281,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 ## Feedback
 
 - **A destructive action asks first,** in an alert dialog naming what goes, with **Cancel** and a destructive button.
+  One that deletes nothing but can't be undone in one step, like no longer sharing a property, asks the same way with a
+  primary button (`confirmVariant` of `DeleteDialog`).
 - **A successful save shows a toast.** The handler flashes it with a translation key, and the name its message shows
   if any: `toast::success("settings.google_saved")`, or `toast::success_naming("item_types.created", &name)`
   (`src/support/toast.rs`). The toast shows the name in bold. When only the page can name what was saved, like an item,

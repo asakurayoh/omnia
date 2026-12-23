@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 
+import { SharedProperties } from '@/components/types/shared-properties';
 import { itemTypes as family } from '@/components/types/type-family';
 import { TypesPage } from '@/components/types/types-page';
 import { editableLayout } from '@/lib/item-layout';
-import type { EntityType, ItemType } from '@/types';
+import type { EntityType, ItemType, SharedProperty } from '@/types';
 
 type Props = {
     itemTypes: ItemType[];
@@ -15,6 +16,8 @@ type Props = {
     linkValueItemCounts: Record<string, number>;
     /** What the properties can link to, with its properties, in the administrator's order. */
     entityTypes: EntityType[];
+    /** The properties defined once, for any type to use. */
+    sharedProperties: SharedProperty[];
 };
 
 export default function ItemTypes({
@@ -23,6 +26,7 @@ export default function ItemTypes({
     severalValuesItemCounts,
     linkValueItemCounts,
     entityTypes,
+    sharedProperties,
 }: Props) {
     const types = useMemo(
         () => itemTypes.map((type) => ({ ...type, layout: type.layout && editableLayout(type.layout) })),
@@ -30,5 +34,11 @@ export default function ItemTypes({
     );
     const links = { entityTypes, severalValuesCounts: severalValuesItemCounts, linkValueCounts: linkValueItemCounts };
 
-    return <TypesPage family={{ ...family, links }} types={types} valueCounts={propertyItemCounts} />;
+    const sharing = { properties: sharedProperties, itemTypes: types };
+
+    return (
+        <TypesPage family={{ ...family, links, sharing }} types={types} valueCounts={propertyItemCounts}>
+            <SharedProperties />
+        </TypesPage>
+    );
 }

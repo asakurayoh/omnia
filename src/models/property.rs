@@ -9,12 +9,13 @@ use laravel::validation::{Field, InvalidInput, RuleError, ValidationRule, invali
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::{LinkValue, PropertyRules, web_address};
+use crate::models::{EntityType, LinkValue, PropertyRules, SharedProperty, link, web_address};
 
 /// What a property holds, which decides the field that will edit it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum PropertyKind {
+    #[default]
     Text,
     LongText,
     Number,
@@ -136,21 +137,41 @@ pub fn named_fields<'a>(fields: &'a [PropertyFields], ids: &[Ulid]) -> Vec<Named
         .collect()
 }
 
-/// A property as a form sends it, when creating a type or changing its properties.
-#[laravel::input]
+/// A property as a form sends it, when creating a type or changing its properties. One that is shared between item
+/// types has only its `shared_property_id` and whether it's required: `SharedProperty::fill` gives the rest.
+#[laravel::input(fills = SharedProperty)]
 pub struct PropertyFields {
     /// The property it changes, or none for a new one.
+    #[fill(skip)]
     pub id: Option<Ulid>,
-    #[validate(required.message("errors.required"), max_length(255).message("errors.too_long"))]
-    pub label: String,
+    /// The shared property it uses. Only item types share theirs.
+    #[fill(skip)]
+    #[validate(invalid = "errors.invalid")]
+    pub shared_property_id: Option<Ulid>,
+    /// Whether to make it a shared property, for other item types to use too.
+    #[fill(skip)]
+    #[serde(default)]
+    pub share: bool,
+    #[serde(default)]
     #[validate(
-        required.message("errors.required"),
+        required_without(shared_property_id).message("errors.required"),
+        max_length(255).message("errors.too_long")
+    )]
+    pub label: String,
+    #[serde(default)]
+    #[validate(
+        required_without(shared_property_id).message("errors.required"),
         max_length(255).message("errors.too_long"),
         Slug
     )]
     pub slug: String,
-    #[validate(invalid = "errors.invalid")]
+    #[serde(default)]
+    #[validate(
+        required_without(shared_property_id).message("errors.invalid"),
+        invalid = "errors.invalid"
+    )]
     pub kind: PropertyKind,
+    #[fill(skip)]
     #[serde(default)]
     pub required: bool,
     /// The type of the entities it links to, for `PropertyKind::Entity` only.
@@ -165,6 +186,43 @@ pub struct PropertyFields {
     pub rules: Option<PropertyRules>,
 }
 
+impl PropertyFields {
+    /// Whether the property is shared between item types, or about to be.
+    pub(super) fn is_shared(&self) -> bool {
+        self.share || self.shared_property_id.is_some()
+    }
+
+    /// Take from `shared` what is common to every item type that uses it.
+    pub(super) fn copy(&mut self, shared: &SharedProperty) {
+        self.label.clone_from(&shared.label);
+        self.slug.clone_from(&shared.slug);
+        self.kind = shared.kind;
+        self.entity_type_id = shared.entity_type_id;
+        self.multiple = shared.multiple;
+        self.link_value.clone_from(&shared.link_value);
+        self.rules.clone_from(&shared.rules);
+    }
+
+    /// Check a shared property as a form sends it, under `property`: what `ItemType::save_properties` checks of each
+    /// property, besides what depends on the type.
+    pub async fn check_shared(&mut self) -> laravel::Result<()> {
+        // Without it, the rest is required.
+        if self.shared_property_id.is_some() {
+            invalid!("property.shared_property_id" => "errors.invalid");
+        }
+        let fields = std::slice::from_mut(self);
+        let path = |_| "property".to_owned();
+        check_entity_types(fields, path).await?;
+
+        check_rules(fields, path)
+    }
+}
+
+/// Where the errors of a property are in the list that a type's form sends.
+pub(super) fn path_in_list(index: usize) -> String {
+    format!("properties.{index}")
+}
+
 /// Lowercase letters and digits, in words joined by single dashes, like `comic-books`: the part of an address that
 /// names a type, or the key of a property.
 pub struct Slug;
@@ -173,6 +231,8 @@ impl ValidationRule for Slug {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         match field.value.and_then(|value| value.as_str()) {
             Some(value) if is_slug(value) => Ok(()),
+            // Whether it may be missing is up to the field.
+            None if field.value.is_none() => Ok(()),
             _ => Err(field.reject("errors.slug_format")),
         }
     }
@@ -198,13 +258,13 @@ pub struct PropertyChanges<P> {
 impl<P: TypeProperty> PropertyChanges<P> {
     /// Compare `fields` with the type's `existing` properties. Two properties can't share a slug, a field can't name
     /// the property of another type, the rules must make sense, and the properties in `used`, those with a value
-    /// somewhere, can't be deleted nor change kind.
+    /// somewhere, can't be deleted. What of them can't change is up to each kind of type.
     pub fn between(
         mut existing: Vec<P>,
         mut fields: Vec<PropertyFields>,
         used: &HashSet<Ulid>,
     ) -> laravel::Result<Self> {
-        check_rules(&mut fields)?;
+        check_rules(&mut fields, path_in_list)?;
 
         let mut slugs = HashSet::new();
         for (index, field) in fields.iter().enumerate() {
@@ -231,11 +291,7 @@ impl<P: TypeProperty> PropertyChanges<P> {
             let Some(position) = existing.iter().position(|property| property.id() == id) else {
                 invalid!(format!("properties.{index}.id") => "errors.invalid");
             };
-            let property = existing.swap_remove(position);
-            if property.kind() != field.kind && used.contains(&id) {
-                invalid!(format!("properties.{index}.kind") => "errors.property_in_use");
-            }
-            saved.push((field, Some(property)));
+            saved.push((field, Some(existing.swap_remove(position))));
         }
 
         Ok(Self { removed, saved })
@@ -255,7 +311,7 @@ impl<P: TypeProperty> PropertyChanges<P> {
 
 /// Keep only the rules that fit the kind of each property, and of the value it associates with each entity, and refuse
 /// those that make no sense.
-fn check_rules(fields: &mut [PropertyFields]) -> laravel::Result<()> {
+fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     let mut errors = InvalidInput::new();
     let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
         *rules = rules.take().and_then(|rules| rules.of_kind(kind));
@@ -265,13 +321,71 @@ fn check_rules(fields: &mut [PropertyFields]) -> laravel::Result<()> {
     };
 
     for (index, field) in fields.iter_mut().enumerate() {
-        check(format!("properties.{index}.rules"), field.kind, &mut field.rules);
+        let path = path(index);
+        check(format!("{path}.rules"), field.kind, &mut field.rules);
         if let Some(value) = &mut field.link_value {
-            check(
-                format!("properties.{index}.link_value.rules"),
-                value.kind,
-                &mut value.rules,
-            );
+            check(format!("{path}.link_value.rules"), value.kind, &mut value.rules);
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.into());
+    }
+
+    Ok(())
+}
+
+/// Each property that links to entities needs a type that exists, which can't be deleted until the end of the
+/// transaction, and so does a value that is an entity. The others have neither a type nor several values, and only a
+/// property that takes several has a value associated with each. `path` gives where the errors of each are.
+pub(super) async fn check_entity_types(
+    fields: &mut [PropertyFields],
+    path: impl Fn(usize) -> String,
+) -> laravel::Result<()> {
+    for field in fields.iter_mut() {
+        if field.kind != PropertyKind::Entity {
+            field.entity_type_id = None;
+            field.multiple = false;
+        }
+        if !field.multiple {
+            field.link_value = None;
+        }
+        if let Some(value) = &mut field.link_value
+            && value.kind != PropertyKind::Entity
+        {
+            value.entity_type_id = None;
+        }
+    }
+
+    let ids: Vec<Ulid> = fields
+        .iter()
+        .flat_map(|field| link::entity_types(field.entity_type_id, field.link_value.as_ref()))
+        .collect();
+    let existing: HashSet<Ulid> = EntityType::hold(&ids)
+        .await?
+        .into_iter()
+        .map(|entity_type| entity_type.id)
+        .collect();
+
+    let check_type = |kind: PropertyKind, entity_type: Option<Ulid>| match entity_type {
+        None if kind == PropertyKind::Entity => Err("errors.required"),
+        Some(id) if !existing.contains(&id) => Err("errors.invalid"),
+        _ => Ok(()),
+    };
+    let mut errors = InvalidInput::new();
+    for (index, field) in fields.iter().enumerate() {
+        let path = path(index);
+        if let Err(message) = check_type(field.kind, field.entity_type_id) {
+            errors.add(format!("{path}.entity_type_id"), message);
+        }
+        let Some(value) = &field.link_value else { continue };
+        if let Err(message) = value.check_label() {
+            errors.add(format!("{path}.link_value.label"), message);
+        }
+        if !value.kind.fits_link_value() {
+            errors.add(format!("{path}.link_value.kind"), "errors.invalid");
+        }
+        if let Err(message) = check_type(value.kind, value.entity_type_id) {
+            errors.add(format!("{path}.link_value.entity_type_id"), message);
         }
     }
     if !errors.is_empty() {

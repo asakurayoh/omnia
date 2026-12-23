@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { fieldChoices } from '@/lib/entity-fields';
+import { addableShared, draftOfShared, sharedPartOf, typesLosingDisplay, withShared } from '@/lib/shared-properties';
+import type { Property, PropertyDraft, SharedProperty } from '@/types';
+
+const year: SharedProperty = { id: 'shared-year', label: 'Year', slug: 'year', kind: 'number' };
+const rating: SharedProperty = { id: 'shared-rating', label: 'Rating', slug: 'rating', kind: 'number' };
+const own: Property = { ...year, id: 'books-year', required: true, shared_property_id: 'shared-year' };
+const draft: PropertyDraft = { ...own, key: own.id };
+
+describe('withShared', () => {
+    it('gives a draft what is common as it is now, and leaves what is its own', () => {
+        const [changed] = withShared([draft], [{ ...year, label: 'Released', rules: { min: 1450 } }]);
+
+        expect(changed).toMatchObject({ id: 'books-year', label: 'Released', rules: { min: 1450 }, required: true });
+    });
+
+    it('leaves the properties that aren’t shared, even with the same label', () => {
+        const alone = { ...draft, shared_property_id: null };
+
+        expect(withShared([alone], [{ ...year, label: 'Released' }])).toEqual([alone]);
+    });
+});
+
+describe('addableShared', () => {
+    it('leaves out what the type uses already', () => {
+        expect(addableShared([year, rating], [draft])).toEqual([rating]);
+    });
+});
+
+describe('draftOfShared', () => {
+    it('is a new property of the type', () => {
+        const added = draftOfShared(rating, [own]);
+
+        expect(added).toMatchObject({ label: 'Rating', required: false, shared_property_id: 'shared-rating' });
+        expect(added.id).toBeUndefined();
+    });
+
+    it('brings back the property that the form took out', () => {
+        expect(draftOfShared(year, [own])).toMatchObject({ id: 'books-year', key: 'books-year', required: true });
+    });
+});
+
+describe('typesLosingDisplay', () => {
+    const type = (plural: string, id: string, shown: boolean) => ({
+        plural,
+        properties: [{ ...own, id }],
+        header: {
+            subtitle_position: 'below' as const,
+            templates: shown
+                ? [{ title: [{ property: id, prefix: '', suffix: '', secondary: false, fields: [] }], subtitle: [] }]
+                : [],
+        },
+        layout: null,
+    });
+    const types = [type('Books', 'books-year', true), type('Films', 'films-year', false)];
+    const losing = (changes: Partial<SharedProperty>) =>
+        typesLosingDisplay(types, year.id, sharedPartOf({ ...year, ...changes }), fieldChoices([])).map(
+            ({ plural }) => plural,
+        );
+
+    it('finds the types whose header shows it, once its kind fits none', () => {
+        expect(losing({ kind: 'long_text' })).toEqual(['Books']);
+    });
+
+    it('finds none for another label, or another kind that fits a header', () => {
+        expect(losing({ label: 'Released' })).toEqual([]);
+        expect(losing({ kind: 'text' })).toEqual([]);
+    });
+
+    it('finds the types whose card shows fields of other entities', () => {
+        const fields = { 'books-year': [{ property: 'country', prefix: '', suffix: '', secondary: false }] };
+        const linking = sharedPartOf({ ...year, kind: 'entity', entity_type_id: 'people' });
+        const card = [{ ...types[1], properties: [own], layout: { fields } }];
+
+        expect(typesLosingDisplay(card, year.id, linking, fieldChoices([])).length).toBe(1);
+    });
+});

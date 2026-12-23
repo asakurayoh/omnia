@@ -168,4 +168,38 @@ describe('details', () => {
             'Value of each entity: Copies (Number) → Copies (Number, Minimum: 1, Maximum: 9, Required)',
         ]);
     });
+
+    it('says that a property became shared, without the id of the shared one', () => {
+        const changed = entry({
+            log: 'item_types',
+            subject_type: 'item_type_property',
+            changes: { old: { shared_property_id: null }, attributes: { shared_property_id: 'shared-year' } },
+            properties: { name: 'Year', item_type_id: 'books' },
+        });
+
+        expect(details(changed, t, names)).toEqual(['Shared: No → Yes', 'Item type: Books']);
+    });
+
+    it('names the types that got their own property once it is no longer shared', () => {
+        const unshared = entry({
+            log: 'item_types',
+            event: 'unshared',
+            subject_type: 'shared_property',
+            properties: { name: 'Year', item_types: ['Books', 'Films'] },
+        });
+
+        expect(details(unshared, t, names)).toEqual(['Item types: Books, Films']);
+    });
+
+    it('only names the type that starts using a shared property', () => {
+        const added = entry({
+            log: 'item_types',
+            event: 'shared_property_added',
+            subject_type: 'item_type',
+            changes: { attributes: { shared_property_id: 'shared-year', label: 'Year', kind: 'number' } },
+            properties: { name: 'Year', item_type_id: 'books' },
+        });
+
+        expect(details(added, t, names)).toEqual(['Item type: Books']);
+    });
 });

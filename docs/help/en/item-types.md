@@ -25,7 +25,8 @@ are for, see [Item types, properties and items](concepts.md).
    **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
    it takes **Several values**, each with a value of its own or not, like the role of each actor in a film. A **Text**
    can ask for an ISBN or a barcode, and a **Number** can have limits. The fields are described in [Property
-   types](property-kinds.md). Drag the properties by their grip to order them.
+   types](property-kinds.md). Drag the properties by their grip to order them. **Add a shared property** shows when
+   there is one to add: see [Share a property between item types](#share-a-property-between-item-types).
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -230,7 +231,8 @@ slug yourself if needed. A new slug changes the address of the type’s page: li
 
 The card’s **Configure** menu opens the rest, each in its own dialog:
 
-- **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save.
+- **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save, except what
+  you change in a property [shared with other item types](#change-it-for-every-type).
 - **Header**: change it as described in [Set up the header](#set-up-the-header), then select **Save**.
 - **Layout**: change it as described in [Set up the card layout](#set-up-the-card-layout), then select **Save**, which
   stays unavailable until you change something.
@@ -268,6 +270,69 @@ items use it. When you uncheck **Associate a value with each entity** or **Sever
 how many items have some: select **Save and delete** to delete these values, for every user, or **Cancel** to go back to
 the properties. The entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its
 format, lengths and limits, deletes nothing.
+
+## Share a property between item types
+
+When several types need the same property, like a year for books, records and films, define it once and share it. A
+change of its label or its limits then applies to every type that uses it.
+
+These are the same for every type: the label, the slug, the type, the entity type, **Several values**, the value of each
+entity, and the format, lengths and limits. Each type keeps its own **Required**, the order of its properties, its
+header and its card.
+
+### Create a shared property
+
+1. On **Item types**, under the types, find **Shared properties**. Each one shows the item types that use it, or **Not
+   used yet**.
+2. Select **New shared property**, fill it in like any [property](property-kinds.md), then select **Add**.
+
+### Use it in an item type
+
+1. On the type’s card, select **Configure**, then **Properties**.
+2. Select **Add a shared property**, then choose one. The menu lists only those the type doesn’t use yet.
+3. Select **Save**. The property has a **Shared** badge. Place it in the **Header** or the **Layout** if you want it to
+   show.
+
+To make it **Required** in this type only, open it with its pencil, check **Required**, then select **Save** in this
+dialog, and again in **Properties**.
+
+If another property of the type has the same slug, Omnia refuses. Change the slug of one of them, then try again.
+
+### Share a property that already exists
+
+1. In **Properties**, open the property with its pencil.
+2. Check **Share with other item types**, then select **Save** in this dialog, and again in **Properties**.
+
+The items keep their values, and the header and the card don’t change. The property isn’t merged with those of other
+types, even with the same label: a type that already has its own **Year** keeps it.
+
+### Change it for every type
+
+Open it from **Shared properties**, or from the properties of any type that uses it. A note names the item types that
+change with it, like “Shared by Books, Records and Films.” When you select **Save**, the change applies at once to all
+of them. Only **Required**, when you open it from a type, waits until you save the type’s properties.
+
+The rules for [a property that items use](#delete-or-change-a-property-that-items-use) apply to the items of all these
+types: when one of them prevents the change, Omnia names it. Omnia also refuses a new **Type** that can’t be in a title
+when the property is the whole title of a template, and names the item types whose header has that template.
+
+When a new **Type** or **Entity type** no longer fits the headers or the cards of some item types, a note names them
+before you save. Saving then removes the property from their headers, or removes the fields they show of each entity.
+
+### Remove it or delete it
+
+- **From one type:** delete it in the type’s **Properties**, as you would any property. The other types keep it.
+- **For good:** in **Shared properties**, select its delete button (the bin), then **Delete**. Omnia refuses while an
+  item type uses it, and names the types.
+
+### Stop sharing
+
+1. Open the property, then select **Stop sharing**. The button is there once an item type uses the property.
+   If you have just added it to a type, save the type’s properties first.
+2. Select **Stop sharing** again to confirm.
+
+Every type that used it keeps its own property, with the same settings and the values of its items. A change to one no
+longer changes the others.
 
 ## Reorder the item types
 
