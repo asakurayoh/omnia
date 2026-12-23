@@ -53,7 +53,7 @@ export function headerFields(draft: HeaderDraft, properties: { key: string; slug
 export function headerErrors(draft: HeaderDraft, properties: HeaderProperty[]): Record<string, string> {
     const errors: Record<string, string> = {};
 
-    if (draft.templates.length === 0 && properties.some(({ kind }) => fitsHeader(kind))) {
+    if (draft.templates.length === 0 && properties.some(fitsHeader)) {
         errors['header.templates'] = 'errors.header_templates_required';
     }
     draft.templates.forEach((template, index) => {
@@ -85,7 +85,7 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
     const above = value.subtitle_position === 'above';
     const samples = sampleTitleValues(properties, examples, links?.entityTypes);
     const untitledText = untitled(singular, t);
-    const eligible = properties.filter(({ kind }) => fitsHeader(kind));
+    const eligible = properties.filter(fitsHeader);
 
     const last = templates.at(-1);
     const lastNeeds = last ? optionalEntries(last, properties).map(({ property }) => property) : [];

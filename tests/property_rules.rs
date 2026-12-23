@@ -508,7 +508,7 @@ async fn an_entity_follows_the_rules_and_takes_the_format_in_its_title(app: Appl
             .acting_as(&user)
             .await
             .assert_ok()
-            .assert_json_count(count);
+            .assert_json_count_at("entities", count);
     }
 
     app.put(format!("/entities/{}", entity.id))

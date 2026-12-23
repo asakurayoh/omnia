@@ -200,39 +200,6 @@ async fn an_entity_property_can_be_in_the_header(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn entity_types_refuse_the_entity_kind(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
-    let authors = authors().await?;
-    let properties = json!([
-        { "label": "Teacher", "slug": "teacher", "kind": "entity", "required": false, "entity_type_id": authors.id },
-    ]);
-
-    app.put(format!("/entity-types/{}/properties", authors.id))
-        .acting_as(&admin)
-        .json(json!({ "properties": properties }))
-        .await
-        .assert_invalid_messages(&[("properties.0.kind", "errors.invalid")]);
-    app.post("/entity-types")
-        .acting_as(&admin)
-        .json(json!({
-            "singular": "Painter",
-            "plural": "Painters",
-            "gender": "masculine",
-            "slug": "painters",
-            "properties": properties,
-            "header": {
-                "subtitle_position": "below",
-                "templates": [{ "title": [{ "property": "teacher", "prefix": "", "suffix": "" }], "subtitle": [] }],
-            },
-        }))
-        .await
-        .assert_invalid_messages(&[("properties.0.kind", "errors.invalid")]);
-    assert_eq!(EntityType::query().count().await?, 1);
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn an_item_keeps_the_order_of_its_entities(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let authors = authors().await?;
@@ -424,20 +391,20 @@ async fn the_options_are_the_first_twenty_matches_in_order(app: Application) -> 
         .acting_as(&user)
         .await
         .assert_ok()
-        .assert_json_count(20)
-        .assert_json_path("1.id", zola.id.to_string());
+        .assert_json_count_at("entities", 20)
+        .assert_json_path("entities.1.id", zola.id.to_string());
     search("EMILE%20z")
         .await
-        .assert_json_count(1)
-        .assert_json_path("0.id", zola.id.to_string());
-    search("0%25%20r").await.assert_json_count(1);
-    search("_").await.assert_json_count(0);
+        .assert_json_count_at("entities", 1)
+        .assert_json_path("entities.0.id", zola.id.to_string());
+    search("0%25%20r").await.assert_json_count_at("entities", 1);
+    search("_").await.assert_json_count_at("entities", 0);
     // Those left out make room for others.
     search(&format!("&except[]={}", zola.id))
         .await
-        .assert_json_count(20)
-        .assert_json_path("1.id", first_writer.id.to_string());
-    search("nobody").await.assert_json_count(0);
+        .assert_json_count_at("entities", 20)
+        .assert_json_path("entities.1.id", first_writer.id.to_string());
+    search("nobody").await.assert_json_count_at("entities", 0);
     app.get("/entities/authors/options").await.assert_redirect_to("/login");
 
     Ok(())
@@ -452,14 +419,14 @@ async fn the_options_search_even_a_single_entity(app: Application) -> laravel::R
             .acting_as(&user)
     };
 
-    search("").await.assert_ok().assert_json_count(0);
-    search("elisa").await.assert_ok().assert_json_count(0);
+    search("").await.assert_ok().assert_json_count_at("entities", 0);
+    search("elisa").await.assert_ok().assert_json_count_at("entities", 0);
 
     entity(&authors, "Élisabeth Vonarburg").await?;
 
-    search("").await.assert_json_count(1);
-    search("elisa").await.assert_json_count(1);
-    search("asimov").await.assert_json_count(0);
+    search("").await.assert_json_count_at("entities", 1);
+    search("elisa").await.assert_json_count_at("entities", 1);
+    search("asimov").await.assert_json_count_at("entities", 0);
 
     Ok(())
 }

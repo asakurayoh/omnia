@@ -61,6 +61,8 @@ A property of an item type can hold a text or link to entities. An author typed 
 with its own spelling. As an entity, everyone chooses the same Frank Herbert, and renaming him changes his name on every
 book. Text suits what items don’t share, like a reference.
 
+Entities can link to other entities the same way, like a publisher to its country.
+
 ## Who defines what
 
 Administrators create item types and entity types, with their properties, under **Item types** and **Entity types**, in

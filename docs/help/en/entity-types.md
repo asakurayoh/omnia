@@ -28,8 +28,9 @@ Each type has its own page, in the header’s **Entities** menu, where every use
      It is off at first.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
-   **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, and a **Number** can have limits. The
-   fields are described in [Property types](property-kinds.md). Drag the properties by their grip to order them.
+   **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, and a **Number** can have limits. An
+   **Entity** also asks for its **Entity type**. The fields are described in [Property types](property-kinds.md). Drag
+   the properties by their grip to order them.
 5. Select **Header →**.
 6. Check how entities of this type will be named. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -40,8 +41,9 @@ Each type has its own page, in the header’s **Entities** menu, where every use
 9. Select **Create**.
 
 You can go back a step at any time without losing what you filled in. A property you remove leaves the header and the
-card; one you change to **Long text**, **Yes/No** or **Link** leaves the header only. When no template is left, the
-suggested header comes back. A property you add goes to **Available properties**.
+card; one you change to **Long text**, **Yes/No** or **Link** leaves the header only. The fields chosen for an
+**Entity** go when its **Entity type** changes. When no template is left, the suggested header comes back. A property
+you add goes to **Available properties**.
 
 ## Set up the header
 
@@ -59,8 +61,9 @@ For example, authors with two templates:
 
 With his nationality empty, he would use template 2. When no template can be used, the entity shows “Untitled author”.
 
-- **Add a property**, in a template’s **Title** or **Subtitle**, lists the **Text** and **Number** properties the
-  template doesn’t use yet. The title needs at least one; the subtitle may stay empty.
+- **Add a property**, in a template’s **Title** or **Subtitle**, lists the **Text**, **Number** and **Entity**
+  properties the template doesn’t use yet, except an **Entity** property that links to the type itself. The title needs
+  at least one; the subtitle may stay empty.
 - Drag a property by its grip to reorder it, or to move it to the other zone of the same template. Select its × to
   remove it.
 - The sliders icon on a property adds text around its value: a **Prefix**, a **Suffix**, or both, like `(` and `)`
@@ -73,10 +76,42 @@ With his nationality empty, he would use template 2. When no template can be use
 - **Subtitle position** puts every subtitle below the title, the default, or above it.
 - **Preview** shows an entity with example values. Check a property under **Simulate empty** to see which template takes
   over without it.
+- An **Entity** property shows the title of its entity, or the fields you choose (see [Link entities to other
+  entities](#link-entities-to-other-entities)).
 
 When the last template has an optional property, a warning says that some entities may show “Untitled author”: generate
 its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
-**Yes/No** and **Link** properties, no property can be the title: add a **Text** or **Number** property.
+**Yes/No** and **Link** properties, no property can be the title: add a **Text** or **Number** property, or an
+**Entity** that links to another type.
+
+## Link entities to other entities
+
+A property can link the entities of a type to those of another, like a publisher to its country, or to those of the same
+type, like a publisher to the one that owns it. Rename the country once, and every publisher follows.
+
+1. On the card of the type that needs the link, like **Publishers**, select **Configure**, then **Properties**.
+2. Add a property with the type **Entity**, and choose its **Entity type**, like **Countries**. Create that type first
+   if it doesn’t exist.
+3. If an entity can have more than one, check **Several values**. You can then [associate a
+   value](property-kinds.md#a-value-for-each-entity) with each, like the year a publisher opened in each country.
+4. Select **Add**, then **Save**.
+
+To show it in the header, like “United Kingdom · Europe” under Gollancz, add the property to the **Subtitle**, then
+select its sliders icon. **Add a field** lists the **Text** and **Number** properties of the country: choose its Name,
+then its Continent with the prefix `· `. An entity shows only the fields it has a value for; with none, it shows its
+title. On the card, in **Layout**, the sliders icon does the same.
+
+The title of an entity can’t depend on itself:
+
+- A property that links to entities of its own type isn’t offered in the header. It can still be in the form and on the
+  card. It can’t be added while you create the type: add it afterwards, from **Properties**.
+- A property that would make two titles need each other is refused when you save, with a message that names it. For
+  example, publishers can’t be named by their country when countries are named by a publisher. Take one of the two
+  properties out of its **Title**: a **Subtitle** can keep it.
+
+A **Text** property isn’t converted. To replace a Country typed as text, add an **Entity** property, with another
+**Slug**. In each entity, choose the country and empty the text, then delete the **Text** property. If the text is
+**Required**, uncheck that first.
 
 ## Choose the displayed properties
 
@@ -106,26 +141,32 @@ form. Deleted images can’t be recovered.
 The card’s **Configure** menu opens **Properties**, **Header** and **Layout**, each in its own dialog. Nothing changes
 until you select **Save**, which stays disabled until you change something.
 
-A property that entities have a value for can’t be deleted, nor change type: a small dialog says how many use it. You
-can still rename it.
+A property that entities have a value for can’t be deleted, nor change **Type** or **Entity type**: a small dialog says
+how many use it. You can still rename it. **Several values** can’t be unchecked either while an entity has more than
+one.
 
-When you delete a property that the header uses, or change its type to **Long text**, **Yes/No** or **Link**, which
-can’t be in a title or a subtitle:
+When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s **Value kind** or
+**Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says how many entities
+have some: select **Save and delete** to delete these values, or **Cancel** to go back to the properties. The entities
+stay linked. Deleted values can’t be recovered.
+
+When you delete a property that the header uses, or change it so that it can’t be in a title or a subtitle, because its
+type becomes **Long text**, **Yes/No** or **Link**, or because it now links to its own entity type:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.
 - Otherwise, the dialog warns that saving also removes the property from the templates where it appears. Templates that
   become identical are merged into one.
 
-An item type can also show the property, in its header or on its cards, like the nationality of an author under the
-title of a book. When you delete such a property, or change its type to **Long text**, **Yes/No** or **Link**, Omnia
-names these item types when you save. Select **Save and remove** to take the property out of them too, or **Cancel** to
-go back to the properties.
+An item type, or another entity type, can also show the property, in its header or on its cards, like the nationality of
+an author under the title of a book. When you delete such a property, or change its type to anything but **Text** or
+**Number**, Omnia names these types when you save. Select **Save and remove** to take the property out of them too, or
+**Cancel** to go back to the properties.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 
 Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows the
-new alphabetical order. The items that show them follow too.
+new alphabetical order. The items and the other entities that show them follow too.
 
 ## Reorder the entity types
 
@@ -136,12 +177,12 @@ Drag a card by its grip to move it. The new order is saved at once. The **Entiti
 Select the card’s delete button (the bin), then **Delete**. Its properties and its entities are deleted
 too, for every user: the confirmation says how many entities go. This can’t be undone.
 
-If a property of an item type links to the entity type, or uses it for the value of each entity, Omnia refuses: a small
-dialog names the item types. Select **OK**. To delete the type all the same, someone who manages item types must first
-change these properties:
+If a property of an item type or of another entity type links to it, or uses it for the value of each entity, Omnia
+refuses: a small dialog names the types. A property of the type itself doesn’t count. Select **OK**. To delete the type
+all the same, someone who manages these types must first change these properties:
 
 - When a property links to the type, delete it, or change its **Type** or its **Entity type**. This is possible only
-  once no item, in anyone’s collection, has a value for it.
+  once no item, in anyone’s collection, and no entity has a value for it.
 - When a property uses the type only for the value of each entity, uncheck **Associate a value with each entity**, or
   change the **Value kind** or its **Entity type**. This is possible at any time, but deletes the values already filled
   in.

@@ -13,12 +13,13 @@ use spatie_permission::HasRoles;
 
 use crate::models::rules::searched_number;
 use crate::models::{
-    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyValues, User, permissions, values,
+    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyValues, User, entity_ids,
+    permissions, records, values,
 };
 
 const PER_PAGE: u64 = 30;
 
-/// The most entities offered at once for a property of an item.
+/// The most entities offered at once for a property.
 const OPTIONS: u64 = 20;
 
 /// One person, company or place that items refer to, like the author Frank Herbert, with a value for some of its type's
@@ -28,7 +29,7 @@ pub struct Entity {
     pub id: Ulid,
     pub entity_type_id: Ulid,
     pub values: Json<PropertyValues>,
-    /// The title its type's header gives it (`Header::title`), which sorts the list and finds duplicates; `None` when
+    /// The title its type's header gives it (`Titles`), which sorts the list and finds duplicates; `None` when
     /// it's untitled. The page renders its own.
     #[serde(skip)]
     pub title: Option<String>,
@@ -85,20 +86,32 @@ impl Entity {
     /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header or a
     /// card shows. `item_types` are all the types, with their properties.
     pub async fn linked_to(items: &[Item], item_types: &[ItemType]) -> laravel::Result<LinkedEntities> {
-        let fields: HashSet<Ulid> = item_types
-            .iter()
-            .flat_map(|item_type| item_type.entity_fields())
-            .map(|field| field.property)
-            .collect();
-        let ids: Vec<Ulid> = items
+        let ids = items
             .iter()
             .filter_map(|item| {
                 let item_type = item_types.iter().find(|item_type| item_type.id == item.item_type_id)?;
-                Some(item.entity_ids(&item_type.properties))
+                Some(entity_ids(&item_type.properties, &item.values))
             })
             .flatten()
             .collect();
+        let fields = item_types.iter().flat_map(ItemType::entity_fields);
 
+        Self::linked(ids, fields.map(|field| field.property).collect()).await
+    }
+
+    /// The same for each entity that `entities`, of `entity_type`, name.
+    pub async fn linked_to_entities(entities: &[Self], entity_type: &EntityType) -> laravel::Result<LinkedEntities> {
+        let ids = entities
+            .iter()
+            .flat_map(|entity| entity_ids(&entity_type.properties, &entity.values))
+            .collect();
+        let fields = entity_type.entity_fields().map(|field| field.property);
+
+        Self::linked(ids, fields.collect()).await
+    }
+
+    /// The entities `ids`, by id, with their values for the properties `fields`.
+    async fn linked(ids: Vec<Ulid>, fields: HashSet<Ulid>) -> laravel::Result<LinkedEntities> {
         Ok(Self::query()
             .filter(Self::id.is_in(&ids))
             .get()
@@ -119,8 +132,20 @@ impl Entity {
             .collect())
     }
 
-    /// The type of each of the entities `ids` that exist, by id. None of them can be deleted, and an edit waits, until
-    /// the end of the transaction.
+    /// The entity as it is, which can't change until the end of the transaction. An item or another entity can still
+    /// link to it, as `hold` allows, unlike with `lock_for_update`: two entities that link to each other would each
+    /// wait for the other.
+    pub async fn lock(id: Ulid) -> laravel::Result<Self> {
+        let key = id.to_string();
+        db::query!("SELECT id FROM entities WHERE id = {key} FOR NO KEY UPDATE")
+            .select()
+            .await?;
+
+        Self::find_or_fail(id).await
+    }
+
+    /// The type of each of the entities `ids` that exist, by id. None of them can be deleted until the end of the
+    /// transaction.
     pub async fn hold(ids: &[Ulid]) -> laravel::Result<HashMap<Ulid, Ulid>> {
         if ids.is_empty() {
             return Ok(HashMap::new());
@@ -174,25 +199,6 @@ impl Entity {
         .await
     }
 
-    /// Give the type's entities the titles of its header, once it or the format of a property has changed. The activity
-    /// log has that change, not an entry for each.
-    pub async fn refresh_titles(entity_type: &EntityType) -> laravel::Result<()> {
-        let entities = Self::query()
-            .filter(Self::entity_type_id.eq(entity_type.id))
-            .get()
-            .await?;
-        let properties = entity_type.properties().get().await?;
-
-        for entity in entities {
-            let title = entity_type.title_of(&properties, &entity.values);
-            if title != entity.title {
-                update!(Self::query().filter(Self::id.eq(entity.id)) { title }).await?;
-            }
-        }
-
-        Ok(())
-    }
-
     /// The entities with an image, with their type; read a page at a time.
     pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
         Self::query()
@@ -242,17 +248,23 @@ impl Entity {
     /// How many entities have a value for each property, by property id; only properties with values are there. Of one
     /// type's properties when `entity_type` is given.
     pub async fn counts_by_property(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
-        let entity_type = entity_type.map(|id| id.to_string());
-        let rows = db::query!(
-            r#"SELECT key, COUNT(*) AS count
-               FROM entities CROSS JOIN LATERAL jsonb_object_keys(entities."values") AS key
-               WHERE {entity_type}::text IS NULL OR entities.entity_type_id = {entity_type}
-               GROUP BY key"#
-        )
-        .select()
-        .await?;
+        records::ENTITIES.counts_by_property(entity_type).await
+    }
 
-        values::counts(rows)
+    /// How many entities link to several others through each property, the same way.
+    pub async fn counts_with_several(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+        records::ENTITIES.counts_with_several(entity_type).await
+    }
+
+    /// How many entities associate a value with one of each property, the same way.
+    pub async fn counts_with_link_values() -> laravel::Result<HashMap<Ulid, u64>> {
+        records::ENTITIES.counts_with_link_values().await
+    }
+
+    /// How many entities of each type name each of `entities`, by entity id then by type id: linked through a property,
+    /// or associated with another entity as its value. One that only names itself isn't there.
+    pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
+        records::ENTITIES.counts_by_entity(entities).await
     }
 }
 
@@ -285,7 +297,8 @@ impl ActivityModel for Entity {
         LogName::Entities.options().log_only(["values"]).log_empty_changes()
     }
 
-    // `actions::entities` loads the type with its properties before every write, and adds what happened to the image.
+    // `actions::entities` loads the type with its properties before every write, and adds the titles of the entities it
+    // links to and what happened to the image.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         let Some(entity_type) = self.entity_type.try_loaded() else {
             return Ok(());

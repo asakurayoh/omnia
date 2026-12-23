@@ -121,23 +121,18 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
             })
             .collect();
 
-        // An entity links to no other: the titles of these cases are those of items.
-        let title = if case.entities.is_empty() {
-            entity_type.title_of(&properties, &values)
-        } else {
-            let entities: LinkedEntities = case
-                .entities
-                .into_iter()
-                .map(|(name, entity)| {
-                    let linked = LinkedEntity {
-                        title: Some(entity.title),
-                        values: shown_values(&properties, &by_id(entity.values)),
-                    };
-                    (entity_ids[name.as_str()], linked)
-                })
-                .collect();
-            entity_type.header.title(&shown_values(&properties, &values), &entities)
-        };
+        let entities: LinkedEntities = case
+            .entities
+            .into_iter()
+            .map(|(name, entity)| {
+                let linked = LinkedEntity {
+                    title: Some(entity.title),
+                    values: shown_values(&properties, &by_id(entity.values)),
+                };
+                (entity_ids[name.as_str()], linked)
+            })
+            .collect();
+        let title = entity_type.header.title(&shown_values(&properties, &values), &entities);
 
         assert_eq!(title, case.title, "{}", case.case);
     }

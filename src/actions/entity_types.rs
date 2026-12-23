@@ -1,5 +1,7 @@
 //! Entity types and their properties, each saved in one transaction.
 
+use std::collections::HashSet;
+
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Ulid};
@@ -10,9 +12,10 @@ use spatie_activitylog::without_logging;
 use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
-    Entity, EntityType, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, HeaderFields, ItemType,
-    ItemTypeProperty, LogName, PropertyFields, SharedProperty, is_reordered, named, named_fields,
+    Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields, ItemType,
+    ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, is_reordered, named, named_fields,
 };
+use crate::support::messages::naming;
 
 /// What the first step of the wizard names a type with.
 pub struct Names {
@@ -29,7 +32,7 @@ pub async fn create(
     allows_image: bool,
     properties: Vec<PropertyFields>,
     header: HeaderFields,
-    layout: Option<Vec<String>>,
+    layout: Option<EntityLayoutFields>,
 ) -> laravel::Result<EntityType> {
     let position = EntityType::next_position().await?;
 
@@ -39,9 +42,11 @@ pub async fn create(
 
     db::transaction(async move |_| {
         let named = named_fields(&properties, &ids);
-        let header = header.resolve(&named, &FieldChoices::default())?;
+        let choices = FieldChoices::linked_by(&named).await?;
+        // Its title can't need itself: no type links to this one yet.
+        let header = header.resolve(&named, &choices)?;
         let layout = match layout {
-            Some(layout) => EntityTypeLayout::resolve(&layout, &named)?,
+            Some(layout) => layout.resolve(&named, &choices)?,
             None => None,
         };
         let mut entity_type = create!(EntityType {
@@ -55,7 +60,7 @@ pub async fn create(
             layout,
         })
         .await?;
-        entity_type.save_properties(properties, ids).await?;
+        entity_type.save_properties(properties, ids, &[]).await?;
 
         Ok(entity_type)
     })
@@ -110,23 +115,40 @@ pub async fn update(
 }
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
-/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A
-/// property that an item type shows, in its header or on its cards, and that is deleted or no longer fits there, leaves
-/// them too, which needs the property's id in `remove_fields`.
+/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
+/// that deletes values associated with entities needs the property's id in `delete_values`. A property that another type
+/// shows, in its header or on its cards, and that is deleted or no longer fits there, leaves them too, which needs the
+/// property's id in `remove_fields`. The entities get the titles that all this makes.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
     properties: Vec<PropertyFields>,
+    delete_values: &[Ulid],
     remove_fields: &[Ulid],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        // Before the entity type, like a save of an item type, so that the two don't block each other.
+        // Before the entity types, like a save of an item type, so that the two don't block each other.
         ItemType::hold_linking_to(entity_type.id).await?;
-        lock(entity_type).await?;
+        lock_with_others(entity_type).await?;
         let before = property_order(entity_type).await?;
         let choices = FieldChoices::of([entity_type.id]).await?;
-        entity_type.save_properties(properties, []).await?;
-        forget_fields_gone(entity_type, &choices, remove_fields).await?;
+        let changes = entity_type.save_properties(properties, [], delete_values).await?;
+        let mut retitled = forget_fields_gone(entity_type, &choices, remove_fields).await?;
         let after = property_order(entity_type).await?;
+
+        let titles = Titles::read().await?;
+        if let Some(property) = titles.loop_through(entity_type.id) {
+            let index = after.iter().position(|id| *id == property.id).unwrap_or_default();
+            invalid!(
+                format!("properties.{index}.entity_type_id") => naming("errors.header_loop", [property.label.as_str()])
+            );
+        }
+        if changes.header || changes.formats {
+            retitled.insert(entity_type.id);
+        }
+        if changes.formats {
+            retitled.extend(titles.showing(entity_type.id));
+        }
+        titles.refresh_types(&retitled).await?;
 
         if is_reordered(&before, &after) {
             Entry::new(LogName::EntityTypes, "properties_reordered")
@@ -142,30 +164,36 @@ pub async fn replace_properties(
 }
 
 /// Take the fields that were in `choices` and that the type no longer offers out of the headers and the layouts of the
-/// item types. It's refused unless `accepted` has them all, with an error on `item_type_fields.<property id>`, so that
-/// the page asks before sending it again.
+/// item types and of the other entity types. It's refused unless `accepted` has them all, with an error on
+/// `shown_fields.<property id>`, so that the page asks before sending it again. Returns the entity types whose header
+/// changed.
 async fn forget_fields_gone(
     entity_type: &EntityType,
     choices: &FieldChoices,
     accepted: &[Ulid],
-) -> laravel::Result<()> {
+) -> laravel::Result<HashSet<Ulid>> {
     let mut gone = choices.properties();
     for kept in FieldChoices::of([entity_type.id]).await?.properties() {
         gone.remove(&kept);
     }
     if gone.is_empty() {
-        return Ok(());
+        return Ok(HashSet::new());
     }
 
-    let mut refused = InvalidInput::new();
     let item_types = ItemType::hold_linking_to(entity_type.id).await?;
-    for field in item_types.iter().flat_map(ItemType::entity_fields) {
+    let entity_types = EntityType::linking_to(entity_type.id).await?;
+    let shown = item_types
+        .iter()
+        .flat_map(ItemType::entity_fields)
+        .chain(entity_types.iter().flat_map(EntityType::entity_fields));
+    let mut refused = InvalidInput::new();
+    for field in shown {
         if gone.contains(&field.property) && !accepted.contains(&field.property) {
-            // Once, however many item types show it.
+            // Once, however many types show it.
             gone.remove(&field.property);
             refused.add(
-                format!("item_type_fields.{}", field.property),
-                "errors.property_in_item_types",
+                format!("shown_fields.{}", field.property),
+                "errors.property_in_other_types",
             );
         }
     }
@@ -176,29 +204,44 @@ async fn forget_fields_gone(
     for mut item_type in item_types {
         item_type.forget_properties_gone().await?;
     }
+    let mut changed = HashSet::new();
+    for mut entity_type in entity_types {
+        if entity_type.forget_properties_gone().await? {
+            changed.insert(entity_type.id);
+        }
+    }
 
-    Ok(())
+    Ok(changed)
 }
 
-/// Replace the type's header, whose properties are named by slug, and give its entities the titles it makes.
+/// Replace the type's header, whose properties are named by slug, and give its entities the titles it makes, then
+/// theirs to those that show them. A title that would need itself is refused.
 pub async fn replace_header(entity_type: &mut EntityType, header: HeaderFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        lock(entity_type).await?;
+        lock_with_others(entity_type).await?;
         let properties = entity_type.properties().get().await?;
-        let header = header.resolve(&named(&properties), &FieldChoices::default())?;
+        let named = named(&properties);
+        let header = header.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(entity_type { header }).await?;
-        Entity::refresh_titles(entity_type).await?;
 
-        Ok(())
+        let titles = Titles::read().await?;
+        if let Some(property) = titles.loop_through(entity_type.id) {
+            entity_type.header.refuse_loop(property)?;
+        }
+
+        titles.refresh_types(&HashSet::from([entity_type.id])).await
     })
     .await
 }
 
 /// Replace the type's layout, whose properties are named by slug.
-pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -> laravel::Result<()> {
+pub async fn replace_layout(entity_type: &mut EntityType, layout: EntityLayoutFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        // Its properties, and those of the types they link to, stay as they are.
+        lock_with_others(entity_type).await?;
         let properties = entity_type.properties().get().await?;
-        let layout = EntityTypeLayout::resolve(&layout, &named(&properties))?;
+        let named = named(&properties);
+        let layout = layout.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(entity_type { layout }).await?;
 
         Ok(())
@@ -206,15 +249,17 @@ pub async fn replace_layout(entity_type: &mut EntityType, layout: Vec<String>) -
     .await
 }
 
-/// Delete the type, its properties and its entities, unless a property of an item type links to them or associates them
-/// with its entities, or a shared property does, even one that no type uses. The properties go one by one, before the
-/// type, so that the activity log records each rather than the database deleting them along with the type. The entities
-/// go with the type, by the foreign key: the type's entry gives their number, rather than an entry each, and the files
-/// of their images are deleted once it's committed.
+/// Delete the type, its properties and its entities, unless a property of an item type or of another entity type links
+/// to them or associates them with its entities, or a shared property does, even one that no type uses. The properties
+/// go one by one, before the type, so that the activity log records each rather than the database deleting them along
+/// with the type. The entities go with the type, by the foreign key: the type's entry gives their number, rather than an
+/// entry each, and the files of their images are deleted once it's committed.
 pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
     db::transaction(async move |_| {
         lock(&mut entity_type).await?;
-        if ItemTypeProperty::linking_to(entity_type.id).exists().await? {
+        if ItemTypeProperty::linking_to(entity_type.id).exists().await?
+            || EntityTypeProperty::linking_to(entity_type.id).exists().await?
+        {
             invalid!("entity_type" => "errors.entity_type_in_use");
         }
         if SharedProperty::linking_to(entity_type.id).exists().await? {
@@ -246,6 +291,13 @@ async fn lock(entity_type: &mut EntityType) -> laravel::Result<()> {
     Ok(())
 }
 
+/// The same for every entity type, whose titles may depend on each other, in an order that all follow.
+async fn lock_with_others(entity_type: &mut EntityType) -> laravel::Result<()> {
+    EntityType::lock_all().await?;
+
+    lock(entity_type).await
+}
+
 /// The ids of the type's properties, in their order.
 async fn property_order(entity_type: &EntityType) -> laravel::Result<Vec<Ulid>> {
     Ok(entity_type
@@ -262,6 +314,8 @@ async fn property_order(entity_type: &EntityType) -> laravel::Result<Vec<Ulid>> 
 /// the positions are written without model events.
 pub async fn reorder(ids: &[Ulid]) -> laravel::Result<()> {
     db::transaction(async |_| {
+        // Before writing them in another order.
+        EntityType::lock_all().await?;
         EntityType::reorder(ids).await?;
         Entry::new(LogName::EntityTypes, "reordered").record().await
     })

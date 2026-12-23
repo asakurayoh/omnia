@@ -200,7 +200,7 @@ async fn a_header_refuses_fields_that_its_entities_cannot_show(app: Application)
     .await
     .assert_invalid_messages(&[("header.templates.0.title.0.fields.0.property", "errors.invalid")]);
 
-    // Nor does any property of an entity type.
+    // Nor does a text of an entity type.
     app.put(format!("/entity-types/{}/header", authors.id))
         .acting_as(&admin)
         .json(json!({ "header": { "subtitle_position": "below", "templates": [
@@ -364,16 +364,16 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
         .await
         .assert_inertia()
         .equals(
-            "fieldItemTypes",
+            "showingTypes",
             json!({ name.id.to_string(): ["Books", "Films"], nationality.id.to_string(): ["Books", "Comics"] }),
         );
 
-    let key = format!("item_type_fields.{}", nationality.id);
+    let key = format!("shown_fields.{}", nationality.id);
     app.put(&path)
         .acting_as(&admin)
         .json(json!({ "properties": without }))
         .await
-        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_item_types")]);
+        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_other_types")]);
     assert_eq!(authors.properties().count().await?, 5, "nothing is saved");
     assert_eq!(subtitle(&books).await?[0]["fields"].as_array().map(Vec::len), Some(2));
     assert_eq!(Activity::query().count().await?, entries);
@@ -387,7 +387,7 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
         .acting_as(&admin)
         .json(json!({ "properties": without_both, "remove_fields": [nationality.id] }))
         .await
-        .assert_invalid(&[format!("item_type_fields.{}", name.id).as_str()])
+        .assert_invalid(&[format!("shown_fields.{}", name.id).as_str()])
         .assert_valid(&[key.as_str()]);
     assert_eq!(authors.properties().count().await?, 5);
 
@@ -459,10 +459,10 @@ async fn a_field_whose_kind_no_longer_fits_leaves_the_headers_too(app: Applicati
         "another label, or a kind that fits, keeps it"
     );
 
-    let key = format!("item_type_fields.{}", nationality.id);
+    let key = format!("shown_fields.{}", nationality.id);
     save("long_text", json!([]))
         .await?
-        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_item_types")]);
+        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_other_types")]);
     save("long_text", json!([nationality.id]))
         .await?
         .assert_redirect_to("/entity-types");
@@ -723,7 +723,7 @@ async fn deleting_a_field_takes_it_off_the_cards_once_accepted(app: Application)
         .await
         .assert_inertia()
         .equals(
-            "fieldItemTypes",
+            "showingTypes",
             json!({ name.id.to_string(): ["Books"], nationality.id.to_string(): ["Books"] }),
         );
     app.put(&path)
@@ -731,8 +731,8 @@ async fn deleting_a_field_takes_it_off_the_cards_once_accepted(app: Application)
         .json(json!({ "properties": without }))
         .await
         .assert_invalid_messages(&[(
-            format!("item_type_fields.{}", nationality.id).as_str(),
-            "errors.property_in_item_types",
+            format!("shown_fields.{}", nationality.id).as_str(),
+            "errors.property_in_other_types",
         )]);
     assert_eq!(card_fields(&books).await?, before, "nothing is saved");
 

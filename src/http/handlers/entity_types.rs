@@ -2,7 +2,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::actions::entity_types::{self, Names};
-use crate::models::{Entity, EntityType, EntityTypePolicy, Gender, HeaderFields, ItemType, PropertyFields, Slug, User};
+use crate::models::{
+    Entity, EntityLayoutFields, EntityType, EntityTypePolicy, Gender, HeaderFields, ItemType, PropertyFields, Slug,
+    User,
+};
 use crate::support::toast;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -11,15 +14,22 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let mut entity_types = EntityType::ordered().await?;
     entity_types.load_count(EntityType::entities).await?;
     let item_types = ItemType::ordered().await?;
+    let mut showing_types = ItemType::names_by_entity_field(&item_types);
+    for (property, names) in EntityType::names_by_entity_field(&entity_types) {
+        showing_types.entry(property).or_default().extend(names);
+    }
 
     Ok(inertia::render(
         "EntityTypes/Index",
         props! {
+            linkedEntityTypes => EntityType::names_by_entity_type(&entity_types),
             entityTypes => entity_types,
             propertyEntityCounts => Entity::counts_by_property(None).await?,
+            severalValuesEntityCounts => Entity::counts_with_several(None).await?,
+            linkValueEntityCounts => Entity::counts_with_link_values().await?,
             imageCounts => Entity::image_counts().await?,
             linkedItemTypes => ItemType::names_by_entity_type(&item_types),
-            fieldItemTypes => ItemType::names_by_entity_field(&item_types),
+            showingTypes => showing_types,
         },
     ))
 }
@@ -52,8 +62,7 @@ pub struct StoreEntityType {
     #[validate(required.message("errors.required"))]
     header: HeaderFields,
     /// Left out, the type's cards show nothing under their header.
-    #[validate(max_items(100).message("errors.invalid"))]
-    layout: Option<Vec<String>>,
+    layout: Option<EntityLayoutFields>,
 }
 
 pub async fn store(Valid(form): Valid<StoreEntityType>) -> laravel::Result<Redirect> {

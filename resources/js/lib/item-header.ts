@@ -23,6 +23,8 @@ export type HeaderProperty = {
     rules?: PropertyRules | null;
     entity_type_id?: string | null;
     multiple?: boolean;
+    /** Whether it links to entities of the type it belongs to: see `withOwnType`. */
+    links_to_own_type?: boolean;
 };
 
 export type Zone = 'title' | 'subtitle';
@@ -48,9 +50,23 @@ export type Segment = { text: string; secondary: boolean };
 
 export type Rendered = { template: number; title: Segment[]; subtitle: Segment[] };
 
-/** Whether a property of this kind can be in a title or a subtitle. */
-export function fitsHeader(kind: PropertyKind): boolean {
-    return kind === 'text' || kind === 'number' || kind === 'entity';
+/**
+ * Whether a property can be in a title or a subtitle: by its kind, and unless it links to entities of its own type,
+ * whose titles would need each other.
+ */
+export function fitsHeader({ kind, links_to_own_type }: Pick<HeaderProperty, 'kind' | 'links_to_own_type'>): boolean {
+    return kind === 'text' || kind === 'number' || (kind === 'entity' && !links_to_own_type);
+}
+
+/** The properties of the entity type `ownType`, those that link to it marked so; an item type has none. */
+export function withOwnType<T extends Pick<HeaderProperty, 'kind' | 'entity_type_id'>>(
+    properties: T[],
+    ownType: string | undefined,
+): (T & { links_to_own_type: boolean })[] {
+    return properties.map((property) => ({
+        ...property,
+        links_to_own_type: property.kind === 'entity' && !!ownType && property.entity_type_id === ownType,
+    }));
 }
 
 /** A property just added to a zone: no affixes, and the normal display. */
@@ -76,7 +92,7 @@ export function usedProperties(templates: HeaderTemplate[]): string[] {
 export function addableProperties(template: HeaderTemplate, properties: HeaderProperty[]): HeaderProperty[] {
     const used = new Set(usedProperties([template]));
 
-    return properties.filter(({ key, kind }) => fitsHeader(kind) && !used.has(key));
+    return properties.filter((property) => fitsHeader(property) && !used.has(property.key));
 }
 
 /** The zone a dragged property has moved into since `before`, when it left the other one; none otherwise. */
@@ -294,7 +310,7 @@ export function defaultTitleProperty(properties: HeaderProperty[]): HeaderProper
         properties.find((property) => property.kind === 'text' && property.required) ??
         properties.find((property) => property.kind === 'text') ??
         properties.find((property) => property.kind === 'number') ??
-        properties.find((property) => property.kind === 'entity')
+        properties.find((property) => property.kind === 'entity' && fitsHeader(property))
     );
 }
 
@@ -330,12 +346,12 @@ function withoutEntries<T extends HeaderTemplate>(template: T, removed: (key: st
     };
 }
 
-/** The properties the templates use that are gone from `properties`, or of a kind that no longer fits a header. */
+/** The properties the templates use that are gone from `properties`, or that no longer fit a header. */
 export function propertiesLeavingHeader(
     templates: HeaderTemplate[],
-    properties: Pick<HeaderProperty, 'key' | 'kind'>[],
+    properties: Pick<HeaderProperty, 'key' | 'kind' | 'links_to_own_type'>[],
 ): Set<string> {
-    const fitting = new Set(properties.filter(({ kind }) => fitsHeader(kind)).map(({ key }) => key));
+    const fitting = new Set(properties.filter(fitsHeader).map(({ key }) => key));
 
     return new Set(usedProperties(templates).filter((key) => !fitting.has(key)));
 }

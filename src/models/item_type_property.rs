@@ -3,13 +3,11 @@ use laravel::model::{HasMany, model, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
-use serde_json::Value;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions, Model, ModelRef};
 
 use crate::models::link::names_entity_type;
-use crate::models::{
-    Item, ItemType, Link, LinkValue, LogName, PropertyFields, PropertyKind, PropertyRules, TypeProperty, entity_id,
-};
+use crate::models::records::{self, Records};
+use crate::models::{Item, ItemType, LinkValue, LogName, PropertyFields, PropertyKind, PropertyRules, TypeProperty};
 
 /// One field of the items of a type, like the author of a book.
 #[model]
@@ -65,60 +63,6 @@ impl ItemTypeProperty {
         })
         .await
     }
-
-    /// The change of `fields` that the values of the items prevent, if any: another kind or entity type once the
-    /// property is `used`, or a single value once an item has `several`.
-    pub fn refused_change(&self, fields: &PropertyFields, used: bool, several: bool) -> Option<RefusedChange> {
-        if used && fields.kind != self.kind {
-            Some(RefusedChange::Kind)
-        } else if used && fields.entity_type_id != self.entity_type_id {
-            Some(RefusedChange::EntityType)
-        } else if several && !fields.multiple {
-            Some(RefusedChange::SingleValue)
-        } else {
-            None
-        }
-    }
-
-    /// Whether the values associated with its entities no longer fit once `link_value` replaces its own. Their number
-    /// of items is then the count of `items`.
-    pub async fn load_lost_values(&mut self, link_value: Option<&LinkValue>) -> laravel::Result<bool> {
-        if self
-            .link_value
-            .as_ref()
-            .is_none_or(|current| current.keeps_values(link_value))
-        {
-            return Ok(false);
-        }
-        let has_values = Item::has_link_values(self.id);
-        self.load_count(Self::items.query(|items| items.filter(has_values)))
-            .await?;
-
-        Ok(true)
-    }
-
-    /// The entities that `value`, of this property, names: those it links to, and those associated with them.
-    pub fn entities_in(&self, value: &Value) -> Vec<Ulid> {
-        if self.kind != PropertyKind::Entity {
-            return Vec::new();
-        }
-        let associates_entities = self
-            .link_value
-            .as_ref()
-            .is_some_and(|link_value| link_value.kind == PropertyKind::Entity);
-
-        value
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Link::read)
-            .flat_map(|link| {
-                let associated = link.value.as_ref().filter(|_| associates_entities).and_then(entity_id);
-                [Some(link.entity), associated]
-            })
-            .flatten()
-            .collect()
-    }
 }
 
 impl TypeProperty for ItemTypeProperty {
@@ -149,24 +93,37 @@ impl TypeProperty for ItemTypeProperty {
     fn entity_type(&self) -> Option<Ulid> {
         self.entity_type_id
     }
-}
 
-/// What of a property the values of items keep from changing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RefusedChange {
-    Kind,
-    EntityType,
-    SingleValue,
-}
+    fn multiple(&self) -> bool {
+        self.multiple
+    }
 
-impl RefusedChange {
-    /// The field of `PropertyFields` that would change.
-    pub fn field(self) -> &'static str {
-        match self {
-            Self::Kind => "kind",
-            Self::EntityType => "entity_type_id",
-            Self::SingleValue => "multiple",
-        }
+    fn link_value(&self) -> Option<&LinkValue> {
+        self.link_value.as_ref()
+    }
+
+    fn owner(&self) -> Ulid {
+        self.item_type_id
+    }
+
+    fn links_to_own_type(&self) -> bool {
+        // No property links to items.
+        false
+    }
+
+    fn records() -> &'static Records {
+        &records::ITEMS
+    }
+
+    async fn load_lost_values(&mut self) -> laravel::Result<()> {
+        let has_values = records::ITEMS.has_link_values(self.id);
+
+        self.load_count(Self::items.query(|items| items.filter(has_values)))
+            .await
+    }
+
+    fn lost_values(&self) -> u64 {
+        self.items.count()
     }
 }
 

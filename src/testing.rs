@@ -11,6 +11,7 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
 use spatie_activitylog::Activity;
+use url::Url;
 
 use crate::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use crate::models::{Setting, User};
@@ -21,25 +22,39 @@ pub fn create() -> Application {
 }
 
 pub fn configure() -> ApplicationBuilder {
-    crate::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_envs([
-            ("APP_ENV", "testing"),
-            ("APP_DEBUG", "true"),
-            ("BCRYPT_ROUNDS", "4"),
-            ("BROADCAST_CONNECTION", "discard"),
-            ("CACHE_STORE", "memory"),
-            ("FEATURE_STORE", "memory"),
-            ("INERTIA_SSR", "false"),
-            ("MAIL_MAILER", "log"),
-            ("OTEL_SDK_DISABLED", "true"),
-            ("QUEUE_CONNECTION", "sync"),
-            ("SEARCH_ENGINE", "database"),
-            ("SESSION_DRIVER", "memory"),
-            ("SMS_SENDER", "log"),
-            ("WORKFLOW_STORE", "memory"),
-        ])
-        .refresh_database()
+    without_database().refresh_database()
+}
+
+/// An application whose writes are committed to a database of its own, for a test of what several connections do at
+/// once. The test migrates it first, with `migrate:fresh --force`, which creates it when it's missing; `name` tells it
+/// apart from those of the other tests, which run at the same time.
+pub fn committing(name: &str) -> Application {
+    let mut url: Url = std::env::var("DATABASE_URL")
+        .expect("DATABASE_URL is set")
+        .parse()
+        .expect("DATABASE_URL is an address");
+    url.set_path(&format!("{}_committing_{name}", url.path()));
+
+    without_database().with_env("DATABASE_URL", url.as_str()).create()
+}
+
+fn without_database() -> ApplicationBuilder {
+    crate::configure().for_testing(env!("CARGO_MANIFEST_DIR")).with_envs([
+        ("APP_ENV", "testing"),
+        ("APP_DEBUG", "true"),
+        ("BCRYPT_ROUNDS", "4"),
+        ("BROADCAST_CONNECTION", "discard"),
+        ("CACHE_STORE", "memory"),
+        ("FEATURE_STORE", "memory"),
+        ("INERTIA_SSR", "false"),
+        ("MAIL_MAILER", "log"),
+        ("OTEL_SDK_DISABLED", "true"),
+        ("QUEUE_CONNECTION", "sync"),
+        ("SEARCH_ENGINE", "database"),
+        ("SESSION_DRIVER", "memory"),
+        ("SMS_SENDER", "log"),
+        ("WORKFLOW_STORE", "memory"),
+    ])
 }
 
 /// The honeypot's fields as the page in `response` renders them: the empty trap, then the token.

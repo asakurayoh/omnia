@@ -1,16 +1,16 @@
 use laravel::prelude::*;
 
 use crate::actions::entity_types;
-use crate::models::{EntityType, EntityTypePolicy};
+use crate::models::{EntityLayoutFields, EntityType, EntityTypePolicy};
 use crate::support::toast;
 
-/// The type's whole layout: the slugs of its properties, in their order. An empty list is a layout too, that shows
-/// nothing, so only a missing one is refused.
+/// The type's whole layout: the slugs of its properties, in their order, and what shows of their entities. An empty list
+/// is a layout too, that shows nothing, so only a missing one, or an empty object, is refused.
 #[laravel::input]
 #[validate(authorize(EntityTypePolicy::manage))]
 pub struct UpdateEntityTypeLayout {
-    #[validate(present.message("errors.required"), max_items(100).message("errors.invalid"))]
-    layout: Vec<String>,
+    #[validate(required.message("errors.required"))]
+    layout: EntityLayoutFields,
 }
 
 pub async fn update(

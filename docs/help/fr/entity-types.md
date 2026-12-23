@@ -30,8 +30,8 @@ entités : voir [Ajouter et modifier des entités](entities.md).
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, et
-   un **Nombre** peut avoir des limites. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez
-   les propriétés par leur poignée pour les ordonner.
+   un **Nombre** peut avoir des limites. Une **Entité** demande aussi son **Type d’entité**. Les champs sont décrits
+   dans [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les entités de ce type seront nommées. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -43,7 +43,8 @@ entités : voir [Ajouter et modifier des entités](entities.md).
 
 Vous pouvez revenir d’une étape à tout moment sans perdre ce que vous avez rempli. Une propriété retirée quitte
 l’en-tête et la carte; une propriété changée pour **Texte long**, **Oui/Non** ou **Lien** quitte seulement l’en-tête.
-S’il ne reste aucun gabarit, l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
+Les champs choisis pour une **Entité** partent quand son **Type d’entité** change. S’il ne reste aucun gabarit,
+l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -62,8 +63,9 @@ Par exemple, des auteurs avec deux gabarits :
 Sans nationalité, il utiliserait le gabarit 2. Quand aucun gabarit ne peut servir, l’entité affiche « Auteur sans
 titre ».
 
-- **Ajouter une propriété**, dans le **Titre** ou le **Sous-titre** d’un gabarit, propose les propriétés **Texte** et
-  **Nombre** que le gabarit n’utilise pas encore. Le titre en exige au moins une; le sous-titre peut rester vide.
+- **Ajouter une propriété**, dans le **Titre** ou le **Sous-titre** d’un gabarit, propose les propriétés **Texte**,
+  **Nombre** et **Entité** que le gabarit n’utilise pas encore, sauf une propriété **Entité** qui mène au type lui-même.
+  Le titre en exige au moins une; le sous-titre peut rester vide.
 - Glissez une propriété par sa poignée pour la réordonner, ou pour la déplacer vers l’autre zone du même gabarit.
   Sélectionnez son × pour la retirer.
 - L’icône à curseurs d’une propriété ajoute du texte autour de sa valeur : un **Préfixe**, un **Suffixe**, ou les deux,
@@ -77,11 +79,45 @@ titre ».
 - **Position du sous-titre** place tous les sous-titres sous le titre, par défaut, ou au-dessus.
 - **Aperçu** montre une entité avec des valeurs d’exemple. Cochez une propriété sous **Simuler vide** pour voir quel
   gabarit prend le relais sans elle.
+- Une propriété **Entité** affiche le titre de son entité, ou les champs que vous choisissez (voir [Lier des entités à
+  d’autres entités](#lier-des-entités-à-dautres-entités)).
 
 Quand le dernier gabarit a une propriété facultative, un avertissement indique que certaines entités pourraient afficher
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
 obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, aucune ne peut servir de
-titre : ajoutez une propriété **Texte** ou **Nombre**.
+titre : ajoutez une propriété **Texte** ou **Nombre**, ou une **Entité** qui mène à un autre type.
+
+## Lier des entités à d’autres entités
+
+Une propriété peut lier les entités d’un type à celles d’un autre, comme un éditeur à son pays, ou à celles du même
+type, comme un éditeur à celui qui le possède. Renommez le pays une seule fois, et tous les éditeurs suivent.
+
+1. Sur la carte du type qui a besoin du lien, comme **Éditeurs**, sélectionnez **Configurer**, puis **Propriétés**.
+2. Ajoutez une propriété de type **Entité**, et choisissez son **Type d’entité**, comme **Pays**. Créez d’abord ce type
+   s’il n’existe pas.
+3. Si une entité peut en avoir plus d’une, cochez **Plusieurs valeurs**. Vous pouvez alors [associer une
+   valeur](property-kinds.md#une-valeur-pour-chaque-entité) à chacune, comme l’année depuis laquelle un éditeur est
+   présent dans chaque pays.
+4. Sélectionnez **Ajouter**, puis **Enregistrer**.
+
+Pour l’afficher dans l’en-tête, comme « Royaume-Uni · Europe » sous Gollancz, ajoutez la propriété au **Sous-titre**,
+puis sélectionnez son icône à curseurs. **Ajouter un champ** propose les propriétés **Texte** et **Nombre** du pays :
+choisissez son Nom, puis son Continent avec le préfixe `· `. Une entité affiche seulement les champs pour lesquels elle
+a une valeur; si elle n’en a aucune, elle affiche son titre. Sur la carte, dans **Disposition**, l’icône à curseurs fait
+de même.
+
+Le titre d’une entité ne peut pas dépendre de lui-même :
+
+- Une propriété qui mène à des entités de son propre type n’est pas proposée dans l’en-tête. Elle peut quand même être
+  dans le formulaire et sur la carte. Elle ne peut pas être ajoutée pendant la création du type : ajoutez-la ensuite,
+  dans **Propriétés**.
+- Une propriété à cause de laquelle deux titres auraient besoin l’un de l’autre est refusée à l’enregistrement, avec un
+  message qui la nomme. Par exemple, les éditeurs ne peuvent pas être nommés par leur pays si les pays sont nommés par
+  un éditeur. Retirez l’une des deux propriétés de son **Titre** : un **Sous-titre** peut la garder.
+
+Une propriété **Texte** n’est pas convertie. Pour remplacer un Pays saisi comme texte, ajoutez une propriété **Entité**,
+avec un autre **Slug**. Dans chaque entité, choisissez le pays et videz le texte, puis supprimez la propriété **Texte**.
+Si le texte est **Obligatoire**, décochez d’abord cette case.
 
 ## Choisir les propriétés affichées
 
@@ -114,26 +150,33 @@ Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête** et **Dis
 dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant
 que vous n’avez rien changé.
 
-Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée ni changer de type : une petite boîte
-de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer.
+Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée, ni changer de **Type** ou de **Type
+d’entité** : une petite boîte de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer. **Plusieurs
+valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d’une.
 
-Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**
-ou **Lien**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+Si vous décochez **Associer une valeur à chaque entité** ou **Plusieurs valeurs**, ou changez le **Type de la valeur**
+ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous enregistrez les propriétés, Omnia
+indique combien d’entités en ont : sélectionnez **Enregistrer et supprimer** pour supprimer ces valeurs, ou **Annuler**
+pour revenir aux propriétés. Les entités restent liées. Les valeurs supprimées ne peuvent pas être récupérées.
+
+Quand vous supprimez une propriété que l’en-tête utilise, ou la changez de sorte qu’elle ne peut plus faire partie d’un
+titre ni d’un sous-titre, parce que son type devient **Texte long**, **Oui/Non** ou **Lien**, ou parce qu’elle mène
+maintenant à son propre type d’entité :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme les
   gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
 - Sinon, la boîte de dialogue prévient que l’enregistrement retire aussi la propriété des gabarits où elle figure. Les
   gabarits qui deviennent identiques sont fusionnés.
 
-Un type d’item peut aussi afficher la propriété, dans son en-tête ou sur ses cartes, comme la nationalité d’un auteur
-sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour **Texte long**, **Oui/Non**
-ou **Lien**, Omnia nomme ces types d’items au moment d’enregistrer. Sélectionnez **Enregistrer et retirer** pour en
-retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
+Un type d’item, ou un autre type d’entité, peut aussi afficher la propriété, dans son en-tête ou sur ses cartes, comme
+la nationalité d’un auteur sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour
+un autre que **Texte** ou **Nombre**, Omnia nomme ces types au moment d’enregistrer. Sélectionnez **Enregistrer et
+retirer** pour en retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.
 
 Changer l’en-tête, ou le format d’une propriété qui en fait partie, renomme aussitôt les entités du type, et leur liste
-suit le nouvel ordre alphabétique. Les items qui les affichent suivent aussi.
+suit le nouvel ordre alphabétique. Les items et les autres entités qui les affichent suivent aussi.
 
 ## Réordonner les types d’entités
 
@@ -146,12 +189,12 @@ Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Suppri
 entités sont aussi supprimées, pour tous les utilisateurs : la confirmation indique combien d’entités partent avec lui.
 C’est irréversible.
 
-Si une propriété d’un type d’item mène au type d’entité, ou s’en sert pour la valeur de chaque entité, Omnia refuse :
-une petite boîte de dialogue nomme les types d’items. Sélectionnez **OK**. Pour supprimer quand même le type, une
-personne qui gère les types d’items doit d’abord changer ces propriétés :
+Si une propriété d’un type d’item ou d’un autre type d’entité y mène, ou s’en sert pour la valeur de chaque entité,
+Omnia refuse : une petite boîte de dialogue nomme ces types. Une propriété du type lui-même ne compte pas. Sélectionnez
+**OK**. Pour supprimer quand même le type, une personne qui gère ces types doit d’abord changer ces propriétés :
 
 - Quand une propriété mène au type, la supprimer, ou changer son **Type** ou son **Type d’entité**. Ce n’est possible
-  qu’une fois qu’aucun item, dans la collection de n’importe qui, n’a de valeur pour elle.
+  qu’une fois qu’aucun item, dans la collection de n’importe qui, ni aucune entité n’a de valeur pour elle.
 - Quand une propriété s’en sert seulement pour la valeur de chaque entité, décocher **Associer une valeur à chaque
   entité**, ou changer le **Type de la valeur** ou son **Type d’entité**. C’est possible en tout temps, mais supprime
   les valeurs déjà remplies.

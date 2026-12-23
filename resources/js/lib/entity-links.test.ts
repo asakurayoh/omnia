@@ -12,7 +12,7 @@ import {
 import { translator } from '@/lib/i18n';
 import { plainText, renderHeader, type ShownEntity } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
-import type { EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
+import type { Entity, EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
     id,
@@ -219,7 +219,8 @@ describe('the format of the texts', () => {
 });
 
 describe('entityHeading', () => {
-    const entity = (values: Record<string, string | number>) => ({
+    const noOthers = (id: string) => ({ name: id, values: {} });
+    const entity = (values: Entity['values']): Entity => ({
         id: 'frank',
         entity_type_id: 'authors',
         values,
@@ -229,11 +230,43 @@ describe('entityHeading', () => {
     });
 
     it('gives the title and the subtitle, or no title when no template is usable', () => {
-        expect(entityHeading(author, entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }))).toEqual({
+        expect(entityHeading(author, entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }), noOthers)).toEqual({
             title: '1920 Frank Herbert',
             subtitle: 'USA',
         });
-        expect(entityHeading(author, entity({ country: 'USA' }))).toEqual({ title: null, subtitle: '' });
+        expect(entityHeading(author, entity({ country: 'USA' }), noOthers)).toEqual({ title: null, subtitle: '' });
+    });
+
+    it('shows the entities it links to, by their names or by the fields chosen', () => {
+        const publisher: EntityType = {
+            ...author,
+            id: 'publishers',
+            properties: [property('name', 'text'), property('country', 'entity', 'countries')],
+            header: {
+                subtitle_position: 'below',
+                templates: [
+                    {
+                        title: [entry('name'), entry('country', '(', ')')],
+                        subtitle: [
+                            {
+                                ...entry('country'),
+                                fields: [
+                                    { property: 'name', prefix: '', suffix: '', secondary: false },
+                                    { property: 'continent', prefix: '· ', suffix: '', secondary: false },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        };
+
+        expect(
+            entityHeading(publisher, entity({ name: 'Gollancz', country: ['uk'] }), () => ({
+                name: 'UK',
+                values: { name: 'United Kingdom', continent: 'Europe' },
+            })),
+        ).toEqual({ title: 'Gollancz (UK)', subtitle: 'United Kingdom · Europe' });
     });
 });
 

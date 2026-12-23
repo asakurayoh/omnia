@@ -150,8 +150,8 @@ of its entities.
 | No entity type | `properties.{i}.entity_type_id` | `errors.required` |
 | An entity type that doesn't exist | The same | `errors.invalid` |
 
-For the other kinds, it ignores `entity_type_id` and `multiple`, and stores `NULL` and `false`. Entity types don't have
-this kind: their requests refuse it, and their dialog doesn't offer it (see [entity types](entity-types.md#data)).
+For the other kinds, it ignores `entity_type_id` and `multiple`, and stores `NULL` and `false`. The properties of entity
+types link to entities by the same rules, with [a few of their own](entity-types.md#properties-that-link-to-entities).
 
 ### A value for each entity
 
@@ -284,9 +284,11 @@ them, in the items of every user, after a confirmation:
    properties.
 3. **Save and delete** sends the same request with the ids of these properties in `delete_values`.
 
-`Item::delete_link_values` then turns the links back into plain ids, each entity once, at the place of its first row. It
-runs in the transaction that saves the properties, which holds the type's row: no value can slip in. When no item has a
-value, nothing is asked. The activity log has one entry, the property's, with the number of items (`values_deleted`).
+`Records::delete_link_values` (`src/models/records.rs`) then turns the links back into plain ids, each entity once, at
+the place of its first row. It runs in the transaction that saves the properties, which holds the type's row: no value
+can slip in. When no item has a value, nothing is asked. The activity log has one entry, the property's, with the number
+of items (`values_deleted`). The properties of entity types follow the same steps, with the numbers of entities in
+`linkValueEntityCounts`.
 
 Another label, other rules, or requiring the value, deletes nothing. An item without a value that is now required keeps
 its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
@@ -370,9 +372,9 @@ uses the property.
 ### Locks
 
 Every transaction takes its locks in the same order, so that none blocks another: the shared properties, by id, then the
-item types, by id (`ItemType::hold`), then the entity types. A change of a shared property locks it and every type that
-uses it. A type's save takes a shared lock on the shared properties it names (`SharedProperty::hold`) before it locks
-the type, so none changes or goes meanwhile.
+item types, by id (`ItemType::hold`), then the [entity types and their entities](entity-types.md#locks). A change of a
+shared property locks it and every type that uses it. A type's save takes a shared lock on the shared properties it
+names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile.
 
 ## Deleting a type
 
@@ -446,8 +448,8 @@ entity has a value for it.
   stored as `false`: the display is each field's.
 - **Fields never decide which template is used.** An entity whose fields are all empty shows its title.
 
-The [values associated with the entities](#a-value-for-each-entity) can't be fields. An entity type itself has no
-`fields` in its header, since none of its properties links to entities.
+The [values associated with the entities](#a-value-for-each-entity) can't be fields. The header and the card of an
+entity type have `fields` too, like a publisher's country and its continent: “United Kingdom · Europe”.
 
 The [card](#card-layout) has fields of its own, with the same rules and the same editor: `FieldChoices` says which
 properties an entity type offers and checks the `fields` of a request, and `EntityFieldsEditor`
@@ -589,7 +591,7 @@ reconciles the header in the same transaction. For each property deleted, or who
 `Header::keep_only` does both. When a property links to another entity type, or to none anymore, it also empties its
 [fields](#fields-of-an-entity), without refusing anything: the new entities show their titles until an administrator
 chooses again. Fields leave the headers from the other side too, when an [entity type
-changes](entity-types.md#properties-shown-by-item-types).
+changes](entity-types.md#properties-shown-by-other-types).
 
 The Properties dialog warns before the server does. It refuses the deletion or the new kind in a [refusal
 dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving, of the
@@ -668,7 +670,7 @@ new property is in no area, so it is available.
 
 The fields follow the header's rules (`ItemTypeLayout::keeping`): a deleted property loses them, and so does one that
 links to another entity type, or to none anymore. The Properties dialog gives notice of the latter before saving. When
-an [entity type changes](entity-types.md#properties-shown-by-item-types), the fields it no longer offers leave the
+an [entity type changes](entity-types.md#properties-shown-by-other-types), the fields it no longer offers leave the
 layouts too.
 
 ### The Layout step

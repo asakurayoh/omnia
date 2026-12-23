@@ -11,8 +11,9 @@ import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
-import { useLinkedEntities } from '@/hooks/use-entity-links';
+import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import AppLayout from '@/layouts/app-layout';
+import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
 import type { Entity, EntityType, Paginator, SharedProps } from '@/types';
@@ -20,13 +21,26 @@ import type { Entity, EntityType, Paginator, SharedProps } from '@/types';
 type Props = {
     /** With its properties and header. */
     entityType: EntityType;
+    /** Every entity type, with its properties and header, for the links of the form. */
+    entityTypes: EntityType[];
     /** In alphabetical order of their titles. */
     entities: Paginator<Entity>;
+    /** Those that `entities` link to, by id. */
+    linkedEntities: LinkedEntities;
     /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
     itemCounts: Record<string, number>;
+    /** How many other entities of each type use each entity of the page, by entity id then type id, the same way. */
+    entityCounts: Record<string, Record<string, number>>;
 };
 
-export default function Entities({ entityType, entities, itemCounts }: Props) {
+export default function Entities({
+    entityType,
+    entityTypes,
+    entities,
+    linkedEntities,
+    itemCounts,
+    entityCounts,
+}: Props) {
     const t = useTranslation();
     const { auth } = usePage<SharedProps>().props;
     const canDelete = auth.user?.permissions.includes('manage entity types') ?? false;
@@ -34,9 +48,9 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [undeletable, setUndeletable] = useState<Entity | null>(null);
     const { gender } = entityType;
-    const { named } = useLinkedEntities();
+    const links = useEntityLinks(entityTypes, linkedEntities);
     /** The values as titles show them. */
-    const titleValues = ({ values }: Entity) => named(entityType.properties, values);
+    const titleValues = ({ values }: Entity) => links.named(entityType.properties, values);
 
     const addButton = (
         <Button onClick={() => setEditing({ type: entityType })}>
@@ -49,18 +63,31 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
         router.delete(`/entities/${entity.id}`, {
             preserveScroll: true,
             onSuccess: () => toastItem('deleted', entityType, titleValues(entity), t),
-            // An item may have started to use it since the page loaded.
+            // Something may have started to use it since the page loaded.
             onError: () => setUndeletable(entity),
         });
 
+    const isUsed = ({ id }: Entity) => id in itemCounts || id in entityCounts;
+
+    /** “1 item uses it. 2 publishers use it.” */
     const refusalOf = (entity: Entity): Refusal => {
-        const count = itemCounts[entity.id];
+        const items = itemCounts[entity.id];
+        const byType = entityCounts[entity.id] ?? {};
+        const sentences = [
+            ...(items ? [t(`entities.used_${items === 1 ? 'one' : 'other'}`, { count: items })] : []),
+            ...entityTypes.flatMap(({ id, singular, plural }) => {
+                const count = byType[id];
+                if (!count) return [];
+
+                return count === 1
+                    ? [t('entities.used_by_one', { count, name: lowercaseName(singular.trim()) })]
+                    : [t('entities.used_by_other', { count, name: lowercaseName(plural.trim()) })];
+            }),
+        ];
 
         return {
             title: t('entities.delete_refused_title', { name: itemTitle(entityType, titleValues(entity), t) }),
-            description: count
-                ? t(`entities.used_${count === 1 ? 'one' : 'other'}`, { count })
-                : t('errors.entity_in_use'),
+            description: sentences.length > 0 ? sentences.join(' ') : t('errors.entity_in_use'),
         };
     };
 
@@ -123,9 +150,7 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
                                                     size="icon"
                                                     aria-label={t('common.delete')}
                                                     onClick={() =>
-                                                        itemCounts[entity.id]
-                                                            ? setUndeletable(entity)
-                                                            : setDeleting(entity)
+                                                        isUsed(entity) ? setUndeletable(entity) : setDeleting(entity)
                                                     }
                                                     className="text-muted-foreground hover:text-destructive size-8"
                                                 >
@@ -141,12 +166,14 @@ export default function Entities({ entityType, entities, itemCounts }: Props) {
                     <Pagination paginator={entities} preserveScroll={false} />
                 </div>
             )}
-            <ValuesDialog
-                family="entities"
-                target={editing}
-                onOpenChange={(open) => !open && setEditing(null)}
-                onSaved={() => setEditing(null)}
-            />
+            <EntityLinksContext value={links}>
+                <ValuesDialog
+                    family="entities"
+                    target={editing}
+                    onOpenChange={(open) => !open && setEditing(null)}
+                    onSaved={() => setEditing(null)}
+                />
+            </EntityLinksContext>
             <DeleteDialog
                 target={deleting}
                 title={(entity) => t('items.delete_title', { name: itemTitle(entityType, titleValues(entity), t) })}

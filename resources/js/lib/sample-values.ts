@@ -33,8 +33,17 @@ export const entityExamples: Examples = {
     number: ['1920', '1986', '6', '23', '3', '12'],
     boolean: [true],
     url: [{ url: 'https://www.example.com/frank-herbert' }],
-    // Entity types have no such property.
-    entity: [],
+    entity: ['United States', 'Chilton Books'],
+};
+
+/** The examples of a country, with the properties of the demo data's Countries first. */
+const countryExamples: Examples = {
+    text: ['United States', 'North America', 'Washington', 'English', 'Dollar', 'US'],
+    long_text: ['The country of Frank Herbert and of Chilton Books.'],
+    number: ['1776', '50', '3', '12', '7', '24'],
+    boolean: [true],
+    url: [{ url: 'https://www.example.com/united-states' }],
+    entity: ['United States'],
 };
 
 /** The examples of Dune's publisher, with the properties of the demo data's Publishers first. */
@@ -44,13 +53,14 @@ const publisherExamples: Examples = {
     number: ['1904', '1965', '3', '12', '7', '24'],
     boolean: [true],
     url: [{ url: 'https://www.example.com/chilton-books' }],
-    entity: [],
+    entity: ['United States'],
 };
 
-/** What the entities of `itemExamples` are, by their names. */
+/** What the entities of `itemExamples` and `entityExamples` are, by their names. */
 const linkedExamples = new Map<unknown, Examples>([
     [itemExamples.entity[0], entityExamples],
     [itemExamples.entity[1], publisherExamples],
+    [entityExamples.entity[0], countryExamples],
 ]);
 
 /** The example of a text with a format, whichever it is: the digits of an ISBN are those of its barcode. */

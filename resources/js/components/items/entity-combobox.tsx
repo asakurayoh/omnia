@@ -15,9 +15,9 @@ import {
     ComboboxList,
     ComboboxTrigger,
 } from '@/components/ui/combobox';
-import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import { useFormLevel, ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
-import { entityHeading, entityName, titleTextProperty } from '@/lib/entity-links';
+import { entityName, type Heading, type LinkedEntities, titleTextProperty } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import type { Entity, EntityType } from '@/types';
 
@@ -42,6 +42,9 @@ type Props = {
     focusOnceAdded?: () => HTMLElement | null;
 };
 
+/** The forms open over each other from which a missing entity can still be added: that of the page, and the next. */
+const deepestAdding = 2;
+
 /** A search among the entities of a type, to choose one, and a button to add a missing one. */
 export function EntityCombobox({ entityType, ...props }: Props) {
     const type = useLinkedEntities().typeOf(entityType);
@@ -49,7 +52,16 @@ export function EntityCombobox({ entityType, ...props }: Props) {
     return type && <TypeCombobox type={type} {...props} />;
 }
 
-async function loadOptions(type: EntityType, search: string, except: string[], signal: AbortSignal): Promise<Entity[]> {
+type Options = {
+    entities: Entity[];
+    /** Those that `entities` link to, by id, for their titles and subtitles. */
+    linkedEntities: LinkedEntities;
+};
+
+/** An entity of the list, with what it shows of it. */
+type Option = Entity & { heading: Heading };
+
+async function loadOptions(type: EntityType, search: string, except: string[], signal: AbortSignal): Promise<Options> {
     const query = new URLSearchParams([['search', search], ...except.map((id) => ['except[]', id])]);
     const response = await fetch(`/entities/${type.slug}/options?${query}`, {
         headers: { Accept: 'application/json' },
@@ -74,7 +86,11 @@ function TypeCombobox({
 }: Omit<Props, 'entityType'> & { type: EntityType }) {
     const t = useTranslation();
     const links = useLinkedEntities();
-    const options = useAsyncOptions<Entity>((query, { signal }) => loadOptions(type, query, except, signal));
+    const options = useAsyncOptions<Option>(async (query, { signal }) => {
+        const { entities, linkedEntities } = await loadOptions(type, query, except, signal);
+
+        return entities.map((entity) => ({ ...entity, heading: links.headingOf(entity, linkedEntities) }));
+    });
     // What is left out may have changed since the list loaded.
     const offered = options.status === 'error' ? [] : options.items.filter((entity) => !except.includes(entity.id));
     /** The list opens against the box rather than its input alone. */
@@ -89,7 +105,9 @@ function TypeCombobox({
     const added = useRef(false);
 
     const addLabel = addText(type, t);
-    const titleOf = (entity: Entity) => entityName(type, entityHeading(type, entity).title, t);
+    const level = useFormLevel();
+    const canAdd = use !== 'change' && level <= deepestAdding;
+    const titleOf = ({ heading }: Option) => entityName(type, heading.title, t);
 
     const choose = (chosen: string | null, details: { cancel: () => void }) => {
         typed.current = '';
@@ -102,7 +120,7 @@ function TypeCombobox({
         if (!chosen && use === 'change') details.cancel();
         if (!chosen && use !== 'field') return;
         const entity = offered.find((option) => option.id === chosen);
-        if (entity) links.remember(entity);
+        if (entity) links.remember(entity, entity.heading.title);
         onChange(chosen);
     };
 
@@ -186,7 +204,7 @@ function TypeCombobox({
                         </ComboboxEmpty>
                         <ComboboxList>
                             {offered.map((entity) => {
-                                const { subtitle } = entityHeading(type, entity);
+                                const { subtitle } = entity.heading;
 
                                 return (
                                     <ComboboxItem key={entity.id} value={entity.id} label={titleOf(entity)}>
@@ -198,7 +216,7 @@ function TypeCombobox({
                         </ComboboxList>
                     </ComboboxContent>
                 </Combobox>
-                {use !== 'change' && (
+                {canAdd && (
                     <Button
                         ref={addButton}
                         type="button"
@@ -216,7 +234,7 @@ function TypeCombobox({
                     </Button>
                 )}
             </div>
-            {use !== 'change' && (
+            {canAdd && (
                 <ValuesDialog
                     family="entities"
                     target={adding}

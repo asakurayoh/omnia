@@ -21,11 +21,11 @@ pub async fn database() -> laravel::Result<()> {
     Ok(())
 }
 
-/// The demo data, which installs the application: an administrator to sign in as, with three entity types, authors,
-/// publishers and actors, and their entities, and three item types, books, records and films, each with a card layout
-/// and a few items in their collection, some with an image. Authors can have one too, and one does. Books link to their
-/// authors and to their publisher, and films to their actors, with the role of each. The dev toolbar's shortcut fills
-/// the application with it too.
+/// The demo data, which installs the application: an administrator to sign in as, with four entity types, authors,
+/// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a card
+/// layout and a few items in their collection, some with an image. Authors can have one too, and one does. Publishers
+/// link to their country, books to their authors and to their publisher, and films to their actors, with the role of
+/// each. The dev toolbar's shortcut fills the application with it too.
 pub async fn demo_data() -> laravel::Result<User> {
     let demo = create!(User::factory().admin() {
         name: "Demo User",
@@ -45,22 +45,41 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [entry("nationality")] },
             { "title": [entry("name")], "subtitle": [] },
         ]),
-        &["birth-year", "biography"],
+        json!({ "list": ["birth-year", "biography"] }),
         true,
     )
     .await?;
+    let countries = entity_type(
+        ("Country", "Countries", "countries"),
+        json!([
+            { "label": "Name", "slug": "name", "kind": "text", "required": true },
+            { "label": "Continent", "slug": "continent", "kind": "text", "required": false },
+            { "label": "Capital", "slug": "capital", "kind": "text", "required": false },
+        ]),
+        json!([{ "title": [entry("name")], "subtitle": [entry("continent")] }, { "title": [entry("name")], "subtitle": [] }]),
+        json!({ "list": ["capital"] }),
+        false,
+    )
+    .await?;
+    let mut country_entry = entry("country");
+    country_entry["fields"] = name_and(&countries, "continent");
+    // The whole subtitle has the same size.
+    country_entry["fields"][1]["secondary"] = json!(false);
     let publishers = entity_type(
         ("Publisher", "Publishers", "publishers"),
         json!([
             { "label": "Name", "slug": "name", "kind": "text", "required": true },
             { "label": "City", "slug": "city", "kind": "text", "required": false },
-            { "label": "Country", "slug": "country", "kind": "text", "required": false },
+            {
+                "label": "Country", "slug": "country", "kind": "entity", "required": false,
+                "entity_type_id": countries.id,
+            },
         ]),
         json!([
-            { "title": [entry("name")], "subtitle": [entry("city")] },
+            { "title": [entry("name")], "subtitle": [country_entry] },
             { "title": [entry("name")], "subtitle": [] },
         ]),
-        &["country"],
+        json!({ "list": ["city"] }),
         false,
     )
     .await?;
@@ -72,7 +91,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "label": "Nationality", "slug": "nationality", "kind": "text", "required": false },
         ]),
         json!([{ "title": [entry("name")], "subtitle": [] }]),
-        &["nationality"],
+        json!({ "list": ["nationality"] }),
         false,
     )
     .await?;
@@ -158,10 +177,14 @@ pub async fn demo_data() -> laravel::Result<User> {
         Some(include_bytes!("images/david-revoy.jpg")),
     )
     .await?;
-    let chilton_books = publisher(&publishers, "Chilton Books", "Philadelphia", "United States").await?;
-    publisher(&publishers, "Gnome Press", "New York", "United States").await?;
-    let gollancz = publisher(&publishers, "Gollancz", "London", "United Kingdom").await?;
-    let cf_editions = publisher(&publishers, "C&F éditions", "Caen", "France").await?;
+    country(&countries, "Canada", "North America", "Ottawa").await?;
+    let united_states = country(&countries, "United States", "North America", "Washington").await?;
+    let united_kingdom = country(&countries, "United Kingdom", "Europe", "London").await?;
+    let france = country(&countries, "France", "Europe", "Paris").await?;
+    let chilton_books = publisher(&publishers, "Chilton Books", "Philadelphia", united_states).await?;
+    publisher(&publishers, "Gnome Press", "New York", united_states).await?;
+    let gollancz = publisher(&publishers, "Gollancz", "London", united_kingdom).await?;
+    let cf_editions = publisher(&publishers, "C&F éditions", "Caen", france).await?;
 
     let timothee_chalamet = actor(&actors, "Timothée Chalamet", "American").await?;
     let rebecca_ferguson = actor(&actors, "Rebecca Ferguson", "Swedish").await?;
@@ -407,7 +430,8 @@ async fn item_type(
     templates: Value,
     layout: Value,
 ) -> laravel::Result<ItemType> {
-    let mut item_type = item_types::create(
+    // On the heap, like the other writes here: together they would overflow the stack of a debug build.
+    let mut item_type = Box::pin(item_types::create(
         singular.to_owned(),
         plural.to_owned(),
         gender,
@@ -415,7 +439,7 @@ async fn item_type(
         serde_json::from_value(properties)?,
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
         Some(serde_json::from_value(layout)?),
-    )
+    ))
     .await?;
     item_type.load(ItemType::properties).await?;
 
@@ -426,10 +450,10 @@ async fn entity_type(
     (singular, plural, slug): (&str, &str, &str),
     properties: Value,
     templates: Value,
-    layout: &[&str],
+    layout: Value,
     allows_image: bool,
 ) -> laravel::Result<EntityType> {
-    let mut entity_type = entity_types::create(
+    let mut entity_type = Box::pin(entity_types::create(
         Names {
             singular: singular.to_owned(),
             plural: plural.to_owned(),
@@ -439,8 +463,8 @@ async fn entity_type(
         allows_image,
         serde_json::from_value(properties)?,
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
-        Some(layout.iter().map(|&slug| slug.to_owned()).collect()),
-    )
+        Some(serde_json::from_value(layout)?),
+    ))
     .await?;
     entity_type.load(EntityType::properties).await?;
 
@@ -455,7 +479,7 @@ async fn item(
     image: Option<&[u8]>,
 ) -> laravel::Result<()> {
     let fields = fields(&item_type.properties, values);
-    items::create(user, item_type.id, fields.into(), image_change(image)).await?;
+    Box::pin(items::create(user, item_type.id, fields.into(), image_change(image))).await?;
 
     Ok(())
 }
@@ -485,13 +509,26 @@ async fn author(
     .await
 }
 
-async fn publisher(publishers: &EntityType, name: &str, city: &str, country: &str) -> laravel::Result<Ulid> {
+async fn country(countries: &EntityType, name: &str, continent: &str, capital: &str) -> laravel::Result<Ulid> {
+    entity(
+        countries,
+        &[
+            ("name", json!(name)),
+            ("continent", json!(continent)),
+            ("capital", json!(capital)),
+        ],
+        None,
+    )
+    .await
+}
+
+async fn publisher(publishers: &EntityType, name: &str, city: &str, country: Ulid) -> laravel::Result<Ulid> {
     entity(
         publishers,
         &[
             ("name", json!(name)),
             ("city", json!(city)),
-            ("country", json!(country)),
+            ("country", json!([country])),
         ],
         None,
     )
@@ -510,7 +547,13 @@ async fn actor(actors: &EntityType, name: &str, nationality: &str) -> laravel::R
 /// The id of a new entity of `entity_type`, with its values by property slug, and its image if any.
 async fn entity(entity_type: &EntityType, values: &[(&str, Value)], image: Option<&[u8]>) -> laravel::Result<Ulid> {
     let fields = fields(&entity_type.properties, values);
-    let entity = entities::create(entity_type.id, fields.into(), image_change(image), false).await?;
+    let entity = Box::pin(entities::create(
+        entity_type.id,
+        fields.into(),
+        image_change(image),
+        false,
+    ))
+    .await?;
 
     Ok(entity.id)
 }

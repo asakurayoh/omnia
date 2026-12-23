@@ -1,5 +1,5 @@
 import { toast } from '@ui-sdk/react/toast';
-import type { ComponentProps, FormEvent } from 'react';
+import { type ComponentProps, createContext, type FormEvent, useContext } from 'react';
 
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
@@ -53,6 +53,11 @@ const families = {
 
 type Family = keyof typeof families;
 
+const FormLevelContext = createContext(0);
+
+/** How many forms are open over each other here: 1 in that of the page, 2 in one opened from its fields. */
+export const useFormLevel = () => useContext(FormLevelContext);
+
 /** The form of an item or an entity, one field per property of its type: adds one, or edits one. */
 export function ValuesDialog({
     family,
@@ -67,7 +72,7 @@ export function ValuesDialog({
     onOpenChange: (open: boolean) => void;
     /** With what was added, when it's `inPlace`. */
     onSaved: (added?: Entity) => void;
-    /** Adds an entity over the form of an item, which keeps everything typed in it: the page isn't reloaded. */
+    /** Adds an entity over another form, which keeps everything typed in it: the page isn't reloaded. */
     inPlace?: boolean;
     /** Where the focus goes once it closes, when it isn't what opened it. */
     finalFocus?: ComponentProps<typeof FormDialogContent>['finalFocus'];
@@ -76,6 +81,7 @@ export function ValuesDialog({
     const { named } = useLinkedEntities();
     const shown = useRetained(target);
     const Form = inPlace ? InPlaceForm : VisitForm;
+    const level = useFormLevel() + 1;
 
     const title = ({ type, record }: ValuesDialogTarget) =>
         record
@@ -83,12 +89,14 @@ export function ValuesDialog({
             : newItemTitle(type, t);
 
     return (
-        // In place, rendered at the end of the body, so its form isn't nested in the item's.
+        // In place, rendered at the end of the body, so its form isn't nested in the other one.
         <Dialog open={!!target} onOpenChange={onOpenChange} container={inPlace ? bodyContainer() : undefined}>
             {shown && (
-                <FormDialogContent wide title={title(shown)} finalFocus={finalFocus}>
-                    <Form key={shown.record?.id ?? shown.type.id} family={family} {...shown} onSaved={onSaved} />
-                </FormDialogContent>
+                <FormLevelContext value={level}>
+                    <FormDialogContent wide title={title(shown)} finalFocus={finalFocus}>
+                        <Form key={shown.record?.id ?? shown.type.id} family={family} {...shown} onSaved={onSaved} />
+                    </FormDialogContent>
+                </FormLevelContext>
             )}
         </Dialog>
     );
@@ -180,6 +188,7 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     const t = useTranslation();
     const { named } = useLinkedEntities();
     const { shake, ...shaking } = useShake();
+    const level = useFormLevel();
     const { properties } = type;
     const { path, typeField } = families[family];
     // An item can always have one, an entity only when its type allows it.
@@ -239,7 +248,7 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        // In place, the form sits inside the item's in the React tree, where the submit event would bubble up to.
+        // In place, the form sits inside the other one in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
 
         const fields = event.currentTarget.elements;
@@ -313,7 +322,8 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                     )}
                     <FieldGroup>
                         {properties.map((property) => {
-                            const fieldId = `value-${property.id}`;
+                            // Two forms over each other can be of the same type.
+                            const fieldId = `value-${level}-${property.id}`;
                             const value = form.data.values[property.id] ?? null;
                             const problem = problemOf(property.id, property.id, property.rules, value);
                             const label = (

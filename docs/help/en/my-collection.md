@@ -106,7 +106,8 @@ where a photo was taken, but shows only smaller copies without that information.
 ## Choose an author, a publisher or another entity
 
 Some fields link the item to [entities](entities.md), like the authors of a book. Everyone shares them, so you choose
-them from a list rather than type them.
+them from a list rather than type them. It works the same way in the form of an entity, like a publisher and its
+country.
 
 1. Select the field: its list opens, in alphabetical order. A detail in grey, like “American”, tells two people with the
    same name apart.
@@ -137,6 +138,9 @@ there several times. The card then shows it once, with all its values: “Keanu 
 
 The new entity is chosen in your item, and everyone can now use it. **Cancel** goes back to your item. Either way, the
 item’s form keeps what you filled in.
+
+The form of the new entity can have a **+** too, like that of a publisher for its country. The next form doesn’t: to add
+what it needs, use the **Entities** menu first.
 
 ## Read your collection
 

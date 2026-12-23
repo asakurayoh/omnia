@@ -1,7 +1,7 @@
 //! What the properties of item types and of entity types share: their kinds, the form that edits them, and how a
 //! save compares it with the properties a type has.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::prelude::*;
 use laravel::str::Ulid;
@@ -9,7 +9,8 @@ use laravel::validation::{Field, InvalidInput, RuleError, ValidationRule, invali
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::{EntityType, LinkValue, PropertyRules, SharedProperty, link, web_address};
+use crate::models::records::Records;
+use crate::models::{EntityType, Link, LinkValue, PropertyRules, SharedProperty, entity_id, link, web_address};
 
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -22,7 +23,7 @@ pub enum PropertyKind {
     Boolean,
     /// A web address, with an optional text to show.
     Url,
-    /// Links to entities of a type, by id. Only item types have properties of this kind.
+    /// Links to entities of a type, by id.
     Entity,
 }
 
@@ -47,7 +48,7 @@ impl PropertyKind {
     /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number, and
     /// a yes/no is `true` or `false`, besides what the rules ask; `web_address` checks an address. With
     /// `accepts_format`, a text that isn't in the format of the rules is stored as typed: nothing else can be accepted.
-    /// Links to entities depend on their property and on the entities that exist: `actions::items` checks them. A new
+    /// Links to entities depend on their property and on the entities that exist: `actions::values` checks them. A new
     /// kind decides its own.
     pub fn check(self, value: Value, rules: Option<&PropertyRules>, accepts_format: bool) -> Result<Value, String> {
         let none = PropertyRules::default();
@@ -96,18 +97,104 @@ pub trait TypeProperty {
     fn rules(&self) -> Option<&PropertyRules>;
 
     /// The type of the entities it links to, if it does.
-    fn entity_type(&self) -> Option<Ulid> {
-        None
+    fn entity_type(&self) -> Option<Ulid>;
+
+    /// Whether it may link to several entities.
+    fn multiple(&self) -> bool;
+
+    /// What it associates with each entity.
+    fn link_value(&self) -> Option<&LinkValue>;
+
+    /// The type it belongs to.
+    fn owner(&self) -> Ulid;
+
+    /// What has its values: items, or entities.
+    fn records() -> &'static Records;
+
+    /// Count the items or the entities that associate a value with an entity of the property, for `lost_values`.
+    fn load_lost_values(&mut self) -> impl Future<Output = laravel::Result<()>> + Send;
+
+    /// How many lose such a value, once `load_lost_values` has counted them.
+    fn lost_values(&self) -> u64;
+
+    /// Whether it links to entities of the type it belongs to, whose titles would then need themselves.
+    fn links_to_own_type(&self) -> bool {
+        self.entity_type() == Some(self.owner())
+    }
+
+    /// Whether it may be in the header of its type.
+    fn fits_header(&self) -> bool {
+        self.kind().fits_header() && !self.links_to_own_type()
+    }
+
+    /// The change of `fields` that the saved values prevent, if any: another kind or entity type once the property is
+    /// `used`, or a single value once an item or an entity has `several`.
+    fn refused_change(&self, fields: &PropertyFields, used: bool, several: bool) -> Option<RefusedChange> {
+        if used && fields.kind != self.kind() {
+            Some(RefusedChange::Kind)
+        } else if used && fields.entity_type_id != self.entity_type() {
+            Some(RefusedChange::EntityType)
+        } else if several && !fields.multiple {
+            Some(RefusedChange::SingleValue)
+        } else {
+            None
+        }
+    }
+
+    /// Whether the values associated with its entities no longer fit once `link_value` replaces its own.
+    fn loses_values(&self, link_value: Option<&LinkValue>) -> bool {
+        self.link_value()
+            .is_some_and(|current| !current.keeps_values(link_value))
+    }
+
+    /// The entities that `value`, of this property, names: those it links to, and those associated with them.
+    fn entities_in(&self, value: &Value) -> Vec<Ulid> {
+        if self.kind() != PropertyKind::Entity {
+            return Vec::new();
+        }
+        let associates_entities = self
+            .link_value()
+            .is_some_and(|link_value| link_value.kind == PropertyKind::Entity);
+
+        Link::in_value(value)
+            .flat_map(|link| {
+                let associated = link.value.as_ref().filter(|_| associates_entities).and_then(entity_id);
+                [Some(link.entity), associated]
+            })
+            .flatten()
+            .collect()
+    }
+}
+
+/// What of a property the values of items or entities keep from changing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RefusedChange {
+    Kind,
+    EntityType,
+    SingleValue,
+}
+
+impl RefusedChange {
+    /// The field of `PropertyFields` that would change.
+    pub fn field(self) -> &'static str {
+        match self {
+            Self::Kind => "kind",
+            Self::EntityType => "entity_type_id",
+            Self::SingleValue => "multiple",
+        }
     }
 }
 
 /// A property as headers and layouts look it up, by its slug.
 pub struct NamedProperty<'a> {
     pub slug: &'a str,
+    pub label: &'a str,
     pub kind: PropertyKind,
     pub id: Ulid,
     /// The type of the entities it links to, if it does.
     pub entity_type: Option<Ulid>,
+    /// See `TypeProperty::links_to_own_type`.
+    pub links_to_own_type: bool,
 }
 
 /// The properties by slug, to resolve a header or a layout.
@@ -116,23 +203,27 @@ pub fn named(properties: &[impl TypeProperty]) -> Vec<NamedProperty<'_>> {
         .iter()
         .map(|property| NamedProperty {
             slug: property.slug(),
+            label: property.label(),
             kind: property.kind(),
             id: property.id(),
             entity_type: property.entity_type(),
+            links_to_own_type: property.links_to_own_type(),
         })
         .collect()
 }
 
-/// The properties of a new type by slug, with the `ids` they will take, in the same order.
+/// The properties of a new type by slug, with the `ids` they will take, in the same order. None links to it yet.
 pub fn named_fields<'a>(fields: &'a [PropertyFields], ids: &[Ulid]) -> Vec<NamedProperty<'a>> {
     fields
         .iter()
         .zip(ids)
         .map(|(field, id)| NamedProperty {
             slug: &field.slug,
+            label: &field.label,
             kind: field.kind,
             id: *id,
             entity_type: field.entity_type_id.filter(|_| field.kind == PropertyKind::Entity),
+            links_to_own_type: false,
         })
         .collect()
 }
@@ -177,10 +268,10 @@ pub struct PropertyFields {
     /// The type of the entities it links to, for `PropertyKind::Entity` only.
     #[validate(invalid = "errors.invalid")]
     pub entity_type_id: Option<Ulid>,
-    /// Whether an item may link to several entities, for `PropertyKind::Entity` only.
+    /// Whether it may link to several entities, for `PropertyKind::Entity` only.
     #[serde(default)]
     pub multiple: bool,
-    /// What it associates with each entity, only when an item may link to several.
+    /// What it associates with each entity, only when it may link to several.
     pub link_value: Option<LinkValue>,
     /// What its values must respect. Those of another kind are ignored.
     pub rules: Option<PropertyRules>,
@@ -255,7 +346,7 @@ pub struct PropertyChanges<P> {
     pub saved: Vec<(PropertyFields, Option<P>)>,
 }
 
-impl<P: TypeProperty> PropertyChanges<P> {
+impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     /// Compare `fields` with the type's `existing` properties. Two properties can't share a slug, a field can't name
     /// the property of another type, the rules must make sense, and the properties in `used`, those with a value
     /// somewhere, can't be deleted. What of them can't change is up to each kind of type.
@@ -295,6 +386,54 @@ impl<P: TypeProperty> PropertyChanges<P> {
         }
 
         Ok(Self { removed, saved })
+    }
+
+    /// Refuse the changes that the saved values prevent: see [`TypeProperty::refused_change`]. `used` and
+    /// `with_several` have the properties with a value, and those with several entities, somewhere.
+    pub fn check_values(&self, used: &HashSet<Ulid>, with_several: &HashMap<Ulid, u64>) -> laravel::Result<()> {
+        for (index, (field, property)) in self.saved.iter().enumerate() {
+            let Some(property) = property else { continue };
+            let (used, several) = (used.contains(&property.id()), with_several.contains_key(&property.id()));
+            if let Some(refused) = property.refused_change(field, used, several) {
+                let message = match refused {
+                    RefusedChange::Kind | RefusedChange::EntityType => "errors.property_in_use",
+                    RefusedChange::SingleValue => "errors.property_has_several",
+                };
+                invalid!(format!("{}.{}", path_in_list(index), refused.field()) => message);
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Delete the values associated with the entities of each property whose change no longer fits them. When items or
+    /// entities have some, it's refused unless `accepted` has the property's id, with their number as the error on
+    /// `link_values.<property id>`, so that the page asks before sending it again.
+    pub async fn delete_link_values(&mut self, accepted: &[Ulid]) -> laravel::Result<()> {
+        let mut losing = Vec::new();
+        let mut refused = InvalidInput::new();
+        for (field, property) in &mut self.saved {
+            let Some(property) = property else { continue };
+            if !property.loses_values(field.link_value.as_ref()) {
+                continue;
+            }
+            property.load_lost_values().await?;
+            let count = property.lost_values();
+            if count > 0 && !accepted.contains(&property.id()) {
+                refused.add(format!("link_values.{}", property.id()), count.to_string());
+            }
+            losing.push(&*property);
+        }
+        if !refused.is_empty() {
+            return Err(refused.into());
+        }
+
+        // Even without any value, the rows become plain ids, each once.
+        for property in losing {
+            P::records().delete_link_values(property.owner(), property.id()).await?;
+        }
+
+        Ok(())
     }
 
     /// Whether the texts of a property will be shown in another format.

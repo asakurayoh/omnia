@@ -120,8 +120,7 @@ pub struct LinkedEntity {
 pub type LinkedEntities = HashMap<Ulid, LinkedEntity>;
 
 impl LinkedEntity {
-    /// Its `fields` that have a value, or its title when none has. An untitled entity has no text: only the page can
-    /// say “Untitled author”.
+    /// Its `fields` that have a value, or its title when none has: an untitled entity has no text.
     pub(super) fn text(&self, fields: &[EntityField]) -> String {
         let filled: Vec<String> = fields
             .iter()

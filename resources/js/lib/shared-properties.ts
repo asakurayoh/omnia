@@ -83,7 +83,7 @@ export function typesLosingDisplay<T extends UsingType>(
         const shown = [...entries.map(({ fields }) => fields), layout?.fields[own.id] ?? []];
 
         return (
-            (entries.length > 0 && !fitsHeader(changed.kind)) ||
+            (entries.length > 0 && !fitsHeader(changed)) ||
             shown.some((fields) => keepFields(fields, changed, choices).length < fields.length)
         );
     });

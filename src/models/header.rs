@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::models::entity_field::{check_affixes, join, value_text};
 use crate::models::values::is_empty;
 use crate::models::{EntityField, FieldChoices, Link, LinkedEntities, NamedProperty, PropertyValues, TypeProperty};
+use crate::support::messages::naming;
 
 /// How the items, or the entities, of a type present themselves: the first template whose properties all have a value
 /// gives their title and subtitle. Properties are named by id, which stays the same when they're renamed.
@@ -58,16 +59,18 @@ impl Header {
     /// The title of an item or an entity with these `values`, which link to `entities`, from the first template
     /// whose properties all have one, or `None` when it's untitled. The page renders it with the same rules, in
     /// `resources/js/lib/item-header.ts`, but whole; both are tested against `tests/fixtures/header-titles.json`.
+    /// An untitled entity has no text here, so the title does without it, and there is none when nothing else is in it:
+    /// only the page can say “Untitled author”.
     pub fn title(&self, values: &PropertyValues, entities: &LinkedEntities) -> Option<String> {
         let template = self.templates.iter().find(|template| template.is_usable(values))?;
         let title = join(
             template
                 .title
                 .iter()
-                .map(|entry| entry.text(values.get(&entry.property), entities)),
+                .filter_map(|entry| entry.text(values.get(&entry.property), entities)),
         );
 
-        Some(title.chars().take(TITLE_LENGTH).collect())
+        (!title.is_empty()).then(|| title.chars().take(TITLE_LENGTH).collect())
     }
 
     /// The fields that the templates show of the entities they link to; one may be there several times.
@@ -76,6 +79,28 @@ impl Header {
             .iter()
             .flat_map(|template| template.title.iter().chain(&template.subtitle))
             .flat_map(|entry| &entry.fields)
+    }
+
+    /// Whether the title of a template has `property`.
+    pub fn titles_show(&self, property: Ulid) -> bool {
+        self.templates
+            .iter()
+            .flat_map(|template| &template.title)
+            .any(|entry| entry.property == property)
+    }
+
+    /// Refuse a header whose title needs itself through `property`, with an error where it's first in a title.
+    pub fn refuse_loop(&self, property: &impl TypeProperty) -> laravel::Result<()> {
+        for (index, template) in self.templates.iter().enumerate() {
+            if let Some(position) = template.title.iter().position(|entry| entry.property == property.id()) {
+                invalid!(
+                    format!("header.templates.{index}.title.{position}.property")
+                        => naming("errors.header_loop", [property.label()])
+                );
+            }
+        }
+
+        Ok(())
     }
 
     /// Whether `property` is the whole title of a template, which would have none without it.
@@ -92,7 +117,7 @@ impl Header {
     pub fn keep_only(&mut self, properties: &[impl TypeProperty], choices: &FieldChoices) -> laravel::Result<bool> {
         let kept: HashMap<Ulid, Option<Ulid>> = properties
             .iter()
-            .filter(|property| property.kind().fits_header())
+            .filter(|property| property.fits_header())
             .map(|property| (property.id(), property.entity_type()))
             .collect();
 
@@ -138,8 +163,9 @@ impl HeaderTemplate {
 }
 
 impl HeaderEntry {
-    /// The value with its prefix and suffix. Links show each of their entities once, separated by commas.
-    fn text(&self, value: Option<&Value>, entities: &LinkedEntities) -> String {
+    /// The value with its prefix and suffix. Links show each of their entities once, separated by commas; `None` when
+    /// none of them has a text.
+    fn text(&self, value: Option<&Value>, entities: &LinkedEntities) -> Option<String> {
         let value = match value {
             Some(Value::Array(links)) => {
                 let mut shown = HashSet::new();
@@ -149,6 +175,7 @@ impl HeaderEntry {
                     .filter(|link| shown.insert(link.entity))
                     .filter_map(|link| entities.get(&link.entity))
                     .map(|entity| entity.text(&self.fields))
+                    .filter(|text| !text.is_empty())
                     .collect::<Vec<_>>()
                     .join(", ")
             }
@@ -156,7 +183,7 @@ impl HeaderEntry {
             None => String::new(),
         };
 
-        format!("{}{value}{}", self.prefix, self.suffix)
+        (!value.is_empty()).then(|| format!("{}{value}{}", self.prefix, self.suffix))
     }
 }
 
@@ -205,9 +232,10 @@ impl HeaderFields {
             .iter()
             .filter(|property| property.kind.fits_header())
             .collect();
+        let can_have_title = fit_for_header.iter().any(|property| !property.links_to_own_type);
 
         let mut errors = InvalidInput::new();
-        if self.templates.is_empty() && !fit_for_header.is_empty() {
+        if self.templates.is_empty() && can_have_title {
             errors.add("header.templates", "errors.header_templates_required");
         }
 
@@ -231,6 +259,13 @@ impl HeaderFields {
                         errors.add(format!("{path}.property"), "errors.invalid");
                         continue;
                     };
+                    if property.links_to_own_type {
+                        errors.add(
+                            format!("{path}.property"),
+                            naming("errors.header_own_type", [property.label]),
+                        );
+                        continue;
+                    }
                     if !used.insert(property.id) {
                         errors.add(format!("{path}.property"), "errors.header_property_twice");
                         continue;

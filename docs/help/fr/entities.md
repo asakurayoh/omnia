@@ -34,8 +34,11 @@ faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
 Un message le confirme, comme « Auteur **Frank Herbert** ajouté. », et la liste s’ouvre à la page où se trouve la
 nouvelle entité. Tout le monde la voit.
 
-Vous pouvez aussi en ajouter une pendant que vous remplissez un item qui en a besoin : voir [Ajouter une entité qui
-manque](my-collection.md#ajouter-une-entité-qui-manque).
+Certains champs lient l’entité à d’autres, comme le pays d’un éditeur : voir [Choisir un auteur, un éditeur ou une autre
+entité](my-collection.md#choisir-un-auteur-un-éditeur-ou-une-autre-entité).
+
+Vous pouvez aussi en ajouter une pendant que vous remplissez un item, ou une entité, qui en a besoin : voir [Ajouter une
+entité qui manque](my-collection.md#ajouter-une-entité-qui-manque).
 
 ## Ajouter une image
 
@@ -64,16 +67,17 @@ Omnia le demande aussi quand vous modifiez une entité et lui donnez le nom d’
 1. Sur sa ligne, sélectionnez **Modifier**.
 2. Changez les valeurs ou l’[image](#ajouter-une-image), puis sélectionnez **Enregistrer**.
 
-Tout le monde voit le changement, y compris sur tous les items qui utilisent l’entité.
+Tout le monde voit le changement, y compris sur tous les items et toutes les autres entités qui l’utilisent. Quand le
+nom de certaines est formé à partir du sien, il change aussitôt.
 
 ## Supprimer une entité
 
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne.
 Sélectionnez-le, puis **Supprimer** : l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
 
-Une entité que des items utilisent, même seulement comme valeur d’une autre, comme le personnage d’un acteur, ne peut
-pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent. », dans les collections
-de tout le monde. Sélectionnez **OK** : rien ne change. L’entité pourra être supprimée quand plus aucun item ne
-l’utilisera.
+Une entité que des items ou d’autres entités utilisent, même seulement comme valeur d’une autre, comme le personnage
+d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent. »,
+dans les collections de tout le monde, ou « 2 éditeurs l’utilisent. » pour un pays. Sélectionnez **OK** : rien ne
+change. L’entité pourra être supprimée quand plus rien ne l’utilisera.
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.

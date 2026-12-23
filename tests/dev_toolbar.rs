@@ -272,7 +272,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         .iter()
         .map(|entity_type| entity_type.plural.as_str())
         .collect();
-    assert_eq!(names, ["Authors", "Publishers", "Actors"]);
+    assert_eq!(names, ["Authors", "Countries", "Publishers", "Actors"]);
     assert!(
         entity_types.iter().all(|entity_type| entity_type.layout.is_some()),
         "every demo entity type has a card layout"
@@ -283,10 +283,12 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         titles,
         [
             "C&F éditions",
+            "Canada",
             "Carrie-Anne Moss",
             "Chilton Books",
             "David Revoy",
             "Élisabeth Vonarburg",
+            "France",
             "Frank Herbert",
             "Gnome Press",
             "Gollancz",
@@ -299,6 +301,8 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
             "Sandra Brandstätter",
             "Terry Pratchett",
             "Timothée Chalamet",
+            "United Kingdom",
+            "United States",
             "Ursula K. Le Guin",
             "Zendaya",
         ]
@@ -307,7 +311,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         .iter()
         .map(|entity_type| entity_type.allows_image)
         .collect();
-    assert_eq!(allowing, [true, false, false], "only authors can have an image");
+    assert_eq!(allowing, [true, false, false, false], "only authors can have an image");
     let portraits: Vec<_> = entities
         .iter()
         .filter(|entity| entity.image.is_some())

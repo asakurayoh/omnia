@@ -1,11 +1,15 @@
-use laravel::model::model;
+use laravel::db::Builder;
+use laravel::model::{HasMany, model};
+use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{LogName, PropertyKind, PropertyRules, TypeProperty};
+use crate::models::link::names_entity_type;
+use crate::models::records::{self, Records};
+use crate::models::{Entity, LinkValue, LogName, PropertyKind, PropertyRules, TypeProperty};
 
-/// One field of the entities of a type, like the nationality of an author.
+/// One field of the entities of a type, like the country of a publisher.
 #[model]
 pub struct EntityTypeProperty {
     pub id: Ulid,
@@ -15,12 +19,38 @@ pub struct EntityTypeProperty {
     pub slug: String,
     pub kind: PropertyKind,
     pub required: bool,
+    /// The type of the entities it links to, only for `PropertyKind::Entity`; it can be its own. The page and the forms
+    /// call it `entity_type_id`, as for a property of an item type.
+    #[serde(rename = "entity_type_id")]
+    pub linked_entity_type_id: Option<Ulid>,
+    /// Whether an entity may link to several entities.
+    #[default]
+    pub multiple: bool,
+    /// What it associates with each entity, only when an entity may link to several.
+    pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    /// The entities of its type, to count those that lose their values when it changes.
+    #[has_many(foreign_key = "entity_type_id", local_key = "entity_type_id")]
+    pub entities: HasMany<Entity>,
+}
+
+impl EntityTypeProperty {
+    /// The properties that link to the entities of a type, or associate them with others, but for its own: the type
+    /// can't be deleted.
+    pub fn linking_to(entity_type: Ulid) -> Builder<Self> {
+        Self::query()
+            .filter(names_entity_type(
+                Self::linked_entity_type_id.eq(entity_type),
+                entity_type,
+            ))
+            .filter(Self::entity_type_id.ne(entity_type))
+    }
 }
 
 impl TypeProperty for EntityTypeProperty {
@@ -47,21 +77,64 @@ impl TypeProperty for EntityTypeProperty {
     fn rules(&self) -> Option<&PropertyRules> {
         self.rules.as_ref()
     }
+
+    fn entity_type(&self) -> Option<Ulid> {
+        self.linked_entity_type_id
+    }
+
+    fn multiple(&self) -> bool {
+        self.multiple
+    }
+
+    fn link_value(&self) -> Option<&LinkValue> {
+        self.link_value.as_ref()
+    }
+
+    fn owner(&self) -> Ulid {
+        self.entity_type_id
+    }
+
+    fn records() -> &'static Records {
+        &records::ENTITIES
+    }
+
+    async fn load_lost_values(&mut self) -> laravel::Result<()> {
+        let has_values = records::ENTITIES.has_link_values(self.id);
+
+        self.load_count(Self::entities.query(|entities| entities.filter(has_values)))
+            .await
+    }
+
+    fn lost_values(&self) -> u64 {
+        self.entities.count()
+    }
 }
 
 impl ActivityModel for EntityTypeProperty {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::EntityTypes
-            .options()
-            .log_only(["label", "slug", "kind", "required", "rules"])
+        LogName::EntityTypes.options().log_only([
+            "label",
+            "slug",
+            "kind",
+            "required",
+            "linked_entity_type_id",
+            "multiple",
+            "link_value",
+            "rules",
+        ])
     }
 
-    // The log names the property even once it's gone, and its type while the type exists.
+    // The log names the property even once it's gone, and its type while the type exists. When a change deletes the
+    // values associated with its entities, a loaded count of those that lose them serializes as `entities_count`.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         activity.properties.insert("name".into(), self.label.clone().into());
         activity
             .properties
             .insert("entity_type_id".into(), self.entity_type_id.to_string().into());
+        let entities = serde_json::to_value(self)?["entities_count"].as_u64();
+        if let Some(entities) = entities.filter(|entities| *entities > 0) {
+            activity.properties.insert("values_deleted".into(), entities.into());
+        }
 
         Ok(())
     }
