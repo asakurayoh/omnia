@@ -1,8 +1,30 @@
 import type { Translate } from '@/lib/i18n';
-import { plainText, renderHeader, type ShownEntity, type TitleValues, untitled, type Values } from '@/lib/item-header';
+import {
+    type CardValues,
+    joinEntities,
+    joinEntries,
+    plainText,
+    renderEntity,
+    renderHeader,
+    type Segment,
+    type ShownEntity,
+    type TitleValues,
+    untitled,
+    type Values,
+} from '@/lib/item-header';
+import type { CardFields } from '@/lib/item-layout';
 import { readLink, type StoredValues } from '@/lib/item-values';
 import { showText, uncopiedHyphen } from '@/lib/property-rules';
-import type { Entity, EntityType, ItemValue, LinkedEntity, LinkValue, Property, StoredLink } from '@/types';
+import type {
+    Entity,
+    EntityField,
+    EntityType,
+    ItemValue,
+    LinkedEntity,
+    LinkValue,
+    Property,
+    StoredLink,
+} from '@/types';
 
 /** Entities by id. */
 export type LinkedEntities = Record<string, LinkedEntity>;
@@ -16,7 +38,10 @@ export function entityName(
     return title ?? untitled(type?.singular ?? '', t);
 }
 
-/** The title and the subtitle of an entity from its type's header, as plain text; the title is `null` when it's untitled. */
+/**
+ * The title and the subtitle of an entity from its type's header, as plain text; the title is `null` when it's
+ * untitled.
+ */
 export function entityHeading(type: EntityType, entity: Entity): { title: string | null; subtitle: string } {
     const rendered = renderHeader(type.header.templates, shownTexts(type.properties, entity.values));
 
@@ -26,49 +51,65 @@ export function entityHeading(type: EntityType, entity: Entity): { title: string
 /** The name of an entity, by its id and that of its type. */
 export type NameOf = (id: string, entityType: string | null | undefined) => string;
 
-/** An entity as a title shows it, by its id and that of its type. */
+/** An entity as a title or a card shows it, by its id and that of its type. */
 export type ShownEntityOf = (id: string, entityType: string | null | undefined) => ShownEntity;
 
 /** What a card shows of the value associated with an entity: a yes/no is its label, when it's yes. */
-function linkValueText(value: ItemValue | undefined, linkValue: LinkValue, nameOf: NameOf): string {
+function linkValueText(value: ItemValue | undefined, linkValue: LinkValue, entityOf: ShownEntityOf): string {
     switch (linkValue.kind) {
         case 'boolean':
             return value === true ? linkValue.label : '';
         case 'entity':
-            return typeof value === 'string' ? nameOf(value, linkValue.entity_type_id) : '';
+            return typeof value === 'string' ? entityOf(value, linkValue.entity_type_id).name : '';
         default:
             return showText(linkValue.rules?.format, String(value ?? ''), uncopiedHyphen);
     }
 }
 
 /**
- * The entities of a property, separated by commas, each once, at the place of its first row. With `linkValue`, each is
- * followed by the values associated with it, like “Keanu Reeves (Neo, Thomas Anderson)”.
+ * The entities of a property, separated by commas, each once, at the place of its first row: the `fields` that have a
+ * value, or its name. With `linkValue`, each is followed by the values associated with it, like “Keanu Reeves ·
+ * Canadian (Neo, Thomas Anderson)”.
  */
+export function linkSegments(
+    links: StoredLink[],
+    entityType: string | null | undefined,
+    entityOf: ShownEntityOf,
+    linkValue?: LinkValue | null,
+    fields: EntityField[] = [],
+): Segment[] {
+    const values = new Map<string, string[]>();
+    for (const { entity, value } of links.map(readLink)) {
+        const text = linkValue ? linkValueText(value, linkValue, entityOf) : '';
+        values.set(entity, [...(values.get(entity) ?? []), ...(text ? [text] : [])]);
+    }
+
+    return joinEntities(
+        [...values].map(([entity, texts]) =>
+            joinEntries([
+                renderEntity(entityOf(entity, entityType), { fields, secondary: false }),
+                ...(texts.length > 0 ? [[{ text: `(${texts.join(', ')})`, secondary: false }]] : []),
+            ]),
+        ),
+        false,
+    );
+}
+
+/** The same as plain text, each entity by its name. */
 export function linksText(
     links: StoredLink[],
     entityType: string | null | undefined,
     nameOf: NameOf,
     linkValue?: LinkValue | null,
 ): string {
-    const values = new Map<string, string[]>();
-    for (const { entity, value } of links.map(readLink)) {
-        const text = linkValue ? linkValueText(value, linkValue, nameOf) : '';
-        values.set(entity, [...(values.get(entity) ?? []), ...(text ? [text] : [])]);
-    }
+    const entityOf: ShownEntityOf = (id, type) => ({ name: nameOf(id, type), values: {} });
 
-    return [...values]
-        .map(([entity, texts]) => {
-            const name = nameOf(entity, entityType);
-
-            return texts.length > 0 ? `${name} (${texts.join(', ')})` : name;
-        })
-        .join(', ');
+    return plainText(linkSegments(links, entityType, entityOf, linkValue));
 }
 
 /**
- * The values other than links with each text in the format of its property, whose hyphens are `hyphen`: an entity has no
- * other, since it links to nothing.
+ * The values other than links with each text in the format of its property, whose hyphens are `hyphen`: an entity has
+ * no other, since it links to nothing.
  */
 export function shownTexts(properties: Property[], values: StoredValues, hyphen = '-'): Values {
     const rules = new Map(properties.map((property) => [property.id, property.rules]));
@@ -97,7 +138,9 @@ function mapLinks<T>(
     );
 }
 
-/** The values of an item as its title and subtitle show them: each entity of a property once, whatever its value there. */
+/**
+ * The values of an item as its title and subtitle show them: each entity of a property once, whatever its value there.
+ */
 export function withTitles(properties: Property[], values: StoredValues, entityOf: ShownEntityOf): TitleValues {
     return {
         ...shownTexts(properties, values),
@@ -108,14 +151,19 @@ export function withTitles(properties: Property[], values: StoredValues, entityO
 }
 
 /**
- * The values of an item as the rest of its card shows them: the names of its entities as text, with the values
- * associated with them, and the hyphens of a format aren't copied.
+ * The values of an item as the rest of its card shows them: its entities by the `fields` of their property, or by their
+ * names, with the values associated with them. The hyphens of a format aren't copied, those of `entityOf` included.
  */
-export function withDetails(properties: Property[], values: StoredValues, nameOf: NameOf): Values {
+export function withDetails(
+    properties: Property[],
+    values: StoredValues,
+    entityOf: ShownEntityOf,
+    fields: CardFields = {},
+): CardValues {
     return {
         ...shownTexts(properties, values, uncopiedHyphen),
-        ...mapLinks(properties, values, (links, { entity_type_id: type, link_value: linkValue }) =>
-            linksText(links, type, nameOf, linkValue),
+        ...mapLinks(properties, values, (links, { id, entity_type_id: type, link_value: linkValue }) =>
+            linkSegments(links, type, entityOf, linkValue, fields[id]),
         ),
     };
 }

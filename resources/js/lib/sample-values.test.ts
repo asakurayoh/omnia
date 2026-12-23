@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityExamples, itemExamples, sampleValues, withEntityValues, withLinkValues } from '@/lib/sample-values';
+import { entityExamples, itemExamples, sampleTitleValues, sampleValues, withCardValues } from '@/lib/sample-values';
 import type { PropertyKind } from '@/types';
 
 const property = (key: string, kind: PropertyKind) => ({ key, kind });
@@ -70,25 +70,56 @@ describe('sampleValues', () => {
     });
 });
 
-describe('withLinkValues', () => {
+describe('withCardValues', () => {
     it('adds an example after the entity of a property that associates a value, its label for a yes/no', () => {
         const linkValue = { label: 'Lead', entity_type_id: null, required: false };
-        const samples = { title: 'Dune', actors: 'Frank Herbert', crew: 'Chilton Books' };
+        const titleValues = {
+            title: 'Dune',
+            actors: [{ name: 'Frank Herbert', values: {} }],
+            crew: [{ name: 'Chilton Books', values: {} }],
+        };
 
         expect(
-            withLinkValues(
+            withCardValues(
                 [
-                    { key: 'title' },
-                    { key: 'actors', link_value: { ...linkValue, kind: 'text' } },
-                    { key: 'crew', link_value: { ...linkValue, kind: 'boolean' } },
+                    property('title', 'text'),
+                    { ...property('actors', 'entity'), link_value: { ...linkValue, kind: 'text' } },
+                    { ...property('crew', 'entity'), link_value: { ...linkValue, kind: 'boolean' } },
                 ],
-                samples,
+                titleValues,
             ),
-        ).toEqual({ title: 'Dune', actors: 'Frank Herbert (Paul Atreides)', crew: 'Chilton Books (Lead)' });
+        ).toEqual({
+            title: 'Dune',
+            actors: [{ text: 'Frank Herbert (Paul Atreides)', secondary: false }],
+            crew: [{ text: 'Chilton Books (Lead)', secondary: false }],
+        });
+    });
+
+    it('shows an entity by the fields of its property', () => {
+        const publisher = { name: 'Chilton Books', values: { company: 'Chilton Books', city: 'Philadelphia' } };
+        const field = { prefix: '', suffix: '', secondary: false };
+
+        expect(
+            withCardValues(
+                [property('publisher', 'entity')],
+                { publisher: [publisher] },
+                {
+                    publisher: [
+                        { ...field, property: 'company' },
+                        { ...field, property: 'city', prefix: '· ', secondary: true },
+                    ],
+                },
+            ),
+        ).toEqual({
+            publisher: [
+                { text: 'Chilton Books ', secondary: false },
+                { text: '· Philadelphia', secondary: true },
+            ],
+        });
     });
 });
 
-describe('withEntityValues', () => {
+describe('sampleTitleValues', () => {
     it('gives each entity the values of what it is in the demo data, for the fields of its type', () => {
         const entityType = (id: string, ...fields: string[]) => ({
             id,
@@ -110,7 +141,7 @@ describe('withEntityValues', () => {
         ];
 
         expect(
-            withEntityValues(properties, sampleValues(properties, itemExamples), [
+            sampleTitleValues(properties, itemExamples, [
                 entityType('authors', 'name', 'nationality'),
                 entityType('publishers', 'company', 'city'),
             ]),

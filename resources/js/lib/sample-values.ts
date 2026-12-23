@@ -1,6 +1,7 @@
-import { linksText } from '@/lib/entity-links';
+import { linkSegments } from '@/lib/entity-links';
 import { fieldChoices } from '@/lib/entity-fields';
-import type { TitleValues } from '@/lib/item-header';
+import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
+import type { CardFields } from '@/lib/item-layout';
 import { showText } from '@/lib/property-rules';
 import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules } from '@/types';
 
@@ -74,12 +75,13 @@ export function sampleValues(
     return values;
 }
 
-/** The example values with those of each entity too, as a title and a subtitle show them. */
-export function withEntityValues(
-    properties: { key: string; kind: PropertyKind; entity_type_id?: string | null }[],
-    samples: Record<string, string | boolean>,
+/** The example values of `examples` with those of each entity too, as a title and a subtitle show them. */
+export function sampleTitleValues(
+    properties: { key: string; kind: PropertyKind; entity_type_id?: string | null; rules?: PropertyRules | null }[],
+    examples: Examples,
     entityTypes: Pick<EntityType, 'id' | 'properties'>[] = [],
 ): TitleValues {
+    const samples = sampleValues(properties, examples);
     const choices = fieldChoices(entityTypes);
     const entities = properties
         .filter(({ kind }) => kind === 'entity')
@@ -101,21 +103,26 @@ const linkValueExamples: Record<LinkValueKind, ItemValue> = {
     entity: 'Paul Atreides',
 };
 
-/** The example values, each entity followed by one associated with it, in parentheses, as on a card. */
-export function withLinkValues(
-    properties: { key: string; link_value?: LinkValue | null }[],
-    samples: Record<string, string | boolean>,
-): Record<string, string | boolean> {
-    const values = { ...samples };
-    for (const { key, link_value: linkValue } of properties) {
-        if (!linkValue) continue;
-        const link = {
-            entity: String(values[key]),
-            value: linkValue.rules?.format ? formatExample : linkValueExamples[linkValue.kind],
-        };
-        // The examples are names already, not ids.
-        values[key] = linksText([link], null, (name) => name, linkValue);
-    }
+/**
+ * The example values as the rest of a card shows them: each entity by the `fields` of its property, or by its name,
+ * then an example of what is associated with it, in parentheses. `titleValues` come from `sampleTitleValues`.
+ */
+export function withCardValues(
+    properties: { key: string; kind: PropertyKind; link_value?: LinkValue | null }[],
+    titleValues: TitleValues,
+    fields: CardFields = {},
+): CardValues {
+    const entities = properties.flatMap(({ key, link_value: linkValue }) => {
+        const shown = titleValues[key];
+        if (!Array.isArray(shown)) return [];
 
-    return values;
+        // The examples are names already, not ids.
+        const entityOf = (id: string): ShownEntity => shown.find(({ name }) => name === id) ?? { name: id, values: {} };
+        const value = linkValue && (linkValue.rules?.format ? formatExample : linkValueExamples[linkValue.kind]);
+        const links = shown.map(({ name }) => ({ entity: name, ...(value ? { value } : {}) }));
+
+        return [[key, linkSegments(links, null, entityOf, linkValue, fields[key])]];
+    });
+
+    return { ...titleValues, ...Object.fromEntries(entities) };
 }

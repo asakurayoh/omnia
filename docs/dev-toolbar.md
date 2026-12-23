@@ -66,13 +66,13 @@ film links to its actors, with the [role](item-types.md#a-value-for-each-entity)
 Reeves has two. Books place Publisher in the left column, Read in the right one and Summary across the card; Records
 place Label at the left and Speed at the right; Films place Actors across the card; the other properties stay available.
 Foundation, with only a title and a year, shows nothing under its header. A book's header shows the name and the
-nationality of its authors, as [fields](item-types.md#fields-of-an-entity). A film's year is
-[secondary](item-types.md#rendering), beside its title. Authors show Nationality as the subtitle, with Birth year and
-Biography in the layout; Publishers show City as the subtitle, with Country in the layout; Actors have only Nationality,
-in the layout. The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and
-its author's. It lives in `demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default
-seeder call: without the toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new
-demo data to `demo_data`.
+nationality of its authors, and its card the name and the city of its publisher, as
+[fields](item-types.md#fields-of-an-entity). A film's year is [secondary](item-types.md#rendering), beside its title.
+Authors show Nationality as the subtitle, with Birth year and Biography in the layout; Publishers show City as the
+subtitle, with Country in the layout; Actors have only Nationality, in the layout. The previews' example values follow
+**Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its author's. It lives in `demo_data`
+(`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the toolbar,
+`ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to `demo_data`.
 
 The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
 After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item types

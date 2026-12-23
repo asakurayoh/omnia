@@ -1,23 +1,12 @@
-import { Fragment } from 'react';
-
+import { HeaderText } from '@/components/header-text';
+import { UncopiedHyphens } from '@/components/uncopied-hyphens';
 import { useTranslation } from '@/lib/i18n';
-import type { Values } from '@/lib/item-header';
+import type { CardValues } from '@/lib/item-header';
 import { shownValue } from '@/lib/item-values';
-import { uncopiedHyphen } from '@/lib/property-rules';
 
-/**
- * A value on a card. The hyphens of an ISBN are generated content, so that copying it takes its digits only, while a
- * screen reader still reads the whole number.
- */
-export function ShownValue({ value }: { value: Values[string] }) {
+/** A value on a card, or the entities of a property. */
+export function ShownValue({ value }: { value: CardValues[string] }) {
     const t = useTranslation();
 
-    return shownValue(value, t)
-        .split(uncopiedHyphen)
-        .map((part, index) => (
-            <Fragment key={index}>
-                {index > 0 && <span data-hyphen="-" className="before:content-[attr(data-hyphen)]" />}
-                {part}
-            </Fragment>
-        ));
+    return Array.isArray(value) ? <HeaderText segments={value} /> : <UncopiedHyphens text={shownValue(value, t)} />;
 }

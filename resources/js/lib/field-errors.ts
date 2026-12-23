@@ -39,6 +39,16 @@ export function fieldsUnder(fields: string[], path: string): string[] {
     return fields.filter((field) => field === path || field.startsWith(`${path}.`));
 }
 
+/** Clears the errors at `path` or under it, for a list that shows those of its entries, once it has changed. */
+export function clearErrorsUnder<E extends object>(
+    form: { errors: E; clearErrors: (...fields: (keyof E & string)[]) => void },
+    path: string,
+) {
+    const fields = fieldsUnder(Object.keys(form.errors), path) as (keyof E & string)[];
+    // With no field, Inertia's `clearErrors` would clear every error of the form.
+    if (fields.length > 0) form.clearErrors(...fields);
+}
+
 /** The errors under `path`, by the rest of their own path. */
 export function errorsUnder(errors: Record<string, string>, path: string): Record<string, string> {
     return Object.fromEntries(

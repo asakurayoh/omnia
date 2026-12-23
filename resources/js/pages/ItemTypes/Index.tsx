@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+
 import { itemTypes as family } from '@/components/types/type-family';
 import { TypesPage } from '@/components/types/types-page';
+import { editableLayout } from '@/lib/item-layout';
 import type { EntityType, ItemType } from '@/types';
 
 type Props = {
@@ -21,7 +24,11 @@ export default function ItemTypes({
     linkValueItemCounts,
     entityTypes,
 }: Props) {
+    const types = useMemo(
+        () => itemTypes.map((type) => ({ ...type, layout: type.layout && editableLayout(type.layout) })),
+        [itemTypes],
+    );
     const links = { entityTypes, severalValuesCounts: severalValuesItemCounts, linkValueCounts: linkValueItemCounts };
 
-    return <TypesPage family={{ ...family, links }} types={itemTypes} valueCounts={propertyItemCounts} />;
+    return <TypesPage family={{ ...family, links }} types={types} valueCounts={propertyItemCounts} />;
 }

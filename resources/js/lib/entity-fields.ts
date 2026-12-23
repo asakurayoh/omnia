@@ -20,10 +20,10 @@ function fitsField(kind: Property['kind']): boolean {
 }
 
 /**
- * The saved properties of an entity type that saving `drafts` would take out of the headers of the item types which
- * show them, those with names in `itemTypes`: deleted, or of a kind that no longer fits.
+ * The saved properties of an entity type that saving `drafts` would take out of the headers and the cards of the item
+ * types which show them, those with names in `itemTypes`: deleted, or of a kind that no longer fits.
  */
-export function fieldsLeavingHeaders(
+export function fieldsLeavingItemTypes(
     saved: Property[],
     drafts: PropertyDraft[],
     itemTypes: Record<string, string[]>,

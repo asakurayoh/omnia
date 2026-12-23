@@ -133,12 +133,15 @@ export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
  */
 export type TypeHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
 
+/** The areas of an item's card, with their properties: `left` and `right` side by side, then `wide` across the card. */
+export type ItemAreas = { left: string[]; right: string[]; wide: string[] };
+
 /**
- * Which properties an item's card shows under its header, and where: `left` and `right` side by side, then `wide`
- * across the card. A property in no area isn't on the card; `null` places nothing. The server stores properties by id
- * and receives them by slug.
+ * Which properties an item's card shows under its header, and where. A property in no area isn't on the card; `null`
+ * places nothing. `fields` are what the card shows of each entity of a property, in place of its title. The server
+ * stores properties by id and receives them by slug.
  */
-export type ItemLayout = { left: string[]; right: string[]; wide: string[] };
+export type ItemLayout = ItemAreas & { fields: Record<string, EntityField[]> };
 
 export type ItemType = TypeName & {
     id: string;

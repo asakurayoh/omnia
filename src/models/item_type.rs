@@ -13,8 +13,8 @@ use spatie_permission::HasRoles;
 
 use crate::models::link;
 use crate::models::{
-    EntityType, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields,
-    PropertyKind, User, named, permissions,
+    EntityField, EntityType, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges,
+    PropertyFields, PropertyKind, User, named, permissions,
 };
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
@@ -89,12 +89,19 @@ impl ItemType {
         })
     }
 
-    /// The names of the `item_types` whose header shows each property of the entity types, by property id, in their
-    /// order.
+    /// The names of the `item_types` that show each property of the entity types, in their header or on their cards, by
+    /// property id, in their order.
     pub fn names_by_entity_field(item_types: &[Self]) -> HashMap<Ulid, Vec<String>> {
         names_by(item_types, |item_type| {
-            item_type.header.fields().map(|field| field.property).collect()
+            item_type.entity_fields().map(|field| field.property).collect()
         })
+    }
+
+    /// The fields that its header and its cards show of the entities it links to; one may be there several times.
+    pub fn entity_fields(&self) -> impl Iterator<Item = &EntityField> {
+        self.header
+            .fields()
+            .chain(self.layout.iter().flat_map(ItemTypeLayout::entity_fields))
     }
 
     /// The item types with a property that links to `entity_type`, which can't change until the end of the transaction.
@@ -116,11 +123,11 @@ impl ItemType {
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
     /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. The
     /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
-    /// the fields of a property that links to another entity type, or to none; the layout drops the properties deleted;
-    /// a new property is in no area. Run it in a transaction, as `actions::item_types` does: a field that fails returns
-    /// the validation error after earlier fields were written. New properties take their ids from `new_ids`, in their
-    /// order, then fresh ones. A change that no longer fits the values associated with the entities of a property
-    /// deletes them, once `delete_values` has the property's id.
+    /// the fields of a property that links to another entity type, or to none; the layout drops these fields too, and
+    /// the properties deleted; a new property is in no area. Run it in a transaction, as `actions::item_types` does: a
+    /// field that fails returns the validation error after earlier fields were written. New properties take their ids
+    /// from `new_ids`, in their order, then fresh ones. A change that no longer fits the values associated with the
+    /// entities of a property deletes them, once `delete_values` has the property's id.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
@@ -205,7 +212,10 @@ impl ItemType {
 
         let mut header = self.header.clone();
         let header_changed = header.keep_only(&properties, &choices)?;
-        let layout = self.layout.clone().and_then(|layout| layout.keeping(&properties));
+        let layout = self
+            .layout
+            .clone()
+            .and_then(|layout| layout.keeping(&properties, &choices));
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;
         }

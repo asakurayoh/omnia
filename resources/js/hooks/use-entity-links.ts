@@ -5,13 +5,16 @@ import {
     entityName,
     type LinkedEntities,
     type NameOf,
+    type ShownEntityOf,
     shownTexts,
     withDetails,
     withTitles,
 } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
-import type { TitleValues, Values } from '@/lib/item-header';
+import type { CardValues, TitleValues } from '@/lib/item-header';
+import type { CardFields } from '@/lib/item-layout';
 import type { StoredValues } from '@/lib/item-values';
+import { uncopiedHyphen } from '@/lib/property-rules';
 import type { Entity, EntityType, Property } from '@/types';
 
 /** The entities that the items of a page link to or associate with them, by the ids of their types. */
@@ -21,8 +24,8 @@ export type EntityLinks = {
     nameOf: NameOf;
     /** The values of an item with its entities, as titles show them. */
     named: (properties: Property[], values: StoredValues) => TitleValues;
-    /** The values with the names of its entities and what is associated with them, as its card shows them. */
-    detailed: (properties: Property[], values: StoredValues) => Values;
+    /** The values with its entities and what is associated with them, as its card shows them, by their `fields`. */
+    detailed: (properties: Property[], values: StoredValues, fields?: CardFields) => CardValues;
     /** Keeps an entity chosen in a field, or just added, which the page has only once an item uses it. */
     remember: (entity: Entity) => void;
 };
@@ -36,8 +39,12 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
     const typeOf: EntityLinks['typeOf'] = (entityType) => types.get(entityType ?? '');
     const nameOf: NameOf = (id, entityType) =>
         entityName(typeOf(entityType), linked[id]?.title ?? chosen[id]?.title, t);
-    const valuesOf = (id: string, entityType: string | null | undefined) =>
-        shownTexts(typeOf(entityType)?.properties ?? [], (linked[id] ?? chosen[id])?.values ?? {});
+    const entityWith =
+        (hyphen?: string): ShownEntityOf =>
+        (id, entityType) => ({
+            name: nameOf(id, entityType),
+            values: shownTexts(typeOf(entityType)?.properties ?? [], (linked[id] ?? chosen[id])?.values ?? {}, hyphen),
+        });
     const remember = (entity: Entity) => {
         const type = types.get(entity.entity_type_id);
         if (!type) return;
@@ -49,12 +56,8 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
     return {
         typeOf,
         nameOf,
-        named: (properties, values) =>
-            withTitles(properties, values, (id, entityType) => ({
-                name: nameOf(id, entityType),
-                values: valuesOf(id, entityType),
-            })),
-        detailed: (properties, values) => withDetails(properties, values, nameOf),
+        named: (properties, values) => withTitles(properties, values, entityWith()),
+        detailed: (properties, values, fields) => withDetails(properties, values, entityWith(uncopiedHyphen), fields),
         remember,
     };
 }
@@ -64,7 +67,7 @@ const noLinks: EntityLinks = {
     typeOf: () => undefined,
     nameOf: (id) => id,
     named: (properties, values) => shownTexts(properties, values),
-    detailed: (properties, values) => withDetails(properties, values, (id) => id),
+    detailed: (properties, values) => withDetails(properties, values, (id) => ({ name: id, values: {} })),
     remember: () => {},
 };
 

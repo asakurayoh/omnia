@@ -17,6 +17,7 @@ import { fieldChoices } from '@/lib/entity-fields';
 import {
     entriesOf,
     fitsHeader,
+    keepFields,
     templatesMergedWithout,
     templatesTitledOnlyBy,
     templatesUsing,
@@ -161,11 +162,22 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
     });
 
     // Another entity type, or another kind, empties what the header shows of each entity.
-    const fitting = withoutGoneFields(templates, properties, fieldChoices(links?.entityTypes));
+    const choices = fieldChoices(links?.entityTypes);
+    const fitting = withoutGoneFields(templates, properties, choices);
     const emptied = (saved?.properties ?? []).filter(
         ({ id }) => !removed.has(id) && fieldsOf(templates, id) > fieldsOf(fitting, id),
     );
     notices.push(...emptied.map(({ label }) => t('properties.header_fields_notice', { name: label })));
+
+    // What the card shows of them goes too.
+    const cardFields = saved?.layout?.fields ?? {};
+    const offCard = (saved?.properties ?? []).filter((property) => {
+        const draft = properties.find(({ id }) => id === property.id);
+        const chosen = cardFields[property.id] ?? [];
+
+        return draft && keepFields(chosen, draft, choices).length < chosen.length;
+    });
+    notices.push(...offCard.map(({ label }) => t('properties.layout_fields_notice', { name: label })));
 
     const merged = removed.size > 0 || emptied.length > 0 ? templatesMergedWithout(fitting, removed) : [];
     if (merged.length > 0) {

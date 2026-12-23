@@ -37,9 +37,9 @@ are for, see [Item types, properties and items](concepts.md).
 
 If you go back to **Properties** and remove a property, or change its type to **Long text** or **Yes/No**, the header
 drops it; when no template is left, the suggested header comes back. The header also drops the [fields chosen for an
-entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**. The card layout
-keeps its properties where you put them, even renamed: a property you remove leaves the card, and a property you add
-goes to **Available properties**.
+entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**, and so does the
+card layout. The card layout keeps its properties where you put them, even renamed: a property you remove leaves the
+card, and a property you add goes to **Available properties**.
 
 ## Set up the header
 
@@ -189,18 +189,39 @@ On the card:
 
 A type whose properties are all available shows nothing under its items’ header until you place some.
 
+### Choose what the card shows of an entity
+
+By default, an **Entity** property on the card, like the publisher of a book, shows the title of each entity. As in the
+[header](#choose-what-shows-of-an-entity), you can show other properties of it instead. For example, with the Name of a
+publisher, then its City with the prefix `· `, Good Omens shows “Publisher: Gollancz · London”.
+
+1. Drag the property into an area of the card. It then has a sliders icon, at its right (**Fields of Publisher** for
+   Publisher).
+2. Select this icon, then **Add a field**, and choose a property. The menu lists the **Text** and **Number** properties
+   of the entity type that aren’t there yet.
+3. Fill in its **Prefix** and its **Suffix** if needed. The button with two letters A makes the field smaller and paler.
+4. Drag the fields by their grip to order them. The example under the list shows the result.
+
+- An entity shows only the fields it has a value for. With none, it shows its title.
+- The value associated with an entity, like the role of an actor, comes after its fields, in parentheses: “Keanu Reeves
+  · Canadian (Neo)”.
+- The card and the header each have their own fields: changing one leaves the other as it is.
+- The fields follow the property from one area to another. If you save while it is in **Available properties**, they are
+  lost.
+
 ### Check the card in the preview
 
 Select **Preview**, at the right of **Card**: it shows an item’s card with example values, the same as for the header,
-like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. A property that associates a
-value with each entity also shows an example of it, in parentheses. The grey square at the left is where an item’s image
-goes. Select **Close** to return to the layout.
+like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. An **Entity** shows the
+fields chosen for the card. A property that associates a value with each entity also shows an example of it, in
+parentheses. The grey square at the left is where an item’s image goes. Select **Close** to return to the layout.
 
 ### When the properties change
 
-A property you add to the type goes to **Available properties**. A property you delete leaves the card. A property
-whose type changes stays where it is, and so does a property you rename or reorder: the order of the properties only
-orders **Available properties**.
+A property you add to the type goes to **Available properties**. A property you delete leaves the card. A property whose
+type changes stays where it is, and so does a property you rename or reorder: the order of the properties only orders
+**Available properties**. An **Entity** property whose **Type** or **Entity type** changes loses the fields chosen for
+it: the **Properties** dialog warns you before you save.
 
 ## Change an item type
 
@@ -212,7 +233,7 @@ The card’s **Configure** menu opens the rest, each in its own dialog:
 - **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save.
 - **Header**: change it as described in [Set up the header](#set-up-the-header), then select **Save**.
 - **Layout**: change it as described in [Set up the card layout](#set-up-the-card-layout), then select **Save**, which
-  stays unavailable until you move a property.
+  stays unavailable until you change something.
 
 ### Delete a property used in the header
 

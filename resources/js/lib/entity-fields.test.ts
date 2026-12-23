@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { fieldChoices, fieldsLeavingHeaders } from '@/lib/entity-fields';
+import { fieldChoices, fieldsLeavingItemTypes } from '@/lib/entity-fields';
 import type { Property, PropertyKind } from '@/types';
 
 const property = (id: string, kind: PropertyKind = 'text'): Property => ({
@@ -35,18 +35,18 @@ describe('fieldChoices', () => {
     });
 });
 
-describe('fieldsLeavingHeaders', () => {
+describe('fieldsLeavingItemTypes', () => {
     const saved = [property('name'), property('born', 'number'), property('city')];
     const draft = (id: string, kind?: PropertyKind) => ({ ...property(id, kind), key: id });
-    const inHeaders = { name: ['Books'], born: ['Books', 'Comics'] };
+    const shown = { name: ['Books'], born: ['Books', 'Comics'] };
 
-    it('finds the properties deleted, or whose kind no longer fits, that a header shows', () => {
-        const leaving = fieldsLeavingHeaders(saved, [draft('name', 'long_text')], inHeaders);
+    it('finds the properties deleted, or whose kind no longer fits, that an item type shows', () => {
+        const leaving = fieldsLeavingItemTypes(saved, [draft('name', 'long_text')], shown);
 
         expect(leaving.map(({ id }) => id)).toEqual(['name', 'born']);
     });
 
     it('leaves out those that still fit', () => {
-        expect(fieldsLeavingHeaders(saved, [draft('name', 'number'), draft('born')], inHeaders)).toEqual([]);
+        expect(fieldsLeavingItemTypes(saved, [draft('name', 'number'), draft('born')], shown)).toEqual([]);
     });
 });

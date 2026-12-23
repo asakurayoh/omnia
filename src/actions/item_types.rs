@@ -34,7 +34,7 @@ pub async fn create(
         let choices = FieldChoices::linked_by(&named).await?;
         let header = header.resolve(&named, &choices)?;
         let layout = match layout {
-            Some(layout) => layout.resolve(&named)?,
+            Some(layout) => layout.resolve(&named, &choices)?,
             None => None,
         };
         let mut item_type = create!(ItemType {
@@ -102,8 +102,11 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
 /// Replace the type's layout, whose properties are named by slug.
 pub async fn replace_layout(item_type: &mut ItemType, layout: LayoutFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        // As for the header: its properties, and those of the entity types they link to, stay as they are.
+        lock(item_type).await?;
         let properties = item_type.properties().get().await?;
-        let layout = layout.resolve(&named(&properties))?;
+        let named = named(&properties);
+        let layout = layout.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(item_type { layout }).await?;
 
         Ok(())

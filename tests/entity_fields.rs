@@ -1,5 +1,5 @@
-//! The fields of the entities that the header of an item type shows: choosing them, what the collection gets of them,
-//! and what the entity types take away from them.
+//! The fields of the entities that an item type shows, in its header and on its cards: choosing them, what the
+//! collection gets of them, and what the entity types take away from them.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -60,6 +60,27 @@ async fn item_type(plural: &str, authors: &EntityType) -> laravel::Result<ItemTy
     .await?;
 
     Ok(item_type)
+}
+
+/// The Author property of an item type.
+async fn author(item_type: &ItemType) -> laravel::Result<ItemTypeProperty> {
+    item_type
+        .properties()
+        .filter(ItemTypeProperty::slug.eq("author"))
+        .first_or_fail()
+        .await
+}
+
+/// A layout whose left column is the author, with these `fields`.
+fn layout(fields: &Value) -> Value {
+    json!({ "layout": { "left": ["author"], "right": ["title"], "fields": { "author": fields } } })
+}
+
+/// What the cards of an item type show of each entity, by property id.
+async fn card_fields(item_type: &ItemType) -> laravel::Result<Value> {
+    let layout = ItemType::find_or_fail(item_type.id).await?.layout;
+
+    Ok(json!(layout.expect("a layout").fields))
 }
 
 /// A header whose subtitle is the author, with these `fields`.
@@ -230,11 +251,7 @@ async fn the_collection_gets_the_fields_of_its_entities_and_nothing_else(app: Ap
         values: PropertyValues::from([(name.id, json!("Frank Herbert")), (nationality.id, json!("American"))]),
     })
     .await?;
-    let author = books
-        .properties()
-        .filter(ItemTypeProperty::slug.eq("author"))
-        .first_or_fail()
-        .await?;
+    let author = author(&books).await?;
     create!(Item::factory() {
         user_id: admin.id,
         item_type_id: books.id,
@@ -273,11 +290,7 @@ async fn a_page_of_items_loads_its_entities_at_once(app: Application) -> laravel
     let authors = entity_type("Authors").await?;
     let books = item_type("Books", &authors).await?;
     let nationality = field(&authors, "nationality").await?;
-    let author = books
-        .properties()
-        .filter(ItemTypeProperty::slug.eq("author"))
-        .first_or_fail()
-        .await?;
+    let author = author(&books).await?;
     app.put(format!("/item-types/{}/header", books.id))
         .acting_as(&admin)
         .json(header(&json!([{ "property": nationality.id }])))
@@ -353,12 +366,12 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
             json!({ name.id.to_string(): ["Books", "Films"], nationality.id.to_string(): ["Books", "Comics"] }),
         );
 
-    let key = format!("header_fields.{}", nationality.id);
+    let key = format!("item_type_fields.{}", nationality.id);
     app.put(&path)
         .acting_as(&admin)
         .json(json!({ "properties": without }))
         .await
-        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_headers")]);
+        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_item_types")]);
     assert_eq!(authors.properties().count().await?, 4, "nothing is saved");
     assert_eq!(subtitle(&books).await?[0]["fields"].as_array().map(Vec::len), Some(2));
     assert_eq!(Activity::query().count().await?, entries);
@@ -372,7 +385,7 @@ async fn deleting_a_field_takes_it_out_of_the_headers_once_accepted(app: Applica
         .acting_as(&admin)
         .json(json!({ "properties": without_both, "remove_fields": [nationality.id] }))
         .await
-        .assert_invalid(&[format!("header_fields.{}", name.id).as_str()])
+        .assert_invalid(&[format!("item_type_fields.{}", name.id).as_str()])
         .assert_valid(&[key.as_str()]);
     assert_eq!(authors.properties().count().await?, 4);
 
@@ -444,10 +457,10 @@ async fn a_field_whose_kind_no_longer_fits_leaves_the_headers_too(app: Applicati
         "another label, or a kind that fits, keeps it"
     );
 
-    let key = format!("header_fields.{}", nationality.id);
+    let key = format!("item_type_fields.{}", nationality.id);
     save("long_text", json!([]))
         .await?
-        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_headers")]);
+        .assert_invalid_messages(&[(key.as_str(), "errors.property_in_item_types")]);
     save("long_text", json!([nationality.id]))
         .await?
         .assert_redirect_to("/entity-types");
@@ -493,6 +506,283 @@ async fn a_property_that_links_elsewhere_loses_its_fields(app: Application) -> l
         assert_eq!(left[0]["property"], json!(author.id), "{plural} still shows it");
         assert_eq!(left[0]["fields"], json!([]), "{plural}");
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_card_shows_chosen_fields_of_its_entities(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let books = item_type("Books", &authors).await?;
+    let author = author(&books).await?;
+    let (name, nationality) = (field(&authors, "name").await?, field(&authors, "nationality").await?);
+    let path = format!("/item-types/{}/layout", books.id);
+    let header = json!(ItemType::find_or_fail(books.id).await?.header);
+
+    app.put(&path)
+        .acting_as(&admin)
+        .json(layout(&json!([
+            { "property": nationality.id, "prefix": " · ", "suffix": " ", "secondary": true },
+            { "property": name.id },
+        ])))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("itemTypes.0.layout.left", json!([author.id]))
+        .equals(
+            "itemTypes.0.layout.fields",
+            json!({ author.id.to_string(): [
+                { "property": nationality.id, "prefix": " · ", "suffix": " ", "secondary": true },
+                { "property": name.id, "prefix": "", "suffix": "", "secondary": false },
+            ] }),
+        )
+        .equals("itemTypes.0.header", header);
+
+    let entry = Activity::query().order_by(Activity::id.desc()).first_or_fail().await?;
+    assert_eq!(entry.log_name.as_deref(), Some(LogName::ItemTypes.as_str()));
+    let logged = &entry.attribute_changes["attributes"]["layout"]["fields"];
+    assert_eq!(logged[author.id.to_string()].as_array().map(Vec::len), Some(2));
+
+    // Without any field, the titles show again.
+    app.put(&path)
+        .acting_as(&admin)
+        .json(layout(&json!([])))
+        .await
+        .assert_redirect_to("/item-types");
+    assert_eq!(card_fields(&books).await?, json!({}));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_layout_refuses_fields_that_the_card_cannot_show(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let publishers = entity_type("Publishers").await?;
+    let books = item_type("Books", &authors).await?;
+    let (name, biography) = (field(&authors, "name").await?, field(&authors, "biography").await?);
+    let elsewhere = field(&publishers, "name").await?;
+    let path = format!("/item-types/{}/layout", books.id);
+    let save = |form: Value| app.put(&path).acting_as(&admin).json(form);
+
+    for (fields, key, message) in [
+        (json!([{ "property": biography.id }]), "0.property", "errors.invalid"),
+        (json!([{ "property": elsewhere.id }]), "0.property", "errors.invalid"),
+        (json!([{ "prefix": "(" }]), "0.property", "errors.invalid"),
+        (
+            json!([{ "property": name.id }, { "property": name.id }]),
+            "1.property",
+            "errors.entity_field_twice",
+        ),
+        (
+            json!([{ "property": name.id, "prefix": " ".repeat(21) }]),
+            "0.prefix",
+            "errors.too_long",
+        ),
+    ] {
+        save(layout(&fields))
+            .await
+            .assert_invalid_messages(&[(format!("layout.fields.author.{key}").as_str(), message)]);
+    }
+
+    let fields = json!([{ "property": name.id }]);
+    for (placed, slug, key) in [
+        // A text links to no entity.
+        (json!(["title"]), "title", "layout.fields.title.0.property"),
+        // Only a property on the card has fields there.
+        (json!(["title"]), "author", "layout.fields.author"),
+        (json!(["title"]), "unknown", "layout.fields.unknown"),
+    ] {
+        save(json!({ "layout": { "left": placed, "fields": { slug: fields } } }))
+            .await
+            .assert_invalid_messages(&[(key, "errors.invalid")]);
+    }
+    assert_eq!(ItemType::find_or_fail(books.id).await?.layout, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_wizard_creates_an_item_type_with_fields_on_its_cards(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let name = field(&authors, "name").await?;
+
+    app.post("/item-types")
+        .acting_as(&admin)
+        .json(json!({
+            "singular": "Book", "plural": "Books", "gender": "masculine", "slug": "books",
+            "properties": [
+                { "label": "Title", "slug": "title", "kind": "text", "required": true },
+                { "label": "Author", "slug": "author", "kind": "entity", "entity_type_id": authors.id },
+            ],
+            "header": header(&json!([]))["header"],
+            "layout": layout(&json!([{ "property": name.id }]))["layout"],
+        }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let books = ItemType::query().first_or_fail().await?;
+    let fields = card_fields(&books).await?;
+    assert_eq!(
+        fields[author(&books).await?.id.to_string()][0]["property"],
+        json!(name.id),
+        "saving the new properties keeps the fields"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_layout_stored_without_fields_still_reads(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let books = item_type("Books", &authors).await?;
+    let author = author(&books).await?;
+    app.put(format!("/item-types/{}/layout", books.id))
+        .acting_as(&admin)
+        .json(layout(&json!([])))
+        .await
+        .assert_redirect();
+    let updated = db::query!("UPDATE item_types SET layout = layout - 'fields'")
+        .update()
+        .await?;
+    assert_eq!(updated, 1);
+
+    app.get("/item-types")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("itemTypes.0.layout.left", json!([author.id]))
+        .equals("itemTypes.0.layout.fields", json!({}));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_collection_gets_the_fields_that_only_a_card_shows(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let books = item_type("Books", &authors).await?;
+    let (name, nationality) = (field(&authors, "name").await?, field(&authors, "nationality").await?);
+    let herbert = create!(Entity::factory() {
+        entity_type_id: authors.id,
+        title: Some("Frank Herbert".to_owned()),
+        values: PropertyValues::from([(name.id, json!("Frank Herbert")), (nationality.id, json!("American"))]),
+    })
+    .await?;
+    create!(Item::factory() {
+        user_id: admin.id,
+        item_type_id: books.id,
+        values: PropertyValues::from([(author(&books).await?.id, json!([herbert.id]))]),
+    })
+    .await?;
+    app.put(format!("/item-types/{}/layout", books.id))
+        .acting_as(&admin)
+        .json(layout(&json!([{ "property": nationality.id }])))
+        .await
+        .assert_redirect();
+
+    app.get("/").acting_as(&admin).await.assert_inertia().equals(
+        &format!("linkedEntities.{}", herbert.id),
+        json!({ "title": "Frank Herbert", "values": { nationality.id.to_string(): "American" } }),
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_field_takes_it_off_the_cards_once_accepted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let books = item_type("Books", &authors).await?;
+    let (name, nationality) = (field(&authors, "name").await?, field(&authors, "nationality").await?);
+    app.put(format!("/item-types/{}/layout", books.id))
+        .acting_as(&admin)
+        .json(layout(
+            &json!([{ "property": name.id }, { "property": nationality.id }]),
+        ))
+        .await
+        .assert_redirect();
+    // The header shows one of them too, which names the type once.
+    app.put(format!("/item-types/{}/header", books.id))
+        .acting_as(&admin)
+        .json(header(&json!([{ "property": name.id }])))
+        .await
+        .assert_redirect();
+    let before = card_fields(&books).await?;
+    let path = format!("/entity-types/{}/properties", authors.id);
+    let without = author_fields(&authors, |field| (field["slug"] != "nationality").then_some(field)).await?;
+
+    app.get("/entity-types")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals(
+            "fieldItemTypes",
+            json!({ name.id.to_string(): ["Books"], nationality.id.to_string(): ["Books"] }),
+        );
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({ "properties": without }))
+        .await
+        .assert_invalid_messages(&[(
+            format!("item_type_fields.{}", nationality.id).as_str(),
+            "errors.property_in_item_types",
+        )]);
+    assert_eq!(card_fields(&books).await?, before, "nothing is saved");
+
+    app.put(&path)
+        .acting_as(&admin)
+        .json(json!({ "properties": without, "remove_fields": [nationality.id] }))
+        .await
+        .assert_redirect_to("/entity-types");
+    let left = card_fields(&books).await?[author(&books).await?.id.to_string()].clone();
+    assert_eq!(left.as_array().map(Vec::len), Some(1));
+    assert_eq!(left[0]["property"], json!(name.id));
+
+    let changed = Activity::query()
+        .filter(Activity::log_name.eq(LogName::ItemTypes.as_str()))
+        .order_by(Activity::id.desc())
+        .first_or_fail()
+        .await?;
+    assert_eq!(changed.event.as_deref(), Some("updated"));
+    assert!(changed.attribute_changes["attributes"]["layout"].is_object());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_property_on_the_card_that_links_elsewhere_loses_its_fields(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors").await?;
+    let publishers = entity_type("Publishers").await?;
+    let mut books = item_type("Books", &authors).await?;
+    let name = field(&authors, "name").await?;
+    app.put(format!("/item-types/{}/layout", books.id))
+        .acting_as(&admin)
+        .json(layout(&json!([{ "property": name.id }])))
+        .await
+        .assert_redirect();
+    books.load(ItemType::properties_in_order()).await?;
+    let (title, author) = (&books.properties[0], &books.properties[1]);
+
+    app.put(format!("/item-types/{}/properties", books.id))
+        .acting_as(&admin)
+        .json(json!({ "properties": [
+            { "id": title.id, "label": "Title", "slug": "title", "kind": "text", "required": true },
+            {
+                "id": author.id, "label": "Author", "slug": "author", "kind": "entity",
+                "entity_type_id": publishers.id,
+            },
+        ] }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    assert_eq!(card_fields(&books).await?, json!({}));
+    let layout = ItemType::find_or_fail(books.id).await?.layout.expect("a layout");
+    assert_eq!(layout.left, [author.id], "the card still shows it");
 
     Ok(())
 }

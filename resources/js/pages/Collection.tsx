@@ -115,7 +115,7 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
                                 <ItemCard
                                     key={item.id}
                                     titleValues={titleValuesOf(item, itemType)}
-                                    values={links.detailed(itemType.properties, item.values)}
+                                    values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
                                     image={item.image && savedImage(`/items/${item.id}`, item.image)}
                                     itemType={itemType}
                                     hideType={!!shownType}

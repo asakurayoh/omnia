@@ -1,8 +1,9 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { ALargeSmallIcon, PlusIcon, XIcon } from 'lucide-react';
+import { ALargeSmallIcon, PlusIcon } from 'lucide-react';
 import { type KeyboardEventHandler, useState } from 'react';
 
+import { RemoveButton } from '@/components/types/chip-controls';
 import { DragHandle } from '@/components/types/drag-handle';
 import { Button } from '@/components/ui/button';
 import {
@@ -176,14 +177,7 @@ function FieldRow({
                     </TooltipTrigger>
                     <TooltipContent>{displayLabel}</TooltipContent>
                 </Tooltip>
-                <button
-                    type="button"
-                    aria-label={t('header.remove', { name: label })}
-                    onClick={onRemove}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-1.5 outline-none focus-visible:ring-[3px]"
-                >
-                    <XIcon className="size-3.5" />
-                </button>
+                <RemoveButton name={label} onClick={onRemove} />
             </div>
             <FieldError className="pl-7.5">{t.message(errors.prefix ?? errors.suffix ?? errors.property)}</FieldError>
         </li>

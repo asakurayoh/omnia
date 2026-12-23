@@ -15,11 +15,11 @@ import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
-import { fieldsLeavingHeaders } from '@/lib/entity-fields';
+import { fieldsLeavingItemTypes } from '@/lib/entity-fields';
+import { clearErrorsUnder } from '@/lib/field-errors';
 import { defaultTemplates } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
 import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
-import { clearPropertiesErrors } from '@/lib/property-errors';
 import type { Property } from '@/types';
 
 type DialogProps = {
@@ -156,7 +156,7 @@ function PropertiesForm({
     const form = useForm({ properties: propertyDrafts(type.properties) });
     /** The values associated with entities that saving would delete, while the dialog asks about them. */
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
-    /** The properties that saving would take out of the headers of item types, while the dialog asks about them. */
+    /** The properties that saving would take out of the item types that show them, while the dialog asks about them. */
     const [toRemove, setToRemove] = useState<Property[] | null>(null);
     const lostWith = (counts?: Record<string, number>) =>
         lostValues(type.properties, form.data.properties, { ...links?.linkValueCounts, ...counts });
@@ -173,10 +173,10 @@ function PropertiesForm({
                 // Items got such values since the page loaded: it asks with the server's numbers, and nothing in the
                 // form is wrong.
                 const refused = refusedCounts(errors);
-                // Headers got such a field since: the page has just received the names of their item types.
-                const inHeaders = type.properties.filter(({ id }) => `header_fields.${id}` in errors);
+                // Item types show such a field since: the page has just received the names of their item types.
+                const shown = type.properties.filter(({ id }) => `item_type_fields.${id}` in errors);
                 if (Object.keys(refused).length > 0) setToDelete(lostWith(refused));
-                else if (inHeaders.length > 0) setToRemove([...removed, ...inHeaders]);
+                else if (shown.length > 0) setToRemove([...removed, ...shown]);
                 else shake();
             },
         });
@@ -192,7 +192,7 @@ function PropertiesForm({
         }
 
         const lost = lostWith();
-        const leaving = fieldsLeavingHeaders(type.properties, form.data.properties, fieldItemTypes);
+        const leaving = fieldsLeavingItemTypes(type.properties, form.data.properties, fieldItemTypes);
         if (lost.length > 0) setToDelete(lost);
         else if (leaving.length > 0) setToRemove(leaving);
         else save();
@@ -207,7 +207,7 @@ function PropertiesForm({
                     properties={form.data.properties}
                     onChange={(properties) => {
                         form.setData('properties', properties);
-                        clearPropertiesErrors(form);
+                        clearErrorsUnder(form, 'properties');
                     }}
                     errors={form.errors}
                     onRefusalSeen={() => form.clearErrors()}
@@ -357,7 +357,10 @@ function LayoutForm({ type, onSaved }: { type: ManagedType; onSaved: () => void 
             <FormDialogBody>
                 <LayoutEditor
                     value={form.data.layout}
-                    onChange={(layout) => form.setData('layout', layout)}
+                    onChange={(layout) => {
+                        form.setData('layout', layout);
+                        clearErrorsUnder(form, 'layout');
+                    }}
                     properties={properties}
                     singular={type.singular}
                     gender={type.gender}

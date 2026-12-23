@@ -8,10 +8,10 @@ import { Card } from '@/components/ui/card';
 import { ShownValue } from '@/components/shown-value';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
-import type { TitleValues, Values } from '@/lib/item-header';
+import type { CardValues, TitleValues } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
 import { cn } from '@/lib/utils';
-import type { TypeHeader, ItemLayout, ItemType } from '@/types';
+import type { TypeHeader, ItemAreas, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
@@ -26,7 +26,7 @@ export function ItemCard({
     /** Its values as its title and subtitle show them, with the entities it links to alone. */
     titleValues: TitleValues;
     /** Its values as the rest of the card shows them, with those associated with its entities too. */
-    values: Values;
+    values: CardValues;
     image: ShownImage | null;
     itemType: ItemType;
     /** On the page of its type, which already says it. */
@@ -42,7 +42,7 @@ export function ItemCard({
                 <ItemCardContent
                     singular={itemType.singular}
                     header={itemType.header}
-                    layout={itemType.layout}
+                    areas={itemType.layout}
                     labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
                     titleValues={titleValues}
                     values={values}
@@ -79,7 +79,7 @@ export function ItemCard({
 export function ItemCardContent({
     singular,
     header,
-    layout,
+    areas,
     labels,
     titleValues,
     values,
@@ -88,15 +88,15 @@ export function ItemCardContent({
 }: {
     singular: string;
     header: TypeHeader;
-    layout: ItemLayout | null;
+    areas: ItemAreas | null;
     labels: Map<string, string>;
     titleValues: TitleValues;
-    values: Values;
+    values: CardValues;
     image?: ShownImage | null;
     hideType?: boolean;
 }) {
-    const areas = cardAreas(layout, values);
-    const columns = [areas.left, areas.right].filter((keys) => keys.length > 0);
+    const shown = cardAreas(areas, values);
+    const columns = [shown.left, shown.right].filter((keys) => keys.length > 0);
 
     return (
         <div className="@container p-5">
@@ -128,9 +128,9 @@ export function ItemCardContent({
                             ))}
                         </div>
                     )}
-                    {areas.wide.length > 0 && (
+                    {shown.wide.length > 0 && (
                         <dl className="flex flex-col gap-3 text-sm">
-                            {areas.wide.map((key) => (
+                            {shown.wide.map((key) => (
                                 <div key={key} className="flex flex-col gap-1">
                                     <dt className="text-muted-foreground">{labels.get(key)}</dt>
                                     <dd className="break-words whitespace-pre-line">

@@ -4,8 +4,8 @@ import { capitalize, lowercaseName } from '@/lib/text';
 import type { EntityField, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules } from '@/types';
 
 /**
- * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's preview
- * and the pages. `Header::title` in `src/models/header.rs` renders the same title; both run the cases of
+ * How an item or an entity presents itself, from the header of its type: the rules shared by the header editor's
+ * preview and the pages. `Header::title` in `src/models/header.rs` renders the same title; both run the cases of
  * `tests/fixtures/header-titles.json`. Properties are referenced by a key that the caller chooses (an id, a slug, or a
  * row's key in a form).
  */
@@ -29,7 +29,7 @@ export type Zone = 'title' | 'subtitle';
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
  * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, and the
- * entities of an item in their text form: see `withDetails` in `entity-links.ts`.
+ * entities of an item apart: see `TitleValues` and `CardValues`.
  */
 export type Values = Record<string, string | number | boolean | null | undefined>;
 
@@ -39,7 +39,10 @@ export type ShownEntity = { name: string; values: Values };
 /** The same values for a title and a subtitle, with the entities of each property: see `withTitles`. */
 export type TitleValues = Record<string, Values[string] | ShownEntity[]>;
 
-/** A piece of a title or a subtitle; a secondary one shows smaller and paler (`HeaderText`). */
+/** The same values for the rest of a card, with the entities of each property ready to show: see `withDetails`. */
+export type CardValues = Record<string, Values[string] | Segment[]>;
+
+/** A piece of a title, a subtitle or the entities of a card; a secondary one shows smaller and paler (`HeaderText`). */
 export type Segment = { text: string; secondary: boolean };
 
 export type Rendered = { template: number; title: Segment[]; subtitle: Segment[] };
@@ -102,7 +105,7 @@ export function joinEntries(entries: Segment[][]): Segment[] {
 }
 
 /** Whether the property has a value: see `Values`. */
-export function hasValue(values: TitleValues, key: string): boolean {
+export function hasValue(values: TitleValues | CardValues, key: string): boolean {
     const value = values[key];
 
     return Array.isArray(value) ? value.length > 0 : textOf(value) !== null;
@@ -126,7 +129,10 @@ function merged(segments: Segment[]): Segment[] {
 }
 
 /** The fields of an entity that have a value, or its name when none has. */
-function renderEntity({ name, values }: ShownEntity, { fields, secondary }: HeaderEntry): Segment[] {
+export function renderEntity(
+    { name, values }: ShownEntity,
+    { fields, secondary }: Pick<HeaderEntry, 'fields' | 'secondary'>,
+): Segment[] {
     const filled = fields.filter(({ property }) => hasValue(values, property));
     if (filled.length === 0) return [{ text: name, secondary }];
 
@@ -137,11 +143,19 @@ function renderEntity({ name, values }: ShownEntity, { fields, secondary }: Head
     );
 }
 
+/** Entities already rendered, separated by commas, which are `secondary` or not. */
+export function joinEntities(entities: Segment[][], secondary: boolean): Segment[] {
+    return merged(entities.flatMap((segments, index) => [{ text: index > 0 ? ', ' : '', secondary }, ...segments]));
+}
+
 function renderEntry(entry: HeaderEntry, values: TitleValues): Segment[] {
     const { property, prefix, suffix, secondary } = entry;
     const value = values[property];
     const shown = Array.isArray(value)
-        ? value.flatMap((entity, index) => [{ text: index > 0 ? ', ' : '', secondary }, ...renderEntity(entity, entry)])
+        ? joinEntities(
+              value.map((entity) => renderEntity(entity, entry)),
+              secondary,
+          )
         : [{ text: textOf(value) ?? '', secondary }];
 
     return merged([{ text: prefix, secondary }, ...shown, { text: suffix, secondary }]);
@@ -270,8 +284,8 @@ export function insertFallbacks<T extends HeaderTemplate>(
 }
 
 /**
- * The property a new header uses as its title: the first required text, else the first text, else the first number, else
- * the first entity.
+ * The property a new header uses as its title: the first required text, else the first text, else the first number,
+ * else the first entity.
  */
 export function defaultTitleProperty(properties: HeaderProperty[]): HeaderProperty | undefined {
     return (
@@ -324,19 +338,30 @@ export function propertiesLeavingHeader(
     return new Set(usedProperties(templates).filter((key) => !fitting.has(key)));
 }
 
-/** The fields that `choices` don't have for the entity type of their property dropped, as `FieldChoices::keep` does. */
+/**
+ * The `fields` of a property without those that `choices` don't have for its entity type, as `FieldChoices::keep` does.
+ */
+export function keepFields(
+    fields: EntityField[],
+    property: Parameters<FieldChoices>[0] | undefined,
+    choices: FieldChoices,
+): EntityField[] {
+    const allowed = new Set(property ? choices(property).map(({ id }) => id) : []);
+
+    return fields.filter((field) => allowed.has(field.property));
+}
+
+/** The templates without the fields that their property no longer offers. */
 export function withoutGoneFields<T extends HeaderTemplate>(
     templates: T[],
     properties: HeaderProperty[],
     choices: FieldChoices,
 ): T[] {
-    const allowed = new Map(
-        properties.map((property) => [property.key, new Set(choices(property).map(({ id }) => id))]),
-    );
+    const byKey = new Map(properties.map((property) => [property.key, property]));
     const keep = (entries: HeaderEntry[]) =>
         entries.map((entry) => ({
             ...entry,
-            fields: entry.fields.filter((field) => allowed.get(entry.property)?.has(field.property)),
+            fields: keepFields(entry.fields, byKey.get(entry.property), choices),
         }));
 
     return templates.map((template) => ({

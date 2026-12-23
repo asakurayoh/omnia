@@ -14,7 +14,7 @@ pub struct UpdateEntityTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
-    /// The properties, by id, that may leave the headers of the item types that show them.
+    /// The properties, by id, that may leave the headers and the cards of the item types that show them.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
     remove_fields: Vec<Ulid>,

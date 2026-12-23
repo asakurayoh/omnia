@@ -4,8 +4,8 @@ import { useTranslation } from '@/lib/i18n';
 import type { Property } from '@/types';
 
 /**
- * Asks before saving the properties of an entity type without those that the headers of item types show, over their
- * form, which Cancel goes back to. The dialog is open while `leaving` has properties.
+ * Asks before saving the properties of an entity type without those that item types show, over their form, which Cancel
+ * goes back to. The dialog is open while `leaving` has properties.
  */
 export function RemoveFieldsDialog({
     leaving,

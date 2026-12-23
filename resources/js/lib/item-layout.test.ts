@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { fieldChoices } from '@/lib/entity-fields';
 import {
     availableProperties,
     boardOf,
     cardAreas,
-    emptyLayout,
-    keepProperties,
+    editableLayout,
+    emptyAreas,
+    keepLayout,
     layoutFields,
     settleBoard,
     shownProperties,
+    withFields,
 } from '@/lib/item-layout';
+import type { PropertyKind } from '@/types';
 
 const keys = ['title', 'author', 'year', 'publisher', 'summary', 'read'];
 const layout = { left: ['publisher'], right: ['read'], wide: ['summary'] };
@@ -19,9 +23,8 @@ describe('availableProperties', () => {
         expect(availableProperties(keys, layout)).toEqual(['title', 'author', 'year']);
     });
 
-    it('lists every property when nothing is placed, stored or not', () => {
-        expect(availableProperties(keys, null)).toEqual(keys);
-        expect(availableProperties(keys, emptyLayout())).toEqual(keys);
+    it('lists every property when nothing is placed', () => {
+        expect(availableProperties(keys, emptyAreas())).toEqual(keys);
     });
 
     it('makes a new property available, without changing the layout', () => {
@@ -37,13 +40,51 @@ describe('availableProperties', () => {
     });
 });
 
-describe('keepProperties', () => {
-    it('drops the properties that are gone', () => {
-        expect(keepProperties(layout, ['title', 'publisher', 'read'])).toEqual({
-            left: ['publisher'],
-            right: ['read'],
-            wide: [],
+const field = (property: string) => ({ property, prefix: '', suffix: '', secondary: false });
+
+describe('keepLayout', () => {
+    const properties = [
+        { key: 'title', kind: 'text' as const },
+        { key: 'publisher', kind: 'entity' as const, entity_type_id: 'publishers' },
+        { key: 'read', kind: 'boolean' as const },
+    ];
+    const property = (id: string, kind: PropertyKind) => ({ id, label: id, slug: id, kind, required: false });
+    const choices = fieldChoices([
+        { id: 'publishers', properties: [property('city', 'text'), property('history', 'long_text')] },
+    ]);
+
+    it('drops the properties that are gone, with their fields', () => {
+        const fields = { publisher: [field('city')], summary: [field('city')] };
+
+        expect(keepLayout({ areas: layout, fields }, properties, choices)).toEqual({
+            areas: { left: ['publisher'], right: ['read'], wide: [] },
+            fields: { publisher: [field('city')] },
         });
+    });
+
+    it('drops the fields that a property no longer offers', () => {
+        const kept = (chosen: string[]) =>
+            keepLayout({ areas: layout, fields: { publisher: chosen.map(field) } }, properties, choices).fields;
+
+        expect(kept(['city', 'history'])).toEqual({ publisher: [field('city')] });
+        expect(kept(['nationality'])).toEqual({});
+    });
+});
+
+describe('withFields', () => {
+    it('sets the fields of a property, which is gone without any', () => {
+        const all = { author: [field('name')] };
+
+        expect(withFields(all, 'publisher', [field('city')])).toEqual({ ...all, publisher: [field('city')] });
+        expect(withFields(all, 'author', [])).toEqual({});
+    });
+});
+
+describe('editableLayout', () => {
+    it('sets the fields apart from the areas', () => {
+        const fields = { publisher: [field('city')] };
+
+        expect(editableLayout({ ...layout, fields })).toEqual({ areas: layout, fields });
     });
 });
 
@@ -91,11 +132,11 @@ describe('cardAreas', () => {
     });
 
     it('shows nothing without a layout', () => {
-        expect(cardAreas(null, dune)).toEqual(emptyLayout());
+        expect(cardAreas(null, dune)).toEqual(emptyAreas());
     });
 
     it('hides empty values, a text of nothing but spaces and a yes/no not set included', () => {
-        expect(cardAreas(layout, { publisher: '   ', summary: '', read: undefined })).toEqual(emptyLayout());
+        expect(cardAreas(layout, { publisher: '   ', summary: '', read: undefined })).toEqual(emptyAreas());
     });
 
     it('counts zero and false as values', () => {
@@ -114,11 +155,22 @@ describe('layoutFields', () => {
             { key: 'k2', slug: 'read' },
         ];
 
-        expect(layoutFields({ left: ['k1', 'gone'], right: ['k2'], wide: [] }, properties)).toEqual({
-            left: ['publisher'],
-            right: ['read'],
-            wide: [],
+        const areas = { left: ['k1', 'gone'], right: ['k2'], wide: [] };
+        const fields = { k1: [field('city')], gone: [field('city')] };
+
+        expect(layoutFields({ areas, fields }, properties)).toEqual({
+            areas: { left: ['publisher'], right: ['read'], wide: [] },
+            fields: { publisher: [field('city')] },
         });
+    });
+
+    it('keeps the fields of a property that moved to another area, and leaves out those of one off the card', () => {
+        const properties = [{ key: 'k1', slug: 'publisher' }];
+        const sent = (areas: { left: string[]; wide: string[] }) =>
+            layoutFields({ areas, fields: { k1: [field('city')] } }, properties).fields;
+
+        expect(sent({ left: [], wide: ['k1'] })).toEqual({ publisher: [field('city')] });
+        expect(sent({ left: [], wide: [] })).toEqual({});
     });
 });
 
@@ -143,17 +195,16 @@ describe('a layout with a single list, as for entity types', () => {
         });
     });
 
-    it('drops the properties that are gone', () => {
-        expect(keepProperties(list, ['name', 'birth-year'])).toEqual({ list: ['birth-year'] });
-    });
-
     it('names the properties by slug for the server', () => {
         const properties = [
             { key: 'k1', slug: 'birth-year' },
             { key: 'k2', slug: 'biography' },
         ];
 
-        expect(layoutFields({ list: ['k2', 'gone', 'k1'] }, properties)).toEqual({ list: ['biography', 'birth-year'] });
+        expect(layoutFields({ areas: { list: ['k2', 'gone', 'k1'] }, fields: {} }, properties)).toEqual({
+            areas: { list: ['biography', 'birth-year'] },
+            fields: {},
+        });
     });
 
     it('shows the properties with a value, in the list’s order', () => {
