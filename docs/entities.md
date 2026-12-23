@@ -41,11 +41,16 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 - **The page of a type** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a
   paginator of 30 (`Entity::of`), with only those that match the [filters](items.md#filters) of the address, also sent
   as `filters`. `linkedEntities` has those they [link to](items.md#links-to-entities), by id, in one query for the page
-  (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from the form. With
-  `manage entity types`, the page also gets the number of items that use each entity (`itemCounts`,
-  `Item::counts_by_entity`), and of other entities of each type (`entityCounts`, by entity id then by type id,
-  `Entity::counts_by_entity`), empty for the others. An unknown slug answers `404`; a `?page=` past the last one
-  redirects to the last one.
+  (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from the form. An unknown slug
+  answers `404`; a `?page=` past the last one redirects to the last one.
+- **The counts of the page** are by entity id, and leave out the entities whose count is 0:
+
+  | Prop | Counts | For |
+  | --- | --- | --- |
+  | `ownItemCounts` | The user's own items that use each entity (`Item::counts_by_entity`, with an owner) | Everyone |
+  | `itemCounts` | Everyone's items that do (the same, without an owner) | `manage entity types`; empty for the others |
+  | `entityCounts` | The other entities that do, then by type id (`Entity::counts_by_entity`) | `manage entity types`; empty for the others |
+
 - **The options** answer JSON, for every signed-in user, `entities` with their `linkedEntities`, for their subtitles.
   They are the first 20 by title, or the first 20 whose title contains `?search=`, ignoring case and accents
   (`Entity::options`), and the hyphens when it's a number, so that the digits of an ISBN find it, without those whose
@@ -136,10 +141,10 @@ An entity that an item of any user or another entity links to, or has as the [va
 link](items.md#the-value-of-a-link), can't be deleted: `actions::entities::delete` refuses it on `entity`
 (`errors.entity_in_use`), in a transaction that [keeps links whole](items.md#no-broken-links). An entity that only links
 to itself can be. The page refuses it first, from `itemCounts` and `entityCounts`, in a [refusal
-dialog](design.md#feedback): “United States can’t be deleted”, then “2 publishers use it.”, with a sentence for the
-items and one for each entity type. The number of items counts everyone's, and the dialog doesn't say whose they are.
-When the server refuses all the same, because something got the entity since the page loaded, the dialog gives its
-message.
+dialog](design.md#feedback): “United States can’t be deleted”, then “1 item uses it, in all collections. 2 publishers
+use it.”, with a sentence for the items and one for each entity type. The number of items counts everyone's, unlike the
+list's [**Items** column](#the-page-of-a-type), which can say 0 for the same entity; the dialog doesn't say whose they are. When
+the server refuses all the same, because something got the entity since the page loaded, the dialog gives its message.
 
 ## The list of the types
 
@@ -157,9 +162,11 @@ those who can manage them.
 ## The page of a type
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
-its title and subtitle (`CardHeading`), then `EntityActions`: **Edit**, **Copy** and, with `manage entity types`, the
-delete button; on a phone, a pencil and a menu with the others. The other properties and the [image](images.md) are only
-in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
+its title and subtitle (`CardHeading`), how many of the user's own items use it, then `EntityActions`: **Edit**,
+**Copy** and, with `manage entity types`, the delete button; on a phone, a pencil and a menu with the others. The
+number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), links to [those
+items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the [image](images.md)
+are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
 [filters](items.md#the-filters-on-the-page) as an item type's, for the properties of the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is

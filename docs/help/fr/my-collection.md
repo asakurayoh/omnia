@@ -31,6 +31,19 @@ vous en avez.
 **Tout** revient à l’ensemble de vos items. Tant que vous n’avez aucun item d’un type, sa page l’indique, comme « Aucun
 livre pour l’instant », avec le bouton pour en ajouter un.
 
+## Voir les items d’un auteur ou d’une autre entité
+
+1. Ouvrez la liste de l’entité, comme **Auteurs**, depuis le menu **Entités** (voir [Ouvrir une liste
+   d’entités](entities.md#ouvrir-une-liste-dentités)).
+2. Dans la colonne **Items**, sélectionnez le nombre sur sa ligne. Un 0 ne se sélectionne pas : aucun de vos items
+   n’utilise cette entité.
+
+**Ma collection** affiche alors seulement ces items, de tous les types, avec l’entité sous le titre, comme « Auteur :
+Frank Herbert ». Sélectionnez le × à côté pour revoir toute votre collection.
+
+Si vous ajoutez ou copiez un item à partir de là, vous revenez à toute votre collection. Quand plus aucun de vos items
+n’utilise l’entité, la page indique « Aucun item correspondant » : sélectionnez **Afficher toute la collection**.
+
 ## Ajouter un item
 
 1. Sur la page d’un type, sélectionnez son bouton, comme **Ajouter un livre** : son formulaire s’ouvre aussitôt. Sous
@@ -189,7 +202,8 @@ le sous-titre.
 **Suivant**, sous la dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous
 pouvez donc la recharger ou l’ajouter à vos favoris.
 
-Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). L’ordre des items ne peut pas être
+Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). Pour trouver ceux d’un auteur, de tous
+les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité). L’ordre des items ne peut pas être
 changé.
 
 ## Filtrer une liste

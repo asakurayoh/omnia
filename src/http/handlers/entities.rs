@@ -13,8 +13,9 @@ use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, Pr
 use crate::support::{forms, pagination};
 
 /// A page of a type's entities that match the filters of the address, for every signed-in user, in alphabetical order,
-/// with those they link to, and every entity type for their form. Those who can delete them also get how many items, and
-/// entities of each type, use each, which refuses the deletion.
+/// with those they link to, how many of the user's own items use each, and every entity type for their form. Those who
+/// can delete them also get how many items of every user, and entities of each type, use each, which refuses the
+/// deletion.
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     mut entity_type: EntityType,
@@ -28,10 +29,11 @@ pub async fn index(
     }
     let mut linked_entities = Entity::linked_to_entities(entities.items(), &entity_type).await?;
     filters.name_entities(&mut linked_entities);
+    let ids: Vec<Ulid> = entities.items().iter().map(|entity| entity.id).collect();
+    let own_item_counts = Item::counts_by_entity(&ids, Some(&user)).await?;
     let (item_counts, entity_counts) = if user.can(EntityTypePolicy::manage, ()).await? {
-        let ids: Vec<Ulid> = entities.items().iter().map(|entity| entity.id).collect();
         (
-            Item::counts_by_entity(&ids).await?,
+            Item::counts_by_entity(&ids, None).await?,
             Entity::counts_by_entity(&ids).await?,
         )
     } else {
@@ -46,6 +48,7 @@ pub async fn index(
             entities,
             filters,
             linkedEntities => linked_entities,
+            ownItemCounts => own_item_counts,
             itemCounts => item_counts,
             entityCounts => entity_counts,
         },

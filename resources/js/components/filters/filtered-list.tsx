@@ -1,7 +1,8 @@
-import { ListFilterIcon, SearchXIcon, XIcon } from 'lucide-react';
+import { ListFilterIcon, SearchXIcon } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
+import { FilterChip } from '@/components/filters/filter-chip';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -88,24 +89,14 @@ export function FilteredList({ heading, fields, active, onClear, results, noMatc
                         </SheetContent>
                     </Sheet>
                     {active.map(({ key, label, onRemove }) => (
-                        <span
+                        <FilterChip
                             key={key}
-                            className="bg-secondary text-secondary-foreground flex h-8 max-w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-3 text-sm"
-                        >
-                            <span className="truncate">{label}</span>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-6"
-                                aria-label={t('filters.remove', { name: label })}
-                                onClick={() => {
-                                    keepFocus();
-                                    onRemove();
-                                }}
-                            >
-                                <XIcon />
-                            </Button>
-                        </span>
+                            label={label}
+                            onClick={() => {
+                                keepFocus();
+                                onRemove();
+                            }}
+                        />
                     ))}
                 </div>
                 {noMatch ? (

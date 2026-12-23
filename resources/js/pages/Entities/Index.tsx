@@ -6,6 +6,7 @@ import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { EntityActions } from '@/components/entities/entity-actions';
+import { OwnItemCount } from '@/components/entities/own-item-count';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
@@ -31,6 +32,8 @@ type Props = {
     linkedEntities: LinkedEntities;
     /** Those that `entities` match. */
     filters: AppliedFilters;
+    /** How many of the user's own items use each entity of the page, by entity id, without those at 0. */
+    ownItemCounts: Record<string, number>;
     /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
     itemCounts: Record<string, number>;
     /** How many other entities of each type use each entity of the page, by entity id then type id, the same way. */
@@ -43,6 +46,7 @@ export default function Entities({
     entities,
     linkedEntities,
     filters,
+    ownItemCounts,
     itemCounts,
     entityCounts,
 }: Props) {
@@ -74,7 +78,7 @@ export default function Entities({
 
     const isUsed = ({ id }: Entity) => id in itemCounts || id in entityCounts;
 
-    /** “1 item uses it. 2 publishers use it.” */
+    /** “1 item uses it, in all collections. 2 publishers use it.” */
     const refusalOf = (entity: Entity): Refusal => {
         const items = itemCounts[entity.id];
         const byType = entityCounts[entity.id] ?? {};
@@ -108,6 +112,7 @@ export default function Entities({
                 <TableHeader>
                     <TableRow>
                         <TableHead className="w-full whitespace-normal">{entityType.singular}</TableHead>
+                        <TableHead className="pr-4 text-right sm:pr-10">{t('entities.items')}</TableHead>
                         <TableHead>
                             <span className="sr-only">{t('common.actions')}</span>
                         </TableHead>
@@ -122,6 +127,13 @@ export default function Entities({
                                     singular={entityType.singular}
                                     header={entityType.header}
                                     values={titleValues(entity)}
+                                />
+                            </TableCell>
+                            <TableCell className="pr-4 text-right align-top sm:pr-10">
+                                <OwnItemCount
+                                    entity={entity.id}
+                                    name={itemTitle(entityType, titleValues(entity), t)}
+                                    count={ownItemCounts[entity.id] ?? 0}
                                 />
                             </TableCell>
                             <TableCell className="align-top">

@@ -28,6 +28,18 @@ Each item type has its own page, with only your items of that type. The number b
 **All** goes back to every item. While you have none of a type, its page says so, like “No books yet”, with the button
 to add one.
 
+## See the items of an author or another entity
+
+1. Open the list of the entity, like **Authors**, from the **Entities** menu (see [Open a list of
+   entities](entities.md#open-a-list-of-entities)).
+2. In the **Items** column, select the number on its row. A 0 can’t be selected: none of your items uses that entity.
+
+**My collection** then shows only those items, of every type, with the entity under the title, like “Author: Frank
+Herbert”. Select the × beside it to see your whole collection again.
+
+If you add or copy an item from there, you go back to your whole collection. When none of your items uses the entity
+anymore, the page says “No matching item”: select **Show the whole collection**.
+
 ## Add an item
 
 1. On the page of a type, select its button, like **Add a book**: its form opens at once. On **All**, select **Add an
@@ -173,7 +185,8 @@ types**. A type whose layout places nothing shows only the title and subtitle.
 **All** and the page of each type show 30 items at a time. When there are more, **Previous** and **Next**, under the
 last card, move between pages. The page is in the address, so you can reload or bookmark it.
 
-To find some of the items of a type, [filter its list](#filter-a-list). The order of the items can’t be changed.
+To find some of the items of a type, [filter its list](#filter-a-list). To find those of an author, whatever their type,
+see [their items](#see-the-items-of-an-author-or-another-entity). The order of the items can’t be changed.
 
 ## Filter a list
 

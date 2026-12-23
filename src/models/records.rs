@@ -102,36 +102,62 @@ impl Records {
         .await
     }
 
-    /// How many of each type name each of `entities`, by entity id then by type id: linked through a property, or
-    /// associated with another entity as its value. An entity that only names itself isn't there.
-    pub async fn counts_by_entity(&self, entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
+    /// Those that name `entity`: linked through a property, or associated with another entity as its value.
+    pub fn naming(&self, entity: Ulid) -> db::Raw {
+        db::raw!(AssertSqlSafe(self.names(entity)))
+    }
+
+    /// The condition of `naming`. The shapes that the entity's id can have in the values are an array, not a join, so
+    /// that PostgreSQL uses the index of `values`.
+    fn names(&self, entity: Ulid) -> String {
+        let Self {
+            table,
+            properties,
+            linked_type_key,
+            ..
+        } = self;
+
+        format!(
+            r#"{table}."values" @> ANY (ARRAY(
+                   SELECT jsonb_build_object(properties.id, jsonb_build_array(link.shape))
+                   FROM entities AS linked
+                   CROSS JOIN {properties} AS properties
+                   CROSS JOIN LATERAL (VALUES
+                       (properties.{linked_type_key}::text, to_jsonb(linked.id)),
+                       (properties.{linked_type_key}::text, jsonb_build_object('entity', linked.id)),
+                       (properties.link_value ->> 'entity_type_id', jsonb_build_object('value', linked.id))
+                   ) AS link (entity_type_id, shape)
+                   WHERE linked.id = '{entity}' AND link.entity_type_id = linked.entity_type_id
+               ))"#
+        )
+    }
+
+    /// How many of each type name each of `entities`, by entity id then by type id; of one user's when `owner` is given,
+    /// as only items have one. An entity that only names itself isn't there.
+    pub async fn counts_by_entity(
+        &self,
+        entities: &[Ulid],
+        owner: Option<u64>,
+    ) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
         if entities.is_empty() {
             return Ok(HashMap::new());
         }
 
-        let Self {
-            table,
-            type_key,
-            properties,
-            linked_type_key,
-        } = self;
-        let ids: Vec<String> = entities.iter().map(|id| format!("'{id}'")).collect();
-        let rows = select(format!(
-            r#"SELECT linked.id AS entity, records.{type_key} AS type, COUNT(DISTINCT records.id) AS count
-               FROM entities AS linked
-               CROSS JOIN {properties} AS properties
-               CROSS JOIN LATERAL (VALUES
-                   (properties.{linked_type_key}::text, to_jsonb(linked.id)),
-                   (properties.{linked_type_key}::text, jsonb_build_object('entity', linked.id)),
-                   (properties.link_value ->> 'entity_type_id', jsonb_build_object('value', linked.id))
-               ) AS link (entity_type_id, shape)
-               JOIN {table} AS records ON records.{type_key} = properties.{type_key}
-                   AND records."values" @> jsonb_build_object(properties.id, jsonb_build_array(link.shape))
-               WHERE linked.id IN ({ids}) AND link.entity_type_id = linked.entity_type_id AND records.id <> linked.id
-               GROUP BY 1, 2"#,
-            ids = ids.join(", "),
-        ))
-        .await?;
+        let Self { table, type_key, .. } = self;
+        let of_owner = owner.map_or("TRUE".to_owned(), |id| format!("user_id = {id}"));
+        let counts: Vec<String> = entities
+            .iter()
+            .map(|&entity| {
+                format!(
+                    r#"SELECT '{entity}' AS entity, {type_key} AS type, COUNT(*) AS count
+                       FROM {table}
+                       WHERE {names} AND {of_owner} AND id <> '{entity}'
+                       GROUP BY {type_key}"#,
+                    names = self.names(entity),
+                )
+            })
+            .collect();
+        let rows = select(counts.join(" UNION ALL ")).await?;
 
         let mut counts: HashMap<Ulid, HashMap<Ulid, u64>> = HashMap::new();
         for row in rows {

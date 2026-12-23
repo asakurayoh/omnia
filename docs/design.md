@@ -277,6 +277,10 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
   default, which suits the activity log; a page read from its top, like **My collection** or the entities, passes
   `preserveScroll={false}`.
+- **A list limited by a link from another page,** like the items of an entity, says so under the title, on every
+  screen size, in the same chip as a [filter](#filters) (`FilterChip`), like “Author: Frank Herbert”. Its cross leads to
+  the whole list (`EntityFilter`, in `resources/js/components/items/entity-filter.tsx`). With nothing to show, the chip
+  stays above the empty state.
 - **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/types/drag-handle.tsx`) that you drag.
   Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
   linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
@@ -299,8 +303,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **From `lg` up,** they are in a column of 240 px at the right of the list, titled **Filters**, with **Clear all** once
   one is active. The list takes the rest of the width.
 - **Below `lg`,** a **Filters** button under the page's title has the number of active ones. A chip follows for each,
-  like “Year: from 2000”, whose cross removes it. The button opens a panel from the right (`Sheet`) with the same
-  fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
+  like “Year: from 2000”, whose cross removes it (`FilterChip`). The button opens a panel from the right (`Sheet`) with
+  the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
 - **Each filter has a label,** and a choice that filters nothing: an empty field, or **All** first in a select. A field
   whose filter can work in two ways, like **Exactly** or **Between**, has a small select at the right of its label.
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
@@ -332,6 +336,10 @@ The activity log is the exception: its filters are two selects above its list, w
   (`resources/js/components/entities/entity-actions.tsx`) is the example.
 - **Every icon button of a row has an accessible name that says what it acts on,** like “Copy Frank Herbert” or “More
   actions for Frank Herbert”, and is at least 40 px wide and high on a phone (`size-10`).
+- **A number in such a table** is in its own column, aligned to the right, with clear space before the actions (`pr-4
+  sm:pr-10`), on the line of the buttons (`leading-10 md:leading-8`). When it counts records that a page can list, it
+  links to them, underlined, and its accessible name says what it counts, like “Frank Herbert: 1 item”. A 0 is muted,
+  and isn't a link.
 - **Filters** sit in a [column at the right](#filters), or in a panel below `lg`.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.

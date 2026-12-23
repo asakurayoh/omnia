@@ -31,13 +31,14 @@ values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JS
 text and a long text a string, and a web address [an object](#web-addresses). Links to entities are a list of ids, even
 for a single one, in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When
 the property [associates a value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the
-value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that link to an entity.
+value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that [use an
+entity](#the-items-of-an-entity).
 
 ## Routes
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| A page of the user's items, of every type | `GET /` | `collection::show` |
+| A page of the user's items, of every type, or only [those of an entity](#the-items-of-an-entity) with `?entity=` | `GET /` | `collection::show` |
 | A page of the user's items of one type, by the type's slug | `GET /collection/{item_type}` | `collection_types::show` |
 | Add an item | `POST /items` | `items::store` |
 | Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
@@ -46,18 +47,19 @@ value of a link](#the-value-of-a-link). A GIN index on `values` finds the items 
 
 Both pages render `Collection` (`collection::render`) with:
 
-- `items`, a page of 30 of the user's items, newest first (`Item::of`, a paginator), with the type and the
-  [filters](#filters) as conditions of the query. Without `page`, it is the first page; a page past the last one
-  redirects to the last one, on the same route;
+- `items`, a page of 30 of the user's items, newest first (`Item::of`, a paginator), with the type, the
+  [filters](#filters) and the [entity](#the-items-of-an-entity) as conditions of the query. Without `page`, it is the
+  first page; a page past the last one redirects to the last one, on the same route;
 - `filters`, those of the address that apply, by the slug of their property; empty on `/`;
 - `itemTypeId`, the id of the page's type, or `null` on `/`. An unknown slug answers `404`;
+- `entity`, the entity whose items `/?entity=` shows, or `null`;
 - `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every signed-in user gets
   them, not only those with `manage item types`: they need them to add items;
 - `entityTypes`, the entity types with their properties and header, for the [links to entities](#links-to-entities);
 - `linkedEntities`, the entities that the items of the page link to, or have as the value of a link, by id
   (`Entity::linked_to`, one query for the page). Each has its `title`, `null` when it's untitled, and in `values` only
   the properties that a header or a card layout shows as [fields](item-types.md#fields-of-an-entity). The entities that
-  the filters look for are there too, for the page to name them.
+  the filters look for, and `entity`, are there too, for the page to name them.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
@@ -262,6 +264,27 @@ nothing:
 So whichever comes second sees what the first did. Both also apply to other users' items: the counts cover everyone's
 items, and never say whose they are.
 
+### The items of an entity
+
+`/?entity=<id>` limits **All** to the user's items that use an entity: those that link to it, or have it as the value of
+a link. An item doesn't use what its entities link to: a book uses its author, not the author's country. The [list of
+entities](entities.md#the-page-of-a-type) links there, with how many there are.
+
+- **An unknown or malformed id** redirects to `/`. The links between pages, and the redirect from a page past the last
+  one, keep the entity.
+- **The page** names the entity in a chip under the title (`EntityFilter`, in
+  `resources/js/components/items/entity-filter.tsx`), like “Author: Frank Herbert”, whose × leads to `/`. When none of
+  the user's items uses it anymore, `NoItemOfEntity` says so and offers the whole collection. As **All** mixes types, it
+  has no [filter](#filters) to combine with it.
+- **Adding or copying an item** from there leads to `/`, since the new item may not use the entity.
+
+`Records::naming` (`src/models/records.rs`) is the one condition that says whether an item, or an entity, uses an
+entity, in each shape a link has in `values`. `Item::of` filters with it, and `Item::counts_by_entity` and
+`Entity::counts_by_entity` count with it, so the number and the list agree, and an item that uses the entity twice
+counts once. A [filter](#filters) has a condition of its own, on a single property. `Records::naming` compares `values`
+with an array of the possible shapes: written as a join, PostgreSQL doesn't always use the GIN index, and can read every
+row.
+
 ### The field
 
 `EntityCombobox` (`resources/js/components/items/entity-combobox.tsx`) is a [combobox](design.md#fields) of the entities
@@ -290,9 +313,10 @@ values the server sent, and those of the entities chosen or added since. `Entity
 
 ## The page
 
-`/` shows every item, and `/collection/{slug}` those of one type. `resources/js/pages/Collection.tsx` renders both: with
-`itemTypeId`, the title is the type's plural name, the cards have no type badge, and the button, like **Add a book**,
-opens the form of that type without asking for it.
+`/` shows every item, or with `?entity=` only [those of an entity](#the-items-of-an-entity), and `/collection/{slug}`
+those of one type. `resources/js/pages/Collection.tsx` renders both: with `itemTypeId`, the title is the type's plural
+name, the cards have no type badge, and the button, like **Add a book**, opens the form of that type without asking for
+it.
 
 The links to these pages, **All** then one per item type, each with how many items the user has, are tabs under the
 header from `lg` up, and a group of the phone's menu below (see the [header's rules](design.md#the-header)). Both take

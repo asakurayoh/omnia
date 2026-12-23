@@ -275,7 +275,7 @@ impl Entity {
     /// How many entities of each type name each of `entities`, by entity id then by type id: linked through a property,
     /// or associated with another entity as its value. One that only names itself isn't there.
     pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
-        records::ENTITIES.counts_by_entity(entities).await
+        records::ENTITIES.counts_by_entity(entities, None).await
     }
 }
 

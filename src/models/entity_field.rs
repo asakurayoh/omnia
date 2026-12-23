@@ -120,6 +120,14 @@ pub struct LinkedEntity {
 pub type LinkedEntities = HashMap<Ulid, LinkedEntity>;
 
 impl LinkedEntity {
+    /// One that is only named, without any of its values.
+    pub fn named(title: Option<String>) -> Self {
+        Self {
+            title,
+            values: PropertyValues::new(),
+        }
+    }
+
     /// Its `fields` that have a value, or its title when none has: an untitled entity has no text.
     pub(super) fn text(&self, fields: &[EntityField]) -> String {
         let filled: Vec<String> = fields
