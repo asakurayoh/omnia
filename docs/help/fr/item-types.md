@@ -73,22 +73,34 @@ Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 - Pour déplacer une propriété vers l’autre zone du même gabarit, glissez-la par sa poignée jusque dans cette zone.
   Lâchée sur une propriété, elle prend sa place parmi elles; lâchée sur l’espace libre de la zone, ou dans une zone
   vide, elle va à la fin. Le contour de la zone devient plein pendant que la propriété s’y trouve. La propriété garde
-  son préfixe et son suffixe. Lâchée hors de son gabarit, elle revient à sa place. Un gabarit d’une seule propriété n’a
-  rien à déplacer : sa poignée est alors grisée.
+  son préfixe, son suffixe et son affichage. Lâchée hors de son gabarit, elle revient à sa place. Un gabarit d’une seule
+  propriété n’a rien à déplacer : sa poignée est alors grisée.
 
 Omnia met une espace entre les valeurs d’une zone, comme « Frank Herbert 1965 ».
 
 ### Ajouter un préfixe ou un suffixe
 
-Sur une propriété d’une zone, sélectionnez son bouton de préfixe et de suffixe, l’icône à curseurs avant son ×
-(**Préfixe et suffixe de Année** pour Année), puis remplissez son **Préfixe**, son **Suffixe**, ou les deux : `(` et `)`
-autour d’une année, `Vol. ` devant un numéro de volume, ou `,` après un auteur. Ils s’affichent seulement avec la
-valeur, et seulement dans cette zone de ce gabarit : la même propriété peut en avoir d’autres ailleurs. Chacun contient
-au plus 20 caractères, espaces compris. La propriété les affiche autour de son nom, chaque espace en ␣.
+Sur une propriété d’une zone, sélectionnez l’icône à curseurs avant son × (**Préfixe, suffixe et affichage de Année**
+pour Année), puis remplissez son **Préfixe**, son **Suffixe**, ou les deux : `(` et `)` autour d’une année, `Vol. `
+devant un numéro de volume, ou `,` après un auteur. Ils s’affichent seulement avec la valeur, et seulement dans cette
+zone de ce gabarit : la même propriété peut en avoir d’autres ailleurs. Chacun contient au plus 20 caractères, espaces
+compris. La propriété les affiche autour de son nom, chaque espace en ␣.
 
 Omnia sépare déjà les valeurs par une espace; mettez toute autre ponctuation dans les préfixes et les suffixes. Un
 préfixe qui commence par une espace, ou un suffixe qui se termine par une espace, remplace cette espace au lieu d’en
 ajouter une autre.
+
+### Rendre une valeur plus petite et plus pâle
+
+Par défaut, toutes les valeurs d’un titre ont la même apparence : dans « The Matrix (1999) », l’année ressort autant que
+le nom du film. Pour l’atténuer, sélectionnez la même icône à curseurs, puis **Secondaire** sous **Affichage**. La
+valeur devient plus petite et plus pâle, avec son préfixe et son suffixe, et l’exemple sous le choix montre le résultat.
+Dans un sous-titre, dont le texte est déjà pâle, elle devient seulement plus petite. Le nom de la propriété devient
+aussi plus petit et plus pâle dans sa zone. **Normal** redonne l’apparence habituelle.
+
+Le choix vaut seulement pour cette zone de ce gabarit : faites-le dans chaque gabarit qui en a besoin, ou avant de
+générer les replis, qui le reprennent. Il se voit sur les cartes et dans l’**Aperçu**. Là où un titre est du texte
+simple, comme dans le titre d’une boîte de dialogue ou le journal d’activité, rien ne change.
 
 ### Ajouter des gabarits de repli
 

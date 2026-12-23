@@ -1,5 +1,5 @@
 import type { Translate } from '@/lib/i18n';
-import { renderHeader, untitled, type Values } from '@/lib/item-header';
+import { plainText, renderHeader, untitled, type Values } from '@/lib/item-header';
 import { readLink, type StoredValues } from '@/lib/item-values';
 import { showText, uncopiedHyphen } from '@/lib/property-rules';
 import type { Entity, EntityType, ItemValue, LinkValue, Property, StoredLink } from '@/types';
@@ -16,14 +16,14 @@ export function entityName(
     return title ?? untitled(type?.singular ?? '', t);
 }
 
-/** The title and the subtitle of an entity from its type's header; the title is `null` when it's untitled. */
+/** The title and the subtitle of an entity from its type's header, as plain text; the title is `null` when it's untitled. */
 export function entityHeading(type: EntityType, entity: Entity): { title: string | null; subtitle: string } {
     const rendered = renderHeader(
         type.header.templates,
         withTitles(type.properties, entity.values, (id) => id),
     );
 
-    return { title: rendered?.title ?? null, subtitle: rendered?.subtitle ?? '' };
+    return { title: rendered && plainText(rendered.title), subtitle: rendered ? plainText(rendered.subtitle) : '' };
 }
 
 /** The name of an entity, by its id and that of its type. */

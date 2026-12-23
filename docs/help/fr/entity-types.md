@@ -68,7 +68,9 @@ titre ».
   Sélectionnez son × pour la retirer.
 - L’icône à curseurs d’une propriété ajoute du texte autour de sa valeur : un **Préfixe**, un **Suffixe**, ou les deux,
   comme `(` et `)` autour d’une année. Chacun contient au plus 20 caractères, espaces compris. Omnia met déjà une espace
-  entre deux valeurs.
+  entre deux valeurs. Sous **Affichage**, **Secondaire** rend la valeur plus petite et plus pâle, avec son préfixe et
+  son suffixe, dans la liste des entités et dans l’**Aperçu**; dans un sous-titre, déjà pâle, elle devient seulement
+  plus petite. **Normal** est le choix par défaut.
 - **Générer les replis** ajoute, après un gabarit, des copies de celui-ci sans une ou plusieurs de ses propriétés
   facultatives. **Ajouter un gabarit** en ajoute un vide. Les boutons d’un gabarit le dupliquent ou le suppriment. Un
   type compte au plus 100 gabarits. Glissez les gabarits par leur poignée : Omnia les essaie de haut en bas.

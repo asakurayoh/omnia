@@ -1,7 +1,7 @@
 import { toast } from '@ui-sdk/react/toast';
 
 import type { Translate } from '@/lib/i18n';
-import { renderHeader, untitled, type Values } from '@/lib/item-header';
+import { plainText, renderHeader, untitled, type Values } from '@/lib/item-header';
 import { capitalize, lowercaseName, nameForm } from '@/lib/text';
 import type { TypeHeader, TypeName } from '@/types';
 
@@ -30,9 +30,11 @@ export function emptyTitle({ singular, plural, gender }: TypeName, t: Translate)
     });
 }
 
-/** The title of an item or an entity from its type's header, or “Untitled book” when no template is usable. */
+/** The title of an item or an entity as plain text, from its type's header, or “Untitled book” when no template is usable. */
 export function itemTitle(type: NamingType, values: Values, t: Translate): string {
-    return renderHeader(type.header.templates, values)?.title ?? untitled(type.singular, t);
+    const rendered = renderHeader(type.header.templates, values);
+
+    return rendered ? plainText(rendered.title) : untitled(type.singular, t);
 }
 
 /**

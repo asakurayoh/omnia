@@ -408,7 +408,7 @@ async fn administrators_change_the_header_of_an_entity_type(app: Application) ->
     let path = format!("/entity-types/{}/header", authors.id);
     let header = |title: &str| {
         json!({ "header": { "subtitle_position": "above", "templates": [
-            { "title": [{ "property": title }], "subtitle": [{ "property": "naissance", "prefix": " (", "suffix": ") " }] },
+            { "title": [{ "property": title }], "subtitle": [{ "property": "naissance", "prefix": " (", "suffix": ") ", "secondary": true }] },
         ] } })
     };
 
@@ -427,7 +427,9 @@ async fn administrators_change_the_header_of_an_entity_type(app: Application) ->
         .flash("toast.message", "types.header_saved")
         .flash("toast.params.name", "Auteurs")
         .equals("entityTypes.0.header.subtitle_position", "above")
-        .equals("entityTypes.0.header.templates.0.subtitle.0.prefix", " (");
+        .equals("entityTypes.0.header.templates.0.subtitle.0.prefix", " (")
+        .equals("entityTypes.0.header.templates.0.subtitle.0.secondary", true)
+        .equals("entityTypes.0.header.templates.0.title.0.secondary", false);
 
     Ok(())
 }

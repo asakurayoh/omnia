@@ -3,6 +3,8 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { CopyIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
 import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
 
+import { HeaderText, secondaryText } from '@/components/header-text';
+import { DisplayField } from '@/components/types/display-field';
 import type { TemplateDraft } from '@/components/types/header-editor';
 import { DragHandle } from '@/components/types/drag-handle';
 import { Button } from '@/components/ui/button';
@@ -30,8 +32,10 @@ import {
     type HeaderProperty,
     maxAffix,
     needsSpace,
+    newEntry,
     optionalEntries,
     renderZone,
+    type Segment,
     type Values,
     type Zone,
     zoneEntered,
@@ -250,7 +254,7 @@ function ZoneEditor({
             <AddPropertyMenu
                 template={template}
                 properties={properties}
-                onAdd={(property) => onChange([...entries, { property, prefix: '', suffix: '' }])}
+                onAdd={(property) => onChange([...entries, newEntry(property)])}
             />
         </div>
     );
@@ -278,7 +282,7 @@ function EntryChip({
     sortable: boolean;
     property: HeaderProperty | undefined;
     /** The zone rendered with the example values. */
-    example: string;
+    example: Segment[];
     errors: Partial<Record<'prefix' | 'suffix' | 'property', string>>;
     onChange: (entry: HeaderEntry) => void;
     onRemove: () => void;
@@ -315,7 +319,7 @@ function EntryChip({
                 <DragHandle ref={handleRef} disabled={!sortable} className="p-1" />
                 <span className="flex items-center gap-1.5 px-1 text-sm font-medium">
                     {entry.prefix && <Affix text={entry.prefix} />}
-                    <span className="max-w-40 truncate">{label}</span>
+                    <span className={cn('max-w-40 truncate', entry.secondary && secondaryText)}>{label}</span>
                     {entry.suffix && <Affix text={entry.suffix} />}
                 </span>
                 <Popover open={open} onOpenChange={setOpen}>
@@ -353,8 +357,21 @@ function EntryChip({
                                 </Field>
                             ))}
                         </div>
+                        <DisplayField
+                            id={`${id}-display`}
+                            secondary={entry.secondary}
+                            onChange={(secondary) => onChange({ ...entry, secondary })}
+                        />
                         <p className="text-muted-foreground text-xs">
-                            {t('header.example')} <span className="text-foreground whitespace-pre-wrap">{example}</span>
+                            {t('header.example')}{' '}
+                            <span
+                                className={cn(
+                                    'text-sm whitespace-pre-wrap',
+                                    zone === 'title' && 'text-foreground font-semibold',
+                                )}
+                            >
+                                <HeaderText segments={example} />
+                            </span>
                         </p>
                     </PopoverContent>
                 </Popover>

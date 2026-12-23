@@ -306,10 +306,10 @@ referenced by id, which stays the same when a property's slug is renamed:
   "subtitle_position": "below",
   "templates": [
     {
-      "title": [{ "property": "01J…", "prefix": "", "suffix": "" }],
+      "title": [{ "property": "01J…", "prefix": "", "suffix": "", "secondary": false }],
       "subtitle": [
-        { "property": "01J…", "prefix": "", "suffix": "" },
-        { "property": "01J…", "prefix": "(", "suffix": ")" }
+        { "property": "01J…", "prefix": "", "suffix": "", "secondary": false },
+        { "property": "01J…", "prefix": "(", "suffix": ")", "secondary": true }
       ]
     }
   ]
@@ -323,6 +323,7 @@ referenced by id, which stays the same when a property's slug is renamed:
 | `title`, `subtitle` | The zones of a template: entries in order. The title needs at least one, the subtitle may have none |
 | `property` | The property's id; its slug in requests |
 | `prefix`, `suffix` | Shown around the value, kept exactly as typed, spaces included. Empty by default. They belong to the entry, so the same property can have other ones in another zone or template |
+| `secondary` | Whether the value shows smaller and paler, affixes included: the **Display** choice, **Normal** or **Secondary**. `false` when it's missing, as in a header stored before the choice existed, so no migration adds it. It belongs to the entry too |
 
 The page receives it as is, in `itemTypes[].header` (the `TypeHeader` type in `resources/js/types/index.ts`). The
 requests, `POST /item-types` and `PUT /item-types/{item_type}/header`, use the same shape with slugs
@@ -381,6 +382,11 @@ these rules also goes in `Header::title` (see [the title of an entity](entities.
 - **Entities.** `renderHeader` knows nothing of links: the page turns the ids into titles first, as text (`withTitles`,
   in `resources/js/lib/entity-links.ts`), so several entities make one value, like “Terry Pratchett, Neil Gaiman”. The
   [values associated with them](#a-value-for-each-entity) aren't in it, and an entity on several rows is there once.
+- **Display.** `renderHeader` returns the title and the subtitle as segments, `{ text, secondary }`, one for each entry
+  and one for each space between them. `HeaderText` (`resources/js/components/header-text.tsx`) formats them, on the
+  cards, in the lists of entities and in the editor's preview and examples; its look is in the [design
+  rules](design.md#cards-and-headings). Where a title is plain text, like a dialog's title, a picker's option or a
+  toast, `plainText` joins them. The server only makes plain text, so `Header::title` ignores `secondary`.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the
@@ -406,22 +412,25 @@ A zone's **Add a property** menu lists, by name, only what the zone can add: the
 doesn't use yet, in either zone (`addableProperties`). With none left, the button is disabled. A zone has no other
 limit: since a property appears once per template, it holds at most the type's eligible properties.
 
-An entry is dragged by its grip within its zone, or into the template's other zone, affixes included. Both zones of a
-template share one `DragDropProvider`, with the entries in a group per zone and each zone a droppable named after it,
-so an empty zone takes a drop too, and a drop on a zone's free space puts the entry at its end; `regroup`
-(`resources/js/lib/reorder.ts`) applies each move as the entry goes.
-While an entry is in the zone it didn't start in (`zoneEntered`), that zone's border turns solid. A move stays within
-its template: a pointer released outside the template's card, or a canceled drag, puts the template back as it was
-(`keepsDrop`). A keyboard drag only goes from one of the template's targets to another, so it is never put back
-unless canceled. The grip is greyed out only when the template has a single entry, both zones together.
+The sliders button of an entry opens its prefix, its suffix and its display (`DisplayField`), with an example of the
+zone as it will look. The label of a secondary entry is smaller and paler in the zone too.
+
+An entry is dragged by its grip within its zone, or into the template's other zone, affixes and display included. Both
+zones of a template share one `DragDropProvider`, with the entries in a group per zone and each zone a droppable named
+after it, so an empty zone takes a drop too, and a drop on a zone's free space puts the entry at its end; `regroup`
+(`resources/js/lib/reorder.ts`) applies each move as the entry goes. While an entry is in the zone it didn't start in
+(`zoneEntered`), that zone's border turns solid. A move stays within its template: a pointer released outside the
+template's card, or a canceled drag, puts the template back as it was (`keepsDrop`). A keyboard drag only goes from one
+of the template's targets to another, so it is never put back unless canceled. The grip is greyed out only when the
+template has a single entry, both zones together.
 
 ### Default and Generate fallbacks
 
-**Generate fallbacks**, on a template, inserts right after it the variants without some of its optional properties,
-from the most complete to the simplest, with their affixes. It skips a variant with an empty title, and one identical
-to an existing template, and stops at the 100-template limit (`maxTemplates`). Two templates are **identical** when
-their title entries and their subtitle entries are the same, in the same order, comparing the property, the prefix
-and the suffix.
+**Generate fallbacks**, on a template, inserts right after it the variants without some of its optional properties, from
+the most complete to the simplest, with their affixes and display. It skips a variant with an empty title, and one
+identical to an existing template, and stops at the 100-template limit (`maxTemplates`). Two templates are **identical**
+when their title entries and their subtitle entries are the same, in the same order, comparing the property, the prefix,
+the suffix and the display.
 
 The default, which step 3 opens on, is one template whose title is the first required `text` property, otherwise the
 first `text`, otherwise the first `number`, otherwise the first `entity`, without affixes or subtitle, followed by its

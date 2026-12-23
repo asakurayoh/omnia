@@ -34,6 +34,8 @@ struct Entry {
     prefix: String,
     #[serde(default)]
     suffix: String,
+    #[serde(default)]
+    secondary: bool,
 }
 
 /// `resources/js/lib/item-header.test.ts` runs the same cases against `renderHeader`.
@@ -61,6 +63,7 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
                 property: ids[entry.property.as_str()],
                 prefix: entry.prefix,
                 suffix: entry.suffix,
+                secondary: entry.secondary,
             })
             .collect()
     };
@@ -107,6 +110,7 @@ fn a_long_title_is_cut_to_fit_its_index() {
         property,
         prefix: String::new(),
         suffix: String::new(),
+        secondary: false,
     };
     let header = Header {
         templates: vec![HeaderTemplate {

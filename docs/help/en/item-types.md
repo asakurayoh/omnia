@@ -70,22 +70,33 @@ Each template has two zones, **Title** and **Subtitle**.
 - To remove a property, select its ×. To reorder them, drag them by their grip.
 - To move a property to the other zone of the same template, drag it by its grip into that zone. Dropped on a property,
   it takes its place among them; dropped on the zone’s free space, or into an empty zone, it goes at the end. The zone’s
-  outline turns solid while the property is in it. The property keeps its prefix and suffix. Dropped outside its
-  template, it goes back to where it was. A template with a single property has nothing to move, so its grip is greyed
-  out.
+  outline turns solid while the property is in it. The property keeps its prefix, suffix and display. Dropped outside
+  its template, it goes back to where it was. A template with a single property has nothing to move, so its grip is
+  greyed out.
 
 Omnia puts a space between the values of a zone, like “Frank Herbert 1965”.
 
 ### Add a prefix or a suffix
 
-On a property in a zone, select its prefix and suffix button, the sliders icon before its × (**Prefix and suffix of
-Year** for Year), then fill in its **Prefix**, its **Suffix**, or both: `(` and `)` around a year, `Vol. ` before a
-volume number, or `,` after an author. They show only with the value, and only in that zone of that template: the same
-property can have others elsewhere. Each holds up to 20 characters, spaces included. The property shows them around
-its name, each space as ␣.
+On a property in a zone, select the sliders icon before its × (**Prefix, suffix and display of Year** for Year), then
+fill in its **Prefix**, its **Suffix**, or both: `(` and `)` around a year, `Vol. ` before a volume number, or `,` after
+an author. They show only with the value, and only in that zone of that template: the same property can have others
+elsewhere. Each holds up to 20 characters, spaces included. The property shows them around its name, each space as ␣.
 
 Omnia already separates the values with a space; put any other punctuation in the prefixes and suffixes. A prefix that
 starts with a space, or a suffix that ends with one, replaces that space rather than adding another.
+
+### Make a value smaller and paler
+
+By default, every value of a title looks the same: in “The Matrix (1999)”, the year stands out as much as the name of
+the film. To tone it down, select the same sliders icon, then **Secondary** under **Display**. The value becomes smaller
+and paler, with its prefix and suffix, and the example under the choice shows the result. In a subtitle, whose text is
+already pale, it only becomes smaller. The name of the property also looks smaller and paler in its zone.
+**Normal** brings back the usual look.
+
+The choice applies only to that zone of that template: set it in each template that needs it, or before you generate the
+fallbacks, which copy it. It shows on the cards and in the **Preview**. Where a title is plain text, like in a dialog’s
+title or the activity log, nothing changes.
 
 ### Add fallback templates
 

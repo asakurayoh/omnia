@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { entityHeading, entityName, linksText, titleTextProperty, withTitles } from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
-import { renderHeader } from '@/lib/item-header';
+import { plainText, renderHeader } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
 import type { EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
@@ -16,7 +16,12 @@ const property = (id: string, kind: Property['kind'], entityType?: string): Prop
     multiple: true,
 });
 
-const entry = (id: string, prefix = '', suffix = ''): HeaderEntry => ({ property: id, prefix, suffix });
+const entry = (id: string, prefix = '', suffix = ''): HeaderEntry => ({
+    property: id,
+    prefix,
+    suffix,
+    secondary: false,
+});
 
 const author: EntityType = {
     id: 'authors',
@@ -62,11 +67,10 @@ describe('withTitles', () => {
             { title: [entry('title')], subtitle: [] },
         ];
 
-        expect(renderHeader(templates, named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 }))).toEqual({
-            template: 0,
-            title: 'Good Omens',
-            subtitle: 'Terry Pratchett, Neil Gaiman (1990)',
-        });
+        const rendered = renderHeader(templates, named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 }));
+        expect(rendered?.template).toBe(0);
+        expect(plainText(rendered?.title ?? [])).toBe('Good Omens');
+        expect(plainText(rendered?.subtitle ?? [])).toBe('Terry Pratchett, Neil Gaiman (1990)');
         expect(renderHeader(templates, named({ title: 'Foundation', year: 1951 }))?.template).toBe(1);
     });
 });

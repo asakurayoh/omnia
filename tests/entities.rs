@@ -45,6 +45,7 @@ fn template(title: &EntityTypeProperty, subtitle: Option<&EntityTypeProperty>) -
         property: property.id,
         prefix: String::new(),
         suffix: String::new(),
+        secondary: false,
     };
 
     HeaderTemplate {

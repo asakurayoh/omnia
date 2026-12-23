@@ -110,5 +110,20 @@
         "formats": { "alias": "isbn" },
         "values": { "alias": "9782070368227" },
         "title": "9782070368227"
+    },
+    {
+        "case": "a secondary value reads the same, affixes and spaces included",
+        "templates": [
+            {
+                "title": [
+                    { "property": "alias", "suffix": ", ", "secondary": true },
+                    { "property": "name" },
+                    { "property": "number", "prefix": "(", "suffix": ")", "secondary": true }
+                ],
+                "subtitle": []
+            }
+        ],
+        "values": { "alias": "Franklin", "name": "Frank Herbert", "number": 1920 },
+        "title": "Franklin, Frank Herbert (1920)"
     }
 ]
