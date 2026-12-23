@@ -81,7 +81,7 @@ async fn values(entity_type: &EntityType, values: Value) -> laravel::Result<Hash
 async fn entity(entity_type: &EntityType, fields: Value) -> laravel::Result<Entity> {
     let fields = values(entity_type, fields).await?;
 
-    entities::create(entity_type.id, fields.into(), ImageChange::Keep, true).await
+    entities::create(entity_type.id, fields.into(), ImageChange::Keep, None, true).await
 }
 
 async fn title(entity: &Entity) -> laravel::Result<Option<String>> {

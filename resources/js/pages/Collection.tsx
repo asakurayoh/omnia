@@ -84,6 +84,7 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
                             itemType={itemType}
                             hideType={!!shownType}
                             onEdit={() => setEditing({ type: itemType, record: item })}
+                            onCopy={() => setEditing({ type: itemType, original: item })}
                             onDelete={() => setDeleting({ itemType, item })}
                         />
                     );

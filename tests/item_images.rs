@@ -8,6 +8,7 @@ use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::storage;
+use laravel::str::Ulid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -119,6 +120,28 @@ async fn add(app: &Application, user: &User, contents: Vec<u8>) -> laravel::Resu
         .assert_redirect_to("/");
 
     Item::query().first_or_fail().await
+}
+
+/// Add an item with the values of `original` and a copy of the image of the item `source`, as the form does.
+async fn copy_of(app: &Application, user: &User, original: &Item, source: Ulid) -> laravel::Result<Item> {
+    app.post("/items")
+        .acting_as(user)
+        .json(json!({ "item_type_id": original.item_type_id, "values": values(original)?, "copy_image_from": source }))
+        .await
+        .assert_redirect_to("/");
+
+    Item::query().filter(Item::id.ne(original.id)).first_or_fail().await
+}
+
+async fn assert_files_become(expected: &[String]) -> laravel::Result<()> {
+    // The files go in the background; listing them fails while a folder is on its way out.
+    for _ in 0..100 {
+        if image_files().await.is_ok_and(|left| left == expected) {
+            return Ok(());
+        }
+        laravel::task::sleep(20.milliseconds()).await;
+    }
+    panic!("files are left: {:?}", image_files().await?);
 }
 
 /// The values of `item`, as a form sends them again.
@@ -461,14 +484,7 @@ async fn a_save_that_fails_leaves_no_file_and_keeps_the_previous_image(_app: App
     .await;
 
     assert!(failed.is_err());
-    // The files go in the background; listing them fails while a folder is on its way out.
-    for _ in 0..100 {
-        if image_files().await.is_ok_and(|left| left == before) {
-            return Ok(());
-        }
-        laravel::task::sleep(20.milliseconds()).await;
-    }
-    panic!("files are left: {:?}", image_files().await?);
+    assert_files_become(&before).await
 }
 
 #[laravel::test]
@@ -654,6 +670,143 @@ async fn an_image_replaced_or_removed_meanwhile_is_no_failure_and_stays_deleted(
     app.delete(&path).acting_as(&user).await.assert_redirect_to("/");
     assert_eq!(items::regenerate_image(item.id).await?, Regeneration::NoImage);
     assert!(image_files().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_copy_gets_its_own_files_which_outlive_the_original(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    // Over the 8 MB that `storage::get` reads.
+    let mut heavy = picture(800, 1200, ImageFormat::Jpeg);
+    heavy.resize(9 * 1024 * 1024, 0);
+    let dune = add(&app, &user, heavy.clone()).await?;
+
+    let copy = copy_of(&app, &user, &dune, dune.id).await?;
+
+    let (original, copied) = (image_of(&dune), image_of(&copy));
+    assert_ne!(copied.id, original.id);
+    assert_eq!(
+        (&copied.extension, copied.width, copied.height),
+        (&original.extension, original.width, original.height)
+    );
+    assert_eq!(values(&copy)?, values(&dune)?);
+    assert_eq!(image_files().await?.len(), 8);
+    let entry = last_activity().await?;
+    assert_eq!(entry.event.as_deref(), Some("created"));
+    assert_eq!(entry.properties["image"], json!("added"));
+    let unchanged = Item::find_or_fail(dune.id).await?;
+    assert_eq!(
+        (image_of(&unchanged), unchanged.updated_at),
+        (original, dune.updated_at)
+    );
+
+    app.delete(format!("/items/{}", dune.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(image_files().await?.len(), 4);
+    let kept = storage::get_with_limit(&path_to(&copy, "original.jpg"), 10 * 1024 * 1024).await?;
+    assert_eq!(kept, heavy);
+    app.get(format!("/items/{}/images/{}/256", copy.id, copied.id))
+        .acting_as(&user)
+        .await
+        .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_image_of_someone_elses_item_is_refused_as_if_it_did_not_exist(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let owner = User::factory().create().await?;
+    let dune = add(&app, &owner, picture(300, 300, ImageFormat::Png)).await?;
+    // Even an administrator doesn't see it.
+    let other = User::factory().admin().create().await?;
+    let before = image_files().await?;
+    let entries = activities().await?.len();
+
+    let mut answers = Vec::new();
+    for source in [dune.id, laravel::str::ulid()] {
+        let response = app
+            .post("/items")
+            .acting_as(&other)
+            .json(json!({ "item_type_id": dune.item_type_id, "values": values(&dune)?, "copy_image_from": source }))
+            .await;
+        response.assert_invalid_messages(&[("image", "errors.image_to_copy")]);
+        answers.push((response.status(), response.text()));
+    }
+
+    assert_eq!(answers[0], answers[1], "the answer tells nothing");
+    assert_eq!(Item::query().count().await?, 1);
+    assert_eq!(image_files().await?, before);
+    assert_eq!(activities().await?.len(), entries);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_refused_or_failed_copy_leaves_no_file(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let dune = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    let before = image_files().await?;
+
+    let response = app
+        .post("/items")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": dune.item_type_id, "values": {}, "copy_image_from": dune.id }))
+        .await;
+    response.assert_invalid(&[format!("values.{}", dune.values.keys().next().expect("a title")).as_str()]);
+    assert_eq!(image_files().await?, before);
+
+    let failed: laravel::Result<()> = laravel::db::transaction(async |_| {
+        images::apply(ImageChange::Copy(image_of(&dune).clone()), None).await?;
+        assert_eq!(image_files().await?.len(), 8);
+
+        Err(laravel::abort(500))
+    })
+    .await;
+    assert!(failed.is_err());
+    assert_files_become(&before).await
+}
+
+#[laravel::test]
+async fn a_file_wins_over_the_image_to_copy(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let dune = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+
+    app.post("/items")
+        .acting_as(&user)
+        .form([
+            ("item_type_id", dune.item_type_id.to_string()),
+            ("values", values(&dune)?.to_string()),
+            ("copy_image_from", dune.id.to_string()),
+        ])
+        .attach("image", Attachment::fake_image("cover.png", 200, 100))
+        .await
+        .assert_redirect_to("/");
+
+    let added = Item::query().filter(Item::id.ne(dune.id)).first_or_fail().await?;
+    assert_eq!((image_of(&added).width, image_of(&added).height), (200, 100));
+    assert_eq!(image_files().await?.len(), 8);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_image_with_lost_files_is_copied_with_those_it_has(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let dune = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
+    storage::delete(&path_to(&dune, "128.webp")).await?;
+
+    let copy = copy_of(&app, &user, &dune, dune.id).await?;
+
+    assert_eq!(image_files().await?.len(), 6);
+    assert!(image_files().await?.contains(&path_to(&copy, "original.png")));
 
     Ok(())
 }

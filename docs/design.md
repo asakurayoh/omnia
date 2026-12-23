@@ -119,7 +119,8 @@ whole, the links and the avatar menu.
   - Once the form replaces or removes the saved image, **Restore the previous image** brings that one back, whatever
     was chosen since, leaves the other fields as they are, and moves the focus to **Replace the image**. The button
     comes last: at the right end of the row under the image or the box, or, on a phone, right after the bin or at the
-    right of the box, which narrows. It never shows for a record without a saved image.
+    right of the box, which narrows. It never shows for a record without a saved image. In the form of a copy, the
+    original's image counts as the saved one.
   - A refused file shows its error under the image, which stays as it was.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps
@@ -288,12 +289,19 @@ The activity log is the exception: its filters are two selects above its table, 
   the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`). On a phone,
   short cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the
   room they need.
-- **A table whose rows have actions** puts them in a last column, at the right: a small ghost button with its icon, like
-  **Edit**, then the delete button, a muted bin icon, on a phone too. The column's header is for screen readers only
-  (`sr-only`). The first column takes the rest of the width; it shows a title in medium weight with its subtitle in
-  muted text (`CardHeading` with `inRow`), and breaks a long word (`wrap-anywhere`) rather than push the actions out.
-  Such a list sits in a column of reading width, `w-full max-w-prose` around the title, its button, the table and the
-  page links, or beside its [filters](#filters), like the entities.
+- **A table whose rows have actions** puts them in a last column, at the right, close together: a small ghost button
+  with its icon and label, like **Edit**, then the others as icon buttons, like **Copy**, and last the delete button, a
+  muted bin icon. The column's header is for screen readers only (`sr-only`). The first column takes the rest of the
+  width; it shows a title in medium weight with its subtitle in muted text (`CardHeading` with `inRow`), and breaks a
+  long word (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of reading width,
+  `w-full max-w-prose` around the title, its button, the table and the page links, or beside its [filters](#filters),
+  like the entities.
+- **On a phone, a row that can have more than two actions** keeps the first one, as its icon alone, like the pencil of
+  **Edit**. A button with three vertical dots opens the others in a `DropdownMenu`, each with its icon and label, the
+  destructive one last, in red. An action the user can't take isn't in it. `EntityActions`
+  (`resources/js/components/entities/entity-actions.tsx`) is the example.
+- **Every icon button of a row has an accessible name that says what it acts on,** like “Copy Frank Herbert” or “More
+  actions for Frank Herbert”, and is at least 40 px wide and high on a phone (`size-10`).
 - **Filters** sit in a [column at the right](#filters), or in a panel below `lg`, except those of the activity log.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.

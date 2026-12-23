@@ -10,15 +10,28 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Item, ItemType, SentValues, User, as_stored_now};
+use crate::models::{Image, Item, ItemType, SentValues, User, as_stored_now};
 
-/// A new item of the type `item_type_id` in the user's collection.
-pub async fn create(user: &User, item_type_id: Ulid, values: SentValues, image: ImageChange) -> laravel::Result<Item> {
+/// A new item of the type `item_type_id` in the user's collection. Without a file in `image`, it gets a copy of the
+/// image of `copy_image_from`, another of the user's items.
+pub async fn create(
+    user: &User,
+    item_type_id: Ulid,
+    values: SentValues,
+    image: ImageChange,
+    copy_image_from: Option<Ulid>,
+) -> laravel::Result<Item> {
     db::transaction(async move |_| {
         let Some(item_type) = locked_type(item_type_id).await? else {
             invalid!("item_type_id" => "errors.invalid");
         };
+        // Locked where an edit locks its item, but refused only once the values are right.
+        let original = match (&image, copy_image_from) {
+            (ImageChange::Keep, Some(id)) => Some(image_to_copy(user, id).await?),
+            _ => None,
+        };
         let values = values::checked(&item_type.properties, values).await?;
+        let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let (image, image_event) = images::apply(image, None).await?;
 
         let mut item = without_logging(async {
@@ -37,6 +50,18 @@ pub async fn create(user: &User, item_type_id: Ulid, values: SentValues, image: 
         Ok(item)
     })
     .await
+}
+
+/// The image of an item of the user, under a lock that keeps its files in place until the end of the transaction.
+/// Someone else's item is as good as none.
+async fn image_to_copy(user: &User, id: Ulid) -> laravel::Result<Option<Image>> {
+    let item = Item::query()
+        .filter(Item::user_id.eq(user.id))
+        .shared_lock()
+        .find(id)
+        .await?;
+
+    Ok(item.and_then(|item| item.image))
 }
 
 /// Replace the item's values, and make `image` to its image; its type never changes.

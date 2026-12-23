@@ -47,6 +47,10 @@ t(`items.new_${nameForm(name, gender, t.locale)}`, { name }); // « Nouvel album
 English only in a few words, like “an hour”. Add an exception there when a name needs one, such as an aspirated `h`
 in French or “a uniform” in English. Its Vitest tests are in `text.test.ts`.
 
+The title of an item or an entity has no gender, but « de » still elides before it: « Copié d’Élisabeth Vonarburg ».
+Such a sentence has two keys, like `items.copied_from` and `items.copied_from_vowel`, that `startsWithVowel` chooses
+between.
+
 ## Messages from the server
 
 The server never writes user-facing text in a given language. Validation errors, `invalid!` errors and flashed

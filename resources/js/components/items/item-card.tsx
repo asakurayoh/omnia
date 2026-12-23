@@ -1,4 +1,4 @@
-import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { Fragment } from 'react';
 
 import { CardHeading } from '@/components/card-heading';
@@ -21,6 +21,7 @@ export function ItemCard({
     itemType,
     hideType,
     onEdit,
+    onCopy,
     onDelete,
 }: {
     /** Its values as its title and subtitle show them, with the entities it links to alone. */
@@ -32,6 +33,7 @@ export function ItemCard({
     /** On the page of its type, which already says it. */
     hideType?: boolean;
     onEdit: () => void;
+    onCopy: () => void;
     onDelete: () => void;
 }) {
     const t = useTranslation();
@@ -53,6 +55,10 @@ export function ItemCard({
                     <Button variant="ghost" size="sm" onClick={onEdit}>
                         <PencilIcon />
                         {t('common.edit')}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={onCopy}>
+                        <CopyIcon />
+                        {t('common.copy')}
                     </Button>
                     <Button
                         variant="ghost"

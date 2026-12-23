@@ -198,8 +198,8 @@ label under the page’s title, like “Year: from 2000”: select its ×. **Cle
 matches, the page says so, like “No matching books”, with the same button.
 
 The filters are in the address: you can reload the page or bookmark it. Someone who opens the same address sees their
-own items, not yours. When you edit an item that then no longer matches, it leaves the list. When you add one, the
-filters are cleared, so that you see it.
+own items, not yours. When you edit an item that then no longer matches, it leaves the list. When you add or copy
+one, the filters are cleared, so that you see the new one.
 
 ## Edit an item
 
@@ -208,6 +208,25 @@ filters are cleared, so that you see it.
 3. Select **Save**. You stay on the same page of your collection.
 
 An item keeps its type: to make a book a record, add a new item and delete the old one.
+
+## Copy an item
+
+To add an item that looks like one you have, like the next volume of a series, copy it rather than fill in everything
+again.
+
+1. On the item’s card, select **Copy**. The form of a new item opens, with “Copied from Dune.” under its title. The
+   values and the image are already filled in.
+2. Change what differs. You can also replace or remove the [image](#add-an-image), then get the original’s back with
+   **Restore the previous image**.
+3. Select **Add**.
+
+Nothing is added before that: **Cancel** leaves your collection as it was. The original never changes, and the copy has
+its own image: deleting one item leaves the other’s in place.
+
+The values are checked like those of any new item. One that is no longer accepted has to be
+[corrected](#correct-a-value-that-is-refused), and **Save despite this error** has to be checked again. If the original
+lost its image or was deleted in the meantime, Omnia says so when you select **Add**: remove the image, or choose
+another one.
 
 ## Delete an item
 
