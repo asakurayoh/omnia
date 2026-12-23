@@ -15,7 +15,7 @@ use crate::models::{PropertyKind, PropertyRules};
 pub struct LinkValue {
     /// Checked by `ItemType::save_properties` rather than here, since the whole value is ignored when it doesn't apply.
     pub label: Option<String>,
-    /// Any but `PropertyKind::LongText`.
+    /// One that `PropertyKind::fits_link_value`.
     #[validate(invalid = "errors.invalid")]
     pub kind: PropertyKind,
     /// The type of the entities it can be, for `PropertyKind::Entity` only.

@@ -15,6 +15,7 @@ modifie.
 | **Texte long** | Des paragraphes | Une description, des notes | Non, trop long |
 | **Nombre** | Un nombre entier | Un nombre de pages, une année | Oui |
 | **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet | Non |
+| **Lien** | Une adresse web, avec un texte facultatif à afficher à sa place | Le site d’un éditeur, une page sur l’item | Non |
 | **Entité** | Un lien vers une ou plusieurs entités partagées. Pour les types d’items seulement | Les auteurs d’un livre, son éditeur | Oui |
 
 **Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item ou
@@ -24,6 +25,11 @@ Dans un titre ou un sous-titre, une **Entité** affiche son propre titre, ou les
 type d’item, comme le nom et la nationalité d’un auteur. S’il y en a plusieurs, des virgules les séparent, comme « Terry
 Pratchett, Neil Gaiman ». Ailleurs sur la carte, les champs se choisissent dans la **Disposition**. Pour choisir entre
 un **Texte** et une **Entité**, voir [Types d’items, propriétés et items](concepts.md#lier-des-items-à-des-entités).
+
+Un **Lien** s’ouvre dans un nouvel onglet depuis la carte (voir [Ajouter une adresse
+web](my-collection.md#ajouter-une-adresse-web)). Une propriété qui a des valeurs ne peut pas passer de **Texte** à
+**Lien**, ni l’inverse : pour faire des liens avec les adresses d’un **Texte**, ajoutez une propriété **Lien** et
+remplissez-la.
 
 ## Autres champs d’une propriété
 

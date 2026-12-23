@@ -35,10 +35,10 @@ are for, see [Item types, properties and items](concepts.md).
    them there, the cards show only their header.
 9. Select **Create**.
 
-If you go back to **Properties** and remove a property, or change its type to **Long text** or **Yes/No**, the header
-drops it; when no template is left, the suggested header comes back. The header also drops the [fields chosen for an
-entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**, and so does the
-card layout. The card layout keeps its properties where you put them, even renamed: a property you remove leaves the
+If you go back to **Properties** and remove a property, or change its type to **Long text**, **Yes/No** or **Link**, the
+header drops it; when no template is left, the suggested header comes back. The header also drops the [fields chosen for
+an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**, and so does
+the card layout. The card layout keeps its properties where you put them, even renamed: a property you remove leaves the
 card, and a property you add goes to **Available properties**.
 
 ## Set up the header
@@ -152,8 +152,8 @@ you stay on the header.
 
 ### When no property can be the title
 
-If the type has only **Long text** and **Yes/No** properties, the step has no template and items show “Untitled book”.
-Add a **Text**, **Number** or **Entity** property to the type to give its items a title.
+If the type has only **Long text**, **Yes/No** and **Link** properties, the step has no template and items show
+“Untitled book”. Add a **Text**, **Number** or **Entity** property to the type to give its items a title.
 
 ## Set up the card layout
 
@@ -237,8 +237,8 @@ The card’s **Configure** menu opens the rest, each in its own dialog:
 
 ### Delete a property used in the header
 
-When you delete a property that the header uses, or change its type to **Long text** or **Yes/No**, which can’t be
-in a title or a subtitle:
+When you delete a property that the header uses, or change its type to **Long text**, **Yes/No** or **Link**, which
+can’t be in a title or a subtitle:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.

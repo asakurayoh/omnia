@@ -3,12 +3,12 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/lib/i18n';
-import type { Property } from '@/types';
+import type { Property, PropertyKind } from '@/types';
 
 type Choice = 'unset' | 'yes' | 'no';
 
 type Props = {
-    property: Pick<Property, 'kind' | 'required' | 'entity_type_id' | 'rules'>;
+    property: Pick<Property, 'required' | 'entity_type_id' | 'rules'> & { kind: Exclude<PropertyKind, 'url'> };
     id: string;
     /** Tells a number input apart in its form: see `draftErrors`. */
     name: string;
@@ -21,7 +21,10 @@ type Props = {
     invalid: boolean;
 };
 
-/** The field of a single value, by its kind: that of a property, or that a property associates with an entity. */
+/**
+ * The field of a single value, by its kind: that of a property, or that a property associates with an entity. A web
+ * address has two: see `AddressField`.
+ */
 export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid }: Props) {
     const t = useTranslation();
     const field = { id, 'aria-label': label, 'aria-invalid': invalid };

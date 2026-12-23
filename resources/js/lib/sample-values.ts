@@ -3,14 +3,14 @@ import { fieldChoices } from '@/lib/entity-fields';
 import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
 import type { CardFields } from '@/lib/item-layout';
 import { showText } from '@/lib/property-rules';
-import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules } from '@/types';
+import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
 /** The example values of a preview, by kind of property. */
-export type Examples = Record<PropertyKind, (string | boolean)[]>;
+export type Examples = Record<PropertyKind, (string | boolean | WebAddress)[]>;
 
 /**
  * The examples of an item, for the previews of the header and of the card layout, from the demo data's Dune
- * (`database/seeders/mod.rs`): a title, an author, a publisher, a year, a summary and Read set to Yes.
+ * (`database/seeders/mod.rs`): a title, an author, a publisher, a year, a summary, a page and Read set to Yes.
  */
 export const itemExamples: Examples = {
     text: ['Dune', 'Frank Herbert', 'Chilton Books', 'Arrakis', 'Paul Atreides', 'Chani'],
@@ -19,6 +19,10 @@ export const itemExamples: Examples = {
     ],
     number: ['1965', '3', '412', '12', '7', '24'],
     boolean: [true],
+    url: [
+        { url: 'https://www.example.com/dune' },
+        { url: 'https://www.example.com/chilton-books', text: 'Publisher’s page' },
+    ],
     entity: ['Frank Herbert', 'Chilton Books'],
 };
 
@@ -28,6 +32,7 @@ export const entityExamples: Examples = {
     long_text: ['American science fiction writer, best known for Dune and its sequels.'],
     number: ['1920', '1986', '6', '23', '3', '12'],
     boolean: [true],
+    url: [{ url: 'https://www.example.com/frank-herbert' }],
     // Entity types have no such property.
     entity: [],
 };
@@ -38,6 +43,7 @@ const publisherExamples: Examples = {
     long_text: ['American publisher, the first to publish Dune.'],
     number: ['1904', '1965', '3', '12', '7', '24'],
     boolean: [true],
+    url: [{ url: 'https://www.example.com/chilton-books' }],
     entity: [],
 };
 
@@ -57,9 +63,9 @@ const formatExample = '9782070368228';
 export function sampleValues(
     properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
     samples: Examples,
-): Record<string, string | boolean> {
+): Record<string, string | boolean | WebAddress> {
     const counts: Partial<Record<PropertyKind, number>> = {};
-    const values: Record<string, string | boolean> = {};
+    const values: Record<string, string | boolean | WebAddress> = {};
 
     for (const property of properties) {
         if (property.rules?.format) {
@@ -86,7 +92,8 @@ export function sampleTitleValues(
     const entities = properties
         .filter(({ kind }) => kind === 'entity')
         .map((property) => {
-            const name = String(samples[property.key]);
+            const example = samples[property.key];
+            const name = typeof example === 'string' ? example : '';
             const fields = choices(property).map((field) => ({ ...field, key: field.id }));
 
             return [property.key, [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples) }]];

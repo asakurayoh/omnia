@@ -316,7 +316,7 @@ async fn check_entity_types(fields: &mut [PropertyFields]) -> laravel::Result<()
         if let Err(message) = value.check_label() {
             errors.add(format!("properties.{index}.link_value.label"), message);
         }
-        if value.kind == PropertyKind::LongText {
+        if !value.kind.fits_link_value() {
             errors.add(format!("properties.{index}.link_value.kind"), "errors.invalid");
         }
         if let Err(message) = check_type(value.kind, value.entity_type_id) {

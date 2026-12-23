@@ -9,7 +9,7 @@ use laravel::validation::{Field, InvalidInput, RuleError, ValidationRule, invali
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::{LinkValue, PropertyRules};
+use crate::models::{LinkValue, PropertyRules, web_address};
 
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -19,6 +19,8 @@ pub enum PropertyKind {
     LongText,
     Number,
     Boolean,
+    /// A web address, with an optional text to show.
+    Url,
     /// Links to entities of a type, by id. Only item types have properties of this kind.
     Entity,
 }
@@ -28,15 +30,24 @@ impl PropertyKind {
     pub fn fits_header(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Entity => true,
-            Self::LongText | Self::Boolean => false,
+            Self::LongText | Self::Boolean | Self::Url => false,
+        }
+    }
+
+    /// Whether a property can associate a value of this kind with each of its entities. A new kind decides it.
+    pub(super) fn fits_link_value(self) -> bool {
+        match self {
+            Self::Text | Self::Number | Self::Boolean | Self::Entity => true,
+            Self::LongText | Self::Url => false,
         }
     }
 
     /// The value to store for `value`, not empty, in a property of this kind with these `rules`; the error is a
     /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number, and
-    /// a yes/no is `true` or `false`, besides what the rules ask. With `accepts_format`, a text that isn't in the
-    /// format of the rules is stored as typed: nothing else can be accepted. Links to entities depend on their
-    /// property and on the entities that exist: `actions::items` checks them. A new kind decides its own.
+    /// a yes/no is `true` or `false`, besides what the rules ask; `web_address` checks an address. With
+    /// `accepts_format`, a text that isn't in the format of the rules is stored as typed: nothing else can be accepted.
+    /// Links to entities depend on their property and on the entities that exist: `actions::items` checks them. A new
+    /// kind decides its own.
     pub fn check(self, value: Value, rules: Option<&PropertyRules>, accepts_format: bool) -> Result<Value, String> {
         let none = PropertyRules::default();
         let rules = rules.unwrap_or(&none);
@@ -63,6 +74,7 @@ impl PropertyKind {
                 Ok(number.into())
             }
             (Self::Boolean, value @ Value::Bool(_)) => Ok(value),
+            (Self::Url, value) => web_address::check(&value),
             (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Entity, _) => {
                 Err("errors.invalid".into())
             }

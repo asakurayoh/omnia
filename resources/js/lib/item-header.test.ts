@@ -65,6 +65,7 @@ describe('fitsHeader', () => {
         expect(fitsHeader('entity')).toBe(true);
         expect(fitsHeader('long_text')).toBe(false);
         expect(fitsHeader('boolean')).toBe(false);
+        expect(fitsHeader('url')).toBe(false);
     });
 });
 

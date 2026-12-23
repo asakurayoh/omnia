@@ -342,6 +342,7 @@ async fn a_type_without_property_fit_for_the_header_has_no_template(app: Applica
             "properties": [
                 { "label": "Description", "slug": "description", "kind": "long_text", "required": true },
                 { "label": "Peinte", "slug": "peinte", "kind": "boolean", "required": false },
+                { "label": "Site web", "slug": "site-web", "kind": "url", "required": false },
             ],
             "header": { "subtitle_position": "below", "templates": [] },
         }))

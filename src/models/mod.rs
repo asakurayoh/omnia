@@ -17,6 +17,7 @@ mod rules;
 mod setting;
 mod user;
 mod values;
+mod web_address;
 
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogName};
 pub use email_change::EmailChange;

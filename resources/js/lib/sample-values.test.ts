@@ -16,6 +16,7 @@ describe('sampleValues', () => {
                     property('publisher', 'entity'),
                     property('summary', 'long_text'),
                     property('read', 'boolean'),
+                    property('website', 'url'),
                 ],
                 itemExamples,
             ),
@@ -27,6 +28,7 @@ describe('sampleValues', () => {
             summary:
                 'On the desert planet Arrakis, young Paul Atreides is drawn into a war over the spice.\n\nThe first novel of the Dune saga.',
             read: true,
+            website: { url: 'https://www.example.com/dune' },
         });
     });
 

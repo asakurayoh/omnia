@@ -187,6 +187,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             },
             { "label": "Summary", "slug": "summary", "kind": "long_text", "required": false },
             { "label": "Read", "slug": "read", "kind": "boolean", "required": false },
+            { "label": "Website", "slug": "website", "kind": "url", "required": false },
         ]),
         json!([
             { "title": [entry("title")], "subtitle": [author.clone(), year()] },
@@ -194,7 +195,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [] },
         ]),
         json!({
-            "left": ["publisher"], "right": ["read"], "wide": ["summary"],
+            "left": ["publisher", "website"], "right": ["read"], "wide": ["summary"],
             "fields": { "publisher": name_and(&publishers, "city") },
         }),
     )
@@ -333,6 +334,10 @@ pub async fn demo_data() -> laravel::Result<User> {
             ("author", json!([matthias_kirschner, sandra_brandstatter])),
             ("year", json!(2023)),
             ("publisher", json!([cf_editions])),
+            (
+                "website",
+                json!({ "url": "https://fsfe.org/activities/ada-zangemann/", "text": "The book’s page" }),
+            ),
         ],
         Some(include_bytes!("images/ada-zangemann.jpg")),
     )
@@ -344,6 +349,7 @@ pub async fn demo_data() -> laravel::Result<User> {
             ("title", json!("Pepper&Carrot, Book 3")),
             ("author", json!([david_revoy])),
             ("year", json!(2018)),
+            ("website", json!({ "url": "https://www.peppercarrot.com" })),
         ],
         Some(include_bytes!("images/pepper-carrot-3.jpg")),
     )

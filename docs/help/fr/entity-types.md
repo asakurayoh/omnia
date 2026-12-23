@@ -42,8 +42,8 @@ entités : voir [Ajouter et modifier des entités](entities.md).
 9. Sélectionnez **Créer**.
 
 Vous pouvez revenir d’une étape à tout moment sans perdre ce que vous avez rempli. Une propriété retirée quitte
-l’en-tête et la carte; une propriété changée pour **Texte long** ou **Oui/Non** quitte seulement l’en-tête. S’il ne reste
-aucun gabarit, l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
+l’en-tête et la carte; une propriété changée pour **Texte long**, **Oui/Non** ou **Lien** quitte seulement l’en-tête.
+S’il ne reste aucun gabarit, l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -80,8 +80,8 @@ titre ».
 
 Quand le dernier gabarit a une propriété facultative, un avertissement indique que certaines entités pourraient afficher
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
-obligatoires. Si le type n’a que des propriétés **Texte long** et **Oui/Non**, aucune ne peut servir de titre : ajoutez
-une propriété **Texte** ou **Nombre**.
+obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, aucune ne peut servir de
+titre : ajoutez une propriété **Texte** ou **Nombre**.
 
 ## Choisir les propriétés affichées
 
@@ -117,8 +117,8 @@ que vous n’avez rien changé.
 Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée ni changer de type : une petite boîte
 de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer.
 
-Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long** ou
-**Oui/Non**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**
+ou **Lien**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme les
   gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
@@ -126,8 +126,8 @@ Quand vous supprimez une propriété que l’en-tête utilise, ou que vous chang
   gabarits qui deviennent identiques sont fusionnés.
 
 Un type d’item peut aussi afficher la propriété, dans son en-tête ou sur ses cartes, comme la nationalité d’un auteur
-sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour **Texte long** ou
-**Oui/Non**, Omnia nomme ces types d’items au moment d’enregistrer. Sélectionnez **Enregistrer et retirer** pour en
+sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour **Texte long**, **Oui/Non**
+ou **Lien**, Omnia nomme ces types d’items au moment d’enregistrer. Sélectionnez **Enregistrer et retirer** pour en
 retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.

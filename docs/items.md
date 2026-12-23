@@ -27,10 +27,10 @@ changes nothing:
 
 An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are
 values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a
-text and a long text a string. Links to entities are a list of ids, even for a single one, in the order they were
-chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When the property [associates a
-value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the value of a
-link](#the-value-of-a-link). A GIN index on `values` finds the items that link to an entity.
+text and a long text a string, and a web address [an object](#web-addresses). Links to entities are a list of ids, even
+for a single one, in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When
+the property [associates a value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the
+value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that link to an entity.
 
 ## Routes
 
@@ -91,18 +91,46 @@ entity of a property that takes several, by its position. The form shows each un
 | `long_text` | A textarea; line breaks are kept | Any string, no length limit | — |
 | `number` | `type="number"`, `step="1"` | A JSON whole number that fits a 64-bit integer | A decimal, or a whole number beyond 64 bits (`errors.whole_number`); a number sent as a string (`errors.invalid`) |
 | `boolean` | **Not set** / **Yes** / **No**; only **Yes** / **No** when required | `true` or `false` | Anything else (`errors.invalid`) |
+| `url` | Two inputs, the address and the text to show | An object with a [web address](#web-addresses) of at most 2,048 characters and an optional text of at most 255 | A text without an address (`errors.required`); an address that isn't safe (`errors.url`); either one too long (`errors.too_long`); another shape (`errors.invalid`) |
 | `entity` | A [combobox](#the-field) and a **+** button | A list of ids of entities of the property's type, each once, and a single one without **Several values**. With [a value for each](#the-value-of-a-link), a list of objects, where an entity may repeat | Anything else (`errors.invalid`); a value associated with an entity, as its kind refuses it |
 
 Any other type of value, like a number for a text, is `errors.invalid`. The rule of `entity` needs the property and the
 entities that exist, so it isn't in `PropertyKind::check` but in `actions::items` (`checked_links`). A new property kind
 states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a
-title (`PropertyKind::fits_header`): add its row here and to the help's table of fields,
-[`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
+title (`PropertyKind::fits_header`) and associated with an entity (`PropertyKind::fits_link_value`): add its row here
+and to the help's table of fields, [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
 The form checks some of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, a number that isn't
-whole, text a number input can't read included, and the rules of the property. A number's limit in the page is 2^53 − 1
-(`Number.isSafeInteger`), stricter than the server's 64 bits. The server checks everything again.
+whole, text a number input can't read included, the rules of the property, and a web address that is missing its
+address, isn't safe or is too long (`addressErrors`). A number's limit in the page is 2^53 − 1 (`Number.isSafeInteger`),
+stricter than the server's 64 bits. The server checks everything again.
+
+### Web addresses
+
+A value of the `url` kind is an object, whose `text`, shown in place of the address, is left out when it's empty:
+
+```json
+{ "url": "https://www.example.com/dune", "text": "Publisher’s page" }
+```
+
+An address can come from anyone who edits an item or an entity, so it's checked twice, never by comparing prefixes:
+
+- **The server parses it** with the `url` crate (`src/models/web_address.rs`). It refuses any scheme but `http` and
+  `https`, an address without a host, and one with a user name or a password. An address that starts with a domain, like
+  `example.com` or `example.com:8080`, gets `https://` first.
+- **The page parses it again** before it makes a link (`openableUrl`, in `resources/js/lib/web-address.ts`). A stored
+  value that isn't safe shows as plain text, so one that got in another way can't run a script. Every `href` made from a
+  value comes from this function.
+
+The server stores the address as the parser writes it, without the final slash that it adds to a domain alone: the
+domain in lowercase, other characters encoded, and an accented domain in its `xn--` form, which also gives away a
+look-alike letter. It never opens the address: no preview, no title lookup. The server and the page both run the cases
+of `tests/fixtures/web-addresses.json`: add yours there when you change a rule.
+
+`ShownValue` (`resources/js/components/shown-value.tsx`) shows the link on a card with `WebLink`: its text, or its
+domain without `www.` (see the [rule for links](design.md#links-to-other-sites)). The activity log shows the text and
+the address as plain text, like “Publisher’s page (https://www.example.com/dune)” (`addressText`).
 
 ### Rules of a property
 

@@ -7,6 +7,7 @@ import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { lowercaseName, nameForm } from '@/lib/text';
 import { themes } from '@/lib/theme';
+import { addressText, isWebAddress } from '@/lib/web-address';
 import type { ActivityChanges, ActivityEntry, LinkValue } from '@/types';
 
 const fieldLabels: Record<string, TranslationKey> = {
@@ -207,6 +208,7 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     /** The value of an item or an entity: its entities as its card shows them, with the names they had. */
     const itemValue = (property: string, raw: unknown): string => {
+        if (isWebAddress(raw)) return addressText(raw);
         if (!Array.isArray(raw)) return value('', raw);
         const linkValue = record(props.link_values)[property] as LinkValue | undefined;
 

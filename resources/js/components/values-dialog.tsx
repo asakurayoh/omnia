@@ -4,6 +4,7 @@ import type { ComponentProps, FormEvent } from 'react';
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ImageField } from '@/components/image-field';
+import { AddressField } from '@/components/items/address-field';
 import { EntityRows } from '@/components/items/entity-rows';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { PropertyControl } from '@/components/items/property-control';
@@ -33,6 +34,7 @@ import {
 } from '@/lib/item-values';
 import { formatError, isFormatError } from '@/lib/property-rules';
 import { bodyContainer, cn } from '@/lib/utils';
+import { isWebAddress } from '@/lib/web-address';
 import type { Entity, EntityType, Item, ItemType, ItemValue, PropertyRules } from '@/types';
 
 /** The type of the item or the entity to add, or the one to edit with its type. */
@@ -343,6 +345,7 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                         </FieldLabel>
                                     ) : (
                                         <FieldLabel
+                                            id={`${fieldId}-label`}
                                             htmlFor={fieldId}
                                             className={cn(!hasImage && '@md/field-group:pt-2')}
                                         >
@@ -366,22 +369,37 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                                             }
                                             onEdit={(row) => clearError(`${property.id}.${row}`)}
                                         />
+                                    ) : property.kind === 'url' ? (
+                                        <AddressField
+                                            id={fieldId}
+                                            value={isWebAddress(value) ? value : { url: '', text: '' }}
+                                            onChange={(changed) => setValue(property.id, changed)}
+                                            errors={{
+                                                // The server has a single error for both.
+                                                url: t.message(errorOf(`${property.id}.url`) ?? errorOf(property.id)),
+                                                text: t.message(errorOf(`${property.id}.text`)),
+                                            }}
+                                        />
                                     ) : (
                                         <PropertyControl
-                                            property={property}
+                                            // Restated, so that TypeScript knows it isn't a web address.
+                                            property={{ ...property, kind: property.kind }}
                                             id={fieldId}
                                             name={property.id}
-                                            value={value}
+                                            value={isWebAddress(value) ? null : value}
                                             onChange={(changed) => setValue(property.id, changed)}
                                             onEdit={() => clearError(property.id)}
                                             invalid={isRefused(problem)}
                                         />
                                     )}
-                                    <ValueError
-                                        problem={problem}
-                                        id={fieldId}
-                                        className={cn(!hasImage && '@md/field-group:col-start-2')}
-                                    />
+                                    {/* `AddressField` shows its own. */}
+                                    {property.kind !== 'url' && (
+                                        <ValueError
+                                            problem={problem}
+                                            id={fieldId}
+                                            className={cn(!hasImage && '@md/field-group:col-start-2')}
+                                        />
+                                    )}
                                 </Field>
                             );
                         })}

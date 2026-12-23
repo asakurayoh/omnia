@@ -110,6 +110,40 @@ describe('the draft of a property that takes several entities', () => {
     });
 });
 
+describe('the draft of a web address', () => {
+    const properties = [property('site', 'url')];
+    const errors = (url: string, text = '', required = false) =>
+        draftErrors([property('site', 'url', required)], { site: { url, text } }, () => false);
+
+    it('is its two texts, sent as typed, without the one that is empty', () => {
+        expect(draftOf(properties, {})).toEqual({ site: { url: '', text: '' } });
+        expect(draftOf(properties, { site: { url: 'https://example.com' } })).toEqual({
+            site: { url: 'https://example.com', text: '' },
+        });
+
+        expect(valuesOf(properties, { site: { url: ' ', text: '' } })).toEqual({ site: null });
+        expect(valuesOf(properties, { site: { url: ' example.com ', text: ' ' } })).toEqual({
+            site: { url: 'example.com' },
+        });
+        expect(valuesOf(properties, { site: { url: 'example.com', text: 'Dune' } })).toEqual({
+            site: { url: 'example.com', text: 'Dune' },
+        });
+    });
+
+    it('has an error for each', () => {
+        expect(errors('example.com', 'Dune', true)).toEqual({});
+        expect(errors('')).toEqual({});
+        expect(errors('', '', true)).toEqual({ 'values.site': 'errors.required' });
+        expect(errors('', 'Dune')).toEqual({ 'values.site.url': 'errors.required' });
+        expect(errors('javascript:alert(1)')).toEqual({ 'values.site.url': 'errors.url' });
+        expect(errors(`https://example.com/${'a'.repeat(2028)}`, '😀'.repeat(255))).toEqual({});
+        expect(errors(`https://example.com/${'a'.repeat(2029)}`, '😀'.repeat(256))).toEqual({
+            'values.site.url': 'errors.too_long',
+            'values.site.text': 'errors.too_long',
+        });
+    });
+});
+
 describe('draftErrors', () => {
     it('finds every error at once, keyed like the server', () => {
         expect(draftErrors(book, { title: ' ', year: '19.5', read: null }, () => false)).toEqual({
