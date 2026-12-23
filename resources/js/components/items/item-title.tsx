@@ -30,6 +30,21 @@ export function emptyTitle({ singular, plural, gender }: TypeName, t: Translate)
     });
 }
 
+/** How many items or entities of a type there are, like “3 books”. */
+export function countText({ singular, plural }: Pick<TypeName, 'singular' | 'plural'>, count: number, t: Translate) {
+    const isOne = new Intl.PluralRules(t.locale).select(count) === 'one';
+
+    return t('filters.results', { count, name: lowercaseName((isOne ? singular : plural).trim()) });
+}
+
+/** What the list of a type says when nothing matches its filters, like “No matching books”. */
+export function noMatchTitle({ singular, plural, gender }: TypeName, t: Translate): string {
+    return t(`filters.no_match_title_${gender}`, {
+        singular: lowercaseName(singular.trim()),
+        plural: lowercaseName(plural.trim()),
+    });
+}
+
 /** The title of an item or an entity as plain text, from its type's header, or “Untitled book” when no template is usable. */
 export function itemTitle(type: NamingType, values: TitleValues, t: Translate): string {
     const rendered = renderHeader(type.header.templates, values);

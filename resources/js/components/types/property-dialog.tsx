@@ -12,6 +12,7 @@ import { router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { numberFilters } from '@/components/filters/range-filter';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { RulesFields } from '@/components/types/rules-fields';
 import { SharedPropertyNote } from '@/components/types/shared-property-note';
@@ -36,7 +37,7 @@ import { sharedErrors, type SharedRefusal } from '@/lib/property-errors';
 import { sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
-import type { LinkValue, LinkValueKind, PropertyDraft, PropertyKind } from '@/types';
+import type { LinkValue, LinkValueKind, NumberFilter, PropertyDraft, PropertyKind } from '@/types';
 
 type KindOption<T extends PropertyKind = PropertyKind> = {
     kind: T;
@@ -170,6 +171,7 @@ function PropertyForm({
     const [associates, setAssociates] = useState(!!property?.link_value);
     const [linkValue, setLinkValue] = useState(property?.link_value ?? noLinkValue);
     const [rules, setRules] = useState(rulesDraftOf(property?.rules));
+    const [defaultFilter, setDefaultFilter] = useState<NumberFilter>(property?.default_filter ?? 'exactly');
     const [linkRules, setLinkRules] = useState(rulesDraftOf(property?.link_value?.rules));
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -208,12 +210,15 @@ function PropertyForm({
                   }
                 : null,
     };
+    // Kept while another kind is chosen, but only a number has one.
+    const default_filter = kind === 'number' ? defaultFilter : 'exactly';
     const commonUnchanged =
         !!property &&
         label.trim() === property.label &&
         slugText === property.slug &&
         kind === property.kind &&
         sameRules(rulesOf(kind, rules), property.rules) &&
+        default_filter === (property.default_filter ?? 'exactly') &&
         linkFields.entity_type_id === (property.entity_type_id ?? null) &&
         linkFields.multiple === (property.multiple ?? false) &&
         sameLinkValue(linkFields.link_value, property.link_value);
@@ -226,6 +231,7 @@ function PropertyForm({
         kind,
         required,
         rules: rulesOf(kind, rules),
+        default_filter,
         ...linkFields,
         ...(sharedId ? { shared_property_id: sharedId } : {}),
         ...(share ? { share } : {}),
@@ -374,6 +380,7 @@ function PropertyForm({
                             errorOf={(name) => errors[`rules.${name}`]}
                             onEdit={(name) => clearErrors([`rules.${name}`])}
                         />
+                        {kind === 'number' && <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />}
                         {isEntity && (
                             <>
                                 <EntityTypeField
@@ -633,6 +640,38 @@ function KindField<T extends PropertyKind>({
                             </SelectItem>
                         );
                     })}
+                </SelectContent>
+            </Select>
+        </Field>
+    );
+}
+
+/** How the filter of a number starts, in the lists. */
+function DefaultFilterField({ value, onChange }: { value: NumberFilter; onChange: (value: NumberFilter) => void }) {
+    const t = useTranslation();
+    const id = 'property-default-filter';
+
+    return (
+        <Field>
+            <div className="flex items-center gap-1.5">
+                <FieldLabel id={id}>{t('properties.default_filter')}</FieldLabel>
+                <FieldHelp label={t('common.help')}>{t('properties.default_filter_description')}</FieldHelp>
+            </div>
+            <Select<NumberFilter>
+                value={value}
+                onValueChange={(chosen) => chosen && onChange(chosen)}
+                items={numberFilters.map(({ mode, label }) => ({ value: mode, label: t(label) }))}
+            >
+                <SelectTrigger aria-labelledby={id} className="w-full">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {numberFilters.map(({ mode, label, hint }) => (
+                        <SelectItem key={mode} value={mode}>
+                            <span>{t(label)}</span>
+                            <span className="text-muted-foreground text-xs">{t(hint)}</span>
+                        </SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </Field>

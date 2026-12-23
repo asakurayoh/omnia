@@ -20,6 +20,14 @@ Each one shows its name, often with a detail below it, like “Frank Herbert” 
 rest. The administrators choose what names an entity; when what it uses is empty, the list says “Untitled author” and
 puts it last.
 
+## Filter a list of entities
+
+Each list has a filter for each property of its type, like the nationality of the authors; only **Link** properties have
+none. Fill in one or more: the list keeps the entities that match them all. On a phone or a tablet, select **Filters**,
+under the title, to see them. **Clear all** removes them.
+
+They work like those of your collection: see [Filter a list](my-collection.md#filter-a-list) for each kind of property.
+
 ## Add an entity
 
 1. Select the button that adds one, like **Add an author**. It is at the right of the page’s title, or in the middle of

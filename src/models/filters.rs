@@ -1,0 +1,264 @@
+//! The filters of a list of items or entities, one for each property of their type, as its address holds them. Items
+//! and entities keep their values the same way, so the conditions are the same for both.
+
+use laravel::db;
+use laravel::prelude::*;
+use laravel::str::Ulid;
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::{Map, Value, json};
+
+use crate::models::rules::searched_number;
+use crate::models::{Entity, LinkedEntities, LinkedEntity, PropertyKind, PropertyValues, TypeProperty};
+
+/// How the filter of a number starts, before the user changes it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberFilter {
+    /// One value.
+    #[default]
+    Exactly,
+    /// From a value, to another one, or both.
+    Between,
+}
+
+/// The filters of an address, by the slug of their property, like `?filters[year]=1965`,
+/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[read]=yes` or `?filters[author]=<id>`.
+#[laravel::query]
+pub struct SentFilters {
+    #[default]
+    filters: Map<String, Value>,
+}
+
+/// The filters that a list applies: an item or an entity must match them all.
+#[derive(Debug, Default)]
+pub struct PropertyFilters {
+    filters: Vec<PropertyFilter>,
+    /// The entities that the filters look for, by id, for the page to name them.
+    entities: LinkedEntities,
+}
+
+#[derive(Debug)]
+struct PropertyFilter {
+    property: Ulid,
+    slug: String,
+    /// The type of the entities it links to, if it does.
+    entity_type: Option<Ulid>,
+    /// Whether the texts are stored without the spaces and hyphens they show.
+    is_formatted: bool,
+    wanted: Wanted,
+}
+
+#[derive(Debug)]
+enum Wanted {
+    Containing(String),
+    Exactly(i64),
+    Between { from: Option<i64>, to: Option<i64> },
+    Boolean(bool),
+    LinkedTo(Ulid),
+}
+
+/// The most characters of a text to look for.
+const SEARCH_LENGTH: usize = 255;
+
+impl Wanted {
+    /// What an address asks of a property of this kind, or `None` when it makes no sense. A new kind decides whether it
+    /// has a filter.
+    fn read(kind: PropertyKind, sent: &Value) -> Option<Self> {
+        match (kind, sent) {
+            (PropertyKind::Text | PropertyKind::LongText, Value::String(text)) => {
+                let text = text.trim();
+                // PostgreSQL takes no NUL character.
+                let is_valid = !text.is_empty() && !text.contains('\0') && text.chars().count() <= SEARCH_LENGTH;
+
+                is_valid.then(|| Self::Containing(text.to_owned()))
+            }
+            (PropertyKind::Number, Value::String(_)) => number(Some(sent)).map(Self::Exactly),
+            (PropertyKind::Number, Value::Object(limits)) => {
+                let (from, to) = (number(limits.get("from")), number(limits.get("to")));
+
+                (from.is_some() || to.is_some()).then_some(Self::Between { from, to })
+            }
+            (PropertyKind::Boolean, Value::String(choice)) => match choice.as_str() {
+                "yes" => Some(Self::Boolean(true)),
+                "no" => Some(Self::Boolean(false)),
+                _ => None,
+            },
+            (PropertyKind::Entity, Value::String(id)) => id.parse().ok().map(Self::LinkedTo),
+            (
+                PropertyKind::Text
+                | PropertyKind::LongText
+                | PropertyKind::Number
+                | PropertyKind::Boolean
+                | PropertyKind::Url
+                | PropertyKind::Entity,
+                _,
+            ) => None,
+        }
+    }
+
+    /// The entity it looks for, if it does.
+    fn entity(&self) -> Option<Ulid> {
+        match self {
+            Self::LinkedTo(entity) => Some(*entity),
+            _ => None,
+        }
+    }
+
+    /// The same as the address holds it.
+    fn sent(&self) -> Value {
+        match self {
+            Self::Containing(text) => json!(text),
+            Self::Exactly(number) => json!(number.to_string()),
+            Self::Between { from, to } => [("from", from), ("to", to)]
+                .into_iter()
+                .filter_map(|(end, number)| Some((end.to_owned(), json!(number.as_ref()?.to_string()))))
+                .collect::<Map<_, _>>()
+                .into(),
+            Self::Boolean(yes) => json!(if *yes { "yes" } else { "no" }),
+            Self::LinkedTo(entity) => json!(entity.to_string()),
+        }
+    }
+}
+
+fn number(sent: Option<&Value>) -> Option<i64> {
+    sent?.as_str()?.trim().parse().ok()
+}
+
+impl PropertyFilters {
+    /// The filters that the address `sent` for these `properties`. What names no property or makes no sense is left
+    /// out, never an error, so that a bookmark outlives a change of the type; so is an entity that is gone, or of
+    /// another type than its property's.
+    pub async fn read(sent: &SentFilters, properties: &[impl TypeProperty]) -> laravel::Result<Self> {
+        let mut filters: Vec<PropertyFilter> = properties
+            .iter()
+            .filter_map(|property| {
+                Some(PropertyFilter {
+                    property: property.id(),
+                    slug: property.slug().to_owned(),
+                    entity_type: property.entity_type(),
+                    is_formatted: property.rules().is_some_and(|rules| rules.format.is_some()),
+                    wanted: Wanted::read(property.kind(), sent.filters.get(property.slug())?)?,
+                })
+            })
+            .collect();
+
+        let ids: Vec<Ulid> = filters.iter().filter_map(|filter| filter.wanted.entity()).collect();
+        let entities = if ids.is_empty() {
+            Vec::new()
+        } else {
+            Entity::query().filter(Entity::id.is_in(&ids)).get().await?
+        };
+        filters.retain(|filter| {
+            filter.wanted.entity().is_none_or(|id| {
+                entities
+                    .iter()
+                    .any(|entity| entity.id == id && Some(entity.entity_type_id) == filter.entity_type)
+            })
+        });
+
+        Ok(Self {
+            filters,
+            entities: entities
+                .into_iter()
+                .map(|entity| {
+                    let named = LinkedEntity {
+                        title: entity.title,
+                        values: PropertyValues::new(),
+                    };
+                    (entity.id, named)
+                })
+                .collect(),
+        })
+    }
+
+    /// The condition of each filter, on the `values` of the items or the entities that a query reads.
+    pub(super) fn conditions(&self) -> impl Iterator<Item = db::Raw> {
+        self.filters.iter().map(PropertyFilter::condition)
+    }
+
+    /// The query string that asks for the same list, for the links to its other pages.
+    pub fn query(&self) -> Vec<(String, String)> {
+        let mut query = Vec::new();
+        for filter in &self.filters {
+            let name = format!("filters[{}]", filter.slug);
+            match filter.wanted.sent() {
+                Value::Object(ends) => query.extend(
+                    ends.iter()
+                        .filter_map(|(end, sent)| Some((format!("{name}[{end}]"), sent.as_str()?.to_owned()))),
+                ),
+                sent => query.extend(sent.as_str().map(|sent| (name, sent.to_owned()))),
+            }
+        }
+
+        query
+    }
+
+    /// Add the entities that the filters look for to those a page knows.
+    pub fn name_entities(&mut self, linked: &mut LinkedEntities) {
+        for (id, entity) in self.entities.drain() {
+            linked.entry(id).or_insert(entity);
+        }
+    }
+}
+
+/// As the page receives them: by slug, like in the address.
+impl Serialize for PropertyFilters {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(self.filters.iter().map(|filter| (&filter.slug, filter.wanted.sent())))
+    }
+}
+
+impl PropertyFilter {
+    fn condition(&self) -> db::Raw {
+        let property = self.property.to_string();
+
+        match &self.wanted {
+            Wanted::Containing(text) => {
+                let pattern = containing(text);
+                let number = searched_number(text)
+                    .filter(|_| self.is_formatted)
+                    .map(|number| containing(&number));
+
+                db::raw!(
+                    r#"(("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {pattern}
+                        OR ("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {number})"#
+                )
+            }
+            Wanted::Exactly(number) => between(&property, Some(*number), Some(*number)),
+            Wanted::Between { from, to } => between(&property, *from, *to),
+            Wanted::Boolean(yes) => db::raw!(r#"("values" -> {property}::text) = to_jsonb({yes}::boolean)"#),
+            // The two shapes of a link, which the index on `values` finds: a plain id, and an object with or without
+            // the value associated with the entity.
+            Wanted::LinkedTo(entity) => {
+                let entity = entity.to_string();
+
+                db::raw!(
+                    r#"("values" @> jsonb_build_object({property}::text, jsonb_build_array({entity}::text))
+                        OR "values" @> jsonb_build_object(
+                            {property}::text, jsonb_build_array(jsonb_build_object('entity', {entity}::text))
+                        ))"#
+                )
+            }
+        }
+    }
+}
+
+/// A number from one limit to the other, both included. A value that isn't a number never matches.
+fn between(property: &str, from: Option<i64>, to: Option<i64>) -> db::Raw {
+    let property = property.to_owned();
+
+    db::raw!(
+        r#"CASE jsonb_typeof("values" -> {property}::text)
+               WHEN 'number' THEN ("values" -> {property}::text)::numeric
+                   BETWEEN COALESCE({from}::bigint, '-Infinity'::numeric) AND COALESCE({to}::bigint, 'Infinity'::numeric)
+               ELSE FALSE
+           END"#
+    )
+}
+
+/// The `LIKE` pattern of the texts that have `search` in them, whose own wildcards are ordinary characters.
+pub(super) fn containing(search: &str) -> String {
+    let search = search.replace('\\', r"\\").replace('%', r"\%").replace('_', r"\_");
+
+    format!("%{search}%")
+}

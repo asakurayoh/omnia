@@ -40,11 +40,12 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format or limits |
+| `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
 | `position` | The order of the properties within their type |
 
 `shared_properties` (`app::models::SharedProperty`) has the `label`, `slug`, `kind`, `entity_type_id`, `multiple`,
-`link_value` and `rules` of each [shared property](#shared-properties). Its slug isn't unique there, only in the types
-that use it.
+`link_value`, `rules` and `default_filter` of each [shared property](#shared-properties). Its slug isn't unique there,
+only in the types that use it.
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
@@ -294,6 +295,15 @@ Another label, other rules, or requiring the value, deletes nothing. An item wit
 its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
 way, once no item has several entities: two rows of the same entity count as several.
 
+## Default filter
+
+A property of kind `number` has a **Default filter**: whether its [filter](items.md#filters) starts as **Exactly**, one
+value, or **Between**, from one to another. It suits what the property holds: a year is looked for by range, a number of
+players by value. Users can switch to the other one; once they enter a number, the address holds which.
+
+`default_filter` is refused with `errors.invalid` when it's neither, and is `exactly` when a request leaves it out.
+`PropertyChanges::between` resets it to `exactly` for the other kinds.
+
 ## Shared properties
 
 A shared property is defined once, for any item type to use, like the **Year** of books, records and films. Its section
@@ -301,7 +311,7 @@ is under the types, on the same page; entity types share none.
 
 | Common to every type that uses it | Each type's own |
 | --- | --- |
-| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules | **Required**, the order, the place in the header and on the card |
+| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, the default filter | **Required**, the order, the place in the header and on the card |
 
 Each type that uses it has a row in `item_type_properties`, with its own id and **a copy of what is common**. Items,
 headers and layouts only know that id, so sharing a property, adding it to a type or no longer sharing it rewrites none

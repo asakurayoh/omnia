@@ -11,10 +11,11 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
+use crate::models::filters::containing;
 use crate::models::rules::searched_number;
 use crate::models::{
-    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyValues, User, entity_ids,
-    permissions, records, values,
+    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters, PropertyValues, User,
+    entity_ids, permissions, records, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -44,27 +45,28 @@ pub struct Entity {
 }
 
 impl Entity {
-    /// A page of the type's entities, in alphabetical order of their titles, untitled ones last.
-    pub async fn of(entity_type: &EntityType) -> laravel::Result<Paginator<Self>> {
-        Self::query()
-            .filter(Self::entity_type_id.eq(entity_type.id))
+    /// A page of the type's entities that match the `filters`, in alphabetical order of their titles, untitled ones
+    /// last. The links to its other pages keep the filters.
+    pub async fn of(entity_type: &EntityType, filters: &PropertyFilters) -> laravel::Result<Paginator<Self>> {
+        let entities = Self::query().filter(Self::entity_type_id.eq(entity_type.id));
+
+        Ok(filters
+            .conditions()
+            .fold(entities, |entities, condition| entities.filter(condition))
             .order_by(Self::title)
             .order_by(Self::id)
             .paginate(PER_PAGE)
-            .await
+            .await?
+            .appends(filters.query()))
     }
 
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
     /// the digits of a number, in alphabetical order; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
         // A title shows an ISBN with hyphens, but a card copies its digits only.
-        let number = searched_number(search).map(|number| format!("%{number}%"));
-        let search = search
-            .trim()
-            .replace('\\', r"\\")
-            .replace('%', r"\%")
-            .replace('_', r"\_");
-        let pattern = format!("%{search}%");
+        let number = searched_number(search).map(|number| containing(&number));
+        let search = search.trim();
+        let pattern = containing(search);
         let matches = (!search.is_empty()).then(|| {
             db::raw!(
                 "(title COLLATE ignore_case_accents LIKE {pattern} \
@@ -162,7 +164,7 @@ impl Entity {
             .collect()
     }
 
-    /// The page of `Entity::of` that holds the entity.
+    /// The page of `Entity::of` that holds the entity, without any filter.
     pub async fn page(&self) -> laravel::Result<u64> {
         let (id, entity_type) = (self.id.to_string(), self.entity_type_id.to_string());
         let position: Option<i64> = db::query!(

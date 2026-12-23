@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
@@ -16,7 +17,7 @@ import AppLayout from '@/layouts/app-layout';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
-import type { Entity, EntityType, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, Entity, EntityType, Paginator, SharedProps } from '@/types';
 
 type Props = {
     /** With its properties and header. */
@@ -27,6 +28,8 @@ type Props = {
     entities: Paginator<Entity>;
     /** Those that `entities` link to, by id. */
     linkedEntities: LinkedEntities;
+    /** Those that `entities` match. */
+    filters: AppliedFilters;
     /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
     itemCounts: Record<string, number>;
     /** How many other entities of each type use each entity of the page, by entity id then type id, the same way. */
@@ -38,6 +41,7 @@ export default function Entities({
     entityTypes,
     entities,
     linkedEntities,
+    filters,
     itemCounts,
     entityCounts,
 }: Props) {
@@ -91,10 +95,71 @@ export default function Entities({
         };
     };
 
+    const heading = (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+            <h1 className="min-w-0 text-2xl font-semibold break-words">{entityType.plural}</h1>
+            {addButton}
+        </div>
+    );
+    const list = (
+        <>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-full whitespace-normal">{entityType.singular}</TableHead>
+                        <TableHead>
+                            <span className="sr-only">{t('common.actions')}</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {entities.data.map((entity) => (
+                        <TableRow key={entity.id}>
+                            <TableCell className="align-top whitespace-normal">
+                                <CardHeading
+                                    inRow
+                                    singular={entityType.singular}
+                                    header={entityType.header}
+                                    values={titleValues(entity)}
+                                />
+                            </TableCell>
+                            <TableCell className="align-top">
+                                <div className="flex items-center justify-end gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setEditing({ type: entityType, record: entity })}
+                                    >
+                                        <PencilIcon />
+                                        {t('common.edit')}
+                                    </Button>
+                                    {canDelete && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={t('common.delete')}
+                                            onClick={() =>
+                                                isUsed(entity) ? setUndeletable(entity) : setDeleting(entity)
+                                            }
+                                            className="text-muted-foreground hover:text-destructive size-8"
+                                        >
+                                            <Trash2Icon />
+                                        </Button>
+                                    )}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+            <Pagination paginator={entities} preserveScroll={false} />
+        </>
+    );
+
     return (
         <AppLayout>
             <Head title={entityType.plural} />
-            {entities.data.length === 0 ? (
+            {entities.total === 0 && Object.keys(filters).length === 0 ? (
                 <>
                     <h1 className="text-2xl font-semibold break-words">{entityType.plural}</h1>
                     <EmptyState
@@ -109,62 +174,15 @@ export default function Entities({
                     </EmptyState>
                 </>
             ) : (
-                <div className="flex w-full max-w-prose flex-col gap-6">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <h1 className="min-w-0 text-2xl font-semibold break-words">{entityType.plural}</h1>
-                        {addButton}
-                    </div>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-full whitespace-normal">{entityType.singular}</TableHead>
-                                <TableHead>
-                                    <span className="sr-only">{t('common.actions')}</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {entities.data.map((entity) => (
-                                <TableRow key={entity.id}>
-                                    <TableCell className="align-top whitespace-normal">
-                                        <CardHeading
-                                            inRow
-                                            singular={entityType.singular}
-                                            header={entityType.header}
-                                            values={titleValues(entity)}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="align-top">
-                                        <div className="flex items-center justify-end gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => setEditing({ type: entityType, record: entity })}
-                                            >
-                                                <PencilIcon />
-                                                {t('common.edit')}
-                                            </Button>
-                                            {canDelete && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    aria-label={t('common.delete')}
-                                                    onClick={() =>
-                                                        isUsed(entity) ? setUndeletable(entity) : setDeleting(entity)
-                                                    }
-                                                    className="text-muted-foreground hover:text-destructive size-8"
-                                                >
-                                                    <Trash2Icon />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                    <Pagination paginator={entities} preserveScroll={false} />
-                </div>
+                <PropertyFilteredList
+                    type={entityType}
+                    links={links}
+                    applied={filters}
+                    total={entities.total}
+                    heading={heading}
+                >
+                    {list}
+                </PropertyFilteredList>
             )}
             <EntityLinksContext value={links}>
                 <ValuesDialog

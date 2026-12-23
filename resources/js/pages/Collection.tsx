@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { ItemCard } from '@/components/items/item-card';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
@@ -15,7 +16,7 @@ import AppLayout from '@/layouts/app-layout';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import type { EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
 
@@ -30,9 +31,11 @@ type Props = {
     items: Paginator<Item>;
     /** The entities of `items`, by id. */
     linkedEntities: LinkedEntities;
+    /** Those that `items` match, on the page of a type. */
+    filters: AppliedFilters;
 };
 
-export default function Collection({ itemTypeId, itemTypes, entityTypes, items, linkedEntities }: Props) {
+export default function Collection({ itemTypeId, itemTypes, entityTypes, items, linkedEntities, filters }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, linkedEntities);
     const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
@@ -59,6 +62,37 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
         </Button>
     );
 
+    const heading = (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+            <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
+            {addButton}
+        </div>
+    );
+    const list = (
+        <>
+            <ul className="flex flex-col gap-4">
+                {items.data.map((item) => {
+                    const itemType = types.get(item.item_type_id);
+                    if (!itemType) return null;
+
+                    return (
+                        <ItemCard
+                            key={item.id}
+                            titleValues={titleValuesOf(item, itemType)}
+                            values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
+                            image={item.image && savedImage(`/items/${item.id}`, item.image)}
+                            itemType={itemType}
+                            hideType={!!shownType}
+                            onEdit={() => setEditing({ type: itemType, record: item })}
+                            onDelete={() => setDeleting({ itemType, item })}
+                        />
+                    );
+                })}
+            </ul>
+            <Pagination paginator={items} preserveScroll={false} />
+        </>
+    );
+
     const remove = ({ item, itemType }: DeleteTarget) =>
         router.delete(`/items/${item.id}`, {
             preserveScroll: true,
@@ -68,7 +102,7 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
     return (
         <AppLayout>
             <Head title={title} />
-            {items.total === 0 ? (
+            {items.total === 0 && Object.keys(filters).length === 0 ? (
                 <>
                     <h1 className="text-2xl font-semibold break-words">{title}</h1>
                     {itemTypes.length === 0 ? (
@@ -101,32 +135,15 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
                     )}
                 </>
             ) : (
-                <div className="flex w-full max-w-prose flex-col gap-6">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
-                        {addButton}
-                    </div>
-                    <ul className="flex flex-col gap-4">
-                        {items.data.map((item) => {
-                            const itemType = types.get(item.item_type_id);
-                            if (!itemType) return null;
-
-                            return (
-                                <ItemCard
-                                    key={item.id}
-                                    titleValues={titleValuesOf(item, itemType)}
-                                    values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
-                                    image={item.image && savedImage(`/items/${item.id}`, item.image)}
-                                    itemType={itemType}
-                                    hideType={!!shownType}
-                                    onEdit={() => setEditing({ type: itemType, record: item })}
-                                    onDelete={() => setDeleting({ itemType, item })}
-                                />
-                            );
-                        })}
-                    </ul>
-                    <Pagination paginator={items} preserveScroll={false} />
-                </div>
+                <PropertyFilteredList
+                    type={shownType}
+                    links={links}
+                    applied={filters}
+                    total={items.total}
+                    heading={heading}
+                >
+                    {list}
+                </PropertyFilteredList>
             )}
             <ItemTypePicker
                 open={choosing}

@@ -300,8 +300,8 @@ définissez-la une seule fois et partagez-la. Un changement à son libellé ou �
 types qui l’utilisent.
 
 Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité, **Plusieurs valeurs**, la
-valeur de chaque entité, ainsi que le format, les longueurs et les limites. Chaque type garde son propre choix
-**Obligatoire**, l’ordre de ses propriétés, son en-tête et sa carte.
+valeur de chaque entité, le format, les longueurs et les limites, ainsi que le filtre par défaut. Chaque type garde son
+propre choix **Obligatoire**, l’ordre de ses propriétés, son en-tête et sa carte.
 
 ### Créer une propriété partagée
 

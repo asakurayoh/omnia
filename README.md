@@ -8,8 +8,8 @@ but everything you collect — hence the name.
 > [!NOTE]
 > Omnia is at an early stage. What works today: first-run setup, sign-in with Google or a one-time code, an admin
 > settings page, item types and entity types with their properties, a collection to add, edit and delete items in, with
-> a page per item type, and shared entities, like authors, that items link to.
-> Sorting, searching and other filtering come next.
+> a page per item type, shared entities, like authors, that items link to, and filters on the properties of a list.
+> Sorting and searching come next.
 
 ## Quick start
 

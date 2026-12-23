@@ -7,7 +7,7 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::link::names_entity_type;
 use crate::models::records::{self, Records};
-use crate::models::{Entity, LinkValue, LogName, PropertyKind, PropertyRules, TypeProperty};
+use crate::models::{Entity, LinkValue, LogName, NumberFilter, PropertyKind, PropertyRules, TypeProperty};
 
 /// One field of the entities of a type, like the country of a publisher.
 #[model]
@@ -30,6 +30,9 @@ pub struct EntityTypeProperty {
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
+    /// How the filter of a number starts; the other kinds keep the default.
+    #[default]
+    pub default_filter: NumberFilter,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -121,6 +124,7 @@ impl ActivityModel for EntityTypeProperty {
             "multiple",
             "link_value",
             "rules",
+            "default_filter",
         ])
     }
 

@@ -31,10 +31,11 @@ type Props = {
     onChange: (value: string | null) => void;
     invalid: boolean;
     /**
-     * `field` holds one entity, and may be emptied; `change` holds one of a list, which only another one replaces;
-     * `add` holds none: each one chosen or added goes to a list, and the search starts over.
+     * `field` holds one entity, and may be emptied; `filter` does too, but adds none; `change` holds one of a list,
+     * which only another one replaces; `add` holds none: each one chosen or added goes to a list, and the search starts
+     * over.
      */
-    use?: 'field' | 'change' | 'add';
+    use?: 'field' | 'filter' | 'change' | 'add';
     /** The entities it leaves out, by id. */
     except?: string[];
     inputRef?: Ref<HTMLInputElement>;
@@ -106,7 +107,8 @@ function TypeCombobox({
 
     const addLabel = addText(type, t);
     const level = useFormLevel();
-    const canAdd = use !== 'change' && level <= deepestAdding;
+    const canAdd = (use === 'field' || use === 'add') && level <= deepestAdding;
+    const canClear = use === 'field' || use === 'filter';
     const titleOf = ({ heading }: Option) => entityName(type, heading.title, t);
 
     const choose = (chosen: string | null, details: { cancel: () => void }) => {
@@ -118,7 +120,7 @@ function TypeCombobox({
         }
         // Emptied, the field gets its entity back once left.
         if (!chosen && use === 'change') details.cancel();
-        if (!chosen && use !== 'field') return;
+        if (!chosen && !canClear) return;
         const entity = offered.find((option) => option.id === chosen);
         if (entity) links.remember(entity, entity.heading.title);
         onChange(chosen);
@@ -189,7 +191,7 @@ function TypeCombobox({
                                 }
                             }}
                         />
-                        {use === 'field' && <ComboboxClear aria-label={t('entities.clear')} />}
+                        {canClear && <ComboboxClear aria-label={t('entities.clear')} />}
                         <ComboboxTrigger aria-label={t('entities.show_list')} />
                     </ComboboxControl>
                     <ComboboxContent anchor={box}>

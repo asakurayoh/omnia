@@ -35,8 +35,9 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | Show its image, reduced | `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` (see [images](images.md#showing)) |
 
 - **The page** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a paginator of
-  30 (`Entity::of`). `linkedEntities` has those they [link to](items.md#links-to-entities), by id, in one query for the
-  page (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from the form. With
+  30 (`Entity::of`), with only those that match the [filters](items.md#filters) of the address, also sent as `filters`.
+  `linkedEntities` has those they [link to](items.md#links-to-entities), by id, in one query for the page
+  (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from the form. With
   `manage entity types`, the page also gets the number of items that use each entity (`itemCounts`,
   `Item::counts_by_entity`), and of other entities of each type (`entityCounts`, by entity id then by type id,
   `Entity::counts_by_entity`), empty for the others. An unknown slug answers `404`; a `?page=` past the last one
@@ -46,13 +47,14 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   (`Entity::options`), and the hyphens when it's a number, so that the digits of an ISBN find it, without those whose
   ids are in `?except[]=`. Its `LIKE` with `ignore_case_accents` needs PostgreSQL 18.
 - **Adding** takes `entity_type_id` and `values`, and redirects to the page of the list that holds the new entity
-  (`Entity::page`). An unknown type is refused on `entity_type_id` (`errors.invalid`). A request that asks for JSON, as
-  the **+** of a form does, gets the entity instead of the redirect.
+  (`Entity::page`), without the filters. An unknown type is refused on `entity_type_id` (`errors.invalid`). A request
+  that asks for JSON, as the **+** of a form does, gets the entity instead of the redirect.
 - **Editing** takes `values`, and replaces them all.
 - **Both** also take `accept_format`, the values to [save despite their format](items.md#saving-despite-the-format), and
   `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file for a type that
   doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
-- **Editing and deleting** redirect back to the page they came from, which leads to the last one if it's gone.
+- **Editing and deleting** redirect back to the page they came from, filters included, which leads to the last one if
+  it's gone.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity in use is
   [refused](#deleting-an-entity).
 
@@ -136,7 +138,8 @@ message.
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
 its title and subtitle (`CardHeading`), then **Edit** and, with `manage entity types`, the delete button. The other
 properties and the [image](images.md) are only in the form. The type's [card layout](entity-types.md#card-layout) isn't
-used there.
+used there. The page has the same [filters](items.md#the-filters-on-the-page) as an item type's, for the properties of
+the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type
