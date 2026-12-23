@@ -62,13 +62,26 @@ A form sends `image`, the file, or `remove_image`; `ImageChange::from_form` read
 file wins over `remove_image`. A form with a file is multipart, where every field is text, so `values` is then JSON text
 in a single field; `forms::values` (`src/support/forms.rs`) reads it either way.
 
+The form that [copies](items.md#copying-an-item) an item or an entity sends `copy_image_from`, the original's id,
+instead of uploading its image again. A file wins over it. The new row gets the image the original has when the form is
+sent, with its own files in its own folder (`ImageChange::Copy`), so deleting one never breaks the other:
+
+- **Who can copy it:** only the owner, for an item's; everyone, for an entity's. `image_to_copy`, in `actions::items`
+  and `actions::entities`, looks for the original among those the user sees.
+- **Refused:** an original that doesn't exist, that belongs to someone else, that has no image or, for an entity, that
+  is of another type, always with `errors.image_to_copy` on `image`, so the answer never says which.
+- **Locked:** the original's row, for share, until the transaction ends, so its files can't be deleted while they're
+  copied. It's locked where an edit locks its own row, in the [order of the
+  locks](entities.md#titles-made-of-other-entities).
+- **Lost files:** a file that the original lacks is left out of the copy too, and logged as a warning.
+
 `images::apply` makes the change within the transaction that writes the row, and returns the image to write, with
 `added`, `replaced` or `removed`, which `images::logged` turns into the property of the [activity
 log](activity-log.md)'s entry. Files can't be rolled back, so:
 
 - check everything else first, an entity's [duplicate](entities.md#duplicates) included: a refused form then makes no
   file;
-- the files of a new image are deleted if the transaction rolls back;
+- the files of a new image, copied or not, are deleted if the transaction rolls back;
 - those of the previous image are deleted only once it commits (`db::after_commit`); if that fails, the error is logged
   and the files stay behind;
 - lock the row before reading its image: two edits at once would otherwise leave the files of one behind.

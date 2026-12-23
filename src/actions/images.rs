@@ -32,6 +32,9 @@ pub enum ImageChange {
     Remove,
     /// With the contents of a new file.
     Replace(Vec<u8>),
+    /// With a copy of the files of this one, which another row has. The caller holds a lock on that row, so that the
+    /// files stay while they're copied.
+    Copy(Image),
 }
 
 /// What came of making the reduced images of an image again. When its original, whose path is given, can't be used,
@@ -54,6 +57,16 @@ impl ImageChange {
             None => Self::Keep,
         })
     }
+
+    /// A copy of the image of the `original` that a form names. One that has none, that is gone or that the user can't
+    /// see gets the same refusal, so that the answer never tells them apart.
+    pub fn copy_of(original: Option<Image>) -> laravel::Result<Self> {
+        let Some(image) = original else {
+            invalid!("image" => "errors.image_to_copy");
+        };
+
+        Ok(Self::Copy(image))
+    }
 }
 
 /// Make `change` to the image `current`, within the transaction that writes its row. Returns the image to write, and
@@ -67,6 +80,7 @@ pub async fn apply(
         ImageChange::Keep => return Ok((current, None)),
         ImageChange::Remove => None,
         ImageChange::Replace(contents) => Some(store(contents).await?),
+        ImageChange::Copy(original) => Some(copy(&original).await?),
     };
     let event = match (&current, &image) {
         (None, Some(_)) => Some("added"),
@@ -155,6 +169,31 @@ async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
     delete_on_rollback(folder.clone())?;
     storage::put(&original_path(&image), contents).await?;
     put_reduced(&folder, reduced).await?;
+
+    Ok(image)
+}
+
+/// Copy the files of `original` to a new image, so that deleting one leaves the other whole. They go if the current
+/// transaction rolls back. The copy lacks the files that `original` lacks: `images:regenerate` reports both, or makes
+/// their reduced images again.
+async fn copy(original: &Image) -> laravel::Result<Image> {
+    let image = Image {
+        id: str::ulid(),
+        ..original.clone()
+    };
+    delete_on_rollback(folder(&image))?;
+
+    let reduced = WIDTHS
+        .into_iter()
+        .filter_map(|width| Some((reduced_path(original, width)?, reduced_path(&image, width)?)));
+    for (from, to) in reduced.chain([(original_path(original), original_path(&image))]) {
+        match storage::copy(&from, &to).await {
+            Err(error) if error.is::<storage::NotFound>() => {
+                tracing::warn!(from, "A file of an image to copy is missing");
+            }
+            copied => copied?,
+        }
+    }
 
     Ok(image)
 }

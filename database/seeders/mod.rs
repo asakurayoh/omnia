@@ -479,7 +479,14 @@ async fn item(
     image: Option<&[u8]>,
 ) -> laravel::Result<()> {
     let fields = fields(&item_type.properties, values);
-    Box::pin(items::create(user, item_type.id, fields.into(), image_change(image))).await?;
+    Box::pin(items::create(
+        user,
+        item_type.id,
+        fields.into(),
+        image_change(image),
+        None,
+    ))
+    .await?;
 
     Ok(())
 }
@@ -551,6 +558,7 @@ async fn entity(entity_type: &EntityType, values: &[(&str, Value)], image: Optio
         entity_type.id,
         fields.into(),
         image_change(image),
+        None,
         false,
     ))
     .await?;

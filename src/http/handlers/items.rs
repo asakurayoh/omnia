@@ -24,6 +24,9 @@ pub struct StoreItem {
     accept_format: Vec<String>,
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
+    /// One of the user's items, whose image the new one gets a copy of. A file wins over it.
+    #[validate(invalid = "errors.invalid")]
+    copy_image_from: Option<Ulid>,
 }
 
 /// Redirects to the first page of the list the form was opened from, where the new item is: that of its type, or of
@@ -39,6 +42,7 @@ pub async fn store(
         form.item_type_id,
         forms::values(form.values, form.accept_format)?,
         image,
+        form.copy_image_from,
     )
     .await?;
 

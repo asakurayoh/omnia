@@ -17,8 +17,8 @@ When there is no entity type yet, the menu doesn’t show: ask an administrator 
 
 The page lists the entities in alphabetical order, 30 at a time; **Previous** and **Next**, under the list, change page.
 Each one shows its name, often with a detail below it, like “Frank Herbert” and “American”. Select **Edit** to see the
-rest. The administrators choose what names an entity; when what it uses is empty, the list says “Untitled author” and
-puts it last.
+rest; on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty, the list
+says “Untitled author” and puts it last.
 
 ## Filter a list of entities
 
@@ -66,16 +66,29 @@ Omnia also asks when you edit an entity and give it a name that another one has;
 
 ## Edit an entity
 
-1. On its row, select **Edit**.
+1. On its row, select **Edit** (on a phone, the pencil).
 2. Change the values or the [image](#add-an-image), then select **Save**.
 
 The change shows for everyone, on every item and every other entity that uses it too. When the name of others is made
 from it, theirs changes at once.
 
+## Copy an entity
+
+To add an entity that looks like another one, start from a copy.
+
+1. On its row, select the copy button (the two sheets). On a phone, select the three dots, then **Copy**.
+2. The form of a new entity opens, with “Copied from Frank Herbert.” under its title. Its values are filled in, and its
+   image when the type allows one. Change what differs.
+3. Select **Add**. If you kept the same name, Omnia [asks before it adds another](#when-the-name-already-exists).
+
+Nothing is added before that, and the original never changes. A value or an image can be refused, as in the copy of an
+item: see [Copy an item](my-collection.md#copy-an-item).
+
 ## Delete an entity
 
-Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then **Delete**:
-the entity is removed for everyone, with its image. This can’t be undone.
+Only administrators, who manage entity types, have the delete button (the bin) on each row; on a phone, it’s **Delete**,
+under the three dots. Select it, then confirm with **Delete**: the entity is removed for everyone, with its image. This
+can’t be undone.
 
 An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be
 deleted. A small dialog says how many use it, like “6 items use it.”, counting everyone’s collections, or “2 publishers

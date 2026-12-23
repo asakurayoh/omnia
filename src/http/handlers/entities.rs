@@ -67,6 +67,9 @@ pub struct StoreEntity {
     accept_format: Vec<String>,
     #[validate(invalid = "errors.image_type")]
     image: Option<UploadedFile>,
+    /// An entity of the type, whose image the new one gets a copy of. A file wins over it.
+    #[validate(invalid = "errors.invalid")]
+    copy_image_from: Option<Ulid>,
     /// Add it even when another one has the same title.
     #[serde(default)]
     accept_duplicate: bool,
@@ -81,6 +84,7 @@ pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response
         form.entity_type_id,
         forms::values(form.values, form.accept_format)?,
         image,
+        form.copy_image_from,
         form.accept_duplicate,
     )
     .await?;

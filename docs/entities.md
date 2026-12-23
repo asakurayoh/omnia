@@ -53,6 +53,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 - **Both** also take `accept_format`, the values to [save despite their format](items.md#saving-despite-the-format), and
   `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file for a type that
   doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
+- **Adding** also takes `copy_image_from`, for [a copy](items.md#copying-an-item). When the type doesn't allow an image,
+  it is ignored: the copy has none.
 - **Editing and deleting** redirect back to the page they came from, filters included, which leads to the last one if
   it's gone.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity in use is
@@ -102,8 +104,9 @@ which is always possible since [titles never loop](entity-types.md#properties-th
   untitled ones. It gets its title as soon as the other one does. In the page, `renderHeader` shows “Untitled country”
   in its place.
 - **Saving an entity locks its rows in this order,** after the types: the entities that its title shows
-  (`hold_shown`, `FOR SHARE`, type by type in the sorted order), itself (`Entity::lock`), the others that it links to
-  (`Entity::hold`), then those whose title shows it. Whoever renames a country waits for the publishers being saved with
+  (`hold_shown`, `FOR SHARE`, type by type in the sorted order), itself (`Entity::lock`), or the one whose image a new
+  one [copies](images.md#saving) (`image_to_copy`, `FOR SHARE`), the others that it links to (`Entity::hold`), then
+  those whose title shows it. Whoever renames a country waits for the publishers being saved with
   it, then sees them; whoever saves a publisher waits for the country's new name.
 
 ## Duplicates
@@ -120,7 +123,8 @@ confirmed:
 
 Case, accents and extra spaces don't count: “emile  zola” is a duplicate of “Émile Zola”. `Entity::same_title` compares
 with `ignore_case_accents`, an ICU collation that the migration of the table creates. The subtitle doesn't count, an
-untitled entity is never a duplicate, and editing asks only when the title changes.
+untitled entity is never a duplicate, and editing asks only when the title changes. [A copy](items.md#copying-an-item)
+whose title is left as it was therefore asks.
 
 ## Deleting an entity
 
@@ -136,10 +140,10 @@ message.
 ## The page
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
-its title and subtitle (`CardHeading`), then **Edit** and, with `manage entity types`, the delete button. The other
-properties and the [image](images.md) are only in the form. The type's [card layout](entity-types.md#card-layout) isn't
-used there. The page has the same [filters](items.md#the-filters-on-the-page) as an item type's, for the properties of
-the entity type.
+its title and subtitle (`CardHeading`), then `EntityActions`: **Edit**, **Copy** and, with `manage entity types`, the
+delete button; on a phone, a pencil and a menu with the others. The other properties and the [image](images.md) are only
+in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
+[filters](items.md#the-filters-on-the-page) as an item type's, for the properties of the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type

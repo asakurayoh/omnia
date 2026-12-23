@@ -1,9 +1,10 @@
 # Items
 
 An item is one thing of a user's collection, like a particular book: a value for some of the properties of its [item
-type](item-types.md), and an optional [image](images.md). Every signed-in user adds, edits and deletes their own items
-on **My collection** (`/`, or `/collection/{slug}` for those of one type), with a form built from the properties of the
-type. Nobody else sees or changes them; administrators read what happens to them in the [activity log](activity-log.md).
+type](item-types.md), and an optional [image](images.md). Every signed-in user adds, copies, edits and deletes their own
+items on **My collection** (`/`, or `/collection/{slug}` for those of one type), with a form built from the properties
+of the type. Nobody else sees or changes them; administrators read what happens to them in the [activity
+log](activity-log.md).
 
 ## Data
 
@@ -60,17 +61,34 @@ Both pages render `Collection` (`collection::render`) with:
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
-the values to [save despite their format](#saving-despite-the-format), and `image`, a file, and `PUT` takes
-`remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
+the values to [save despite their format](#saving-despite-the-format), and `image`, a file. `POST` also takes
+`copy_image_from`, and `PUT` `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
 (`ItemPolicy::manage`).
 
-Adding redirects to the first page of the list the form was opened from, without its filters, so the new item is there:
-the page of its type when the request comes from there, by its `Referer`, `/` otherwise. Editing and deleting redirect
-back to the page the user was on (`Redirect::back`); when deleting its only item makes that page disappear, the list
-then leads to its last one. The filters stay, so an edited item that no longer matches them leaves the list.
+Adding, a copy included, redirects to the first page of the list the form was opened from, without its filters, so the
+new item is there: the page of its type when the request comes from there, by its `Referer`, `/` otherwise. Editing and
+deleting redirect back to the page the user was on (`Redirect::back`); when deleting its only item makes that page
+disappear, the list then leads to its last one. The filters stay, so an edited item that no longer matches them leaves
+the list.
 
 The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values, makes the files of
 the image and writes, in one transaction. An edit or a deletion locks the item's row first.
+
+## Copying an item
+
+**Copy**, on a card, opens the form of a new item with the values and the image of the original: `ValuesDialog` gets it
+as `original` in its target, rather than as the `record` to edit, and says “Copied from Dune.” under its title. There is
+no route for it, since nothing is created before **Add**, which sends the usual `POST /items`:
+
+- **The values** start as those of the original: its web addresses with their texts, its
+  [entities](#links-to-entities) with what is associated with them. They are checked like any new ones: one that no
+  longer follows the rules of its property shows its error, and one [saved despite its
+  format](#saving-despite-the-format) has to be accepted again.
+- **The image** is copied by the server, from `copy_image_from` (see [saving an image](images.md#saving)), unless the
+  form replaced or removed it.
+- **The activity log** has an addition like any other: nothing says it is a copy.
+
+[Entities](entities.md) are copied the same way.
 
 ## Filters
 

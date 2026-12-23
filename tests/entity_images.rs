@@ -3,6 +3,7 @@ use app::testing::{activities, image_files, last_activity};
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::storage;
+use laravel::str::Ulid;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -71,6 +72,31 @@ async fn add(
         .assert_redirect_to(format!("/entities/{}", of.0.slug));
 
     named(title).await
+}
+
+/// Add an entity with a copy of the image of the entity `source`, as the form of a copy does.
+async fn copy_image(
+    app: &Application,
+    user: &User,
+    (entity_type, name): &(EntityType, EntityTypeProperty),
+    title: &str,
+    source: Ulid,
+    more: Value,
+) -> TestResponse {
+    let mut form = json!({
+        "entity_type_id": entity_type.id,
+        "values": { name.id.to_string(): title },
+        "copy_image_from": source,
+    });
+    form.as_object_mut()
+        .expect("an object")
+        .extend(more.as_object().expect("an object").clone());
+
+    app.post("/entities")
+        .acting_as(user)
+        .json(form)
+        .header("Accept", "text/html")
+        .await
 }
 
 async fn named(title: &str) -> laravel::Result<Entity> {
@@ -489,6 +515,76 @@ async fn the_images_regenerate_command_covers_entities(app: Application) -> lara
             frank.id
         ))
         .assert_error_output_contains("0 images regenerated, 1 failed.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_copy_asks_about_its_title_then_gets_its_own_image(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let authors = entity_type("Authors", true).await?;
+    let frank = add(&app, &user, &authors, "Frank Herbert").await?;
+    let before = image_files().await?;
+    // Any user copies it.
+    let other = User::factory().create().await?;
+    let copy = async |more: Value| copy_image(&app, &other, &authors, "Frank Herbert", frank.id, more).await;
+
+    copy(json!({}))
+        .await
+        .assert_invalid_messages(&[("duplicate", "Frank Herbert")]);
+    assert_eq!(image_files().await?, before);
+
+    copy(json!({ "accept_duplicate": true }))
+        .await
+        .assert_redirect_to("/entities/authors");
+    let copied = named("Frank Herbert").await?;
+    assert_ne!(copied.id, frank.id);
+    assert_ne!(image_of(&copied).id, image_of(&frank).id);
+    assert_eq!(last_activity().await?.properties["image"], json!("added"));
+    assert_eq!(image_files().await?.len(), 8);
+
+    let admin = User::factory().admin().create().await?;
+    app.delete(format!("/entities/{}", frank.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/");
+    let left = image_files().await?;
+    assert_eq!(left.len(), 4);
+    assert!(
+        left.iter()
+            .all(|file| file.starts_with(&format!("images/{}/", image_of(&copied).id))),
+        "only the copy's files are left: {left:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_image_to_copy_that_is_gone_or_of_another_type_is_refused_unless_the_type_allows_none(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let authors = entity_type("Authors", true).await?;
+    let publishers = entity_type("Publishers", false).await?;
+    let frank = add(&app, &user, &authors, "Frank Herbert").await?;
+    let without = create!(Entity::factory() { entity_type_id: authors.0.id }).await?;
+
+    let countries = entity_type("Countries", true).await?;
+    let france = add(&app, &user, &countries, "France").await?;
+
+    for source in [without.id, france.id, laravel::str::ulid()] {
+        copy_image(&app, &user, &authors, "Ursula K. Le Guin", source, json!({}))
+            .await
+            .assert_invalid_messages(&[("image", "errors.image_to_copy")]);
+    }
+
+    copy_image(&app, &user, &publishers, "Chilton Books", frank.id, json!({}))
+        .await
+        .assert_redirect_to("/entities/publishers");
+    assert_eq!(named("Chilton Books").await?.image, None);
+    assert_eq!(image_files().await?.len(), 8);
 
     Ok(())
 }

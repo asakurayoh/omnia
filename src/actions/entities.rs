@@ -1,7 +1,7 @@
 //! The entities of each type, shared by every user. Each write loads the entity's type with its properties first: the
 //! values are checked against them, its header gives the title, and the activity log names them (see
 //! `Entity::before_activity_logged`). A write locks every entity type, then the entities its title shows, then the
-//! entity, then those whose title shows it (see `Titles`).
+//! entity, or the one whose image a new one copies, then those whose title shows it (see `Titles`).
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -12,14 +12,16 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Entity, EntityType, Item, SentValues, Titles, as_stored_now};
+use crate::models::{Entity, EntityType, Image, Item, SentValues, Titles, as_stored_now};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
-/// refused (see [`refuse_duplicate`]).
+/// refused (see [`refuse_duplicate`]). Without a file in `image`, it gets a copy of the image of the entity
+/// `copy_image_from`, or none when its type doesn't allow one.
 pub async fn create(
     entity_type_id: Ulid,
     values: SentValues,
     image: ImageChange,
+    copy_image_from: Option<Ulid>,
     accept_duplicate: bool,
 ) -> laravel::Result<Entity> {
     db::transaction(async move |_| {
@@ -28,8 +30,14 @@ pub async fn create(
             invalid!("entity_type_id" => "errors.invalid");
         };
         titles.hold_shown(entity_type, &values.fields).await?;
+        // Locked where an edit locks its entity, but refused only once the values are right.
+        let original = match (&image, copy_image_from) {
+            (ImageChange::Keep, Some(id)) if entity_type.allows_image => Some(image_to_copy(entity_type.id, id).await?),
+            _ => None,
+        };
         let values = values::checked(&entity_type.properties, values).await?;
         refuse_image_not_allowed(entity_type, &image)?;
+        let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let title = titles.title(entity_type, &values).await?;
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
@@ -53,6 +61,18 @@ pub async fn create(
         Ok(entity)
     })
     .await
+}
+
+/// The image of an entity of the type, which every user sees, under a lock that keeps its files in place until the end of
+/// the transaction. One of another type is as good as none: its lock could come out of the order of [`Titles`].
+async fn image_to_copy(entity_type: Ulid, id: Ulid) -> laravel::Result<Option<Image>> {
+    let entity = Entity::query()
+        .filter(Entity::entity_type_id.eq(entity_type))
+        .shared_lock()
+        .find(id)
+        .await?;
+
+    Ok(entity.and_then(|entity| entity.image))
 }
 
 /// Replace the entity's values and apply `image` to its image; its type never changes. Unless `accept_duplicate`, a new

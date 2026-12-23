@@ -19,8 +19,8 @@ un.
 
 La page présente les entités en ordre alphabétique, 30 à la fois; **Précédent** et **Suivant**, sous la liste, changent
 de page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et « Américain ».
-Sélectionnez **Modifier** pour voir le reste. Les administrateurs choisissent ce qui nomme une entité; quand ce qu’il
-faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
+Sélectionnez **Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui
+nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
 
 ## Filtrer une liste d’entités
 
@@ -73,16 +73,31 @@ Omnia le demande aussi quand vous modifiez une entité et lui donnez le nom d’
 
 ## Modifier une entité
 
-1. Sur sa ligne, sélectionnez **Modifier**.
+1. Sur sa ligne, sélectionnez **Modifier** (sur un téléphone, le crayon).
 2. Changez les valeurs ou l’[image](#ajouter-une-image), puis sélectionnez **Enregistrer**.
 
 Tout le monde voit le changement, y compris sur tous les items et toutes les autres entités qui l’utilisent. Quand le
 nom de certaines est formé à partir du sien, il change aussitôt.
 
+## Copier une entité
+
+Pour ajouter une entité qui ressemble à une autre, partez d’une copie.
+
+1. Sur sa ligne, sélectionnez le bouton de copie (les deux feuilles). Sur un téléphone, sélectionnez les trois points,
+   puis **Copier**.
+2. Le formulaire d’une nouvelle entité s’ouvre, avec « Copié de Frank Herbert. » sous son titre. Les valeurs y sont
+   déjà, ainsi que l’image quand le type en permet une. Changez ce qui diffère.
+3. Sélectionnez **Ajouter**. Si vous avez gardé le même nom, Omnia [demande une confirmation avant d’en ajouter une
+   autre](#quand-le-nom-existe-déjà).
+
+Rien n’est ajouté avant, et l’original ne change jamais. Une valeur ou une image peut être refusée, comme dans la copie
+d’un item : voir [Copier un item](my-collection.md#copier-un-item).
+
 ## Supprimer une entité
 
-Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne.
-Sélectionnez-le, puis **Supprimer** : l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
+Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne;
+sur un téléphone, c’est **Supprimer**, sous les trois points. Sélectionnez-le, puis confirmez avec **Supprimer** :
+l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
 
 Une entité que des items ou d’autres entités utilisent, même seulement comme valeur d’une autre, comme le personnage
 d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent. »,

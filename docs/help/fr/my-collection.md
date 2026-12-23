@@ -219,7 +219,8 @@ filtre actif a aussi une étiquette sous le titre de la page, comme « Année : 
 
 Les filtres figurent dans l’adresse : vous pouvez recharger la page ou l’ajouter à vos favoris. Une autre personne qui
 ouvre la même adresse voit ses propres items, pas les vôtres. Quand vous modifiez un item et qu’il ne correspond plus,
-il quitte la liste. Quand vous en ajoutez un, les filtres sont effacés, pour que vous le voyiez.
+il quitte la liste. Quand vous en ajoutez ou en copiez un, les filtres sont effacés, pour que vous
+voyiez le nouveau.
 
 ## Modifier un item
 
@@ -230,6 +231,25 @@ il quitte la liste. Quand vous en ajoutez un, les filtres sont effacés, pour qu
 3. Sélectionnez **Enregistrer**. Vous restez à la même page de votre collection.
 
 Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
+
+## Copier un item
+
+Pour ajouter un item qui ressemble à un autre, comme le tome suivant d’une série, copiez-le plutôt que de tout remplir
+de nouveau.
+
+1. Sur la carte de l’item, sélectionnez **Copier**. Le formulaire d’un nouvel item s’ouvre, avec « Copié de Dune. » sous
+   son titre. Les valeurs et l’image y sont déjà.
+2. Changez ce qui diffère. Vous pouvez aussi remplacer ou retirer l’[image](#ajouter-une-image), puis retrouver celle de
+   l’original avec **Remettre l’image précédente**.
+3. Sélectionnez **Ajouter**.
+
+Rien n’est ajouté avant : **Annuler** laisse votre collection comme elle était. L’original ne change jamais, et la copie
+a sa propre image : supprimer un des deux items laisse celle de l’autre en place.
+
+Les valeurs sont vérifiées comme celles de tout nouvel item. Une valeur qui n’est plus acceptée doit être
+[corrigée](#corriger-une-valeur-refusée), et **Enregistrer malgré l’erreur** doit être coché de nouveau. Si l’original a
+perdu son image ou a été supprimé entre-temps, Omnia l’indique quand vous sélectionnez **Ajouter** : retirez l’image, ou
+choisissez-en une autre.
 
 ## Supprimer un item
 

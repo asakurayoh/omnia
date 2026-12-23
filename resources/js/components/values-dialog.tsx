@@ -33,6 +33,7 @@ import {
     valuesOf,
 } from '@/lib/item-values';
 import { formatError, isFormatError } from '@/lib/property-rules';
+import { startsWithVowel } from '@/lib/text';
 import { bodyContainer, cn } from '@/lib/utils';
 import { isWebAddress } from '@/lib/web-address';
 import type { Entity, EntityType, Item, ItemType, ItemValue, PropertyRules } from '@/types';
@@ -41,6 +42,8 @@ import type { Entity, EntityType, Item, ItemType, ItemValue, PropertyRules } fro
 export type ValuesDialogTarget = {
     type: ItemType | EntityType;
     record?: Item | Entity;
+    /** The one whose values and image the form of a new one starts with. */
+    original?: Item | Entity;
     /** What the form of a new one starts with, by property id. */
     startingValues?: Record<string, ItemValue>;
 };
@@ -88,13 +91,29 @@ export function ValuesDialog({
             ? t('items.edit_title', { name: itemTitle(type, named(type.properties, record.values), t) })
             : newItemTitle(type, t);
 
+    const description = ({ type, original }: ValuesDialogTarget) => {
+        if (!original) return undefined;
+        const name = itemTitle(type, named(type.properties, original.values), t);
+
+        return t(startsWithVowel(name, t.locale) ? 'items.copied_from_vowel' : 'items.copied_from', { name });
+    };
+
+    /** Another one starts another form, even while the one before is still closing. */
+    const keyOf = ({ type, record, original }: ValuesDialogTarget) =>
+        original ? `copy-${original.id}` : (record?.id ?? type.id);
+
     return (
         // In place, rendered at the end of the body, so its form isn't nested in the other one.
         <Dialog open={!!target} onOpenChange={onOpenChange} container={inPlace ? bodyContainer() : undefined}>
             {shown && (
                 <FormLevelContext value={level}>
-                    <FormDialogContent wide title={title(shown)} finalFocus={finalFocus}>
-                        <Form key={shown.record?.id ?? shown.type.id} family={family} {...shown} onSaved={onSaved} />
+                    <FormDialogContent
+                        wide
+                        title={title(shown)}
+                        description={description(shown)}
+                        finalFocus={finalFocus}
+                    >
+                        <Form key={keyOf(shown)} family={family} {...shown} onSaved={onSaved} />
                     </FormDialogContent>
                 </FormLevelContext>
             )}
@@ -119,8 +138,8 @@ type FormData = {
 
 type FormProps = ValuesDialogTarget & { family: Family; onSaved: (added?: Entity) => void };
 
-const startOf = ({ type, record, startingValues }: ValuesDialogTarget): FormData => {
-    const values = draftOf(type.properties, record?.values ?? startingValues ?? {});
+const startOf = ({ type, record, original, startingValues }: ValuesDialogTarget): FormData => {
+    const values = draftOf(type.properties, (record ?? original)?.values ?? startingValues ?? {});
 
     return {
         values,
@@ -184,7 +203,14 @@ type ValuesFormHandle = Pick<
     'data' | 'setData' | 'errors' | 'clearErrors' | 'setError' | 'isDirty' | 'processing'
 >;
 
-function ValuesForm({ family, type, record, form, send }: FormProps & { form: ValuesFormHandle; send: Send }) {
+function ValuesForm({
+    family,
+    type,
+    record,
+    original,
+    form,
+    send,
+}: FormProps & { form: ValuesFormHandle; send: Send }) {
     const t = useTranslation();
     const { named } = useLinkedEntities();
     const { shake, ...shaking } = useShake();
@@ -193,7 +219,9 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
     const { path, typeField } = families[family];
     // An item can always have one, an entity only when its type allows it.
     const hasImage = !('allows_image' in type) || type.allows_image;
-    const image = record?.image ?? null;
+    /** What the image of the form comes from, until it's replaced or removed. */
+    const source = record ?? original;
+    const image = source?.image ?? null;
 
     // Given a function, Inertia keeps the chosen file itself rather than a copy.
     const setValue = (id: string, value: DraftValue) =>
@@ -279,7 +307,10 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                 values: form.data.image ? JSON.stringify(values) : values,
                 ...(accepted.length > 0 ? { accept_format: accepted } : {}),
                 ...(form.data.image ? { image: form.data.image } : {}),
-                ...(form.data.remove_image ? { remove_image: true } : {}),
+                ...(record && form.data.remove_image ? { remove_image: true } : {}),
+                ...(original?.image && hasImage && !form.data.image && !form.data.remove_image
+                    ? { copy_image_from: original.id }
+                    : {}),
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
             },
             {
@@ -304,8 +335,8 @@ function ValuesForm({ family, type, record, form, send }: FormProps & { form: Va
                             <ImageField
                                 file={form.data.image}
                                 saved={
-                                    record && image && !form.data.remove_image
-                                        ? savedImage(`${path}/${record.id}`, image)
+                                    source && image && !form.data.remove_image
+                                        ? savedImage(`${path}/${source.id}`, image)
                                         : null
                                 }
                                 onChange={(file) => setImage(file)}

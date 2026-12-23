@@ -1,10 +1,11 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { LibraryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { LibraryIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { EntityActions } from '@/components/entities/entity-actions';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
@@ -124,29 +125,16 @@ export default function Entities({
                                 />
                             </TableCell>
                             <TableCell className="align-top">
-                                <div className="flex items-center justify-end gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setEditing({ type: entityType, record: entity })}
-                                    >
-                                        <PencilIcon />
-                                        {t('common.edit')}
-                                    </Button>
-                                    {canDelete && (
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label={t('common.delete')}
-                                            onClick={() =>
-                                                isUsed(entity) ? setUndeletable(entity) : setDeleting(entity)
-                                            }
-                                            className="text-muted-foreground hover:text-destructive size-8"
-                                        >
-                                            <Trash2Icon />
-                                        </Button>
-                                    )}
-                                </div>
+                                <EntityActions
+                                    name={itemTitle(entityType, titleValues(entity), t)}
+                                    onEdit={() => setEditing({ type: entityType, record: entity })}
+                                    onCopy={() => setEditing({ type: entityType, original: entity })}
+                                    onDelete={
+                                        canDelete
+                                            ? () => (isUsed(entity) ? setUndeletable(entity) : setDeleting(entity))
+                                            : undefined
+                                    }
+                                />
                             </TableCell>
                         </TableRow>
                     ))}

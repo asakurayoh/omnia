@@ -2,11 +2,15 @@
 //! any other test would hide them, so each of these has a database of its own, where its writes are committed.
 
 use std::collections::HashMap;
+use std::io::Cursor;
 
 use app::actions::images::ImageChange;
 use app::actions::{activity_log, entities, entity_types};
 use app::models::{Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind};
-use laravel::model::create;
+use app::testing::image_files;
+use image::{ImageFormat, RgbImage};
+use laravel::model::{create, update};
+use laravel::storage;
 use laravel::task::sleep;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -29,6 +33,10 @@ fn loops() -> Application {
 
 fn mutual() -> Application {
     app::testing::committing("mutual")
+}
+
+fn copies() -> Application {
+    app::testing::committing("copies")
 }
 
 async fn entity_type(slug: &str) -> laravel::Result<EntityType> {
@@ -91,6 +99,7 @@ async fn add<const N: usize>(
         entity_type.id,
         fields(values).into(),
         ImageChange::Keep,
+        None,
         true,
     ))
     .await
@@ -119,6 +128,13 @@ fn assert_refused(first: laravel::Result<()>, second: laravel::Result<()>, messa
         messages.iter().any(|message| refusal.contains(message)),
         "unexpected refusal: {refusal}"
     );
+}
+
+fn portrait() -> laravel::Result<ImageChange> {
+    let mut contents = Cursor::new(Vec::new());
+    RgbImage::new(8, 8).write_to(&mut contents, ImageFormat::Png)?;
+
+    Ok(ImageChange::Replace(contents.into_inner()))
 }
 
 async fn name_of(entity_type: &EntityType) -> laravel::Result<EntityTypeProperty> {
@@ -222,6 +238,53 @@ async fn entities_that_link_to_each_other_are_saved_at_the_same_time(app: Applic
 
         assert_eq!(json!(Entity::find_or_fail(person.id).await?.title), named);
     }
+
+    Ok(())
+}
+
+#[laravel::test(app = copies)]
+async fn a_copy_never_lacks_the_files_of_an_image_removed_at_the_same_time(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (people, places) = (entity_type("people").await?, entity_type("places").await?);
+    update!(EntityType::query().filter(EntityType::id.eq(people.id)) { allows_image: true }).await?;
+    let (home, name) = (link(&people, &places).await?, name_of(&places).await?);
+    save_title(&places, &["name"]).await?;
+    save_title(&people, &["linked"]).await?;
+    let place = add(&places, []).await?;
+    let values = || fields([(&home, json!([place.id]))]).into();
+    let mut copies = 0;
+
+    for round in 0..ROUNDS {
+        let mut person = as_console(entities::create(people.id, values(), portrait()?, None, true)).await?;
+        let copy = entities::create(people.id, values(), ImageChange::Keep, Some(person.id), true);
+        let (copied, removed, renamed) = join!(
+            as_console(copy),
+            async {
+                // Later each time, so that it falls at every step of the copy.
+                sleep(round.milliseconds()).await;
+                as_console(entities::update(&mut person, values(), ImageChange::Remove, true)).await
+            },
+            // Its locks on the place, then on those whose title shows it, cross those of the two others.
+            edit(&place, [(&name, json!(format!("Place {round}")))]),
+        );
+        removed?;
+        renamed?;
+
+        match copied {
+            Ok(copy) => {
+                copies += 1;
+                let folder = format!("images/{}/", copy.image.expect("a copied image").id);
+                let files = image_files().await?;
+                assert_eq!(files.iter().filter(|file| file.starts_with(&folder)).count(), 4);
+            }
+            Err(refusal) => assert!(
+                format!("{refusal:?}").contains("errors.image_to_copy"),
+                "unexpected refusal: {refusal:?}"
+            ),
+        }
+    }
+    assert!(copies > 0, "every copy was refused");
 
     Ok(())
 }
