@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { translator } from '@/lib/i18n';
 import { normalizeText, ruleError, rulesDraftOf, rulesErrors, rulesOf, showText } from '@/lib/property-rules';
+import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
 import type { TextFormat } from '@/types';
 
 import formatCases from '../../../tests/fixtures/text-formats.json';
@@ -12,7 +13,7 @@ describe('the formats the server has too', () => {
 
     it.each(formatCases as Case[])('$format $text', ({ format, text, stored, shown }) => {
         expect(normalizeText(format, text)).toBe(stored);
-        expect(showText(format, text)).toBe(shown);
+        expect(showText(format, text, shippedIsbnRanges)).toBe(shown);
     });
 });
 

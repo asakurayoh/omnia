@@ -696,7 +696,7 @@ async fn an_entry_titles_an_item_by_the_fields_of_its_entities(app: Application)
         .assert_redirect_to("/");
 
     let logged = &item_entries().await?[0];
-    assert_eq!(logged.properties["title"], json!("no. 978-0-30-640615-7"));
+    assert_eq!(logged.properties["title"], json!("no. 978-0-306-40615-7"));
     assert_eq!(
         logged.properties["entities"][publisher.id.to_string()]["title"],
         json!("Gollancz")

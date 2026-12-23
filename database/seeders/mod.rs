@@ -221,6 +221,7 @@ async fn fill() -> laravel::Result<User> {
             { "label": "Summary", "slug": "summary", "kind": "long_text", "required": false },
             { "label": "Read", "slug": "read", "kind": "boolean", "required": false },
             { "label": "Website", "slug": "website", "kind": "url", "required": false },
+            { "label": "ISBN", "slug": "isbn", "kind": "text", "required": false, "rules": { "format": "isbn" } },
         ]),
         json!([
             { "title": [entry("title")], "subtitle": [author.clone(), year()] },
@@ -228,7 +229,7 @@ async fn fill() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [] },
         ]),
         json!({
-            "left": ["publisher", "website"], "right": ["read"], "wide": ["summary"],
+            "left": ["publisher", "isbn", "website"], "right": ["read"], "wide": ["summary"],
             "fields": { "publisher": name_and(&publishers, "city") },
         }),
     )
@@ -285,6 +286,7 @@ async fn fill() -> laravel::Result<User> {
                 ),
             ),
             ("read", json!(true)),
+            ("isbn", json!("9780441013593")),
         ],
         None,
     )
@@ -292,7 +294,11 @@ async fn fill() -> laravel::Result<User> {
     item(
         &demo,
         &books,
-        &[("title", json!("Foundation")), ("year", json!(1951))],
+        &[
+            ("title", json!("Foundation")),
+            ("year", json!(1951)),
+            ("isbn", json!("0553293354")),
+        ],
         None,
     )
     .await?;
@@ -304,6 +310,7 @@ async fn fill() -> laravel::Result<User> {
             ("author", json!([terry_pratchett, neil_gaiman])),
             ("year", json!(1990)),
             ("publisher", json!([gollancz])),
+            ("isbn", json!("9780575048003")),
         ],
         None,
     )

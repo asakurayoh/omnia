@@ -1,5 +1,6 @@
 import type { DevToolbarChoice } from '@/lib/dev-toolbar';
 import type { Locale } from '@/lib/i18n';
+import type { IsbnRanges } from '@/lib/isbn';
 import type { Theme } from '@/lib/theme';
 
 /** The permission names in `src/models/permissions.rs`. */
@@ -38,6 +39,8 @@ export type SharedProps = {
     collectionMenu: CollectionMenuEntry[];
     /** Whether an entity type exists, which shows the Entities link; `false` for visitors. */
     hasEntityTypes: boolean;
+    /** Where the hyphens of an ISBN go; visitors have none. */
+    isbnRanges?: IsbnRanges;
 };
 
 /** `count` is how many items of the type the user has. */

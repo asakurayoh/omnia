@@ -81,6 +81,8 @@ Some things are never recorded:
   keeps only updates).
 - **An entity's new title when its type's header, or an [entity it shows](entities.md#titles-made-of-other-entities),
   changes:** the entry of that change says it all.
+- **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
+  entered stays the same.
 - **Positions** in the changes: a new order gets its own entry instead.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
 - **Roles,** which change outside the `users` table, and only at setup and from the command line for now.

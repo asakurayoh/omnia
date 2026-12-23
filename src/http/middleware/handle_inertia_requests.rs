@@ -1,4 +1,4 @@
-use laravel::inertia::{self, Props, props};
+use laravel::inertia::{self, Prop, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
@@ -6,7 +6,7 @@ use super::dev_toolbar::CHOICE;
 use crate::actions::setup;
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
-use crate::models::{EntityType, Item, ItemType, Setting, User};
+use crate::models::{EntityType, IsbnRanges, IsbnTable, Item, ItemType, Setting, User};
 
 pub struct HandleInertiaRequests;
 
@@ -19,6 +19,10 @@ impl inertia::Middleware for HandleInertiaRequests {
             Some(user) => (collection_menu(user).await?, EntityType::query().exists().await?),
             None => (Vec::new(), false),
         };
+        let isbn_ranges = match &user {
+            Some(_) => Some(isbn_ranges().await?),
+            None => None,
+        };
         let user = match user {
             Some(user) => Some(user_props(user).await?),
             None => None,
@@ -30,6 +34,9 @@ impl inertia::Middleware for HandleInertiaRequests {
             auth => json!({ "user": user }),
             collectionMenu => collection_menu,
             hasEntityTypes => has_entity_types,
+            if let Some(ranges) = isbn_ranges {
+                isbnRanges => ranges,
+            }
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             devToolbar => dev_toolbar,
         })
@@ -51,6 +58,15 @@ async fn user_props(user: User) -> laravel::Result<Value> {
         "theme": user.theme,
         "permissions": permissions,
     }))
+}
+
+/// Where the hyphens of an ISBN go. The browser keeps this table, until an update replaces it: its key then changes.
+async fn isbn_ranges() -> laravel::Result<Prop> {
+    let version = IsbnTable::version().await?;
+
+    Ok(inertia::once(IsbnRanges::current)
+        .once_as(format!("isbnRanges:{version}"))
+        .until(7.days()))
 }
 
 /// The pages of My collection: the item types, in the administrators' order, with how many items of each the user has.

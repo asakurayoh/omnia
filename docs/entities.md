@@ -86,8 +86,10 @@ changes.
 
 - **The title of an entity is computed** when the entity is saved, and again for all the type's entities when its header
   changes, from **Header** or from **Properties**, or the [format](item-types.md#formats) of a property does
-  (`Titles::refresh_types`), in the same transaction. To keep a title from the old header out, saving an entity shares
-  the [locks on the entity types](entity-types.md#locks), which a change of a header or of properties takes for itself.
+  (`Titles::refresh_types`), in the same transaction. A new [table of ISBNs](item-types.md#updating-the-table) does the
+  same for the types whose title shows an ISBN, their own or that of an entity they link to. To keep a title from the
+  old header out, saving an entity shares the [locks on the entity types](entity-types.md#locks), which a change of a
+  header or of properties takes for itself.
 - **It sorts** the list, untitled entities last, then by `id`. The column's collation, `und-x-icu`, puts accents and
   case where a reader expects them: “Émile Zola” comes before “Frank Herbert”. An index on `(entity_type_id, title, id)`
   serves the list.

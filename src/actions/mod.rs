@@ -6,6 +6,7 @@ pub mod entity_types;
 pub mod google_credentials;
 pub mod google_sign_in;
 pub mod images;
+pub mod isbn_table;
 pub mod item_types;
 pub mod items;
 pub mod login_codes;

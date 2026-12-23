@@ -9,7 +9,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityDraft;
 
-use crate::models::{Gender, Link, LinkValue, TypeProperty};
+use crate::models::{Gender, IsbnRanges, Link, LinkValue, TypeProperty};
 
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
@@ -97,13 +97,13 @@ pub fn resolve_values<P: TypeProperty>(
 }
 
 /// The values as a title shows them: the texts in the format of their property, the others as they are.
-pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues) -> PropertyValues {
+pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues, ranges: &IsbnRanges) -> PropertyValues {
     let mut shown = values.clone();
     for property in properties {
         if let Some(format) = property.rules().and_then(|rules| rules.format)
             && let Some(Value::String(text)) = shown.get_mut(&property.id())
         {
-            *text = format.show(text);
+            *text = format.show(text, ranges);
         }
     }
 

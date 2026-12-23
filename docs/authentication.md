@@ -55,6 +55,8 @@ Every page receives `auth.user`, with only `id`, `name`, `email` and `permission
 - `hasEntityTypes`, whether an entity type exists, for the [Entities link](entities.md#the-list-of-the-types); `false`
   for guests.
 
+Signed-in users also get `isbnRanges`, once: see [the table of ISBNs](item-types.md#the-table-of-isbns).
+
 A page prop with the same key as a shared prop replaces it, which is why the application's name isn't shared as `name`:
 the profile page's own `name` would hide it. `collectionMenu` isn't `itemTypes`, a prop of some pages, for the same
 reason. `permissions` lists the names of every permission the user's roles give them (see

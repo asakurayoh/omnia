@@ -2,8 +2,8 @@
 //! an item, and what a user can save anyway.
 
 use app::models::{
-    Entity, EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, Item, ItemType, ItemTypeProperty,
-    LinkValue, PropertyKind, PropertyRules, PropertyValues, TextFormat, User,
+    Entity, EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, IsbnRanges, Item, ItemType,
+    ItemTypeProperty, LinkValue, PropertyKind, PropertyRules, PropertyValues, TextFormat, User,
 };
 use app::testing::last_activity;
 use laravel::http::client::Attachment;
@@ -33,7 +33,11 @@ fn a_format_stores_and_shows_a_text_as_the_page_does() {
     for case in cases {
         let named = format!("{:?} {}", case.format, case.text);
         assert_eq!(case.format.normalize(&case.text), case.stored, "{named}");
-        assert_eq!(case.format.show(&case.text), case.shown, "{named}");
+        assert_eq!(
+            case.format.show(&case.text, IsbnRanges::shipped()),
+            case.shown,
+            "{named}"
+        );
     }
 }
 
@@ -503,7 +507,13 @@ async fn an_entity_follows_the_rules_and_takes_the_format_in_its_title(app: Appl
     assert_eq!(entity.title.as_deref(), Some("978-2-07-036822-8"));
 
     // A card copies the digits only.
-    for (search, count) in [(ISBN, 1), ("978-2-07", 1), ("978%202070", 1), ("2-070-36822-X", 0)] {
+    for (search, count) in [
+        (ISBN, 1),
+        ("978-2-07", 1),
+        ("978%202070", 1),
+        ("9782-07", 1),
+        ("2-07-036822-X", 0),
+    ] {
         app.get(format!("/entities/{}/options?search={search}", editions.slug))
             .acting_as(&user)
             .await

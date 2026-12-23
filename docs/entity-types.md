@@ -92,7 +92,8 @@ Every transaction takes its locks in the same order, after those of the [shared 
 types](item-types.md#locks):
 
 1. **The entity types, all of them, by id,** in one query. A change of a header, of properties, of a layout or of the
-   order of the types locks them for itself (`EntityType::lock_all`); saving an entity shares them
+   order of the types locks them for itself (`EntityType::lock_all`), and so does an update of the [table of
+   ISBNs](item-types.md#updating-the-table); saving an entity shares them
    (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves don't wait for each
    other. Renaming or deleting a type locks its row only.
 2. **The entities,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.

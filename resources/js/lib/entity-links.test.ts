@@ -12,6 +12,7 @@ import {
 import { translator } from '@/lib/i18n';
 import { plainText, renderHeader, type ShownEntity } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
+import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
 import type { Entity, EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
@@ -56,7 +57,7 @@ describe('withTitles', () => {
     const book = [property('title', 'text'), property('author', 'entity', 'authors'), property('year', 'number')];
     const titles: Record<string, string | null> = { terry: 'Terry Pratchett', neil: 'Neil Gaiman', nobody: null };
     const named = (values: Parameters<typeof withTitles>[1]) =>
-        withTitles(book, values, (id) => ({ name: entityName(author, titles[id], t), values: {} }));
+        withTitles(book, values, (id) => ({ name: entityName(author, titles[id], t), values: {} }), shippedIsbnRanges);
 
     it('has the entities in their order, and leaves the other values', () => {
         expect(named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 })).toEqual({
@@ -133,8 +134,8 @@ describe('the values associated with entities', () => {
 
         const shown = (id: string) => ({ name: nameOf(id), values: {} });
 
-        expect(withTitles(film, values, shown)).toEqual({ actors: [shown('keanu')] });
-        expect(withDetails(film, values, shown)).toEqual({
+        expect(withTitles(film, values, shown, shippedIsbnRanges)).toEqual({ actors: [shown('keanu')] });
+        expect(withDetails(film, values, shown, shippedIsbnRanges)).toEqual({
             actors: [{ text: 'Keanu Reeves (Neo, Thomas Anderson)', secondary: false }],
         });
     });
@@ -150,7 +151,7 @@ describe('the fields of entities on a card', () => {
     const name = { property: 'name', prefix: '', suffix: '', secondary: false };
     const nationality = { property: 'nationality', prefix: '· ', suffix: '', secondary: true };
     const shown = (links: StoredLink[], fields: EntityField[], linkValue?: LinkValue) =>
-        linkSegments(links, 'actors', (id) => actors[id], linkValue, fields);
+        linkSegments(links, 'actors', (id) => actors[id], shippedIsbnRanges, linkValue, fields);
 
     it('shows each with its display, then the values associated with the entity', () => {
         const links = [
@@ -179,9 +180,15 @@ describe('the fields of entities on a card', () => {
 
     it('takes the fields of each property, by its id', () => {
         const film = [property('actors', 'entity', 'actors'), property('extras', 'entity', 'actors')];
-        const values = withDetails(film, { actors: ['keanu'], extras: ['keanu'] }, (id) => actors[id], {
-            actors: [nationality],
-        });
+        const values = withDetails(
+            film,
+            { actors: ['keanu'], extras: ['keanu'] },
+            (id) => actors[id],
+            shippedIsbnRanges,
+            {
+                actors: [nationality],
+            },
+        );
 
         expect(values).toEqual({
             actors: [{ text: '· Canadian', secondary: true }],
@@ -203,18 +210,20 @@ describe('the format of the texts', () => {
         const gallimard = { name: 'Gallimard', values: {} };
         const withHyphens = (text: string) => text.replaceAll('-', uncopiedHyphen);
 
-        expect(withTitles(book, values, () => gallimard)).toEqual({
+        expect(withTitles(book, values, () => gallimard, shippedIsbnRanges)).toEqual({
             isbn: '978-2-07-036822-8',
             publisher: [gallimard],
         });
-        expect(withDetails(book, values, () => gallimard)).toEqual({
+        expect(withDetails(book, values, () => gallimard, shippedIsbnRanges)).toEqual({
             isbn: withHyphens('978-2-07-036822-8'),
-            publisher: [{ text: withHyphens('Gallimard (2-070-36822-X)'), secondary: false }],
+            publisher: [{ text: withHyphens('Gallimard (2-07-036822-X)'), secondary: false }],
         });
     });
 
     it('leaves the hyphens typed in a value that is not in the format', () => {
-        expect(withDetails(book, { isbn: '978-0' }, () => ({ name: '', values: {} }))).toEqual({ isbn: '978-0' });
+        expect(withDetails(book, { isbn: '978-0' }, () => ({ name: '', values: {} }), shippedIsbnRanges)).toEqual({
+            isbn: '978-0',
+        });
     });
 });
 
@@ -230,11 +239,21 @@ describe('entityHeading', () => {
     });
 
     it('gives the title and the subtitle, or no title when no template is usable', () => {
-        expect(entityHeading(author, entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }), noOthers)).toEqual({
+        expect(
+            entityHeading(
+                author,
+                entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }),
+                noOthers,
+                shippedIsbnRanges,
+            ),
+        ).toEqual({
             title: '1920 Frank Herbert',
             subtitle: 'USA',
         });
-        expect(entityHeading(author, entity({ country: 'USA' }), noOthers)).toEqual({ title: null, subtitle: '' });
+        expect(entityHeading(author, entity({ country: 'USA' }), noOthers, shippedIsbnRanges)).toEqual({
+            title: null,
+            subtitle: '',
+        });
     });
 
     it('shows the entities it links to, by their names or by the fields chosen', () => {
@@ -262,10 +281,15 @@ describe('entityHeading', () => {
         };
 
         expect(
-            entityHeading(publisher, entity({ name: 'Gollancz', country: ['uk'] }), () => ({
-                name: 'UK',
-                values: { name: 'United Kingdom', continent: 'Europe' },
-            })),
+            entityHeading(
+                publisher,
+                entity({ name: 'Gollancz', country: ['uk'] }),
+                () => ({
+                    name: 'UK',
+                    values: { name: 'United Kingdom', continent: 'Europe' },
+                }),
+                shippedIsbnRanges,
+            ),
         ).toEqual({ title: 'Gollancz (UK)', subtitle: 'United Kingdom · Europe' });
     });
 });

@@ -222,14 +222,62 @@ A format (`TextFormat`) verifies a check digit, and decides how a text is accept
 | --- | --- | --- |
 | Accepted, spaces and hyphens aside | 13 digits that start with 978 or 979, or 10, the last of which may be `X` or `x` | A UPC of 12 digits, or an EAN of 8 or 13 |
 | Stored (`normalize`) | The digits, and a capital `X` | The digits |
-| Shown (`show`) | `978-2-07-036822-8`, `2-070-36822-X` | The digits |
+| Shown (`show`) | `978-2-07-036822-8`, `2-07-036822-X` | The digits |
 
-- **The hyphens of an ISBN are at fixed places,** 3-1-2-6-1 or 1-3-5-1. The real ones depend on the publisher, from a
-  table that the ISBN agency keeps changing.
+- **The hyphens of an ISBN are at their official places,** which depend on its country and its publisher: see [the
+  table of ISBNs](#the-table-of-isbns). An ISBN whose range the table doesn't have, or that isn't assigned, shows its
+  digits alone.
 - **A text that isn't in the format shows as it is,** which is how a value [saved despite its
   error](items.md#saving-despite-the-format) shows as typed.
 - **The server and the page both have the formats,** `normalizeText` and `showText` being the page's. Both run the cases
   of `tests/fixtures/text-formats.json`: add yours there when you add a format or change one.
+
+### The table of ISBNs
+
+The International ISBN Agency publishes the ranges that it assigns, and changes them often. Omnia keeps a table reduced
+from them (`IsbnRanges`, in `src/models/isbn.rs`). For each registration group, a country or a language, it has the first
+number of each range, on 7 digits, and the length of the publishers in it, 0 when the range isn't assigned:
+
+```json
+{ "978-2": [[0, 2], [2000000, 3], [3500000, 5]] }
+```
+
+An ISBN is split into its prefix, its group, its publisher, its title and its check digit. One of 10 digits is read as if
+978 came before it.
+
+- **Omnia ships with a copy,** `resources/isbn-ranges.json`, used while the database has none: a new installation, or one
+  that can't reach the agency.
+- **The database has the last one downloaded,** in the only row of `isbn_ranges` (`IsbnTable`), with the date of the
+  agency's file, `published_at`. Showing an ISBN never calls the network.
+- **The page gets the same table,** in the shared prop `isbnRanges`, for signed-in users only. It's an `inertia::once`
+  prop, so the browser keeps it rather than getting it with every page. Its key has the version of the table, so the
+  first visit after an update gets the new one, and it expires after 7 days. `useIsbnRanges` reads it and `splitIsbn`
+  (`resources/js/lib/isbn.ts`) applies it.
+
+#### Updating the table
+
+`actions::isbn_table::update` downloads the [agency's file](https://www.isbn-international.org/export_rangemessage.xml).
+The [scheduler](help/en/server-reference.md#processes) runs it every week, and `ddev laravel isbn:update` at once.
+
+- **The request** goes to the agency's HTTPS address only, without following redirects, and says nothing about the
+  installation. It has a minute, and 2 MB at most.
+- **A file is refused** when it can't be read, has no group, has ranges that can't be right, is older than the table, or
+  is dated more than a day ahead, which would refuse the next ones. A refusal or a failed download is logged as an error,
+  and leaves the table and the titles as they were.
+- **The table is replaced only when its ranges changed,** whatever the date of the file. The first update always counts as
+  a change.
+- **The [titles of entities](entities.md#the-title) that show an ISBN are computed again** in the same transaction,
+  under the [locks](entity-types.md#locks) that a change of a header takes. No stored ISBN changes.
+
+To refresh the copy that Omnia ships with, run `ddev laravel isbn:update`, then replace the file with the table it saved:
+
+```sh
+ddev exec psql -At <<'SQL' > resources/isbn-ranges.json
+SELECT format(E'{\n"published_at": "%sZ",\n"ranges": {\n%s\n}\n}', to_char(published_at, 'YYYY-MM-DD"T"HH24:MI:SS'),
+    (SELECT string_agg(format('"%s": %s', key, value), E',\n' ORDER BY key) FROM jsonb_each(ranges)))
+FROM isbn_ranges;
+SQL
+```
 
 ## Editing a type
 

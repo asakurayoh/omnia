@@ -13,6 +13,7 @@ use serde_json::json;
 use spatie_activitylog::Activity;
 use url::Url;
 
+use crate::actions::isbn_table::FILE_URL;
 use crate::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use crate::models::{Setting, User};
 
@@ -146,6 +147,50 @@ pub fn google_answers(status: u16, error: &str, description: &str) -> HttpFake {
         client::response()
             .status(status)
             .json(json!({ "error": error, "error_description": description })),
+    )
+}
+
+/// Fake the ISBN agency's answer with `file`; any other request fails.
+pub fn isbn_agency(file: &str) -> HttpFake {
+    client::fake()
+        .with(FILE_URL, client::response().body(file.to_owned()))
+        .prevent_stray_requests()
+}
+
+/// The date of an ISBN agency's file made in that many days, as it writes it. One of today is never older than the table
+/// Omnia ships with.
+pub fn isbn_file_date(days: i64) -> String {
+    laravel::now()
+        .plus(days.days())
+        .strftime("%a, %d %b %Y %H:%M:%S UTC")
+        .to_string()
+}
+
+/// The ISBN agency's file, in its shape, with one `group`. Each of the `rules` is a range and its publishers' length.
+pub fn isbn_file(date: &str, group: &str, rules: &[(&str, usize)]) -> String {
+    let rules: String = rules
+        .iter()
+        .map(|(range, length)| format!("<Rule>\n<Range>{range}</Range>\n<Length>{length}</Length>\n</Rule>\n"))
+        .collect();
+
+    format!(
+        r"<?xml version='1.0' encoding='utf-8'?>
+<!DOCTYPE ISBNRangeMessage [
+<!ELEMENT ISBNRangeMessage (MessageSource?, MessageSerialNumber?, MessageDate, EAN.UCCPrefixes, RegistrationGroups) >
+<!ELEMENT MessageDate (#PCDATA) >
+]>
+<ISBNRangeMessage>
+  <MessageSource>International ISBN Agency</MessageSource>
+  <MessageDate>{date}</MessageDate>
+  <EAN.UCCPrefixes></EAN.UCCPrefixes>
+  <RegistrationGroups>
+    <Group>
+      <Prefix>{group}</Prefix>
+      <Agency><![CDATA[French language]]></Agency>
+      <Rules>{rules}</Rules>
+    </Group>
+  </RegistrationGroups>
+</ISBNRangeMessage>"
     )
 }
 

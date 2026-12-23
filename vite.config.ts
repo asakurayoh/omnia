@@ -39,6 +39,8 @@ export default defineConfig(({ isSsrBuild }) => ({
             '.worktrees/**',
             '.evidence/**',
             'skills-lock.json',
+            // One group a line, as `docs/item-types.md` exports it.
+            'resources/isbn-ranges.json',
         ],
     },
     test: {

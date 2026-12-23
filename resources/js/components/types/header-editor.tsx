@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
+import { useIsbnRanges } from '@/hooks/use-isbn-ranges';
 import { useTranslation } from '@/lib/i18n';
 import {
     type HeaderProperty,
@@ -83,7 +84,8 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
     useEscapeCancelsDrag(dragging);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
-    const samples = sampleTitleValues(properties, examples, links?.entityTypes);
+    const ranges = useIsbnRanges();
+    const samples = sampleTitleValues(properties, examples, ranges, links?.entityTypes);
     const untitledText = untitled(singular, t);
     const eligible = properties.filter(fitsHeader);
 

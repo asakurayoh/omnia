@@ -6,9 +6,9 @@ use laravel::db;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::models::PropertyKind;
 use crate::models::property::TEXT_LENGTH;
 use crate::models::values::is_space;
+use crate::models::{IsbnRanges, PropertyKind};
 
 /// The rules of a property, or of the value it associates with each entity. Each kind has its own: see
 /// [`PropertyRules::of_kind`].
@@ -165,26 +165,19 @@ impl TextFormat {
         is_valid.then_some(text)
     }
 
-    /// The text as it's shown, or as it is when it isn't in the format.
-    pub fn show(self, text: &str) -> String {
+    /// The text as it's shown, or as it is when it isn't in the format. An ISBN has its hyphens where `ranges` put them,
+    /// or none when they don't have its range.
+    pub fn show(self, text: &str, ranges: &IsbnRanges) -> String {
         let Some(normalized) = self.normalize(text) else {
             return text.to_owned();
         };
-        let groups: &[usize] = match (self, normalized.len()) {
-            (Self::Isbn, 13) => &[3, 1, 2, 6, 1],
-            (Self::Isbn, _) => &[1, 3, 5, 1],
-            (Self::Barcode, _) => return normalized,
-        };
 
-        let mut rest = normalized.as_str();
-        let mut parts = Vec::with_capacity(groups.len());
-        for length in groups {
-            let (part, after) = rest.split_at(*length);
-            parts.push(part);
-            rest = after;
+        match self {
+            Self::Isbn => ranges
+                .split(&normalized)
+                .map_or_else(|| normalized.clone(), |parts| parts.join("-")),
+            Self::Barcode => normalized,
         }
-
-        parts.join("-")
     }
 }
 

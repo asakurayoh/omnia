@@ -14,6 +14,7 @@ import {
 } from '@/lib/item-header';
 import type { CardFields } from '@/lib/item-layout';
 import { readLink, type StoredValues } from '@/lib/item-values';
+import type { IsbnRanges } from '@/lib/isbn';
 import { showText, uncopiedHyphen } from '@/lib/property-rules';
 import type {
     Entity,
@@ -42,8 +43,8 @@ export function entityName(
 export type Heading = { title: string | null; subtitle: string };
 
 /** Those that its type's header gives, with the entities it links to from `entityOf`. */
-export function entityHeading(type: EntityType, entity: Entity, entityOf: ShownEntityOf): Heading {
-    const rendered = renderHeader(type.header.templates, withTitles(type.properties, entity.values, entityOf));
+export function entityHeading(type: EntityType, entity: Entity, entityOf: ShownEntityOf, ranges: IsbnRanges): Heading {
+    const rendered = renderHeader(type.header.templates, withTitles(type.properties, entity.values, entityOf, ranges));
 
     return { title: rendered && plainText(rendered.title), subtitle: rendered ? plainText(rendered.subtitle) : '' };
 }
@@ -55,14 +56,19 @@ export type NameOf = (id: string, entityType: string | null | undefined) => stri
 export type ShownEntityOf = (id: string, entityType: string | null | undefined) => ShownEntity;
 
 /** What a card shows of the value associated with an entity: a yes/no is its label, when it's yes. */
-function linkValueText(value: ItemValue | undefined, linkValue: LinkValue, entityOf: ShownEntityOf): string {
+function linkValueText(
+    value: ItemValue | undefined,
+    linkValue: LinkValue,
+    entityOf: ShownEntityOf,
+    ranges: IsbnRanges,
+): string {
     switch (linkValue.kind) {
         case 'boolean':
             return value === true ? linkValue.label : '';
         case 'entity':
             return typeof value === 'string' ? entityOf(value, linkValue.entity_type_id).name : '';
         default:
-            return showText(linkValue.rules?.format, String(value ?? ''), uncopiedHyphen);
+            return showText(linkValue.rules?.format, String(value ?? ''), ranges, uncopiedHyphen);
     }
 }
 
@@ -75,12 +81,13 @@ export function linkSegments(
     links: StoredLink[],
     entityType: string | null | undefined,
     entityOf: ShownEntityOf,
+    ranges: IsbnRanges,
     linkValue?: LinkValue | null,
     fields: EntityField[] = [],
 ): Segment[] {
     const values = new Map<string, string[]>();
     for (const { entity, value } of links.map(readLink)) {
-        const text = linkValue ? linkValueText(value, linkValue, entityOf) : '';
+        const text = linkValue ? linkValueText(value, linkValue, entityOf, ranges) : '';
         values.set(entity, [...(values.get(entity) ?? []), ...(text ? [text] : [])]);
     }
 
@@ -95,7 +102,7 @@ export function linkSegments(
     );
 }
 
-/** The same as plain text, each entity by its name. */
+/** The same as plain text, each entity by its name, for the activity log, whose values have no format. */
 export function linksText(
     links: StoredLink[],
     entityType: string | null | undefined,
@@ -104,21 +111,21 @@ export function linksText(
 ): string {
     const entityOf: ShownEntityOf = (id, type) => ({ name: nameOf(id, type), values: {} });
 
-    return plainText(linkSegments(links, entityType, entityOf, linkValue));
+    return plainText(linkSegments(links, entityType, entityOf, {}, linkValue));
 }
 
 /**
  * The values other than links with each text in the format of its property, whose hyphens are `hyphen`. What is shown of
  * an entity has no other: fields go one level deep only.
  */
-export function shownTexts(properties: Property[], values: StoredValues, hyphen = '-'): Values {
+export function shownTexts(properties: Property[], values: StoredValues, ranges: IsbnRanges, hyphen = '-'): Values {
     const rules = new Map(properties.map((property) => [property.id, property.rules]));
 
     return Object.fromEntries(
         Object.entries(values).map(([id, value]) => {
             if (Array.isArray(value)) return [id, null];
 
-            return [id, typeof value === 'string' ? showText(rules.get(id)?.format, value, hyphen) : value];
+            return [id, typeof value === 'string' ? showText(rules.get(id)?.format, value, ranges, hyphen) : value];
         }),
     );
 }
@@ -142,9 +149,14 @@ function mapLinks<T>(
  * The values of an item or an entity as its title and subtitle show them: each entity of a property once, whatever its
  * value there.
  */
-export function withTitles(properties: Property[], values: StoredValues, entityOf: ShownEntityOf): TitleValues {
+export function withTitles(
+    properties: Property[],
+    values: StoredValues,
+    entityOf: ShownEntityOf,
+    ranges: IsbnRanges,
+): TitleValues {
     return {
-        ...shownTexts(properties, values),
+        ...shownTexts(properties, values, ranges),
         ...mapLinks(properties, values, (links, { entity_type_id: type }) =>
             [...new Set(links.map((link) => readLink(link).entity))].map((entity) => entityOf(entity, type)),
         ),
@@ -160,12 +172,13 @@ export function withDetails(
     properties: Property[],
     values: StoredValues,
     entityOf: ShownEntityOf,
+    ranges: IsbnRanges,
     fields: CardFields = {},
 ): CardValues {
     return {
-        ...shownTexts(properties, values, uncopiedHyphen),
+        ...shownTexts(properties, values, ranges, uncopiedHyphen),
         ...mapLinks(properties, values, (links, { id, entity_type_id: type, link_value: linkValue }) =>
-            linkSegments(links, type, entityOf, linkValue, fields[id]),
+            linkSegments(links, type, entityOf, ranges, linkValue, fields[id]),
         ),
     };
 }

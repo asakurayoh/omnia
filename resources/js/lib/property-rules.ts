@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/lib/i18n';
+import { type IsbnRanges, splitIsbn } from '@/lib/isbn';
 import type { ItemValue, PropertyKind, PropertyRules, TextFormat } from '@/types';
 
 /**
@@ -55,15 +56,21 @@ export function normalizeText(format: TextFormat, text: string): string | null {
     return isValid ? compact : null;
 }
 
-/** The text in its format, or as it is when it isn't in the format. `hyphen` separates the groups of an ISBN. */
-export function showText(format: TextFormat | null | undefined, text: string, hyphen = '-'): string {
+/**
+ * The text in its format, or as it is when it isn't in the format. `hyphen` separates the parts of an ISBN, where
+ * `ranges` put it; an ISBN whose range they don't have shows without any.
+ */
+export function showText(
+    format: TextFormat | null | undefined,
+    text: string,
+    ranges: IsbnRanges,
+    hyphen = '-',
+): string {
     const normalized = format ? normalizeText(format, text) : null;
     if (normalized === null) return text;
-    if (format !== 'isbn') return normalized;
+    const parts = format === 'isbn' ? splitIsbn(normalized, ranges) : null;
 
-    const groups = normalized.length === 13 ? /^(...)(.)(..)(.{6})(.)$/ : /^(.)(...)(.{5})(.)$/;
-
-    return (groups.exec(normalized) ?? [text, text]).slice(1).join(hyphen);
+    return parts?.join(hyphen) ?? normalized;
 }
 
 /** The error of a value that isn't in the format of its property. */

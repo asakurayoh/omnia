@@ -96,8 +96,8 @@ sudo chmod 600 /opt/omnia/.env
 ## 5. Run it as services
 
 Omnia needs three processes running: the web server, the queue worker, which sends the emails, and the scheduler, which
-runs the daily cleanups (see [Processes](server-reference.md#processes)). These systemd units start them with the
-server and restart them when they stop, as the `omnia` user.
+runs the daily cleanups and the weekly update of the ISBN table (see [Processes](server-reference.md#processes)). These
+systemd units start them with the server and restart them when they stop, as the `omnia` user.
 
 The web server, in `/etc/systemd/system/omnia.service`:
 
@@ -180,6 +180,8 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
 4. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/`, which holds the images, and
    `.env`. Then give them back to the `omnia` user: `sudo chown -R omnia: /opt/omnia`.
 5. Update the tables: `sudo -u omnia ./omnia migrate --force`.
-6. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
+6. Correct the hyphens in the titles that show an ISBN: `sudo -u omnia ./omnia isbn:update`. If it fails, for lack of
+   access to `www.isbn-international.org`, go on: Omnia tries again every week.
+7. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
    images need.
-7. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+8. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
