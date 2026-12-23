@@ -9,7 +9,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
     FieldChoices, Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields,
-    is_reordered, named, named_fields,
+    SharedProperty, is_reordered, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -19,7 +19,7 @@ pub async fn create(
     plural: String,
     gender: Gender,
     slug: String,
-    properties: Vec<PropertyFields>,
+    mut properties: Vec<PropertyFields>,
     header: HeaderFields,
     layout: Option<LayoutFields>,
 ) -> laravel::Result<ItemType> {
@@ -30,6 +30,8 @@ pub async fn create(
     let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
 
     db::transaction(async move |_| {
+        SharedProperty::hold(&properties).await?;
+        SharedProperty::fill(&mut properties, &[]).await?;
         let named = named_fields(&properties, &ids);
         let choices = FieldChoices::linked_by(&named).await?;
         let header = header.resolve(&named, &choices)?;
@@ -64,6 +66,7 @@ pub async fn replace_properties(
     delete_values: &[Ulid],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
+        SharedProperty::hold(&properties).await?;
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
         lock(item_type).await?;
 

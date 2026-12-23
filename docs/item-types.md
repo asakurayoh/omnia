@@ -31,6 +31,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | Column | What |
 | --- | --- |
 | `id`, `item_type_id` | ULIDs, like the type's |
+| `shared_property_id` | The [shared property](#shared-properties) it uses, or `NULL`. A type uses each only once |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
 | `kind` | `text`, `long_text`, `number`, `boolean`, `url` or `entity` (`PropertyKind`) |
@@ -40,6 +41,10 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format or limits |
 | `position` | The order of the properties within their type |
+
+`shared_properties` (`app::models::SharedProperty`) has the `label`, `slug`, `kind`, `entity_type_id`, `multiple`,
+`link_value` and `rules` of each [shared property](#shared-properties). Its slug isn't unique there, only in the types
+that use it.
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
@@ -71,6 +76,7 @@ property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, 
 entities in each property (`Item::counts_with_several`), `linkValueItemCounts`, the number with a [value for an
 entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, with their properties:
 the property dialog offers the types, and the header and layout editors their [fields](#fields-of-an-entity).
+`sharedProperties` lists the [shared properties](#shared-properties), oldest first, for their section under the types.
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -81,6 +87,10 @@ the property dialog offers the types, and the header and layout editors their [f
 | Replace its card layout | `PUT /item-types/{item_type}/layout` | `item_type_layouts::update` |
 | Delete it | `DELETE /item-types/{item_type}` | `item_types::destroy` |
 | Reorder the types | `PUT /item-types/order` | `item_type_order::update` |
+| Create a shared property | `POST /item-types/shared-properties` | `shared_properties::store` |
+| Change it for every type | `PUT /item-types/shared-properties/{shared_property}` | `shared_properties::update` |
+| Delete it | `DELETE /item-types/shared-properties/{shared_property}` | `shared_properties::destroy` |
+| Stop sharing it | `DELETE /item-types/shared-properties/{shared_property}/sharing` | `shared_property_sharing::destroy` |
 
 Each change shows a toast, except reordering: the cards move at once, before the server answers. Every change is in the
 [activity log](activity-log.md).
@@ -281,6 +291,88 @@ value, nothing is asked. The activity log has one entry, the property's, with th
 Another label, other rules, or requiring the value, deletes nothing. An item without a value that is now required keeps
 its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
 way, once no item has several entities: two rows of the same entity count as several.
+
+## Shared properties
+
+A shared property is defined once, for any item type to use, like the **Year** of books, records and films. Its section
+is under the types, on the same page; entity types share none.
+
+| Common to every type that uses it | Each type's own |
+| --- | --- |
+| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules | **Required**, the order, the place in the header and on the card |
+
+Each type that uses it has a row in `item_type_properties`, with its own id and **a copy of what is common**. Items,
+headers and layouts only know that id, so sharing a property, adding it to a type or no longer sharing it rewrites none
+of them, and whatever reads a type's properties doesn't know the difference. The copies stay right because only
+`actions::shared_properties` and `ItemType::save_properties` write them, from the shared property, under
+[locks](#locks).
+
+A new common setting goes wherever `rules` is:
+
+- a column of `shared_properties` and `item_type_properties`, with a field and a `log_only` entry in `SharedProperty`
+  and `ItemTypeProperty`;
+- a field of `PropertyFields`, and its line in `PropertyFields::copy`, `ItemTypeProperty::save_fields` and the `create!`
+  of `ItemType::save_properties`;
+- on the page, the `Property` type, `sharedPartOf` (`resources/js/lib/shared-properties.ts`), the property dialog, its
+  `commonUnchanged` included, and the `fieldLabels` of the activity log.
+
+### In a type's form
+
+For a shared property, the requests that [create a type](#creating-a-type) and [replace its
+properties](#editing-a-type) send only what is the type's own:
+
+```json
+{ "id": "01J…", "shared_property_id": "01J…", "required": false }
+```
+
+`SharedProperty::fill` adds the rest, and ignores what the form sends of it, so a form opened before a change can't undo
+it. Without an `id`, the type starts using the property. On any other property, `"share": true` (**Share with other item
+types**) makes a shared property of it, which only this type uses at first. Properties of other types with the same
+label stay as they are. The [activity log](activity-log.md) has the new shared property, and the change of the type's
+own.
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| A slug that another property of the type has | `properties.{i}.slug` | `errors.slug_taken_in`, with the type's name |
+| A property that is no longer shared | `properties.{i}.shared_property_id` | `errors.property_not_shared` |
+
+Taking it out of a type follows the rules of any property: [refused while items use
+it](#when-items-use-a-property), and the header may [refuse it too](#when-properties-change). The other types keep it.
+
+### Changing it for every type
+
+The dialog of a shared property saves what is common at once, on its own route, even when it opens from a type's form;
+**Required** stays in that form until it is saved. A note names the types that change with it. The request holds the
+common part under `property`, and `actions::shared_properties::update` checks the items and the header of every type
+that uses it. Its messages name the types that refuse:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| A slug that another property of one of the types has | `property.slug` | `errors.slug_taken_in` |
+| Another kind or entity type, while items have a value for it | `property.kind`, `property.entity_type_id` | `errors.shared_property_in_use` |
+| A single value, while an item has several | `property.multiple` | `errors.shared_property_has_several` |
+| A kind that fits no title, for the whole title of a template | `property.kind` | `errors.shared_property_is_title` |
+
+What no longer fits leaves the headers and the cards, as when a type's own [properties
+change](#when-properties-change); the dialog gives notice first. A change that would [delete the values of
+entities](#deleting-the-values) is refused on `link_values`, with the number of items of every type, until the request
+has `"delete_values": true`.
+
+### Deleting it, or no longer sharing it
+
+- **Deleting** is refused on `shared_property` while a type uses it (`errors.shared_property_used`).
+- **Stop sharing** (`stop_sharing`) clears `shared_property_id` in every type, then deletes the shared property. Each
+  type has its copy already, so nothing else changes.
+
+An entity type that a shared property links to [can't be deleted](entity-types.md#deleting-a-type), even when no type
+uses the property.
+
+### Locks
+
+Every transaction takes its locks in the same order, so that none blocks another: the shared properties, by id, then the
+item types, by id (`ItemType::hold`), then the entity types. A change of a shared property locks it and every type that
+uses it. A type's save takes a shared lock on the shared properties it names (`SharedProperty::hold`) before it locks
+the type, so none changes or goes meanwhile.
 
 ## Deleting a type
 

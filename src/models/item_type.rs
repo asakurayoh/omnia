@@ -12,10 +12,12 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::link;
+use crate::models::property::{check_entity_types, path_in_list};
 use crate::models::{
-    EntityField, EntityType, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges,
-    PropertyFields, PropertyKind, User, named, permissions,
+    EntityField, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges,
+    PropertyFields, RefusedChange, SharedProperty, User, named, permissions,
 };
+use crate::support::messages::naming;
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -111,8 +113,13 @@ impl ItemType {
             .pluck(ItemTypeProperty::item_type_id)
             .await?;
 
+        Self::hold(&ids).await
+    }
+
+    /// The item types with these `ids`, which can't change until the end of the transaction.
+    pub async fn hold(ids: &[Ulid]) -> laravel::Result<Vec<Self>> {
         Self::query()
-            .filter(Self::id.is_in(&ids))
+            .filter(Self::id.is_in(ids))
             .order_by(Self::id)
             .lock_for_update()
             .get()
@@ -127,17 +134,21 @@ impl ItemType {
     /// the properties deleted; a new property is in no area. Run it in a transaction, as `actions::item_types` does: a
     /// field that fails returns the validation error after earlier fields were written. New properties take their ids
     /// from `new_ids`, in their order, then fresh ones. A change that no longer fits the values associated with the
-    /// entities of a property deletes them, once `delete_values` has the property's id.
+    /// entities of a property deletes them, once `delete_values` has the property's id. A property that is shared takes
+    /// everything but whether it's required from the shared one, and a field with `share` makes one of it.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[Ulid],
     ) -> laravel::Result<()> {
-        check_entity_types(&mut fields).await?;
+        let existing = self.properties().get().await?;
+        SharedProperty::fill(&mut fields, &existing).await?;
+        self.check_shared_slugs(&fields)?;
+        check_entity_types(&mut fields, path_in_list).await?;
         let used = Item::counts_by_property(Some(self.id)).await?.into_keys().collect();
-        let mut changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
-        self.check_links(&changes, &used).await?;
+        let mut changes = PropertyChanges::between(existing, fields, &used)?;
+        self.check_values(&changes, &used).await?;
         delete_link_values(&mut changes, delete_values).await?;
 
         // One by one rather than in one query, so that the activity log records each deletion...
@@ -146,25 +157,16 @@ impl ItemType {
         }
 
         let mut new_ids = new_ids.into_iter();
-        for (position, (field, property)) in (0..).zip(changes.saved) {
+        for (position, (mut field, property)) in (0..).zip(changes.saved) {
+            if field.share && field.shared_property_id.is_none() {
+                field.shared_property_id = Some(create!(SharedProperty { ..&field }).await?.id);
+            }
             match property {
-                Some(mut property) => {
-                    update!(property {
-                        label: field.label,
-                        slug: field.slug,
-                        kind: field.kind,
-                        required: field.required,
-                        entity_type_id: field.entity_type_id,
-                        multiple: field.multiple,
-                        link_value: field.link_value,
-                        rules: field.rules,
-                        position,
-                    })
-                    .await?;
-                }
+                Some(mut property) => property.save_fields(&field, field.required, position).await?,
                 None => {
                     create!(self.properties() {
                         id: new_ids.next().unwrap_or_else(str::ulid),
+                        shared_property_id: field.shared_property_id,
                         label: field.label,
                         slug: field.slug,
                         kind: field.kind,
@@ -183,9 +185,21 @@ impl ItemType {
         self.forget_properties_gone().await
     }
 
-    /// Refuse the changes that would break the links items have: another entity type for a property in `used`, or a
-    /// single value for one that links an item to several entities.
-    async fn check_links(
+    /// Refuse a shared property, or one about to be, whose slug another property of the type has. The message names the
+    /// type, since the slug is the same in every other one.
+    fn check_shared_slugs(&self, fields: &[PropertyFields]) -> laravel::Result<()> {
+        for (index, field) in fields.iter().enumerate() {
+            let is_taken = || fields.iter().filter(|other| other.slug == field.slug).count() > 1;
+            if field.is_shared() && is_taken() {
+                invalid!(format!("properties.{index}.slug") => naming("errors.slug_taken_in", [self.plural.as_str()]));
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Refuse the changes that the values of the items prevent: see [`ItemTypeProperty::refused_change`].
+    async fn check_values(
         &self,
         changes: &PropertyChanges<ItemTypeProperty>,
         used: &HashSet<Ulid>,
@@ -193,11 +207,13 @@ impl ItemType {
         let with_several = Item::counts_with_several(Some(self.id)).await?;
         for (index, (field, property)) in changes.saved.iter().enumerate() {
             let Some(property) = property else { continue };
-            if field.entity_type_id != property.entity_type_id && used.contains(&property.id) {
-                invalid!(format!("properties.{index}.entity_type_id") => "errors.property_in_use");
-            }
-            if !field.multiple && with_several.contains_key(&property.id) {
-                invalid!(format!("properties.{index}.multiple") => "errors.property_has_several");
+            let (used, several) = (used.contains(&property.id), with_several.contains_key(&property.id));
+            if let Some(refused) = property.refused_change(field, used, several) {
+                let message = match refused {
+                    RefusedChange::Kind | RefusedChange::EntityType => "errors.property_in_use",
+                    RefusedChange::SingleValue => "errors.property_has_several",
+                };
+                invalid!(format!("{}.{}", path_in_list(index), refused.field()) => message);
             }
         }
 
@@ -241,25 +257,17 @@ fn names_by(item_types: &[ItemType], ids_of: impl Fn(&ItemType) -> HashSet<Ulid>
 /// `link_values.<property id>`, so that the page asks before sending it again.
 async fn delete_link_values(changes: &mut PropertyChanges<ItemTypeProperty>, accepted: &[Ulid]) -> laravel::Result<()> {
     let mut losing = Vec::new();
+    let mut refused = InvalidInput::new();
     for (field, property) in &mut changes.saved {
         let Some(property) = property else { continue };
-        if let Some(link_value) = &property.link_value
-            && !link_value.keeps_values(field.link_value.as_ref())
-        {
-            losing.push(property);
+        if !property.load_lost_values(field.link_value.as_ref()).await? {
+            continue;
         }
-    }
-
-    let mut refused = InvalidInput::new();
-    for property in &mut losing {
-        let has_values = Item::has_link_values(property.id);
-        property
-            .load_count(ItemTypeProperty::items.query(|items| items.filter(has_values)))
-            .await?;
         let items = property.items.count();
         if items > 0 && !accepted.contains(&property.id) {
             refused.add(format!("link_values.{}", property.id), items.to_string());
         }
+        losing.push(&*property);
     }
     if !refused.is_empty() {
         return Err(refused.into());
@@ -268,63 +276,6 @@ async fn delete_link_values(changes: &mut PropertyChanges<ItemTypeProperty>, acc
     // Even without any value, the rows of the items become plain ids, each once.
     for property in losing {
         Item::delete_link_values(property).await?;
-    }
-
-    Ok(())
-}
-
-/// Each property that links to entities needs a type that exists, which can't be deleted until the end of the
-/// transaction, and so does a value that is an entity. The others have neither a type nor several values, and only a
-/// property that takes several has a value associated with each.
-async fn check_entity_types(fields: &mut [PropertyFields]) -> laravel::Result<()> {
-    for field in fields.iter_mut() {
-        if field.kind != PropertyKind::Entity {
-            field.entity_type_id = None;
-            field.multiple = false;
-        }
-        if !field.multiple {
-            field.link_value = None;
-        }
-        if let Some(value) = &mut field.link_value
-            && value.kind != PropertyKind::Entity
-        {
-            value.entity_type_id = None;
-        }
-    }
-
-    let ids: Vec<Ulid> = fields
-        .iter()
-        .flat_map(|field| link::entity_types(field.entity_type_id, field.link_value.as_ref()))
-        .collect();
-    let existing: HashSet<Ulid> = EntityType::hold(&ids)
-        .await?
-        .into_iter()
-        .map(|entity_type| entity_type.id)
-        .collect();
-
-    let check_type = |kind: PropertyKind, entity_type: Option<Ulid>| match entity_type {
-        None if kind == PropertyKind::Entity => Err("errors.required"),
-        Some(id) if !existing.contains(&id) => Err("errors.invalid"),
-        _ => Ok(()),
-    };
-    let mut errors = InvalidInput::new();
-    for (index, field) in fields.iter().enumerate() {
-        if let Err(message) = check_type(field.kind, field.entity_type_id) {
-            errors.add(format!("properties.{index}.entity_type_id"), message);
-        }
-        let Some(value) = &field.link_value else { continue };
-        if let Err(message) = value.check_label() {
-            errors.add(format!("properties.{index}.link_value.label"), message);
-        }
-        if !value.kind.fits_link_value() {
-            errors.add(format!("properties.{index}.link_value.kind"), "errors.invalid");
-        }
-        if let Err(message) = check_type(value.kind, value.entity_type_id) {
-            errors.add(format!("properties.{index}.link_value.entity_type_id"), message);
-        }
-    }
-    if !errors.is_empty() {
-        return Err(errors.into());
     }
 
     Ok(())

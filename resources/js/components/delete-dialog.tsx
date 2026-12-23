@@ -13,7 +13,8 @@ import { useTranslation } from '@/lib/i18n';
 import { bodyContainer } from '@/lib/utils';
 
 /**
- * Asks before deleting `target`; open while there is one. `overForm` is for a dialog that a form opens: it is rendered
+ * Asks before deleting `target`, or before another change that needs it, which `confirmVariant` then keeps from looking
+ * like a deletion; open while there is one. `overForm` is for a dialog that a form opens: it is rendered
  * at the end of the body, out of that form.
  */
 export function DeleteDialog<T>({
@@ -21,6 +22,7 @@ export function DeleteDialog<T>({
     title,
     description,
     confirmLabel,
+    confirmVariant = 'destructive',
     overForm = false,
     onOpenChange,
     onConfirm,
@@ -29,6 +31,7 @@ export function DeleteDialog<T>({
     title: (target: T) => string;
     description: (target: T) => string;
     confirmLabel?: string;
+    confirmVariant?: 'destructive' | 'default';
     overForm?: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: (target: T) => void;
@@ -55,7 +58,7 @@ export function DeleteDialog<T>({
                         <AlertDialogClose render={<Button type="button" variant="outline" />}>
                             {t('common.cancel')}
                         </AlertDialogClose>
-                        <AlertDialogClose render={<Button type="button" variant="destructive" />} value="confirm">
+                        <AlertDialogClose render={<Button type="button" variant={confirmVariant} />} value="confirm">
                             {confirmLabel ?? t('common.delete')}
                         </AlertDialogClose>
                     </AlertDialogFooter>

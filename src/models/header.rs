@@ -78,6 +78,13 @@ impl Header {
             .flat_map(|entry| &entry.fields)
     }
 
+    /// Whether `property` is the whole title of a template, which would have none without it.
+    pub fn is_titled_only_by(&self, property: Ulid) -> bool {
+        self.templates
+            .iter()
+            .any(|template| template.title.iter().all(|entry| entry.property == property))
+    }
+
     /// Remove from every template the entries that aren't of one of `properties` that fits a header, and the fields
     /// that aren't in `choices` for the entity type of their property, then merge the templates this made identical
     /// into the first of them. Returns whether anything was removed. Refuses, with an error on `properties`, to leave a

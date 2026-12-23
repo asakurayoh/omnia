@@ -15,6 +15,7 @@ pub mod permissions;
 mod property;
 mod rules;
 mod setting;
+mod shared_property;
 mod user;
 mod values;
 mod web_address;
@@ -29,7 +30,7 @@ pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate,
 pub use image::Image;
 pub use item::{Item, ItemFactory, ItemPolicy};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
-pub use item_type_property::ItemTypeProperty;
+pub use item_type_property::{ItemTypeProperty, RefusedChange};
 pub use layout::{EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
 pub use property::{
@@ -37,5 +38,6 @@ pub use property::{
 };
 pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
+pub use shared_property::SharedProperty;
 pub use user::{Theme, User, UserFactory};
 pub use values::{PropertyValues, SentValues, ValueError, is_empty, resolve_values, shown_values};

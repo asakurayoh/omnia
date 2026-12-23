@@ -13,7 +13,8 @@ export function valueAt(data: unknown, path: string): unknown {
     }, data);
 }
 
-function same(a: unknown, b: unknown): boolean {
+/** Whether two values of a form are the same, however deep. */
+export function same(a: unknown, b: unknown): boolean {
     if (Object.is(a, b)) return true;
     if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
     if (Array.isArray(a) !== Array.isArray(b)) return false;

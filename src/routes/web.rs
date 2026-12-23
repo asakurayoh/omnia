@@ -6,7 +6,7 @@ use crate::http::handlers::{
     entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties, entity_types,
     general_settings, google_sessions, google_settings, help_pages, item_images, item_type_headers, item_type_layouts,
     item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes,
-    sessions, settings, setup, setup_tokens,
+    sessions, settings, setup, setup_tokens, shared_properties, shared_property_sharing,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -68,6 +68,19 @@ pub fn routes(route: &mut Router) {
             route.get("/item-types", item_types::index);
             route.post("/item-types", item_types::store).precognitive();
             route.put("/item-types/order", item_type_order::update);
+            route.post("/item-types/shared-properties", shared_properties::store);
+            route.put(
+                "/item-types/shared-properties/{shared_property}",
+                shared_properties::update,
+            );
+            route.delete(
+                "/item-types/shared-properties/{shared_property}",
+                shared_properties::destroy,
+            );
+            route.delete(
+                "/item-types/shared-properties/{shared_property}/sharing",
+                shared_property_sharing::destroy,
+            );
             route.put("/item-types/{item_type}", item_types::update);
             route.delete("/item-types/{item_type}", item_types::destroy);
             route.put("/item-types/{item_type}/properties", item_type_properties::update);

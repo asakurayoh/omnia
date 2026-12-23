@@ -68,9 +68,10 @@ invalid!(token => "errors.token_invalid");
 appears (in English). Add the key to both dictionaries whenever the server starts sending a new one.
 
 A message with placeholders carries their values after the key, written like the query of an address:
-`errors.between?min=1450&max=2100` fills in “Enter a number between {min} and {max}.”. Only numbers go there, as nothing
-encodes them. The page writes its own messages the same way when it checks a rule that the server checks too
-(`resources/js/lib/property-rules.ts`).
+`errors.between?min=1450&max=2100` fills in “Enter a number between {min} and {max}.”. A name needs encoding, which
+`support::messages::naming` does: `errors.slug_taken_in?names=Records%2C+Films` fills in “This slug is already used by
+another property of {names}.”. The page writes its own messages the same way when it checks a rule that the server
+checks too (`resources/js/lib/property-rules.ts`).
 
 One error carries data instead: `duplicate`, whose message is the title of an existing
 [entity](entities.md#duplicates), which the page puts in a sentence of its own.

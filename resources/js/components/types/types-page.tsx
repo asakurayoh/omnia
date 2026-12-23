@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { DeleteTypeDialog } from '@/components/types/delete-type-dialog';
@@ -24,10 +24,12 @@ type Props = {
     linkedItemTypes?: Record<string, string[]>;
     /** How many entities of each entity type have an image, by its id; types without any are left out. */
     imageCounts?: Record<string, number>;
+    /** What the page has under the types. */
+    children?: ReactNode;
 };
 
 /** The page of the item types, or of the entity types: their cards, and the dialogs that create and edit them. */
-export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, imageCounts = {} }: Props) {
+export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, imageCounts = {}, children }: Props) {
     const t = useTranslation();
     const { path, texts } = family;
     // Dragging shows the new order at once, before the server has saved it.
@@ -39,16 +41,19 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, im
     const [editingHeader, setEditingHeader] = useState<ManagedType | null>(null);
     const [editingLayout, setEditingLayout] = useState<ManagedType | null>(null);
     const [deleting, setDeleting] = useState<ManagedType | null>(null);
-    const [undeletable, setUndeletable] = useState<ManagedType | null>(null);
+    const [undeletable, setUndeletable] = useState<{ type: ManagedType; error?: string } | null>(null);
 
     if (types !== received) {
         setReceived(types);
         setOrdered(types);
     }
 
+    // A shared property that changes while the dialog is open changes the type too.
+    const editedProperties = types.find(({ id }) => id === editingProperties?.id) ?? editingProperties;
+
     const isLinked = ({ id }: ManagedType) => (linkedItemTypes[id] ?? []).length > 0;
 
-    const refusalOf = ({ id, plural }: ManagedType): Refusal => {
+    const refusalOf = ({ type: { id, plural }, error }: NonNullable<typeof undeletable>): Refusal => {
         const names = linkedItemTypes[id] ?? [];
 
         return {
@@ -56,15 +61,15 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, im
             description:
                 names.length > 0
                     ? t(`entity_types.used_${names.length === 1 ? 'one' : 'other'}`, { names: t.list(names) })
-                    : t('errors.entity_type_in_use'),
+                    : (t.message(error) ?? t('errors.entity_type_in_use')),
         };
     };
 
     const remove = (type: ManagedType) =>
         router.delete(`${path}/${type.id}`, {
             preserveScroll: true,
-            // An item type may have linked to it since the page loaded.
-            onError: () => setUndeletable(type),
+            // An item type may have linked to it since the page loaded, or a shared property links to it.
+            onError: (errors) => setUndeletable({ type, error: errors.entity_type }),
         });
 
     const reorder = (changed: ManagedType[]) => {
@@ -93,9 +98,10 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, im
                         onEditProperties={setEditingProperties}
                         onEditHeader={setEditingHeader}
                         onEditLayout={setEditingLayout}
-                        onDelete={(type) => (isLinked(type) ? setUndeletable(type) : setDeleting(type))}
+                        onDelete={(type) => (isLinked(type) ? setUndeletable({ type }) : setDeleting(type))}
                     />
                 )}
+                {children}
                 <TypeWizard open={creating} onOpenChange={setCreating} onCreated={() => setCreating(false)} />
                 <EditNameDialog
                     type={renaming}
@@ -104,7 +110,7 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, im
                     onSaved={() => setRenaming(null)}
                 />
                 <EditPropertiesDialog
-                    type={editingProperties}
+                    type={editedProperties}
                     valueCounts={valueCounts}
                     onOpenChange={(open) => !open && setEditingProperties(null)}
                     onSaved={() => setEditingProperties(null)}

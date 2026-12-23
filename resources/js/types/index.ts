@@ -66,7 +66,12 @@ export type Property = {
     link_value?: LinkValue | null;
     /** What its values must respect. */
     rules?: PropertyRules | null;
+    /** The shared property it uses, if any: all but `required` is then the same for every item type that uses it. */
+    shared_property_id?: string | null;
 };
+
+/** A property that several item types can use, with what is the same for all of them. */
+export type SharedProperty = Omit<Property, 'required' | 'shared_property_id'>;
 
 export type TextFormat = 'isbn' | 'barcode';
 
@@ -98,8 +103,11 @@ export type LinkValue = {
  */
 export type StoredLink = string | { entity: string; value?: ItemValue };
 
-/** A property in a form: `id` is missing until it is saved, and `key` tells the rows apart. */
-export type PropertyDraft = Omit<Property, 'id'> & { id?: string; key: string };
+/**
+ * A property in a form: `id` is missing until it is saved, and `key` tells the rows apart. `share` makes it a shared
+ * property once saved.
+ */
+export type PropertyDraft = Omit<Property, 'id'> & { id?: string; key: string; share?: boolean };
 
 /** What step 1 of the wizard of an item type or an entity type defines. */
 export type TypeName = {

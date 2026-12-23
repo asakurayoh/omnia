@@ -1,12 +1,25 @@
-import { AlignLeftIcon, GlobeIcon, HashIcon, LinkIcon, type LucideIcon, ToggleRightIcon, TypeIcon } from 'lucide-react';
+import {
+    AlignLeftIcon,
+    GlobeIcon,
+    HashIcon,
+    InfoIcon,
+    LinkIcon,
+    type LucideIcon,
+    ToggleRightIcon,
+    TypeIcon,
+} from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { RulesFields } from '@/components/types/rules-fields';
+import { SharedPropertyNote } from '@/components/types/shared-property-note';
 import { useTypeFamily } from '@/components/types/type-family';
 import { isSlug } from '@/components/types/type-name-fields';
 import { FieldHelp } from '@/components/field-help';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -15,9 +28,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useClearChangedErrors } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
+import { fieldChoices } from '@/lib/entity-fields';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
+import { sharedErrors, type SharedRefusal } from '@/lib/property-errors';
+import { sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
 import type { LinkValue, LinkValueKind, PropertyDraft, PropertyKind } from '@/types';
@@ -58,28 +74,38 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     /** The property to edit, or null to add one. */
     property: PropertyDraft | null;
+    /** The type it belongs to; without one, the dialog is about a shared property alone. */
+    typeName?: string;
     /** The slugs of the type's other properties. */
-    takenSlugs: string[];
+    takenSlugs?: string[];
     /** Why the property can't be saved as it is, if the header of its type or its items prevent it. */
     refuse?: (property: PropertyDraft) => Refusal | undefined;
-    onSubmit: (property: PropertyDraft) => void;
+    /** Receives the property once it's valid, and once saved for what several types share. */
+    onSubmit?: (property: PropertyDraft) => void;
 };
 
-/** Adds or edits one property, over the dialog of its type. */
-export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refuse, onSubmit }: Props) {
+/**
+ * Adds or edits one property, over the dialog of its type, whose form saves it. What is common to the types of a shared
+ * one is saved here, at once: only the rest goes to the form.
+ */
+export function PropertyDialog({ open, onOpenChange, property, typeName, takenSlugs, refuse, onSubmit }: Props) {
     const t = useTranslation();
+    const title = property
+        ? t(typeName === undefined ? 'shared_properties.edit_title' : 'properties.edit_title')
+        : t(typeName === undefined ? 'shared_properties.new' : 'properties.add_title');
 
     return (
         // Rendered at the end of the body, so its form isn't nested in the type's form.
         <Dialog open={open} onOpenChange={onOpenChange} container={bodyContainer()}>
-            <FormDialogContent title={property ? t('properties.edit_title') : t('properties.add_title')}>
+            <FormDialogContent title={title}>
                 <PropertyForm
                     key={property?.key ?? 'new'}
                     property={property}
+                    typeName={typeName}
                     takenSlugs={takenSlugs}
                     refuse={refuse}
                     onSubmit={(submitted) => {
-                        onSubmit(submitted);
+                        onSubmit?.(submitted);
                         onOpenChange(false);
                     }}
                 />
@@ -89,8 +115,15 @@ export function PropertyDialog({ open, onOpenChange, property, takenSlugs, refus
 }
 
 type Errors = Partial<
-    Record<'label' | 'slug' | 'entity_type_id' | 'link_value.label' | 'link_value.entity_type_id', TranslationKey> &
-        Record<`${RulesPath}.${LimitName}`, string>
+    Record<
+        | 'label'
+        | 'slug'
+        | 'entity_type_id'
+        | 'link_value.label'
+        | 'link_value.entity_type_id'
+        | `${RulesPath}.${LimitName}`,
+        string
+    >
 >;
 
 /** Where the rules of a property, and those of the value it associates with each entity, are in the form. */
@@ -103,25 +136,35 @@ const rulesIds = { rules: 'property', 'link_value.rules': 'property-link-value' 
 
 const noLinkValue: LinkValue = { label: '', kind: 'text', entity_type_id: null, required: false };
 
+const refusalTitles: Record<SharedRefusal['field'], TranslationKey> = {
+    kind: 'properties.kind_used_title',
+    entity_type_id: 'properties.entity_type_used_title',
+    multiple: 'properties.multiple_used_title',
+};
+
 function PropertyForm({
     property,
-    takenSlugs,
+    typeName,
+    takenSlugs = [],
     refuse,
     onSubmit,
 }: {
     property: PropertyDraft | null;
-    takenSlugs: string[];
+    typeName?: string;
+    takenSlugs?: string[];
     refuse?: (property: PropertyDraft) => Refusal | undefined;
     onSubmit: (property: PropertyDraft) => void;
 }) {
     const t = useTranslation();
-    const { links } = useTypeFamily();
+    const { links, sharing } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const [label, setLabel] = useState(property?.label ?? '');
     const [slugText, setSlugText] = useState(property?.slug ?? '');
+    const [newKey] = useState(() => crypto.randomUUID());
     const [slugEdited, setSlugEdited] = useState(!!property);
     const [kind, setKind] = useState<PropertyKind>(property?.kind ?? 'text');
     const [required, setRequired] = useState(property?.required ?? false);
+    const [share, setShare] = useState(property?.share ?? false);
     const [entityType, setEntityType] = useState(property?.entity_type_id ?? null);
     const [multiple, setMultiple] = useState(property?.multiple ?? false);
     const [associates, setAssociates] = useState(!!property?.link_value);
@@ -130,6 +173,14 @@ function PropertyForm({
     const [linkRules, setLinkRules] = useState(rulesDraftOf(property?.link_value?.rules));
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
+    const [saving, setSaving] = useState(false);
+    /** How many items lose the values associated with their entities, while the dialog asks about it. */
+    const [losing, setLosing] = useState<number | null>(null);
+    const sharedId = property?.shared_property_id;
+    // Someone may have added it since the dialog opened: the page then receives it with the refusal.
+    const savedLinkValue = sharing?.properties.find(({ id }) => id === sharedId)?.link_value;
+    /** Whether what is common to several types is edited here, and saved at once. */
+    const isShared = !!sharedId || typeName === undefined;
     const clearErrors = (fields: string[]) =>
         setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !fields.includes(field))));
     useClearChangedErrors(
@@ -159,16 +210,63 @@ function PropertyForm({
                   }
                 : null,
     };
-    const unchanged =
+    const commonUnchanged =
         !!property &&
         label.trim() === property.label &&
         slugText === property.slug &&
         kind === property.kind &&
-        required === property.required &&
         sameRules(rulesOf(kind, rules), property.rules) &&
         (linkFields?.entity_type_id ?? null) === (property.entity_type_id ?? null) &&
         (linkFields?.multiple ?? false) === (property.multiple ?? false) &&
         sameLinkValue(linkFields?.link_value, property.link_value);
+    const unchanged = commonUnchanged && required === property.required && share === (property.share ?? false);
+    const submitted = {
+        id: property?.id,
+        key: property?.key ?? newKey,
+        label: label.trim(),
+        slug: slugText,
+        kind,
+        required,
+        rules: rulesOf(kind, rules),
+        ...linkFields,
+        ...(sharedId ? { shared_property_id: sharedId } : {}),
+        ...(share ? { share } : {}),
+    };
+    const losingDisplay = sharedId
+        ? typesLosingDisplay(
+              sharing?.itemTypes ?? [],
+              sharedId,
+              sharedPartOf(submitted),
+              fieldChoices(links?.entityTypes),
+          )
+        : [];
+
+    const saveShared = (deleteValues = false) => {
+        const path = '/item-types/shared-properties';
+        router.visit(sharedId ? `${path}/${sharedId}` : path, {
+            method: sharedId ? 'put' : 'post',
+            data: { property: sharedPartOf(submitted), ...(deleteValues ? { delete_values: true } : {}) },
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setSaving(true),
+            onFinish: () => setSaving(false),
+            onSuccess: () => onSubmit(submitted),
+            onError: (received) => {
+                const { fields, refusal: refused, losingValues } = sharedErrors(received);
+                setErrors(fields);
+                if (losingValues) {
+                    setLosing(losingValues);
+                } else if (refused) {
+                    setRefusal({
+                        title: t(refusalTitles[refused.field], { name: submitted.label }),
+                        description: t.message(refused.message) ?? '',
+                    });
+                } else {
+                    shake();
+                }
+            },
+        });
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -179,7 +277,13 @@ function PropertyForm({
         if (!label.trim()) found.label = 'errors.required';
         if (!slugText) found.slug = 'errors.required';
         else if (!isSlug(slugText)) found.slug = 'errors.slug_format';
-        else if (takenSlugs.includes(slugText)) found.slug = 'errors.slug_taken';
+        else if (takenSlugs.includes(slugText)) {
+            // A shared property can meet others in several types: the server's message names them the same way.
+            found.slug =
+                typeName && (isShared || share)
+                    ? `errors.slug_taken_in?${new URLSearchParams({ names: typeName })}`
+                    : 'errors.slug_taken';
+        }
 
         if (isEntity && !entityType) found.entity_type_id = 'errors.required';
         const associated = linkFields?.link_value;
@@ -196,19 +300,14 @@ function PropertyForm({
         checkRules('rules', kind, rules);
         if (associated) checkRules('link_value.rules', associated.kind, linkRules);
 
-        const submitted = {
-            id: property?.id,
-            key: property?.key ?? crypto.randomUUID(),
-            label: label.trim(),
-            slug: slugText,
-            kind,
-            required,
-            rules: rulesOf(kind, rules),
-            ...linkFields,
-        };
         setErrors(found);
         if (Object.keys(found).length > 0) {
             shake();
+            return;
+        }
+
+        if (isShared && !commonUnchanged) {
+            saveShared();
             return;
         }
 
@@ -239,12 +338,14 @@ function PropertyForm({
                                 autoFocus
                                 aria-invalid={!!errors.label}
                             />
-                            <FieldError>{errors.label && t(errors.label)}</FieldError>
+                            <FieldError>{t.message(errors.label)}</FieldError>
                         </Field>
                         <Field data-invalid={!!errors.slug}>
                             <div className="flex items-center gap-1.5">
                                 <FieldLabel htmlFor="property-slug">{t('types.slug')}</FieldLabel>
-                                <FieldHelp label={t('common.help')}>{t('properties.slug_description')}</FieldHelp>
+                                <FieldHelp label={t('common.help')}>
+                                    {t(isShared ? 'shared_properties.slug_description' : 'properties.slug_description')}
+                                </FieldHelp>
                             </div>
                             <Input
                                 id="property-slug"
@@ -258,7 +359,7 @@ function PropertyForm({
                                 className="font-mono"
                                 aria-invalid={!!errors.slug}
                             />
-                            <FieldError>{errors.slug && t(errors.slug)}</FieldError>
+                            <FieldError>{t.message(errors.slug)}</FieldError>
                         </Field>
                         <KindField
                             id="property-kind"
@@ -305,20 +406,54 @@ function PropertyForm({
                                 )}
                             </>
                         )}
-                        <Field orientation="horizontal">
-                            <Checkbox
-                                id="property-required"
-                                checked={required}
-                                onCheckedChange={(checked) => setRequired(checked === true)}
+                        {typeName !== undefined && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-required"
+                                    checked={required}
+                                    onCheckedChange={(checked) => setRequired(checked === true)}
+                                />
+                                <FieldLabel htmlFor="property-required">{t('properties.required')}</FieldLabel>
+                            </Field>
+                        )}
+                        {sharing && !isShared && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-share"
+                                    checked={share}
+                                    onCheckedChange={(checked) => setShare(checked === true)}
+                                />
+                                <FieldLabel htmlFor="property-share">{t('shared_properties.share')}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>
+                                    {t('shared_properties.share_description')}
+                                </FieldHelp>
+                            </Field>
+                        )}
+                        {property && sharedId && (
+                            <SharedPropertyNote
+                                property={{ id: sharedId, label: property.label }}
+                                typeName={typeName}
+                                isNew={typeName !== undefined && !property.id}
+                                disabled={saving}
+                                onStopped={() => onSubmit({ ...property, shared_property_id: null })}
                             />
-                            <FieldLabel htmlFor="property-required">{t('properties.required')}</FieldLabel>
-                        </Field>
+                        )}
+                        {losingDisplay.length > 0 && (
+                            <Alert>
+                                <InfoIcon />
+                                <AlertDescription>
+                                    {t('shared_properties.display_notice', {
+                                        names: t.list(losingDisplay.map(({ plural }) => plural)),
+                                    })}
+                                </AlertDescription>
+                            </Alert>
+                        )}
                     </FieldGroup>
                 </FormDialogBody>
                 <FormDialogFooter>
                     <Button
                         type="submit"
-                        disabled={unchanged}
+                        disabled={unchanged || saving}
                         className={shaking.className}
                         onAnimationEnd={shaking.onAnimationEnd}
                     >
@@ -328,6 +463,23 @@ function PropertyForm({
                 </FormDialogFooter>
             </form>
             <RefusalDialog refusal={refusal} onClose={() => setRefusal(null)} />
+            {property && savedLinkValue && (
+                <DeleteLinkValuesDialog
+                    lost={
+                        losing === null
+                            ? null
+                            : [
+                                  {
+                                      property: { ...property, id: property.key, link_value: savedLinkValue },
+                                      count: losing,
+                                  },
+                              ]
+                    }
+                    type={{ singular: t('shared_properties.item'), plural: t('shared_properties.items') }}
+                    onClose={() => setLosing(null)}
+                    onConfirm={() => saveShared(true)}
+                />
+            )}
         </>
     );
 }
@@ -392,7 +544,7 @@ function LinkValueFields({
                                 autoComplete="off"
                                 aria-invalid={!!labelError}
                             />
-                            <FieldError>{labelError && t(labelError)}</FieldError>
+                            <FieldError>{t.message(labelError)}</FieldError>
                         </Field>
                         <KindField<LinkValueKind>
                             id="property-link-value-kind"
@@ -498,7 +650,7 @@ function EntityTypeField({
     id: string;
     value: string | null;
     onChange: (entityType: string | null) => void;
-    error: TranslationKey | undefined;
+    error: string | undefined;
 }) {
     const t = useTranslation();
     const { links } = useTypeFamily();
@@ -523,7 +675,7 @@ function EntityTypeField({
                     ))}
                 </SelectContent>
             </Select>
-            <FieldError>{error && t(error)}</FieldError>
+            <FieldError>{t.message(error)}</FieldError>
         </Field>
     );
 }

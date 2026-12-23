@@ -4,7 +4,8 @@ use laravel::prelude::*;
 
 use crate::actions::item_types;
 use crate::models::{
-    EntityType, Gender, HeaderFields, Item, ItemType, ItemTypePolicy, LayoutFields, PropertyFields, Slug, User,
+    EntityType, Gender, HeaderFields, Item, ItemType, ItemTypePolicy, LayoutFields, PropertyFields, SharedProperty,
+    Slug, User,
 };
 use crate::support::toast;
 
@@ -22,6 +23,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             severalValuesItemCounts => Item::counts_with_several(None).await?,
             linkValueItemCounts => Item::counts_with_link_values().await?,
             entityTypes => EntityType::ordered().await?,
+            sharedProperties => SharedProperty::ordered().await?,
         },
     ))
 }

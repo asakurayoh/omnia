@@ -16,7 +16,7 @@ export function DeleteLinkValuesDialog({
     onConfirm,
 }: {
     lost: LostValues[] | null;
-    type: TypeName;
+    type: Pick<TypeName, 'singular' | 'plural'>;
     onClose: () => void;
     onConfirm: () => void;
 }) {

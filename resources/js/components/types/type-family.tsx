@@ -6,7 +6,7 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { EntityType, Property, TypeDefinition, TypeHeader } from '@/types';
+import type { EntityType, Property, SharedProperty, TypeDefinition, TypeHeader } from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout with named areas. */
 export type ManagedType = TypeDefinition & {
@@ -39,6 +39,13 @@ export type PropertyLinks = {
     linkValueCounts: Record<string, number>;
 };
 
+/** What item types can share. */
+export type Sharing = {
+    properties: SharedProperty[];
+    /** Every item type, as saved, to tell those that use a shared property. */
+    itemTypes: ManagedType[];
+};
+
 /** What sets item types and entity types apart in the components they share. */
 export type TypeFamily = {
     /** Where the texts that name an item or an entity are in the dictionaries. */
@@ -61,6 +68,8 @@ export type TypeFamily = {
     imageOption: boolean;
     /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
     links?: PropertyLinks;
+    /** The properties that several types can use, from the page of the item types; entity types share none. */
+    sharing?: Sharing;
     /**
      * The names of the item types that show each property, in their header or on their cards, by its id, from the page
      * of the entity types; those that none shows are left out.

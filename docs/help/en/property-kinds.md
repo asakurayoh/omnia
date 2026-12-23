@@ -42,6 +42,7 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Several values** | For an **Entity** only: whether an item can link to several, like a book with two authors. Otherwise, it links to one |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether each item says something about each of its entities (see [A value for each entity](#a-value-for-each-entity)) |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
+| **Share with other item types** | For the property of an item type only: whether other item types can use it too |
 
 The formats, lengths and limits are optional. You can change them at any time, even once items or entities have values:
 the values already there stay as they are. One that no longer fits a length or a limit must be corrected the next time

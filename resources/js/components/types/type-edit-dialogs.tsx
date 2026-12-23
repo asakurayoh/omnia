@@ -16,10 +16,11 @@ import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { fieldsLeavingItemTypes } from '@/lib/entity-fields';
-import { clearErrorsUnder } from '@/lib/field-errors';
+import { clearErrorsUnder, same } from '@/lib/field-errors';
 import { defaultTemplates } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
 import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
+import { withShared } from '@/lib/shared-properties';
 import type { Property } from '@/types';
 
 type DialogProps = {
@@ -151,15 +152,18 @@ function PropertiesForm({
     onSaved: () => void;
 }) {
     const t = useTranslation();
-    const { path, links, fieldItemTypes = {} } = useTypeFamily();
+    const { path, links, sharing, fieldItemTypes = {} } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({ properties: propertyDrafts(type.properties) });
+    // What is common to the types of a shared property is saved on its own, at once: only the rest is the form's.
+    const properties = withShared(form.data.properties, sharing?.properties);
+    const isDirty = !same(propertyFields(properties), propertyFields(propertyDrafts(type.properties)));
     /** The values associated with entities that saving would delete, while the dialog asks about them. */
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
     /** The properties that saving would take out of the item types that show them, while the dialog asks about them. */
     const [toRemove, setToRemove] = useState<Property[] | null>(null);
     const lostWith = (counts?: Record<string, number>) =>
-        lostValues(type.properties, form.data.properties, { ...links?.linkValueCounts, ...counts });
+        lostValues(type.properties, properties, { ...links?.linkValueCounts, ...counts });
 
     const save = (accepted: LostValues[] = [], removed: Property[] = []) => {
         form.transform((data) => ({
@@ -192,7 +196,7 @@ function PropertiesForm({
         }
 
         const lost = lostWith();
-        const leaving = fieldsLeavingItemTypes(type.properties, form.data.properties, fieldItemTypes);
+        const leaving = fieldsLeavingItemTypes(type.properties, properties, fieldItemTypes);
         if (lost.length > 0) setToDelete(lost);
         else if (leaving.length > 0) setToRemove(leaving);
         else save();
@@ -202,9 +206,10 @@ function PropertiesForm({
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
             <FormDialogBody>
                 <PropertyList
+                    typeName={type.plural}
                     saved={type}
                     valueCounts={valueCounts}
-                    properties={form.data.properties}
+                    properties={properties}
                     onChange={(properties) => {
                         form.setData('properties', properties);
                         clearErrorsUnder(form, 'properties');
@@ -216,7 +221,7 @@ function PropertiesForm({
             <FormDialogFooter>
                 <Button
                     type="submit"
-                    disabled={form.processing || !form.isDirty}
+                    disabled={form.processing || !isDirty}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >

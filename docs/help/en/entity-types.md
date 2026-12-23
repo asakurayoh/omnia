@@ -145,3 +145,7 @@ change these properties:
 - When a property uses the type only for the value of each entity, uncheck **Associate a value with each entity**, or
   change the **Value kind** or its **Entity type**. This is possible at any time, but deletes the values already filled
   in.
+
+A property shared between item types can also link to the type, or use it for the value of each entity, even when none
+of them has the property. In that case, someone who manages item types must change it or delete it in **Shared
+properties**, on the **Item types** page.

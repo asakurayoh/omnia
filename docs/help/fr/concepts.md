@@ -29,6 +29,10 @@ libellé, un slug et un type (texte, texte long, nombre, oui/non, lien ou entit�
 Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
 champs, dans le même ordre.
 
+Une propriété dont plusieurs types ont besoin, comme l’année des livres, des disques et des films, peut être
+**partagée** : vous la définissez une seule fois, et chacun de ces types l’utilise. Changer son libellé ou ses limites
+la change alors partout. Chaque type décide quand même si elle est obligatoire et où elle s’affiche.
+
 Le type choisit aussi les propriétés qui forment l’**en-tête** de ses items, leur titre et leur sous-titre, comme le
 titre d’un livre, avec son auteur en dessous. L’en-tête nomme chaque item, en haut de sa fiche et dans les listes. La
 **disposition de sa carte** choisit les autres propriétés qu’affiche la carte d’un item sous l’en-tête, et leur
