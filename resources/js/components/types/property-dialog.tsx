@@ -32,6 +32,7 @@ import { useShake } from '@/hooks/use-shake';
 import { fieldChoices } from '@/lib/entity-fields';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
+import { filterableByDefault, isFilterable } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { sharedErrors, type SharedRefusal } from '@/lib/property-errors';
 import { sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
@@ -171,6 +172,8 @@ function PropertyForm({
     const [associates, setAssociates] = useState(!!property?.link_value);
     const [linkValue, setLinkValue] = useState(property?.link_value ?? noLinkValue);
     const [rules, setRules] = useState(rulesDraftOf(property?.rules));
+    const [filterable, setFilterable] = useState(property ? isFilterable(property) : filterableByDefault(kind));
+    const [filterableEdited, setFilterableEdited] = useState(false);
     const [defaultFilter, setDefaultFilter] = useState<NumberFilter>(property?.default_filter ?? 'exactly');
     const [linkRules, setLinkRules] = useState(rulesDraftOf(property?.link_value?.rules));
     const [errors, setErrors] = useState<Errors>({});
@@ -210,6 +213,7 @@ function PropertyForm({
                   }
                 : null,
     };
+    const hasFilter = isFilterable({ kind, filterable });
     // Kept while another kind is chosen, but only a number has one.
     const default_filter = kind === 'number' ? defaultFilter : 'exactly';
     const commonUnchanged =
@@ -218,6 +222,7 @@ function PropertyForm({
         slugText === property.slug &&
         kind === property.kind &&
         sameRules(rulesOf(kind, rules), property.rules) &&
+        hasFilter === isFilterable(property) &&
         default_filter === (property.default_filter ?? 'exactly') &&
         linkFields.entity_type_id === (property.entity_type_id ?? null) &&
         linkFields.multiple === (property.multiple ?? false) &&
@@ -231,6 +236,7 @@ function PropertyForm({
         kind,
         required,
         rules: rulesOf(kind, rules),
+        filterable: hasFilter,
         default_filter,
         ...linkFields,
         ...(sharedId ? { shared_property_id: sharedId } : {}),
@@ -370,7 +376,10 @@ function PropertyForm({
                             label={t('properties.kind')}
                             kinds={propertyKinds}
                             value={kind}
-                            onChange={setKind}
+                            onChange={(chosen) => {
+                                setKind(chosen);
+                                if (!filterableEdited) setFilterable(filterableByDefault(chosen));
+                            }}
                         />
                         <RulesFields
                             id={rulesIds.rules}
@@ -380,7 +389,6 @@ function PropertyForm({
                             errorOf={(name) => errors[`rules.${name}`]}
                             onEdit={(name) => clearErrors([`rules.${name}`])}
                         />
-                        {kind === 'number' && <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />}
                         {isEntity && (
                             <>
                                 <EntityTypeField
@@ -410,6 +418,23 @@ function PropertyForm({
                                     />
                                 )}
                             </>
+                        )}
+                        {kind !== 'url' && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-filterable"
+                                    checked={filterable}
+                                    onCheckedChange={(checked) => {
+                                        setFilterable(checked === true);
+                                        setFilterableEdited(true);
+                                    }}
+                                />
+                                <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
+                            </Field>
+                        )}
+                        {kind === 'number' && filterable && (
+                            <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />
                         )}
                         {typeName !== undefined && (
                             <Field orientation="horizontal">

@@ -30,6 +30,9 @@ pub struct EntityTypeProperty {
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
+    /// Whether the lists have a filter for it.
+    #[default]
+    pub filterable: bool,
     /// How the filter of a number starts; the other kinds keep the default.
     #[default]
     pub default_filter: NumberFilter,
@@ -81,6 +84,10 @@ impl TypeProperty for EntityTypeProperty {
         self.rules.as_ref()
     }
 
+    fn filterable(&self) -> bool {
+        self.filterable
+    }
+
     fn entity_type(&self) -> Option<Ulid> {
         self.linked_entity_type_id
     }
@@ -124,6 +131,7 @@ impl ActivityModel for EntityTypeProperty {
             "multiple",
             "link_value",
             "rules",
+            "filterable",
             "default_filter",
         ])
     }

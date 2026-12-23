@@ -167,7 +167,8 @@ its title and subtitle (`CardHeading`), how many of the user's own items use it,
 number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), links to [those
 items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the [image](images.md)
 are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
-[filters](items.md#the-filters-on-the-page) as an item type's, for the properties of the entity type.
+[filters](items.md#the-filters-on-the-page) as an item type's, for the [filterable](item-types.md#filterable) properties
+of the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type

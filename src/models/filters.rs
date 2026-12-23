@@ -1,5 +1,5 @@
-//! The filters of a list of items or entities, one for each property of their type, as its address holds them. Items
-//! and entities keep their values the same way, so the conditions are the same for both.
+//! The filters of a list of items or entities, one for each filterable property of their type, as its address holds
+//! them. Items and entities keep their values the same way, so the conditions are the same for both.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -62,7 +62,7 @@ const SEARCH_LENGTH: usize = 255;
 
 impl Wanted {
     /// What an address asks of a property of this kind, or `None` when it makes no sense. A new kind decides whether it
-    /// has a filter.
+    /// can have a filter.
     fn read(kind: PropertyKind, sent: &Value) -> Option<Self> {
         match (kind, sent) {
             (PropertyKind::Text | PropertyKind::LongText, Value::String(text)) => {
@@ -125,12 +125,13 @@ fn number(sent: Option<&Value>) -> Option<i64> {
 }
 
 impl PropertyFilters {
-    /// The filters that the address `sent` for these `properties`. What names no property or makes no sense is left
-    /// out, never an error, so that a bookmark outlives a change of the type; so is an entity that is gone, or of
-    /// another type than its property's.
+    /// The filters that the address `sent` for these `properties`. What names no property, names one that isn't
+    /// filterable or makes no sense is left out, never an error, so that a bookmark outlives a change of the type; so
+    /// is an entity that is gone, or of another type than its property's.
     pub async fn read(sent: &SentFilters, properties: &[impl TypeProperty]) -> laravel::Result<Self> {
         let mut filters: Vec<PropertyFilter> = properties
             .iter()
+            .filter(|property| property.filterable())
             .filter_map(|property| {
                 Some(PropertyFilter {
                     property: property.id(),

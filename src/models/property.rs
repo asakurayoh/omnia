@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::validation::{Field, InvalidInput, RuleError, ValidationRule, invalid};
+use laravel::validation::{Field, InvalidInput, RuleError, Sometimes, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -35,6 +35,15 @@ impl PropertyKind {
         match self {
             Self::Text | Self::Number | Self::Entity => true,
             Self::LongText | Self::Boolean | Self::Url => false,
+        }
+    }
+
+    /// Whether the lists have a filter for a property of this kind, unless its administrator says otherwise. A new kind
+    /// decides it.
+    pub fn filterable_by_default(self) -> bool {
+        match self {
+            Self::Text | Self::Number | Self::Boolean | Self::Entity => true,
+            Self::LongText | Self::Url => false,
         }
     }
 
@@ -97,6 +106,9 @@ pub trait TypeProperty {
     fn kind(&self) -> PropertyKind;
     fn required(&self) -> bool;
     fn rules(&self) -> Option<&PropertyRules>;
+
+    /// Whether the lists have a filter for it.
+    fn filterable(&self) -> bool;
 
     /// The type of the entities it links to, if it does.
     fn entity_type(&self) -> Option<Ulid>;
@@ -277,6 +289,9 @@ pub struct PropertyFields {
     pub link_value: Option<LinkValue>,
     /// What its values must respect. Those of another kind are ignored.
     pub rules: Option<PropertyRules>,
+    /// Whether the lists have a filter for it: `check_rules` fills it in when it's left out.
+    #[validate(invalid = "errors.invalid")]
+    pub filterable: Sometimes<bool>,
     /// How the filter of a number starts. That of another kind is ignored.
     #[serde(default)]
     #[validate(invalid = "errors.invalid")]
@@ -289,6 +304,14 @@ impl PropertyFields {
         self.share || self.shared_property_id.is_some()
     }
 
+    /// Whether the lists have a filter for it: as its kind usually has when the form doesn't say, and never for a web
+    /// address.
+    pub(super) fn is_filterable(&self) -> bool {
+        let chosen = self.filterable.present().copied();
+
+        self.kind != PropertyKind::Url && chosen.unwrap_or(self.kind.filterable_by_default())
+    }
+
     /// Take from `shared` what is common to every item type that uses it.
     pub(super) fn copy(&mut self, shared: &SharedProperty) {
         self.label.clone_from(&shared.label);
@@ -298,6 +321,7 @@ impl PropertyFields {
         self.multiple = shared.multiple;
         self.link_value.clone_from(&shared.link_value);
         self.rules.clone_from(&shared.rules);
+        self.filterable = Sometimes::Present(shared.filterable);
         self.default_filter = shared.default_filter;
     }
 
@@ -455,8 +479,8 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     }
 }
 
-/// Keep only the rules, and the default filter, that fit the kind of each property, and the rules that fit the value it
-/// associates with each entity, and refuse the rules that make no sense.
+/// Settle whether each property is filterable. Keep only the rules and the default filter that fit the kind of each
+/// property, and the rules that fit the value it associates with each entity, and refuse the rules that make no sense.
 fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     let mut errors = InvalidInput::new();
     let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
@@ -467,6 +491,7 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
     };
 
     for (index, field) in fields.iter_mut().enumerate() {
+        field.filterable = Sometimes::Present(field.is_filterable());
         if field.kind != PropertyKind::Number {
             field.default_filter = NumberFilter::default();
         }

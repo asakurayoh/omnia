@@ -208,8 +208,9 @@ changé.
 
 ## Filtrer une liste
 
-La page d’un type d’item a un filtre pour chacune de ses propriétés, sauf les propriétés **Lien**. **Tout** n’en a
-aucun, car les types n’ont pas les mêmes propriétés.
+La page d’un type d’item a un filtre pour chaque propriété que les administrateurs ont choisi de rendre filtrable :
+habituellement toutes, sauf les **Texte long**. Un **Lien** n’en a jamais. Sans aucun filtre, la page n’a pas de
+**Filtres**. **Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
 
 1. Ouvrez [la page d’un type](#voir-les-items-dun-seul-type), comme **Livres**. Sur un ordinateur, les filtres sont à
    droite de la liste. Sur un téléphone ou une tablette, sélectionnez **Filtres**, sous le titre : ils s’ouvrent dans un

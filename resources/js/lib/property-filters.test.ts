@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     draftsFor,
     draftsOf,
-    filterable,
     filtersOf,
+    isFilterable,
     isRefusedNumber,
     type RangeDraft,
     withMode,
@@ -36,9 +36,20 @@ const range = (changes: Partial<RangeDraft> = {}): RangeDraft => ({
     ...changes,
 });
 
-describe('filterable', () => {
-    it('leaves out the web addresses', () => {
-        expect(filterable([...properties, property('site', 'url')])).toEqual(properties);
+describe('isFilterable', () => {
+    it('is what the property says, whatever its kind usually is', () => {
+        expect(isFilterable(property('summary', 'long_text', { filterable: true }))).toBe(true);
+        expect(isFilterable(property('title', 'text', { filterable: false }))).toBe(false);
+    });
+
+    it('is never a web address', () => {
+        expect(isFilterable(property('site', 'url', { filterable: true }))).toBe(false);
+    });
+
+    it('depends on the kind until the property says it', () => {
+        expect([...properties, property('summary', 'long_text'), property('site', 'url')].filter(isFilterable)).toEqual(
+            properties,
+        );
     });
 });
 

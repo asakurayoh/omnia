@@ -32,8 +32,8 @@ figurent sur l’item lui-même : un livre compte pour son auteur, pas pour le p
 
 ## Filtrer une liste d’entités
 
-Chaque liste a un filtre pour chaque propriété de son type, comme la nationalité des auteurs; seules les propriétés
-**Lien** n’en ont pas. Remplissez-en un ou plusieurs : la liste garde les entités qui correspondent à tous. Sur un
+Chaque liste a un filtre pour chaque propriété que les administrateurs ont choisi de rendre filtrable, comme la
+nationalité des auteurs. Remplissez-en un ou plusieurs : la liste garde les entités qui correspondent à tous. Sur un
 téléphone ou une tablette, sélectionnez **Filtres**, sous le titre, pour les voir. **Tout effacer** les retire.
 
 Ils fonctionnent comme ceux de votre collection : voir [Filtrer une liste](my-collection.md#filtrer-une-liste) pour

@@ -1,4 +1,5 @@
-//! The filters of the pages of item types and entity types, one per property, and how that of a number starts.
+//! The filters of the pages of item types and entity types, one per filterable property, and how that of a number
+//! starts.
 
 use app::models::{
     Entity, EntityType, EntityTypeProperty, Item, ItemType, ItemTypeProperty, LinkValue, NumberFilter, PropertyKind,
@@ -6,6 +7,7 @@ use app::models::{
 };
 use app::testing::last_activity;
 use laravel::Application;
+use laravel::db::{self, col};
 use laravel::model::{create, update};
 use laravel::str::Ulid;
 use laravel::testing::prelude::*;
@@ -48,7 +50,7 @@ async fn author(authors: &EntityType, name: &str) -> laravel::Result<Entity> {
     create!(Entity::factory() { entity_type_id: authors.id, title: Some(name.to_owned()) }).await
 }
 
-/// Books as an item type, with a property for each of `PROPERTIES`.
+/// Books as an item type, with a property for each of `PROPERTIES`, filterable whenever it can be.
 async fn books(authors: &EntityType) -> laravel::Result<(ItemType, Vec<ItemTypeProperty>)> {
     let books = create!(ItemType::factory() { slug: "books" }).await?;
     let mut properties = Vec::new();
@@ -63,6 +65,7 @@ async fn books(authors: &EntityType) -> laravel::Result<(ItemType, Vec<ItemTypeP
                 multiple: kind == PropertyKind::Entity,
                 link_value: role(kind),
                 rules: isbn(slug),
+                filterable: kind != PropertyKind::Url,
                 position,
             })
             .await?,
@@ -87,6 +90,7 @@ async fn works(authors: &EntityType) -> laravel::Result<(EntityType, Vec<EntityT
                 multiple: kind == PropertyKind::Entity,
                 link_value: role(kind),
                 rules: isbn(slug),
+                filterable: kind != PropertyKind::Url,
                 position,
             })
             .await?,
@@ -485,6 +489,238 @@ async fn the_types_of_a_shared_number_have_the_same_default_filter(app: Applicat
         let saved = item_type.properties().first_or_fail().await?;
         assert_eq!(saved.default_filter, NumberFilter::Between);
     }
+
+    Ok(())
+}
+
+/// A property for each of `PROPERTIES` as a form sends a new one, with these `changes`.
+fn new_properties(authors: &EntityType, changes: &Value) -> Vec<Value> {
+    PROPERTIES
+        .iter()
+        .map(|(slug, kind)| {
+            let mut property = json!({ "label": slug, "slug": slug, "kind": kind });
+            if *kind == PropertyKind::Entity {
+                property["entity_type_id"] = json!(authors.id);
+            }
+            for (key, value) in changes.as_object().expect("changes") {
+                property[key] = value.clone();
+            }
+            property
+        })
+        .collect()
+}
+
+#[laravel::test]
+async fn a_new_property_is_filterable_as_its_kind_or_its_form_says(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = authors().await?;
+
+    for (changes, expected) in [
+        // Every kind but the long text and the web address.
+        (json!({}), [true, false, true, true, false, true, true]),
+        (json!({ "filterable": false }), [false; 7]),
+        // A web address never is.
+        (
+            json!({ "filterable": true }),
+            [true, true, true, true, false, true, true],
+        ),
+    ] {
+        let fields = new_properties(&authors, &changes);
+        let books = ItemType::factory().create().await?;
+        app.put(format!("/item-types/{}/properties", books.id))
+            .acting_as(&admin)
+            .json(json!({ "properties": fields }))
+            .await
+            .assert_redirect();
+        let works = EntityType::factory().create().await?;
+        app.put(format!("/entity-types/{}/properties", works.id))
+            .acting_as(&admin)
+            .json(json!({ "properties": fields }))
+            .await
+            .assert_redirect();
+        for property in &fields {
+            app.post("/item-types/shared-properties")
+                .acting_as(&admin)
+                .json(json!({ "property": property }))
+                .await
+                .assert_redirect();
+        }
+
+        let of_items = books.properties().order_by(ItemTypeProperty::position).get().await?;
+        assert_eq!(of_items.iter().map(|one| one.filterable).collect::<Vec<_>>(), expected);
+        let of_entities = works.properties().order_by(EntityTypeProperty::position).get().await?;
+        assert_eq!(
+            of_entities.iter().map(|one| one.filterable).collect::<Vec<_>>(),
+            expected
+        );
+        let mut shared = SharedProperty::ordered().await?;
+        let shared = shared.split_off(shared.len() - fields.len());
+        assert_eq!(shared.iter().map(|one| one.filterable).collect::<Vec<_>>(), expected);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_property_that_is_no_longer_filterable_keeps_its_values_and_ignores_the_address(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let authors = authors().await?;
+    let (books, properties) = books(&authors).await?;
+    let (works, work_properties) = works(&authors).await?;
+    let record = json!({ "title": "Dune", "year": 1965 });
+    let book = item(&admin, &books, values(&properties, &record)).await?;
+    let work =
+        create!(Entity::factory() { entity_type_id: works.id, values: values(&work_properties, &record) }).await?;
+
+    for (save, list, mut fields) in [
+        (
+            format!("/item-types/{}/properties", books.id),
+            "/collection/books",
+            json!(properties),
+        ),
+        (
+            format!("/entity-types/{}/properties", works.id),
+            "/entities/works",
+            json!(work_properties),
+        ),
+    ] {
+        let total = if list.starts_with("/entities") {
+            "entities.total"
+        } else {
+            "items.total"
+        };
+        let filtered = format!("{list}?filters[title]=dune&filters[year]=1");
+        app.get(&filtered)
+            .acting_as(&admin)
+            .await
+            .assert_inertia()
+            .equals(total, 0);
+
+        fields[1]["filterable"] = json!(false);
+        fields[2]["filterable"] = json!(false);
+        fields[2]["default_filter"] = json!("between");
+        app.put(&save)
+            .acting_as(&admin)
+            .json(json!({ "properties": fields }))
+            .await
+            .assert_redirect();
+
+        // The other filter of the address still counts.
+        app.get(&filtered)
+            .acting_as(&admin)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .equals("filters", json!({ "title": "dune" }))
+            .equals(total, 1);
+        // How its filter starts is kept, for the day it has one again.
+        assert_eq!(
+            last_activity().await?.attribute_changes,
+            json!({
+                "old": { "filterable": true, "default_filter": "exactly" },
+                "attributes": { "filterable": false, "default_filter": "between" },
+            })
+        );
+    }
+
+    app.put(format!("/item-types/{}/properties", books.id))
+        .acting_as(&admin)
+        .json(json!({ "properties": [{ "label": "Pages", "slug": "pages", "kind": "number", "filterable": "maybe" }] }))
+        .await
+        .assert_invalid_messages(&[("properties.0.filterable", "errors.invalid")]);
+
+    assert_eq!(Item::find_or_fail(book.id).await?.values, book.values);
+    assert_eq!(Entity::find_or_fail(work.id).await?.values, work.values);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_types_of_a_shared_property_are_all_filterable_or_none(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let shared = create!(SharedProperty {
+        label: "Year",
+        slug: "year",
+        kind: PropertyKind::Number
+    })
+    .await?;
+    let types = [ItemType::factory().create().await?, ItemType::factory().create().await?];
+    // The form of a type can't say otherwise, whatever it sends.
+    let use_it = |item_type: &ItemType, id: Option<Ulid>, filterable: bool| {
+        app.put(format!("/item-types/{}/properties", item_type.id))
+            .acting_as(&admin)
+            .json(json!({ "properties": [
+                { "id": id, "shared_property_id": shared.id, "filterable": filterable },
+            ] }))
+    };
+    for item_type in &types {
+        use_it(item_type, None, false).await.assert_redirect();
+        assert!(item_type.properties().first_or_fail().await?.filterable);
+    }
+
+    app.put(format!("/item-types/shared-properties/{}", shared.id))
+        .acting_as(&admin)
+        .json(json!({ "property": {
+            "label": "Year", "slug": "year", "kind": "number", "filterable": false,
+        } }))
+        .await
+        .assert_redirect();
+
+    assert_eq!(
+        last_activity().await?.attribute_changes,
+        json!({ "old": { "filterable": true }, "attributes": { "filterable": false } })
+    );
+    for item_type in &types {
+        let year = item_type.properties().first_or_fail().await?;
+        assert!(!year.filterable);
+        use_it(item_type, Some(year.id), true).await.assert_redirect();
+        assert!(!item_type.properties().first_or_fail().await?.filterable);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_properties_from_before_are_filterable_as_their_kind_says(app: Application) -> laravel::Result<()> {
+    let authors = authors().await?;
+    let (books, _) = books(&authors).await?;
+    let (works, _) = works(&authors).await?;
+    for (slug, kind) in PROPERTIES {
+        create!(SharedProperty {
+            label: slug,
+            slug,
+            kind
+        })
+        .await?;
+    }
+    db::transaction(async |tx| {
+        for table in ["item_type_properties", "entity_type_properties", "shared_properties"] {
+            tx.schema()
+                .alter(table, |table| {
+                    table.drop_column("filterable");
+                })
+                .await?;
+        }
+
+        Ok(())
+    })
+    .await?;
+    db::table("migrations")
+        .filter(col("migration").eq("2026_12_23_000002_add_filterable_to_properties"))
+        .delete()
+        .await?;
+
+    app.command("migrate --force").await.assert_successful();
+
+    let expected = [true, false, true, true, false, true, true];
+    let of_items = books.properties().order_by(ItemTypeProperty::position);
+    assert_eq!(of_items.pluck(ItemTypeProperty::filterable).await?, expected);
+    let of_entities = works.properties().order_by(EntityTypeProperty::position);
+    assert_eq!(of_entities.pluck(EntityTypeProperty::filterable).await?, expected);
+    let shared = SharedProperty::query().order_by(SharedProperty::id);
+    assert_eq!(shared.pluck(SharedProperty::filterable).await?, expected);
 
     Ok(())
 }

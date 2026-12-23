@@ -40,12 +40,13 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format or limits |
+| `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind, and it is always `false` for a `url` |
 | `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
 | `position` | The order of the properties within their type |
 
 `shared_properties` (`app::models::SharedProperty`) has the `label`, `slug`, `kind`, `entity_type_id`, `multiple`,
-`link_value`, `rules` and `default_filter` of each [shared property](#shared-properties). Its slug isn't unique there,
-only in the types that use it.
+`link_value`, `rules`, `filterable` and `default_filter` of each [shared property](#shared-properties). Its slug isn't
+unique there, only in the types that use it.
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
@@ -295,14 +296,34 @@ Another label, other rules, or requiring the value, deletes nothing. An item wit
 its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
 way, once no item has several entities: two rows of the same entity count as several.
 
+## Filterable
+
+**Filterable** says whether the [lists](items.md#filters) have a filter for a property. Its default depends on the kind
+(`PropertyKind::filterable_by_default`, and `filterableByDefault` in `resources/js/lib/property-filters.ts`):
+
+| Kind | Filterable |
+| --- | --- |
+| `text`, `number`, `boolean`, `entity` | Yes |
+| `long_text` | No, but it can be |
+| `url` | Never: the dialog has no checkbox |
+
+In the dialog, another kind sets the checkbox to its own default, unless the administrator has changed the checkbox
+since the dialog opened. The server refuses anything but a boolean with `errors.invalid`. When a request leaves
+`filterable` out, `check_rules` (`src/models/property.rs`) gives it the default of the kind, for a property that exists
+too, and it makes a `url` `false` whatever the request says.
+
+Changing it deletes nothing: the property stays in the forms, the header and the card, with its values.
+
 ## Default filter
 
-A property of kind `number` has a **Default filter**: whether its [filter](items.md#filters) starts as **Exactly**, one
-value, or **Between**, from one to another. It suits what the property holds: a year is looked for by range, a number of
-players by value. Users can switch to the other one; once they enter a number, the address holds which.
+A filterable property of kind `number` has a **Default filter**: whether its [filter](items.md#filters) starts as
+**Exactly**, one value, or **Between**, from one to another. It suits what the property holds: a year is looked for by
+range, a number of players by value. Users can switch to the other one; once they enter a number, the address holds
+which.
 
 `default_filter` is refused with `errors.invalid` when it's neither, and is `exactly` when a request leaves it out.
-`PropertyChanges::between` resets it to `exactly` for the other kinds.
+`check_rules` resets it to `exactly` for the other kinds. A number that is no longer filterable keeps it, though the
+dialog hides it: the choice is back once the number is filterable again.
 
 ## Shared properties
 
@@ -311,7 +332,7 @@ is under the types, on the same page; entity types share none.
 
 | Common to every type that uses it | Each type's own |
 | --- | --- |
-| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, the default filter | **Required**, the order, the place in the header and on the card |
+| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, **Filterable**, the default filter | **Required**, the order, the place in the header and on the card |
 
 Each type that uses it has a row in `item_type_properties`, with its own id and **a copy of what is common**. Items,
 headers and layouts only know that id, so sharing a property, adding it to a type or no longer sharing it rewrites none

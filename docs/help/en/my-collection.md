@@ -190,8 +190,9 @@ see [their items](#see-the-items-of-an-author-or-another-entity). The order of t
 
 ## Filter a list
 
-The page of an item type has a filter for each of its properties, except **Link** properties. **All** has none, since
-the types don’t have the same properties.
+The page of an item type has a filter for each property that the administrators chose to filter by: usually every one
+but the **Long text** ones. A **Link** never has one. Without any filter, the page has no **Filters**. **All** never has
+any, since the types don’t have the same properties.
 
 1. Open [the page of a type](#see-the-items-of-one-type), like **Books**. On a computer, the filters are at the right of
    the list. On a phone or a tablet, select **Filters**, under the title: they open in a panel.

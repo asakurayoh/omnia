@@ -94,9 +94,9 @@ no route for it, since nothing is created before **Add**, which sends the usual 
 
 ## Filters
 
-The page of an item type has one filter per property, in the properties' order, and so does the [page of an entity
-type](entities.md#the-page-of-a-type). The address holds them, by the slug of their property, and an item must match
-them all:
+The page of an item type has one filter per [filterable](item-types.md#filterable) property, in the properties' order,
+and so does the [page of an entity type](entities.md#the-page-of-a-type). The address holds them, by the slug of their
+property, and an item must match them all:
 
 | Kind | In the address | Matches |
 | --- | --- | --- |
@@ -106,14 +106,16 @@ them all:
 | `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
 
-A `url` has no filter, nor has the value of a link. An unknown slug, a value that makes no sense and an entity that is
-gone or of another type are ignored, never an error, so a bookmark outlives a change of the type.
+A `url` has no filter, nor has the value of a link. An unknown slug, a property that isn't filterable, a value that
+makes no sense and an entity that is gone or of another type are ignored, never an error, so a bookmark outlives a
+change of the type.
 
 `PropertyFilters` (`src/models/filters.rs`) reads them, gives their conditions to `Item::of` and `Entity::of`, and adds
 them to the links between pages. In `Item::of`, they come on top of the condition on the owner, so they never show
-another user's items. A new kind of property decides whether it has a filter in `Wanted::read`, and in `filterable` on
-the page. No filter needs an index of its own: with 10,000 items of one user, a page and its count take about 5 ms for a
-number or a yes/no, 20 ms for an entity, 30 ms for a text, and 330 ms at worst, for a text that no long text contains.
+another user's items. A new kind of property decides what its filter asks for in `Wanted::read`, and whether it has one
+by [default](item-types.md#filterable). No filter needs an index of its own: with 10,000 items of one user, a page and
+its count take about 5 ms for a number or a yes/no, 20 ms for an entity, 30 ms for a text, and 330 ms at worst, for a
+text that no long text contains.
 
 ### The filters on the page
 
@@ -127,7 +129,7 @@ gives it the fields and the active filters. `PropertyFilteredList` fills it with
 - `RangeFilter` is the filter of a number, **Exactly** or **Between**. It starts as the [default
   filter](item-types.md#default-filter) of the property, unless the address says otherwise.
 
-Without any item of the type, or any property that can have a filter, the page shows none.
+Without any item of the type, or any filterable property, the page shows none.
 
 ## Validation
 

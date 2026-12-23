@@ -173,6 +173,7 @@ impl EntityType {
             match property {
                 Some(mut property) => {
                     update!(property {
+                        filterable: field.is_filterable(),
                         label: field.label,
                         slug: field.slug,
                         kind: field.kind,
@@ -189,6 +190,7 @@ impl EntityType {
                 None => {
                     create!(self.properties() {
                         id: new_ids.next().unwrap_or_else(str::ulid),
+                        filterable: field.is_filterable(),
                         label: field.label,
                         slug: field.slug,
                         kind: field.kind,
