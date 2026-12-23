@@ -66,13 +66,20 @@ The rules exist twice, so both versions run the same cases, in `tests/fixtures/h
 `resources/js/lib/item-header.test.ts`, `EntityType::title_of` in `tests/header_titles.rs`. Add a case there when a rule
 changes.
 
-- **It's computed** when an entity is saved, and again for all the type's entities when its header changes, from
-  **Header** or from **Properties**, or the [format](item-types.md#formats) of a property does
+The fixture also has titles made of entities, with their [fields](item-types.md#fields-of-an-entity), which
+`Header::title` makes too. Nothing stores them: an entity type has no property that links to entities, and items have no
+stored title.
+
+- **The title of an entity is computed** when the entity is saved, and again for all the type's entities when its header
+  changes, from **Header** or from **Properties**, or the [format](item-types.md#formats) of a property does
   (`Entity::refresh_titles`), in the same transaction. To keep a title from the old header out, saving an entity takes a
   shared lock on its type's row, which a change of the header or the properties locks for itself.
 - **It sorts** the list, untitled entities last, then by `id`. The column's collation, `und-x-icu`, puts accents and
-  case where a reader expects them: “Émile Zola” comes before “Frank Herbert”. An index on
-  `(entity_type_id, title, id)` serves the list.
+  case where a reader expects them: “Émile Zola” comes before “Frank Herbert”. An index on `(entity_type_id, title, id)`
+  serves the list.
+
+Items keep no copy of what they show of an entity. Their page reads it each time (see [the items'
+routes](items.md#routes)), so editing an author's nationality changes the header of every book that shows it.
 
 ## Duplicates
 

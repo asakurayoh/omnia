@@ -120,14 +120,14 @@ impl<'a> Placement<'a> {
         let mut resolved = Vec::with_capacity(slugs.len());
         for (position, slug) in slugs.iter().enumerate() {
             let path = format!("{path}.{position}");
-            match self.properties.iter().find(|(known, ..)| known == slug) {
+            match self.properties.iter().find(|property| property.slug == slug) {
                 None => {
                     self.errors.add(path, "errors.invalid");
                 }
-                Some((.., id)) if !self.placed.insert(*id) => {
+                Some(property) if !self.placed.insert(property.id) => {
                     self.errors.add(path, "errors.layout_property_twice");
                 }
-                Some((.., id)) => resolved.push(*id),
+                Some(property) => resolved.push(property.id),
             }
         }
 

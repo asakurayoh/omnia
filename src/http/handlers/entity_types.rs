@@ -10,6 +10,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let mut entity_types = EntityType::ordered().await?;
     entity_types.load_count(EntityType::entities).await?;
+    let item_types = ItemType::ordered().await?;
 
     Ok(inertia::render(
         "EntityTypes/Index",
@@ -17,7 +18,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             entityTypes => entity_types,
             propertyEntityCounts => Entity::counts_by_property(None).await?,
             imageCounts => Entity::image_counts().await?,
-            linkedItemTypes => ItemType::names_by_entity_type().await?,
+            linkedItemTypes => ItemType::names_by_entity_type(&item_types),
+            fieldItemTypes => ItemType::names_by_entity_field(&item_types),
         },
     ))
 }

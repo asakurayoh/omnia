@@ -332,11 +332,10 @@ async fn items_saved_before_the_value_keep_their_entities(app: Application) -> l
         .await
         .assert_redirect_to("/item-types");
     assert_eq!(rows(&matrix, &property).await?, json!([keanu.id]));
-    app.get("/")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("entityTitles", json!({ keanu.id.to_string(): "Keanu Reeves" }));
+    app.get("/").acting_as(&admin).await.assert_inertia().equals(
+        "linkedEntities",
+        json!({ keanu.id.to_string(): { "title": "Keanu Reeves", "values": {} } }),
+    );
 
     // Saved again as it was, it's no change for the log.
     let entries = Activity::query().count().await?;
@@ -397,8 +396,11 @@ async fn an_entity_used_only_as_a_value_cannot_be_deleted(app: Application) -> l
             .assert_invalid_messages(&[("entity", "errors.entity_in_use")]);
     }
     app.get("/").acting_as(&admin).await.assert_inertia().equals(
-        "entityTitles",
-        json!({ keanu.id.to_string(): "Keanu Reeves", neo.id.to_string(): "Neo" }),
+        "linkedEntities",
+        json!({
+            keanu.id.to_string(): { "title": "Keanu Reeves", "values": {} },
+            neo.id.to_string(): { "title": "Neo", "values": {} },
+        }),
     );
 
     // A text that reads like the id of an entity isn't one.
@@ -406,11 +408,10 @@ async fn an_entity_used_only_as_a_value_cannot_be_deleted(app: Application) -> l
         link_value: Some(link_value(PropertyKind::Text))
     })
     .await?;
-    app.get("/")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("entityTitles", json!({ keanu.id.to_string(): "Keanu Reeves" }));
+    app.get("/").acting_as(&admin).await.assert_inertia().equals(
+        "linkedEntities",
+        json!({ keanu.id.to_string(): { "title": "Keanu Reeves", "values": {} } }),
+    );
     app.delete(format!("/entities/{}", neo.id))
         .acting_as(&admin)
         .await

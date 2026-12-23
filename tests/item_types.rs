@@ -173,6 +173,7 @@ async fn administrators_create_an_item_type_with_its_properties(app: Application
         prefix: prefix.into(),
         suffix: suffix.into(),
         secondary: false,
+        fields: vec![],
     };
     assert_eq!(created.header.templates.len(), 1);
     assert_eq!(created.header.templates[0].title, [entry(0, "", "")]);

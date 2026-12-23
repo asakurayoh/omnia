@@ -188,7 +188,7 @@ async fn item_type_changes_are_logged_as_the_administrator_who_made_them(app: Ap
     assert_eq!(
         creation.attribute_changes["attributes"]["header"],
         json!({ "subtitle_position": "below", "templates": [{
-            "title": [{ "property": author_id, "prefix": "", "suffix": "", "secondary": false }],
+            "title": [{ "property": author_id, "prefix": "", "suffix": "", "secondary": false, "fields": [] }],
             "subtitle": [],
         }] })
     );
@@ -256,7 +256,7 @@ async fn header_changes_are_logged_on_their_type(app: Application) -> laravel::R
         .filter(ItemTypeProperty::slug.eq("auteur"))
         .first_or_fail()
         .await?;
-    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "", "secondary": false });
+    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "", "secondary": false, "fields": [] });
 
     app.put(format!("/item-types/{}/header", item_type.id))
         .acting_as(&admin)
@@ -306,7 +306,7 @@ async fn header_changes_are_logged_on_their_type(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn a_header_stored_without_displays_is_normal_and_changes_only_with_one(app: Application) -> laravel::Result<()> {
+async fn a_header_stored_without_displays_nor_fields_changes_only_with_one(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let item_type = books().await?;
     let author = item_type.properties().first_or_fail().await?;
@@ -331,7 +331,8 @@ async fn a_header_stored_without_displays_is_normal_and_changes_only_with_one(ap
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("itemTypes.0.header.templates.0.title.0.secondary", false);
+        .equals("itemTypes.0.header.templates.0.title.0.secondary", false)
+        .equals("itemTypes.0.header.templates.0.title.0.fields", json!([]));
     save(false).await.assert_redirect_to("/item-types");
     assert_eq!(entries_but_users().await?.len(), before, "the same header logs nothing");
 
@@ -389,7 +390,7 @@ async fn layout_changes_are_logged_on_their_type(app: Application) -> laravel::R
     assert_eq!(entries_but_users().await?.len(), before, "the same layout logs nothing");
 
     // Deleting a property that both the header and the layout use changes both in one entry.
-    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "", "secondary": false });
+    let entry = |id| json!({ "property": id, "prefix": "", "suffix": "", "secondary": false, "fields": [] });
     app.put(format!("/item-types/{}/header", item_type.id))
         .acting_as(&admin)
         .json(json!({ "header": { "subtitle_position": "below", "templates": [

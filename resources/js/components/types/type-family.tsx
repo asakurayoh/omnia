@@ -3,7 +3,7 @@ import { createContext, type ReactNode, useContext } from 'react';
 import { EntityCardContent } from '@/components/entities/entity-card';
 import { ItemCardContent } from '@/components/items/item-card';
 import type { TranslationKey } from '@/lib/i18n';
-import type { Values } from '@/lib/item-header';
+import type { TitleValues, Values } from '@/lib/item-header';
 import { type Areas, emptyLayout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
 import type { EntityType, Property, TypeDefinition, TypeHeader } from '@/types';
@@ -26,12 +26,13 @@ type CardContent = {
     layout: Areas;
     properties: LayoutProperty[];
     /** What the title and the subtitle show. */
-    titleValues: Values;
+    titleValues: TitleValues;
     values: Values;
 };
 
 export type PropertyLinks = {
-    entityTypes: Pick<EntityType, 'id' | 'plural'>[];
+    /** With what can be shown of their entities, among their properties. */
+    entityTypes: Pick<EntityType, 'id' | 'plural' | 'gender' | 'properties'>[];
     /** How many items have several entities for each property, by property id; properties without any are left out. */
     severalValuesCounts: Record<string, number>;
     /** How many items associate a value with an entity of each property, the same way. */
@@ -60,6 +61,11 @@ export type TypeFamily = {
     imageOption: boolean;
     /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
     links?: PropertyLinks;
+    /**
+     * The names of the item types whose header shows each property, by its id, from the page of the entity types; those
+     * that no header shows are left out.
+     */
+    fieldItemTypes?: Record<string, string[]>;
 };
 
 export const itemTypes: TypeFamily = {

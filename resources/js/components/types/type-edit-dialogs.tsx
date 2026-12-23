@@ -4,6 +4,7 @@ import { type ManagedType, useTypeFamily } from '@/components/types/type-family'
 import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
+import { RemoveFieldsDialog } from '@/components/types/remove-fields-dialog';
 import { StopImagesDialog } from '@/components/types/stop-images-dialog';
 import { TypeNameFields } from '@/components/types/type-name-fields';
 import { LayoutEditor } from '@/components/types/layout-editor';
@@ -14,10 +15,12 @@ import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { fieldsLeavingHeaders } from '@/lib/entity-fields';
 import { defaultTemplates } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
 import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
 import { clearPropertiesErrors } from '@/lib/property-errors';
+import type { Property } from '@/types';
 
 type DialogProps = {
     type: ManagedType | null;
@@ -148,18 +151,21 @@ function PropertiesForm({
     onSaved: () => void;
 }) {
     const t = useTranslation();
-    const { path, links } = useTypeFamily();
+    const { path, links, fieldItemTypes = {} } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({ properties: propertyDrafts(type.properties) });
     /** The values associated with entities that saving would delete, while the dialog asks about them. */
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
+    /** The properties that saving would take out of the headers of item types, while the dialog asks about them. */
+    const [toRemove, setToRemove] = useState<Property[] | null>(null);
     const lostWith = (counts?: Record<string, number>) =>
         lostValues(type.properties, form.data.properties, { ...links?.linkValueCounts, ...counts });
 
-    const save = (accepted: LostValues[] = []) => {
+    const save = (accepted: LostValues[] = [], removed: Property[] = []) => {
         form.transform((data) => ({
             properties: propertyFields(data.properties),
             ...(accepted.length > 0 ? { delete_values: accepted.map(({ property }) => property.id) } : {}),
+            ...(removed.length > 0 ? { remove_fields: removed.map(({ id }) => id) } : {}),
         }));
         form.put(`${path}/${type.id}/properties`, {
             onSuccess: onSaved,
@@ -167,7 +173,10 @@ function PropertiesForm({
                 // Items got such values since the page loaded: it asks with the server's numbers, and nothing in the
                 // form is wrong.
                 const refused = refusedCounts(errors);
+                // Headers got such a field since: the page has just received the names of their item types.
+                const inHeaders = type.properties.filter(({ id }) => `header_fields.${id}` in errors);
                 if (Object.keys(refused).length > 0) setToDelete(lostWith(refused));
+                else if (inHeaders.length > 0) setToRemove([...removed, ...inHeaders]);
                 else shake();
             },
         });
@@ -183,7 +192,9 @@ function PropertiesForm({
         }
 
         const lost = lostWith();
+        const leaving = fieldsLeavingHeaders(type.properties, form.data.properties, fieldItemTypes);
         if (lost.length > 0) setToDelete(lost);
+        else if (leaving.length > 0) setToRemove(leaving);
         else save();
     };
 
@@ -218,6 +229,11 @@ function PropertiesForm({
                 type={type}
                 onClose={() => setToDelete(null)}
                 onConfirm={() => save(toDelete ?? [])}
+            />
+            <RemoveFieldsDialog
+                leaving={toRemove}
+                onClose={() => setToRemove(null)}
+                onConfirm={() => save([], toRemove ?? [])}
             />
         </form>
     );

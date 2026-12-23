@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { changedFields, fieldsUnder, valueAt } from '@/lib/field-errors';
+import { changedFields, errorsUnder, fieldsUnder, valueAt } from '@/lib/field-errors';
 
 describe('valueAt', () => {
     it('follows a dotted path through objects and lists', () => {
@@ -57,5 +57,13 @@ describe('fieldsUnder', () => {
             'properties',
             'properties.2.slug',
         ]);
+    });
+});
+
+describe('errorsUnder', () => {
+    it('keys the errors under a path by what follows it', () => {
+        const errors = { 'title.0.prefix': 'a', 'title.0.fields.1.prefix': 'b', 'title.01.prefix': 'c' };
+
+        expect(errorsUnder(errors, 'title.0')).toEqual({ prefix: 'a', 'fields.1.prefix': 'b' });
     });
 });

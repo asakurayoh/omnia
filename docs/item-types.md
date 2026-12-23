@@ -69,8 +69,8 @@ for each property that items use, the number of items, every user's, that have a
 confirmation of a deletion and the Properties dialog word their messages with them (see [when items use a
 property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
 entities in each property (`Item::counts_with_several`), `linkValueItemCounts`, the number with a [value for an
-entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, which the property
-dialog offers.
+entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, with their properties:
+the property dialog offers the types, and the header editor their [fields](#fields-of-an-entity).
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -114,12 +114,13 @@ slugs to those ids, inserts the type with its final header and layout, then save
 has none. When the server refuses the request, the wizard goes back to the step of the first error: the definition,
 the properties, or the header.
 
-Going back to step 2 saves nothing, so step 3 keeps its templates when it comes back: it drops the properties that
-were removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls
-back to the default if none is left. When a property was dropped, templates that became identical are merged, keeping
-the first, as the server does (see [when properties change](#when-properties-change)); otherwise identical templates
-stay. Step 4 keeps its layout too, keyed by the keys of the properties' rows rather than by slug, so a renamed slug
-stays where it was: a deleted property leaves it, and a new one is available (`keepProperties`, in
+Going back to step 2 saves nothing, so step 3 keeps its templates when it comes back: it drops the properties that were
+removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls back
+to the default if none is left. It also drops the [fields](#fields-of-an-entity) that a property no longer offers, after
+a change of its **Type** or its **Entity type**. When a property or a field was dropped, templates that became identical
+are merged, keeping the first, as the server does (see [when properties change](#when-properties-change)); otherwise identical
+templates stay. Step 4 keeps its layout too, keyed by the keys of the properties' rows rather than by slug, so a renamed
+slug stays where it was: a deleted property leaves it, and a new one is available (`keepProperties`, in
 `resources/js/lib/item-layout.ts`).
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
@@ -306,10 +307,19 @@ referenced by id, which stays the same when a property's slug is renamed:
   "subtitle_position": "below",
   "templates": [
     {
-      "title": [{ "property": "01J…", "prefix": "", "suffix": "", "secondary": false }],
+      "title": [{ "property": "01J…", "prefix": "", "suffix": "", "secondary": false, "fields": [] }],
       "subtitle": [
-        { "property": "01J…", "prefix": "", "suffix": "", "secondary": false },
-        { "property": "01J…", "prefix": "(", "suffix": ")", "secondary": true }
+        {
+          "property": "01J…",
+          "prefix": "",
+          "suffix": "",
+          "secondary": false,
+          "fields": [
+            { "property": "01J…", "prefix": "", "suffix": "", "secondary": false },
+            { "property": "01J…", "prefix": "· ", "suffix": "", "secondary": true }
+          ]
+        },
+        { "property": "01J…", "prefix": "(", "suffix": ")", "secondary": true, "fields": [] }
       ]
     }
   ]
@@ -324,10 +334,33 @@ referenced by id, which stays the same when a property's slug is renamed:
 | `property` | The property's id; its slug in requests |
 | `prefix`, `suffix` | Shown around the value, kept exactly as typed, spaces included. Empty by default. They belong to the entry, so the same property can have other ones in another zone or template |
 | `secondary` | Whether the value shows smaller and paler, affixes included: the **Display** choice, **Normal** or **Secondary**. `false` when it's missing, as in a header stored before the choice existed, so no migration adds it. It belongs to the entry too |
+| `fields` | For a property that links to entities, [what shows of each one](#fields-of-an-entity). Empty, or missing as in an older header, it's the entity's title |
 
 The page receives it as is, in `itemTypes[].header` (the `TypeHeader` type in `resources/js/types/index.ts`). The
-requests, `POST /item-types` and `PUT /item-types/{item_type}/header`, use the same shape with slugs
-(`HeaderFields`), which `HeaderFields::resolve` validates and turns into ids in the transaction.
+requests, `POST /item-types` and `PUT /item-types/{item_type}/header`, use the same shape with slugs (`HeaderFields`),
+which `HeaderFields::resolve` validates and turns into ids in the transaction. The properties in `fields` are the
+exception: they belong to an entity type that already exists, so requests name them by id.
+
+### Fields of an entity
+
+By default, a property that links to entities shows their titles. With `fields`, it shows the properties chosen among
+those of its entity type, in order, like an author's name and nationality: “Frank Herbert · American”. Each field
+(`EntityField`, in `src/models/entity_field.rs`) has its own `prefix`, `suffix` and `secondary`, and shows only when the
+entity has a value for it.
+
+- **What can be a field:** a `text` or a `number`, as in a title. Fields go one level deep: they never show the entities
+  that an entity links to.
+- **The entry's own `prefix` and `suffix`** go once around all its entities. Its `secondary` doesn't apply, and is
+  stored as `false`: the display is each field's.
+- **Fields never decide which template is used.** An entity whose fields are all empty shows its title.
+
+The [values associated with the entities](#a-value-for-each-entity) can't be fields. An entity type itself has no
+`fields` in its header, since none of its properties links to entities.
+
+`FieldChoices` says which properties an entity type offers and checks the `fields` of a request, and
+`EntityFieldsEditor` (`resources/js/components/types/entity-fields-editor.tsx`) edits a list of them. Neither depends on
+where the list is stored, so another place that shows entities can use them. On the page, `fieldChoices`
+(`resources/js/lib/entity-fields.ts`) has the same rule.
 
 ### Eligible properties
 
@@ -337,7 +370,7 @@ Only short values fit a title or a subtitle:
 | --- | --- |
 | `text` | yes |
 | `number` | yes |
-| `entity` | yes: the titles of the entities, separated by commas |
+| `entity` | yes: the titles of the entities, or their [fields](#fields-of-an-entity), separated by commas |
 | `long_text` | no (too long) |
 | `boolean` | no |
 
@@ -358,11 +391,14 @@ The server checks the header at creation and when it is replaced:
 | An unknown or ineligible property | `header.templates.{i}.{title\|subtitle}.{j}.property` | `errors.invalid` |
 | A property twice in one template, title and subtitle together (on the second one) | The same | `errors.header_property_twice` |
 | A prefix or a suffix over 20 characters | `….prefix`, `….suffix` | `errors.too_long` |
+| A field that isn't a property its entity type [offers](#fields-of-an-entity), or any field on a property that links to no entity | `….fields.{k}.property` | `errors.invalid` |
+| A field twice in one entry (on the second one) | The same | `errors.entity_field_twice` |
+| A field's prefix or suffix over 20 characters | `….fields.{k}.prefix`, `….fields.{k}.suffix` | `errors.too_long` |
 | More than 100 templates | `header.templates` | `errors.invalid` |
 
 A property may appear in several templates. A missing prefix or suffix is an empty one. Affixes keep their spaces
-because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix` from `TrimStrings` and
-`ConvertEmptyStringsToNull` (`::except`); a new field that needs its spaces goes in that list.
+because `src/app.rs` exempts `header.*.prefix` and `header.*.suffix`, those of the fields included, from `TrimStrings`
+and `ConvertEmptyStringsToNull` (`::except`); a new input that needs its spaces goes in that list.
 
 ### Rendering
 
@@ -379,14 +415,17 @@ these rules also goes in `Header::title` (see [the title of an entity](entities.
   has a value, so a template made only of required ones is always usable.
 - **Zones.** A zone renders its entries in order, each as prefix, value, suffix. A rendered template has no empty
   value, so an affix never shows without its value.
-- **Entities.** `renderHeader` knows nothing of links: the page turns the ids into titles first, as text (`withTitles`,
-  in `resources/js/lib/entity-links.ts`), so several entities make one value, like “Terry Pratchett, Neil Gaiman”. The
-  [values associated with them](#a-value-for-each-entity) aren't in it, and an entity on several rows is there once.
-- **Display.** `renderHeader` returns the title and the subtitle as segments, `{ text, secondary }`, one for each entry
-  and one for each space between them. `HeaderText` (`resources/js/components/header-text.tsx`) formats them, on the
-  cards, in the lists of entities and in the editor's preview and examples; its look is in the [design
-  rules](design.md#cards-and-headings). Where a title is plain text, like a dialog's title, a picker's option or a
-  toast, `plainText` joins them. The server only makes plain text, so `Header::title` ignores `secondary`.
+- **Entities.** `renderHeader` knows nothing of links: the page turns the ids into entities first, each with its name
+  and its values (`withTitles`, in `resources/js/lib/entity-links.ts`). Each shows its [fields](#fields-of-an-entity)
+  that have a value, joined like the entries of a zone, or its title when none has. Commas separate the entities, like
+  “Terry Pratchett, Neil Gaiman”, and the entry's affixes go around the whole. The [values associated with
+  them](#a-value-for-each-entity) aren't in it, and an entity on several rows is there once.
+- **Display.** `renderHeader` returns the title and the subtitle as segments, `{ text, secondary }`: one for each run of
+  text with the same display within an entry, and one for each space between entries. An entity's title, the commas and
+  the affixes of the entry are normal when it has fields. `HeaderText` (`resources/js/components/header-text.tsx`)
+  formats them, on the cards, in the lists of entities and in the editor's preview and examples; its look is in the
+  [design rules](design.md#cards-and-headings). Where a title is plain text, like a dialog's title, a picker's option or
+  a toast, `plainText` joins them. The server only makes plain text, so `Header::title` ignores `secondary`.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the
@@ -413,7 +452,11 @@ doesn't use yet, in either zone (`addableProperties`). With none left, the butto
 limit: since a property appears once per template, it holds at most the type's eligible properties.
 
 The sliders button of an entry opens its prefix, its suffix and its display (`DisplayField`), with an example of the
-zone as it will look. The label of a secondary entry is smaller and paler in the zone too.
+zone as it will look. The label of a secondary entry is smaller and paler in the zone too. For a property that links to
+entities, it opens on the fields (`EntityFieldsEditor`), one row each, reordered by dragging: the property, its prefix,
+its suffix, a button for its display and its ×. **Add a field** lists only what can still be added. The affixes of the
+entry follow, under “Around all the authors”, or “Around the value” for a property with a single one. The entry's
+display shows only without fields, and the first field added takes it.
 
 An entry is dragged by its grip within its zone, or into the template's other zone, affixes and display included. Both
 zones of a template share one `DragDropProvider`, with the entries in a group per zone and each zone a droppable named
@@ -430,7 +473,7 @@ template has a single entry, both zones together.
 the most complete to the simplest, with their affixes and display. It skips a variant with an empty title, and one
 identical to an existing template, and stops at the 100-template limit (`maxTemplates`). Two templates are **identical**
 when their title entries and their subtitle entries are the same, in the same order, comparing the property, the prefix,
-the suffix and the display.
+the suffix, the display and the fields.
 
 The default, which step 3 opens on, is one template whose title is the first required `text` property, otherwise the
 first `text`, otherwise the first `number`, otherwise the first `entity`, without affixes or subtitle, followed by its
@@ -449,13 +492,16 @@ reconciles the header in the same transaction. For each property deleted, or who
 - otherwise its entries leave every template, then identical templates are merged (the first is kept), and the type
   is updated through its model, so the activity log records the new header.
 
-`Header::keep_only` does both.
+`Header::keep_only` does both. When a property links to another entity type, or to none anymore, it also empties its
+[fields](#fields-of-an-entity), without refusing anything: the new entities show their titles until an administrator
+chooses again. Properties leave the headers from the other side too, when an [entity type
+changes](entity-types.md#properties-shown-in-the-headers-of-item-types).
 
-The Properties dialog warns before the server does. It refuses the deletion or the new kind in a
-[refusal dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving,
-of the templates a property will leave and of the ones that will merge. A refusal from the server shows in the same
-dialog. A renamed property, label or slug, changes nothing, since the header holds its id. A header without
-templates stays as it is.
+The Properties dialog warns before the server does. It refuses the deletion or the new kind in a [refusal
+dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving, of the
+templates a property will leave, of the ones that will merge and of the fields that no longer fit. A refusal from the
+server shows in the same dialog. A renamed property, label or slug, changes nothing, since the header holds its id. A
+header without templates stays as it is.
 
 ### Activity log
 
@@ -543,7 +589,8 @@ come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.t
 nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
 for a long text and Yes for a yes/no. A text with a [format](#formats) gets a number in it instead. On the card, a
 property that [associates a value](#a-value-for-each-entity) with its entities has one in parentheses, like the role
-Paul Atreides (`withLinkValues`).
+Paul Atreides (`withLinkValues`). In the header, an entity has example values for its [fields](#fields-of-an-entity),
+like American for an author's nationality (`withEntityValues`).
 
 The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

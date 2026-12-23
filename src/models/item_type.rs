@@ -13,8 +13,8 @@ use spatie_permission::HasRoles;
 
 use crate::models::link;
 use crate::models::{
-    EntityType, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields, PropertyKind,
-    User, permissions,
+    EntityType, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges, PropertyFields,
+    PropertyKind, User, named, permissions,
 };
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
@@ -77,32 +77,50 @@ impl ItemType {
         Ok(())
     }
 
-    /// The names of the item types with a property that links to each entity type, or associates its entities with
-    /// others, by entity type id, in the administrator's order.
-    pub async fn names_by_entity_type() -> laravel::Result<HashMap<Ulid, Vec<String>>> {
-        let mut names: HashMap<Ulid, Vec<String>> = HashMap::new();
-        for item_type in Self::ordered().await? {
-            let linked: HashSet<Ulid> = item_type
+    /// The names of the `item_types` with a property that links to each entity type, or associates its entities with
+    /// others, by entity type id, in their order.
+    pub fn names_by_entity_type(item_types: &[Self]) -> HashMap<Ulid, Vec<String>> {
+        names_by(item_types, |item_type| {
+            item_type
                 .properties
                 .iter()
                 .flat_map(|property| link::entity_types(property.entity_type_id, property.link_value.as_ref()))
-                .collect();
-            for entity_type in linked {
-                names.entry(entity_type).or_default().push(item_type.plural.clone());
-            }
-        }
+                .collect()
+        })
+    }
 
-        Ok(names)
+    /// The names of the `item_types` whose header shows each property of the entity types, by property id, in their
+    /// order.
+    pub fn names_by_entity_field(item_types: &[Self]) -> HashMap<Ulid, Vec<String>> {
+        names_by(item_types, |item_type| {
+            item_type.header.fields().map(|field| field.property).collect()
+        })
+    }
+
+    /// The item types with a property that links to `entity_type`, which can't change until the end of the transaction.
+    pub async fn hold_linking_to(entity_type: Ulid) -> laravel::Result<Vec<Self>> {
+        let ids: Vec<Ulid> = ItemTypeProperty::query()
+            .filter(ItemTypeProperty::entity_type_id.eq(entity_type))
+            .pluck(ItemTypeProperty::item_type_id)
+            .await?;
+
+        Self::query()
+            .filter(Self::id.is_in(&ids))
+            .order_by(Self::id)
+            .lock_for_update()
+            .get()
+            .await
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
     /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. The
     /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
-    /// the layout drops the properties deleted; a new property is in no area. Run it in a transaction, as
-    /// `actions::item_types` does: a field that fails returns the validation error after earlier fields were written.
-    /// New properties take their ids from `new_ids`, in their order, then fresh ones. A change that no longer fits the
-    /// values associated with the entities of a property deletes them, once `delete_values` has the property's id.
+    /// the fields of a property that links to another entity type, or to none; the layout drops the properties deleted;
+    /// a new property is in no area. Run it in a transaction, as `actions::item_types` does: a field that fails returns
+    /// the validation error after earlier fields were written. New properties take their ids from `new_ids`, in their
+    /// order, then fresh ones. A change that no longer fits the values associated with the entities of a property
+    /// deletes them, once `delete_values` has the property's id.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
@@ -179,12 +197,14 @@ impl ItemType {
         Ok(())
     }
 
-    /// One update for the header and the layout, so that a save that changes both is one entry of the activity log.
-    async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
+    /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
+    /// they link to. One update for both, so that a save that changes both is one entry of the activity log.
+    pub async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
         let properties = self.properties().get().await?;
+        let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
         let mut header = self.header.clone();
-        let header_changed = header.keep_only(&properties)?;
+        let header_changed = header.keep_only(&properties, &choices)?;
         let layout = self.layout.clone().and_then(|layout| layout.keeping(&properties));
         if header_changed || layout != self.layout {
             update!(self { header, layout }).await?;
@@ -192,6 +212,18 @@ impl ItemType {
 
         Ok(())
     }
+}
+
+/// The names of the `item_types` by each of the ids that `ids_of` gives for them, in their order.
+fn names_by(item_types: &[ItemType], ids_of: impl Fn(&ItemType) -> HashSet<Ulid>) -> HashMap<Ulid, Vec<String>> {
+    let mut names: HashMap<Ulid, Vec<String>> = HashMap::new();
+    for item_type in item_types {
+        for id in ids_of(item_type) {
+            names.entry(id).or_default().push(item_type.plural.clone());
+        }
+    }
+
+    names
 }
 
 /// Delete the values associated with the entities of each property whose change no longer fits them. When items have
@@ -254,11 +286,7 @@ async fn check_entity_types(fields: &mut [PropertyFields]) -> laravel::Result<()
         .iter()
         .flat_map(|field| link::entity_types(field.entity_type_id, field.link_value.as_ref()))
         .collect();
-    let existing: HashSet<Ulid> = EntityType::query()
-        .filter(EntityType::id.is_in(&ids))
-        .order_by(EntityType::id)
-        .shared_lock()
-        .get()
+    let existing: HashSet<Ulid> = EntityType::hold(&ids)
         .await?
         .into_iter()
         .map(|entity_type| entity_type.id)

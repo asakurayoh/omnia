@@ -1,5 +1,6 @@
 use app::models::{
-    Entity, EntityType, EntityTypeProperty, Gender, Header, HeaderEntry, HeaderTemplate, LogName, PropertyKind, User,
+    Entity, EntityType, EntityTypeProperty, Gender, Header, HeaderEntry, HeaderTemplate, LinkedEntities, LogName,
+    PropertyKind, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -46,6 +47,7 @@ fn template(title: &EntityTypeProperty, subtitle: Option<&EntityTypeProperty>) -
         prefix: String::new(),
         suffix: String::new(),
         secondary: false,
+        fields: vec![],
     };
 
     HeaderTemplate {
@@ -62,7 +64,7 @@ async fn entity(
 ) -> laravel::Result<Entity> {
     let values = values_of(properties, values);
     let values: app::models::PropertyValues = serde_json::from_value(values)?;
-    let title = entity_type.header.title(&values);
+    let title = entity_type.header.title(&values, &LinkedEntities::new());
 
     create!(Entity::factory() { entity_type_id: entity_type.id, values, title }).await
 }

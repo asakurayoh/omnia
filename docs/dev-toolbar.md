@@ -65,7 +65,8 @@ its publisher: **Good Omens** has two authors, and **Foundation** none, so its c
 film links to its actors, with the [role](item-types.md#a-value-for-each-entity) of each: in **The Matrix**, Keanu
 Reeves has two. Books place Publisher in the left column, Read in the right one and Summary across the card; Records
 place Label at the left and Speed at the right; Films place Actors across the card; the other properties stay available.
-Foundation, with only a title and a year, shows nothing under its header. A film's year is
+Foundation, with only a title and a year, shows nothing under its header. A book's header shows the name and the
+nationality of its authors, as [fields](item-types.md#fields-of-an-entity). A film's year is
 [secondary](item-types.md#rendering), beside its title. Authors show Nationality as the subtitle, with Birth year and
 Biography in the layout; Publishers show City as the subtitle, with Country in the layout; Actors have only Nationality,
 in the layout. The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and

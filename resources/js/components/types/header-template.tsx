@@ -7,6 +7,8 @@ import { HeaderText, secondaryText } from '@/components/header-text';
 import { DisplayField } from '@/components/types/display-field';
 import type { TemplateDraft } from '@/components/types/header-editor';
 import { DragHandle } from '@/components/types/drag-handle';
+import { EntityFieldsEditor } from '@/components/types/entity-fields-editor';
+import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -25,6 +27,8 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
+import { fieldChoices } from '@/lib/entity-fields';
+import { errorsUnder } from '@/lib/field-errors';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import {
     addableProperties,
@@ -36,13 +40,14 @@ import {
     optionalEntries,
     renderZone,
     type Segment,
-    type Values,
+    type TitleValues,
     type Zone,
     zoneEntered,
 } from '@/lib/item-header';
 import { keepsDrop, regroup } from '@/lib/reorder';
+import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import type { HeaderEntry } from '@/types';
+import type { EntityField, HeaderEntry } from '@/types';
 
 const zoneLabels: Record<Zone, TranslationKey> = { title: 'header.title', subtitle: 'header.subtitle' };
 
@@ -59,7 +64,7 @@ type Props = {
     /** The subtitle position: its zone comes first when the subtitle is above the title. */
     above: boolean;
     properties: HeaderProperty[];
-    samples: Values;
+    samples: TitleValues;
     /** Errors by their path under the template, like `title` or `subtitle.0.prefix`. */
     errors: Record<string, string>;
     /** False once the header has as many templates as it may. */
@@ -207,7 +212,7 @@ function ZoneEditor({
     /** Whether a chip dragged from the other zone is in it. */
     entered: boolean;
     properties: HeaderProperty[];
-    samples: Values;
+    samples: TitleValues;
     errors: Record<string, string>;
     onChange: (entries: HeaderEntry[]) => void;
 }) {
@@ -238,11 +243,7 @@ function ZoneEditor({
                             sortable={entriesOf(template).length > 1}
                             property={properties.find(({ key }) => key === entry.property)}
                             example={renderZone(entries, samples)}
-                            errors={{
-                                prefix: errors[`${zone}.${index}.prefix`],
-                                suffix: errors[`${zone}.${index}.suffix`],
-                                property: errors[`${zone}.${index}.property`],
-                            }}
+                            errors={errorsUnder(errors, `${zone}.${index}`)}
                             onChange={(changed) =>
                                 onChange(entries.map((existing, position) => (position === index ? changed : existing)))
                             }
@@ -283,7 +284,8 @@ function EntryChip({
     property: HeaderProperty | undefined;
     /** The zone rendered with the example values. */
     example: Segment[];
-    errors: Partial<Record<'prefix' | 'suffix' | 'property', string>>;
+    /** Errors by their path under the entry, like `prefix` or `fields.0.prefix`. */
+    errors: Record<string, string>;
     onChange: (entry: HeaderEntry) => void;
     onRemove: () => void;
 }) {
@@ -292,6 +294,9 @@ function EntryChip({
     const [chip, setChip] = useState<HTMLDivElement | null>(null);
     const { ref, handleRef, isDragging } = useSortable({ id, index, group: zone, disabled: !sortable });
     const label = property?.label ?? entry.property;
+    const { links } = useTypeFamily();
+    const entityType = links?.entityTypes.find(({ id }) => id === property?.entity_type_id);
+    const linksToEntities = property?.kind === 'entity' && !!entityType;
     const invalid = Object.values(errors).some(Boolean);
 
     // Enter would submit the dialog's form, around the popover in the React tree.
@@ -300,6 +305,25 @@ function EntryChip({
         event.preventDefault();
         setOpen(false);
     };
+
+    // Once there are fields, the display is each one's: the first takes that of the whole.
+    const changeFields = (fields: EntityField[]) => {
+        const first = entry.fields.length === 0;
+        onChange({
+            ...entry,
+            secondary: false,
+            fields: first ? fields.map((field) => ({ ...field, secondary: entry.secondary })) : fields,
+        });
+    };
+
+    const shownExample = (
+        <p className="text-muted-foreground text-xs">
+            {t('header.example')}{' '}
+            <span className={cn('text-sm whitespace-pre-wrap', zone === 'title' && 'text-foreground font-semibold')}>
+                <HeaderText segments={example} />
+            </span>
+        </p>
+    );
 
     return (
         <li ref={ref} className={cn('flex items-center gap-1.5', isDragging && 'relative z-10')}>
@@ -330,7 +354,14 @@ function EntryChip({
                     >
                         <SlidersHorizontalIcon className="size-3.5" />
                     </PopoverTrigger>
-                    <PopoverContent anchor={chip} align="start" className="w-80 gap-4 p-4">
+                    <PopoverContent
+                        anchor={chip}
+                        align="start"
+                        className={cn(
+                            'max-h-(--available-height) max-w-[calc(100vw-1rem)] gap-4 overflow-y-auto p-4',
+                            linksToEntities ? 'w-88' : 'w-80',
+                        )}
+                    >
                         <PopoverHeader>
                             <PopoverTitle>
                                 {t(zone === 'title' ? 'header.in_title' : 'header.in_subtitle', { name: label })}
@@ -339,6 +370,25 @@ function EntryChip({
                                 {t('header.affixes_description')}
                             </PopoverDescription>
                         </PopoverHeader>
+                        {linksToEntities && (
+                            <>
+                                <EntityFieldsEditor
+                                    fields={entry.fields}
+                                    choices={fieldChoices([entityType])(property)}
+                                    errors={errorsUnder(errors, 'fields')}
+                                    onChange={changeFields}
+                                    onKeyDown={closeOnEnter}
+                                />
+                                {shownExample}
+                                <h5 className="border-t pt-4 font-medium">
+                                    {property.multiple
+                                        ? t(`header.around_all_${entityType.gender}`, {
+                                              names: lowercaseName(entityType.plural),
+                                          })
+                                        : t('header.around_value')}
+                                </h5>
+                            </>
+                        )}
                         <div className="grid grid-cols-2 gap-3">
                             {(['prefix', 'suffix'] as const).map((side) => (
                                 <Field key={side} data-invalid={!!errors[side]}>
@@ -357,22 +407,14 @@ function EntryChip({
                                 </Field>
                             ))}
                         </div>
-                        <DisplayField
-                            id={`${id}-display`}
-                            secondary={entry.secondary}
-                            onChange={(secondary) => onChange({ ...entry, secondary })}
-                        />
-                        <p className="text-muted-foreground text-xs">
-                            {t('header.example')}{' '}
-                            <span
-                                className={cn(
-                                    'text-sm whitespace-pre-wrap',
-                                    zone === 'title' && 'text-foreground font-semibold',
-                                )}
-                            >
-                                <HeaderText segments={example} />
-                            </span>
-                        </p>
+                        {entry.fields.length === 0 && (
+                            <DisplayField
+                                id={`${id}-display`}
+                                secondary={entry.secondary}
+                                onChange={(secondary) => onChange({ ...entry, secondary })}
+                            />
+                        )}
+                        {!linksToEntities && shownExample}
                     </PopoverContent>
                 </Popover>
                 <button

@@ -38,3 +38,10 @@ export function changedFields(fields: string[], before: unknown, after: unknown)
 export function fieldsUnder(fields: string[], path: string): string[] {
     return fields.filter((field) => field === path || field.startsWith(`${path}.`));
 }
+
+/** The errors under `path`, by the rest of their own path. */
+export function errorsUnder(errors: Record<string, string>, path: string): Record<string, string> {
+    return Object.fromEntries(
+        fieldsUnder(Object.keys(errors), path).map((field) => [field.slice(path.length + 1), errors[field]]),
+    );
+}

@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { ShownValue } from '@/components/shown-value';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
-import type { Values } from '@/lib/item-header';
+import type { TitleValues, Values } from '@/lib/item-header';
 import { cardAreas } from '@/lib/item-layout';
 import { cn } from '@/lib/utils';
 import type { TypeHeader, ItemLayout, ItemType } from '@/types';
@@ -23,8 +23,8 @@ export function ItemCard({
     onEdit,
     onDelete,
 }: {
-    /** Its values as its title and subtitle show them, with the names of its entities alone. */
-    titleValues: Values;
+    /** Its values as its title and subtitle show them, with the entities it links to alone. */
+    titleValues: TitleValues;
     /** Its values as the rest of the card shows them, with those associated with its entities too. */
     values: Values;
     image: ShownImage | null;
@@ -90,7 +90,7 @@ export function ItemCardContent({
     header: TypeHeader;
     layout: ItemLayout | null;
     labels: Map<string, string>;
-    titleValues: Values;
+    titleValues: TitleValues;
     values: Values;
     image?: ShownImage | null;
     hideType?: boolean;

@@ -20,7 +20,8 @@ import {
     templatesUsing,
     zoneEntered,
 } from '@/lib/item-header';
-import { withTitles } from '@/lib/entity-links';
+import { shownTexts, withTitles } from '@/lib/entity-links';
+import type { StoredValues } from '@/lib/item-values';
 import type { HeaderEntry, HeaderTemplate, Property, TextFormat } from '@/types';
 
 import titleCases from '../../../tests/fixtures/header-titles.json';
@@ -35,7 +36,7 @@ const books: HeaderProperty[] = [
 ];
 
 function entry(property: string, prefix = '', suffix = ''): HeaderEntry {
-    return { property, prefix, suffix, secondary: false };
+    return { property, prefix, suffix, secondary: false, fields: [] };
 }
 
 function secondary(entry: HeaderEntry): HeaderEntry {
@@ -47,6 +48,13 @@ function template(title: HeaderEntry[], subtitle: HeaderEntry[] = []): HeaderTem
 }
 
 const dune = { title: 'Dune', author: 'Frank Herbert', year: 1965, series: 'Dune', volume: 3 };
+
+/** An entry that shows these fields of each entity. */
+function withFields(entry: HeaderEntry, ...fields: HeaderEntry[]): HeaderEntry {
+    return { ...entry, fields: fields.map(({ fields: _none, ...field }) => field) };
+}
+
+const noFields = () => [];
 
 const normal = (text: string): Segment => ({ text, secondary: false });
 
@@ -91,6 +99,47 @@ describe('joining', () => {
     });
 });
 
+describe('the fields of entities', () => {
+    const terry = { name: 'Terry Pratchett', values: { name: 'Terry Pratchett', country: 'British' } };
+    const frank = { name: 'Frank Herbert', values: { name: 'Frank Herbert' } };
+    const author = withFields(entry('author'), entry('name'), secondary(entry('country', '· ')));
+
+    it('has the display of each field, commas and affixes of the list being normal', () => {
+        expect(
+            renderZone([{ ...author, prefix: 'by ' }, entry('year')], { author: [terry, frank], year: 1990 }),
+        ).toEqual([
+            normal('by Terry Pratchett '),
+            { text: '· British', secondary: true },
+            normal(', Frank Herbert'),
+            normal(' '),
+            normal('1990'),
+        ]);
+    });
+
+    it('has the display of the whole without any field', () => {
+        expect(renderZone([secondary(entry('author', '(', ')'))], { author: [terry, frank] })).toEqual([
+            { text: '(Terry Pratchett, Frank Herbert)', secondary: true },
+        ]);
+    });
+
+    it('tells templates apart, and goes with the entry in the fallbacks', () => {
+        const plain = template([entry('title')], [entry('author')]);
+        const full = template([entry('title')], [author, entry('year')]);
+
+        expect(copyIndices([plain, template([entry('title')], [author])])).toEqual([]);
+        expect(generateFallbacks(full, books)[0]).toEqual(template([entry('title')], [author]));
+    });
+
+    it('goes once the property links elsewhere, and copies with it', () => {
+        const templates = [template([entry('title')], [author]), template([entry('title')], [entry('author')])];
+        const choices = (ids: string[]) => () =>
+            ids.map((id): Property => ({ id, label: id, slug: id, kind: 'text', required: false }));
+
+        expect(pruneTemplates(templates, books, (variant) => variant, choices(['name', 'country']))).toEqual(templates);
+        expect(pruneTemplates(templates, books, (variant) => variant, choices(['city']))).toEqual([templates[1]]);
+    });
+});
+
 describe('renderHeader', () => {
     const templates = [
         template([entry('title')], [entry('author'), entry('year', '(', ')')]),
@@ -132,31 +181,36 @@ describe('renderHeader', () => {
 
 // `tests/header_titles.rs` runs the same cases against `Header::title`, which orders the entities.
 describe('the titles the server renders too', () => {
-    type Entry = Partial<HeaderEntry> & { property: string };
-    const entries = (zone: Entry[]) => zone.map((shape) => ({ ...entry(shape.property), ...shape }));
+    type Entry = Partial<Omit<HeaderEntry, 'fields'>> & { property: string; fields?: Entry[] };
+    const entries = (zone: Entry[] = []): HeaderEntry[] =>
+        zone.map((shape) => ({ ...entry(shape.property), ...shape, fields: entries(shape.fields) }));
 
     type Case = {
         case: string;
         templates: { title: Entry[]; subtitle: Entry[] }[];
         formats?: Record<string, TextFormat>;
-        values: Record<string, string | number>;
+        values: StoredValues;
+        entities?: Record<string, { title: string; values: StoredValues }>;
         title: string | null;
     };
 
-    it.each(titleCases as unknown as Case[])('$case', ({ templates, formats = {}, values, title }) => {
-        const properties = Object.entries(formats).map(([id, format]): Property => ({
+    it.each(titleCases as unknown as Case[])('$case', ({ templates, formats = {}, values, entities = {}, title }) => {
+        const properties = ['name', 'alias', 'number', 'authors'].map((id): Property => ({
             id,
             label: id,
             slug: id,
-            kind: 'text',
+            kind: id === 'authors' ? 'entity' : 'text',
             required: false,
-            rules: { format },
+            rules: formats[id] && { format: formats[id] },
         }));
         const header = templates.map((shape) => template(entries(shape.title), entries(shape.subtitle)));
 
         const rendered = renderHeader(
             header,
-            withTitles(properties, values, (id) => id),
+            withTitles(properties, values, (id) => ({
+                name: entities[id].title,
+                values: shownTexts(properties, entities[id].values),
+            })),
         );
 
         expect(rendered && plainText(rendered.title)).toBe(title);
@@ -257,6 +311,7 @@ describe('pruneTemplates', () => {
             [template([entry('title')], [entry('author'), entry('year'), entry('publisher')])],
             properties.filter(({ key }) => key !== 'publisher'),
             identity,
+            noFields,
         );
 
         expect(pruned).toEqual([template([entry('title')], [entry('author')])]);
@@ -265,7 +320,7 @@ describe('pruneTemplates', () => {
     it('keeps an untouched copy', () => {
         const copies = [template([entry('title')], [entry('author')]), template([entry('title')], [entry('author')])];
 
-        expect(pruneTemplates(copies, books, identity)).toEqual(copies);
+        expect(pruneTemplates(copies, books, identity, noFields)).toEqual(copies);
     });
 
     it('drops templates left without a title and merges the ones a removal made identical', () => {
@@ -277,23 +332,28 @@ describe('pruneTemplates', () => {
             ],
             books.filter(({ key }) => key !== 'year' && key !== 'publisher'),
             identity,
+            noFields,
         );
 
         expect(pruned).toEqual([template([entry('title')], [entry('author')])]);
     });
 
     it('keeps extra fields, such as a row key', () => {
-        const pruned = pruneTemplates([{ ...template([entry('title')]), key: 'a' }], books, (variant) => ({
-            ...variant,
-            key: 'new',
-        }));
+        const pruned = pruneTemplates(
+            [{ ...template([entry('title')]), key: 'a' }],
+            books,
+            (variant) => ({ ...variant, key: 'new' }),
+            noFields,
+        );
 
         expect(pruned).toEqual([{ ...template([entry('title')]), key: 'a' }]);
     });
 
     it('falls back to the default when no template is left', () => {
-        expect(pruneTemplates([template([entry('gone')])], books, identity)).toEqual([template([entry('title')])]);
-        expect(pruneTemplates([], books, identity)).toEqual([template([entry('title')])]);
+        expect(pruneTemplates([template([entry('gone')])], books, identity, noFields)).toEqual([
+            template([entry('title')]),
+        ]);
+        expect(pruneTemplates([], books, identity, noFields)).toEqual([template([entry('title')])]);
     });
 });
 

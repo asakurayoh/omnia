@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { useTranslation } from '@/lib/i18n';
 import type { Areas, LayoutProperty } from '@/lib/item-layout';
-import { sampleValues, withLinkValues } from '@/lib/sample-values';
+import { sampleValues, withEntityValues, withLinkValues } from '@/lib/sample-values';
 import { lowercaseName, nameForm } from '@/lib/text';
 import type { Gender, TypeHeader } from '@/types';
 
@@ -23,7 +23,7 @@ type Props = {
 /** An item's or an entity's card with example values, over the Layout step: its header, then the placed properties. */
 export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, header, layout, properties }: Props) {
     const t = useTranslation();
-    const { card, examples } = useTypeFamily();
+    const { card, examples, links } = useTypeFamily();
     const name = lowercaseName(singular.trim());
     const samples = sampleValues(properties, examples);
 
@@ -40,7 +40,7 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
                             header,
                             layout,
                             properties,
-                            titleValues: samples,
+                            titleValues: withEntityValues(properties, samples, links?.entityTypes),
                             values: withLinkValues(properties, samples),
                         })}
                     </Card>

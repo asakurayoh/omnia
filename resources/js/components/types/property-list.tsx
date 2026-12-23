@@ -13,18 +13,21 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { type Translate, useTranslation } from '@/lib/i18n';
+import { fieldChoices } from '@/lib/entity-fields';
 import {
+    entriesOf,
     fitsHeader,
     templatesMergedWithout,
     templatesTitledOnlyBy,
     templatesUsing,
     propertiesLeavingHeader,
+    withoutGoneFields,
 } from '@/lib/item-header';
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import type { Property, PropertyDraft } from '@/types';
+import type { HeaderTemplate, Property, PropertyDraft } from '@/types';
 
 /** The properties of a type, ready to edit in a form. */
 export function propertyDrafts(properties: Property[]): PropertyDraft[] {
@@ -42,6 +45,14 @@ function templateNumbers(indices: number[], t: Translate): { count: 'one' | 'oth
         count: indices.length === 1 ? 'one' : 'other',
         templates: t.list(indices.map((index) => String(index + 1))),
     };
+}
+
+/** How many fields the templates show of the entities of a property. */
+function fieldsOf(templates: HeaderTemplate[], property: string): number {
+    return templates
+        .flatMap(entriesOf)
+        .filter((entry) => entry.property === property)
+        .reduce((count, { fields }) => count + fields.length, 0);
 }
 
 type Props = {
@@ -148,7 +159,15 @@ export function PropertyList({ properties, onChange, errors, onRefusalSeen, save
 
         return [t(`properties.header_notice_${count}`, { name: property.label, templates: numbers })];
     });
-    const merged = removed.size > 0 ? templatesMergedWithout(templates, removed) : [];
+
+    // Another entity type, or another kind, empties what the header shows of each entity.
+    const fitting = withoutGoneFields(templates, properties, fieldChoices(links?.entityTypes));
+    const emptied = (saved?.properties ?? []).filter(
+        ({ id }) => !removed.has(id) && fieldsOf(templates, id) > fieldsOf(fitting, id),
+    );
+    notices.push(...emptied.map(({ label }) => t('properties.header_fields_notice', { name: label })));
+
+    const merged = removed.size > 0 || emptied.length > 0 ? templatesMergedWithout(fitting, removed) : [];
     if (merged.length > 0) {
         const { count, templates: numbers } = templateNumbers(merged, t);
         notices.push(t(`properties.header_merge_${count}`, { templates: numbers }));

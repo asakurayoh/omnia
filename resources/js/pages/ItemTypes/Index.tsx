@@ -10,8 +10,8 @@ type Props = {
     severalValuesItemCounts: Record<string, number>;
     /** How many items associate a value with an entity of each property, the same way. */
     linkValueItemCounts: Record<string, number>;
-    /** What the properties can link to, in the administrator's order. */
-    entityTypes: Omit<EntityType, 'properties'>[];
+    /** What the properties can link to, with its properties, in the administrator's order. */
+    entityTypes: EntityType[];
 };
 
 export default function ItemTypes({

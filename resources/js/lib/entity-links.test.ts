@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityHeading, entityName, linksText, titleTextProperty, withTitles } from '@/lib/entity-links';
+import { entityHeading, entityName, linksText, titleTextProperty, withDetails, withTitles } from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
 import { plainText, renderHeader } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
@@ -21,6 +21,7 @@ const entry = (id: string, prefix = '', suffix = ''): HeaderEntry => ({
     prefix,
     suffix,
     secondary: false,
+    fields: [],
 });
 
 const author: EntityType = {
@@ -47,18 +48,21 @@ describe('withTitles', () => {
     const book = [property('title', 'text'), property('author', 'entity', 'authors'), property('year', 'number')];
     const titles: Record<string, string | null> = { terry: 'Terry Pratchett', neil: 'Neil Gaiman', nobody: null };
     const named = (values: Parameters<typeof withTitles>[1]) =>
-        withTitles(book, values, (id) => entityName(author, titles[id], t));
+        withTitles(book, values, (id) => ({ name: entityName(author, titles[id], t), values: {} }));
 
-    it('separates several entities by commas, in their order, and leaves the other values', () => {
+    it('has the entities in their order, and leaves the other values', () => {
         expect(named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 })).toEqual({
             title: 'Good Omens',
-            author: 'Terry Pratchett, Neil Gaiman',
+            author: [
+                { name: 'Terry Pratchett', values: {} },
+                { name: 'Neil Gaiman', values: {} },
+            ],
             year: 1990,
         });
     });
 
     it('names an untitled entity by its type', () => {
-        expect(named({ author: ['nobody'] })).toEqual({ author: 'Untitled author' });
+        expect(named({ author: ['nobody'] })).toEqual({ author: [{ name: 'Untitled author', values: {} }] });
     });
 
     it('feeds the header of the item, which falls back without any entity', () => {
@@ -119,8 +123,10 @@ describe('the values associated with entities', () => {
             ],
         };
 
-        expect(withTitles(film, values, nameOf)).toEqual({ actors: 'Keanu Reeves' });
-        expect(withTitles(film, values, nameOf, true)).toEqual({ actors: 'Keanu Reeves (Neo, Thomas Anderson)' });
+        const shown = (id: string) => ({ name: nameOf(id), values: {} });
+
+        expect(withTitles(film, values, shown)).toEqual({ actors: [shown('keanu')] });
+        expect(withDetails(film, values, nameOf)).toEqual({ actors: 'Keanu Reeves (Neo, Thomas Anderson)' });
     });
 });
 
@@ -134,20 +140,21 @@ describe('the format of the texts', () => {
     const values = { isbn: '9782070368228', publisher: [{ entity: 'gallimard', value: '207036822X' }] };
 
     it('has real hyphens in a title, and hyphens that are not copied on a card', () => {
+        const gallimard = { name: 'Gallimard', values: {} };
         const withHyphens = (text: string) => text.replaceAll('-', uncopiedHyphen);
 
-        expect(withTitles(book, values, () => 'Gallimard')).toEqual({
+        expect(withTitles(book, values, () => gallimard)).toEqual({
             isbn: '978-2-07-036822-8',
-            publisher: 'Gallimard',
+            publisher: [gallimard],
         });
-        expect(withTitles(book, values, () => 'Gallimard', true)).toEqual({
+        expect(withDetails(book, values, () => 'Gallimard')).toEqual({
             isbn: withHyphens('978-2-07-036822-8'),
             publisher: withHyphens('Gallimard (2-070-36822-X)'),
         });
     });
 
     it('leaves the hyphens typed in a value that is not in the format', () => {
-        expect(withTitles(book, { isbn: '978-0' }, () => '', true)).toEqual({ isbn: '978-0' });
+        expect(withDetails(book, { isbn: '978-0' }, () => '')).toEqual({ isbn: '978-0' });
     });
 });
 

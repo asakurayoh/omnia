@@ -39,6 +39,7 @@ async fn templates(item_type: &ItemType, templates: &[(&[&str], &[&str])]) -> la
                 prefix: String::new(),
                 suffix: String::new(),
                 secondary: false,
+                fields: vec![],
             })
             .collect()
     };

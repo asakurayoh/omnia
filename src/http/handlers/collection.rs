@@ -10,9 +10,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
     render(&user, None).await
 }
 
-/// A page of the user's items, newest first, only those of `item_type` when it is given, with the titles of their
-/// entities, and the item types they can add and the entity types these link to, which everyone needs, not only those
-/// who manage them.
+/// A page of the user's items, newest first, only those of `item_type` when it is given, with their entities, and the
+/// item types they can add and the entity types these link to, which everyone needs, not only those who manage them.
 pub(super) async fn render(user: &User, item_type: Option<&ItemType>) -> laravel::Result<Response> {
     let item_type_id = item_type.map(|item_type| item_type.id);
     let items = Item::of(user, item_type_id).await?;
@@ -21,7 +20,7 @@ pub(super) async fn render(user: &User, item_type: Option<&ItemType>) -> laravel
     }
 
     let item_types = ItemType::ordered().await?;
-    let entity_titles = Entity::titles(items.items(), &item_types).await?;
+    let linked_entities = Entity::linked_to(items.items(), &item_types).await?;
 
     Ok(inertia::render(
         "Collection",
@@ -29,7 +28,7 @@ pub(super) async fn render(user: &User, item_type: Option<&ItemType>) -> laravel
             itemTypeId => item_type_id,
             itemTypes => item_types,
             entityTypes => EntityType::ordered().await?,
-            entityTitles => entity_titles,
+            linkedEntities => linked_entities,
             items,
         },
     )

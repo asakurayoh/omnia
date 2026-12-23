@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::auth::policy;
 use laravel::db;
@@ -12,7 +12,9 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::rules::searched_number;
-use crate::models::{EntityType, Image, Item, ItemType, LogName, PropertyValues, User, permissions, values};
+use crate::models::{
+    EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyValues, User, permissions, values,
+};
 
 const PER_PAGE: u64 = 30;
 
@@ -80,9 +82,14 @@ impl Entity {
             .await
     }
 
-    /// The title of each entity that `items` name, by id; `None` for an untitled one. `item_types` are all the types,
-    /// with their properties.
-    pub async fn titles(items: &[Item], item_types: &[ItemType]) -> laravel::Result<HashMap<Ulid, Option<String>>> {
+    /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header shows.
+    /// `item_types` are all the types, with their properties.
+    pub async fn linked_to(items: &[Item], item_types: &[ItemType]) -> laravel::Result<LinkedEntities> {
+        let fields: HashSet<Ulid> = item_types
+            .iter()
+            .flat_map(|item_type| item_type.header.fields())
+            .map(|field| field.property)
+            .collect();
         let ids: Vec<Ulid> = items
             .iter()
             .filter_map(|item| {
@@ -97,7 +104,18 @@ impl Entity {
             .get()
             .await?
             .into_iter()
-            .map(|entity| (entity.id, entity.title))
+            .map(|entity| {
+                let mut values = entity.values.0;
+                values.retain(|property, _| fields.contains(property));
+
+                (
+                    entity.id,
+                    LinkedEntity {
+                        title: entity.title,
+                        values,
+                    },
+                )
+            })
             .collect())
     }
 
