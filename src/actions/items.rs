@@ -10,7 +10,7 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Image, Item, ItemType, SentValues, User, as_stored_now};
+use crate::models::{Image, Item, ItemType, LinkedEntities, SentValues, User, as_stored_now};
 
 /// A new item of the type `item_type_id` in the user's collection. Without a file in `image`, it gets a copy of the
 /// image of `copy_image_from`, another of the user's items.
@@ -126,7 +126,7 @@ async fn load_type(item: &mut Item) -> laravel::Result<()> {
     item.load(Item::item_type.with(ItemType::properties_in_order())).await
 }
 
-/// Log the write with the entities of the item, and of its `old` values.
+/// Log the write with the title of the item, and with the entities it has and those of its `old` values.
 async fn record(
     item: &Item,
     event: &str,
@@ -135,5 +135,16 @@ async fn record(
 ) -> laravel::Result<()> {
     let properties = &item.item_type.properties;
 
-    values::record(item, event, old, properties, |written| &written.values, image_event).await
+    let title = |linked: &LinkedEntities| item.item_type.title_of(&item.values, linked);
+
+    values::record(
+        item,
+        event,
+        old,
+        properties,
+        |written| &written.values,
+        title,
+        image_event,
+    )
+    .await
 }

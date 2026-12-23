@@ -170,9 +170,9 @@ shows the toasts itself, like [**My collection**](items.md#the-page).
 ## Activity log
 
 Entities have their own log, `entities` (`LogName::Entities`), with the events and properties of the [items'
-log](items.md#activity-log): `entity_type_id`, `singular`, `gender`, `labels`, `image`, `link_values` and `entities`,
-the titles of the entities it links to. Its own title isn't in it: a change of the type's header, or of an entity [that
-the title shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
+log](items.md#activity-log): `title`, `entity_type_id`, `singular`, `gender`, `labels`, `image`, `link_values` and
+`entities`, the titles of the entities it links to. A change of the type's header, or of an entity [that the title
+shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
 
 ## What entity types do with entities
 

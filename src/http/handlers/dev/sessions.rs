@@ -1,6 +1,5 @@
 use laravel::auth::Auth;
 use laravel::prelude::*;
-use laravel::validation::ValidRequest;
 
 use crate::http::handlers::dev::sign_in;
 use crate::models::User;
@@ -12,8 +11,8 @@ pub struct SignInAs {
 }
 
 /// Sign in as any user, skipping Google and the emailed code.
-pub async fn store(auth: Auth<User>, form: ValidRequest<SignInAs>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, Valid(form): Valid<SignInAs>) -> laravel::Result<Redirect> {
     let user = User::find_or_fail(form.user).await?;
 
-    sign_in(&auth, &user, form.request().ip()).await
+    sign_in(&auth, &user).await
 }

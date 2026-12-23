@@ -311,14 +311,14 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **What removes a filter goes away with it,** so the focus moves to the **Filters** title or button, or in the panel to
   its main button.
 
-The activity log is the exception: its filters are two selects above its table, with an “All …” choice first.
+The activity log is the exception: its filters are two selects above its list, with an “All …” choice first.
 
 ## Tables
 
-- **A long list of records goes in a table** (`Table`, in `resources/js/components/ui/table.tsx`), newest first when
-  the records are events. Cells align to the top; a cell holding sentences wraps (`whitespace-normal`). On a phone,
-  short cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the
-  room they need.
+- **A long list of records goes in a table** (`Table`, in `resources/js/components/ui/table.tsx`), except
+  [events](#events). Cells align to the top; a cell holding sentences wraps (`whitespace-normal`). On a phone, short
+  cells like a date or a name wrap too (`whitespace-normal md:whitespace-nowrap`), so the sentences keep the room they
+  need.
 - **A table whose rows have actions** puts them in a last column, at the right, close together: a small ghost button
   with its icon and label, like **Edit**, then the others as icon buttons, like **Copy**, and last the delete button, a
   muted bin icon. The column's header is for screen readers only (`sr-only`). The first column takes the rest of the
@@ -332,10 +332,27 @@ The activity log is the exception: its filters are two selects above its table, 
   (`resources/js/components/entities/entity-actions.tsx`) is the example.
 - **Every icon button of a row has an accessible name that says what it acts on,** like “Copy Frank Herbert” or “More
   actions for Frank Herbert”, and is at least 40 px wide and high on a phone (`size-10`).
-- **Filters** sit in a [column at the right](#filters), or in a panel below `lg`, except those of the activity log.
+- **Filters** sit in a [column at the right](#filters), or in a panel below `lg`.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.
 - **Nothing to show:** the [empty state](#lists) of a list.
+
+## Events
+
+Things that happened, like the entries of the [activity log](activity-log.md#how-an-entry-is-shown), go in a list
+grouped by day, newest first, on every screen size (`Days` and `Entry`, in `resources/js/components/activity-log/`).
+
+- **Each day** has its date in muted text above its entries, which a line separates.
+- **An entry** has an icon on a tinted square, a sentence, and its time at the right. What the sentence is about is in
+  bold, and a tag (an outlined `Badge` in muted text) after it says its type. A long title wraps under itself, never
+  under the time.
+- **The icon's color says the action:** green for added, blue for edited, red for deleted, gray for anything else
+  (`actionColors`, in `action.ts`). Every event has exactly one.
+- **A change shows as a diff** (`Change`): the label at the left, the old value struck through on red, an arrow, the new
+  one on green. In a text or a list, only what changed is colored. Color never says it alone: it's a `<del>` struck
+  through and an `<ins>`, each with “removed” or “added” for screen readers, and the text keeps a contrast of at least
+  4.5:1 in both themes.
+- **Other details,** like an IP address, are small muted lines under the changes.
 
 ## Feedback
 

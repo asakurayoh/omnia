@@ -1,13 +1,10 @@
 //! The dev toolbar's shortcuts, for testing the application quickly. Their routes only exist locally (`DevToolbar::enabled`).
 
-use std::net::IpAddr;
-
 use laravel::auth::Auth;
 use laravel::inertia;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::actions::security_log::{self, Method};
 use crate::models::User;
 
 pub mod activity_logs;
@@ -30,9 +27,8 @@ fn explain(title: &str, message: &str) -> laravel::Result<()> {
     inertia::flash("devToolbar", json!({ "title": title, "message": message }))
 }
 
-/// Sign in as `user` from `ip`, skipping Google and the emailed code, and go home.
-async fn sign_in(auth: &Auth<User>, user: &User, ip: IpAddr) -> laravel::Result<Redirect> {
-    security_log::signed_in(user, Method::DevToolbar, ip).await?;
+/// Sign in as `user`, skipping Google and the emailed code, and go home.
+async fn sign_in(auth: &Auth<User>, user: &User) -> laravel::Result<Redirect> {
     auth.login(user).await?;
 
     Ok(Redirect::to("/"))

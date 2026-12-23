@@ -1,8 +1,9 @@
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
+use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log;
-use crate::models::{Author, User};
+use crate::models::User;
 
 /// Everything the signed-in user's request writes to the activity log is theirs, model events included.
 #[middleware]
@@ -15,8 +16,8 @@ pub async fn attribute_activity(request: Request, next: Next) -> laravel::Result
     })
 }
 
-/// What the dev toolbar's shortcuts record is shown as [Dev toolbar], whoever is signed in.
+/// Nothing the request does is in the activity log, whoever is signed in: for the dev toolbar's shortcuts.
 #[middleware]
-pub async fn attribute_to_dev_toolbar(request: Request, next: Next) -> Response {
-    activity_log::as_author(Author::DevToolbar, next.run(request)).await
+pub async fn skip_activity_log(request: Request, next: Next) -> Response {
+    without_logging(next.run(request)).await
 }

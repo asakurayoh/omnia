@@ -2,8 +2,8 @@
 
 A round amber button in the bottom-left corner of every page opens shortcuts for testing Omnia quickly. It exists only
 when `APP_ENV=local`: everywhere else its routes are not registered (they answer 404) and the `devToolbar` shared prop
-is `null`, so nothing is shown. What its shortcuts change is in the [activity log](activity-log.md), by
-**[Dev toolbar]**; signing in as a user is that user's sign-in.
+is `null`, so nothing is shown. Nothing its shortcuts do is in the [activity log](activity-log.md), signing in as a user
+included; what that user then does is.
 
 When the button is in the way, hide it with its **Hide dev toolbar** shortcut, by pressing `Alt+Shift+D` (`⌥⇧D` on Apple
 devices), or by adding `?dev_toolbar=hide` to any page's address. Bring it back with `Alt+Shift+D` again, the toast's
@@ -28,10 +28,10 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
 | Language | Always | Switches the application language. |
-| Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu. Signed out, forces light or dark in this browser, or follows the device again. |
-| Clear the activity log | Always | Empties the [activity log](activity-log.md), but for one entry saying so, after a confirmation, then says so in its dialog. |
+| Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu but without an entry in the activity log. Signed out, forces light or dark in this browser, or follows the device again. |
+| Clear the activity log | Always | Empties the [activity log](activity-log.md), after a confirmation, then says so in its dialog. |
 | Fill with demo data | Always | Empties the database and the uploaded images like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
-| Reset the application | Always | Empties the database and the uploaded images, signs everyone out, then shows a new setup token on `/setup`. The activity log keeps only that token's generation. |
+| Reset the application | Always | Empties the database and the uploaded images, signs everyone out, then shows a new setup token on `/setup`. |
 
 Some behaviours to know:
 
@@ -42,11 +42,11 @@ Some behaviours to know:
   (`roles`, `permissions`, `role_has_permissions`); it doesn't rerun the migrations.** After editing a migration, still
   run `ddev laravel migrate:fresh`, which leaves the files of the [images](images.md#deleting) behind. Reset also sets
   the language back to English, the default.
-- **Signed in, the theme is the user's, on the server:** the toolbar sends the same `PUT /profile/theme` as the avatar
-  menu, so both always show the same choice. **Signed out, it is kept in the browser** (`omnia.theme` in local
+- **Signed in, the theme is the user's, on the server:** the toolbar saves it like the avatar menu, through
+  `PUT /_dev/theme`, so both always show the same choice. **Signed out, it is kept in the browser** (`omnia.theme` in local
   storage), to see the public pages in another theme than the device's; signed in, the user's theme wins over it, and
-  the forced one comes back after signing out. The script in `resources/views/app.html` applies either before the
-  first paint (see [The theme](profile.md#the-theme)).
+  the forced one comes back after signing out. The script in `resources/views/app.html` applies either before the first
+  paint (see [The theme](profile.md#the-theme)).
 - **Hiding the button is kept in the session** (`dev_toolbar.choice`, `hidden` or `shown`), so signing out, or a new
   browser session, forgets it, and the button shows again, except in an automated browser. Signing in keeps it.
   `?dev_toolbar=hide` and `show` redirect to the same address without the parameter, so a reload or a copied link
@@ -78,9 +78,7 @@ City in the layout; Actors have only Nationality, in the layout. The previews' e
 which both the toolbar's shortcut and the default seeder call: without the toolbar, `ddev laravel migrate:fresh --seed`
 gives the same application, in English. Add new demo data to `demo_data`.
 
-The activity log shows what the shortcut creates by **[Dev toolbar]**, and what the seeder creates by **[Console]**.
-After the shortcut, it keeps only the language when it isn't English, the creation of the administrator, the item types
-and entity types with their properties, the items and the entities, and the administrator's sign-in, which is theirs.
+The [activity log](activity-log.md) records none of it, so it is empty after the shortcut or the seeder.
 
 ## Email inbox
 
@@ -103,8 +101,8 @@ builds it from made-up data through its real constructor. When you add an email,
 ## Where it lives
 
 - Routes: `src/routes/dev.rs`, all under `/_dev`, registered in `src/app.rs` when `DevToolbar::enabled`
-  (`src/config/dev_toolbar.rs`). Their `attribute_to_dev_toolbar` middleware makes the
-  [activity log](activity-log.md) show what they change as **[Dev toolbar]**: keep new shortcuts in that group.
+  (`src/config/dev_toolbar.rs`). Their `skip_activity_log` middleware keeps what they do out of the
+  [activity log](activity-log.md): keep new shortcuts in that group.
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
   toolbar shows in a dialog with a Copy button. Emptying the tables and filling them with the demo data is
   `src/actions/dev.rs`; the demo data itself is in `database/seeders/mod.rs`.

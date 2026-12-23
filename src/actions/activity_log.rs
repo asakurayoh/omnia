@@ -2,7 +2,6 @@
 
 use std::future::Future;
 
-use laravel::db;
 use serde_json::{Map, Value};
 use spatie_activitylog::{
     Activity, ActivityLog, ActivityModel, Attributes, Model, ModelRef, ModelSnapshot, with_causer,
@@ -117,13 +116,11 @@ pub async fn as_user<F: Future>(user: &User, future: F) -> F::Output {
     with_causer(Some(ModelRef::of(user)), future).await
 }
 
-/// Empty the log, but for one entry saying so, by whoever is acting: only the dev toolbar does it.
+/// Empty the log: only the dev toolbar does it.
 pub async fn clear() -> laravel::Result<()> {
-    db::transaction(async |_| {
-        Activity::query().delete().await?;
-        Entry::new(LogName::Security, "activity_log_cleared").record().await
-    })
-    .await
+    Activity::query().delete().await?;
+
+    Ok(())
 }
 
 /// Delete the activities older than the retention period, a year by default. The scheduler runs it daily.

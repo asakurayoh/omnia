@@ -246,7 +246,7 @@ export type ActivityEntry = {
     log: string | null;
     event: string | null;
     subject_type: string | null;
-    /** `user`, or another author: `console`, `dev_toolbar`, `setup` or `visitor`. */
+    /** `user`, or `console`. */
     causer_type: string | null;
     causer_id: string | null;
     changes: ActivityChanges | [];

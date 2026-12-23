@@ -21,6 +21,12 @@ default), from the `info` level up (`LOG_LEVEL=info`). Read them where your serv
 To see more, set `LOG_LEVEL=debug` in the `.env` file and restart Omnia. Set it back to `info` afterwards: the
 `debug` level writes a lot.
 
+Each refused sign-in is a line there, at the `warn` level, that says “Sign-in refused”. It gives the email address
+tried, the method (`Code` or `Google`), the IP address and the reason: `CodeInvalid` for a wrong or expired code,
+`GoogleUnknown` for a Google account that no user has, or `GoogleDomain` for one outside the Workspace domain. So that
+nobody can fill the logs, there are at most 20 an hour for an IP address, and none after 5 wrong codes in an hour for an
+email address.
+
 ## The sign-in page doesn’t offer a code
 
 Omnia offers codes only when it can send emails: `MAIL_MAILER` must be `resend`. See

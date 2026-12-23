@@ -55,23 +55,14 @@ impl LogName {
 pub enum Author {
     /// A console command.
     Console,
-    /// A dev toolbar shortcut.
-    DevToolbar,
-    /// Setup, before the first administrator exists.
-    Setup,
-    /// Someone not signed in, such as a refused sign-in.
-    Visitor,
 }
 
 impl Author {
-    const ALL: [Self; 4] = [Self::Console, Self::DevToolbar, Self::Setup, Self::Visitor];
+    const ALL: [Self; 1] = [Self::Console];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Console => "console",
-            Self::DevToolbar => "dev_toolbar",
-            Self::Setup => "setup",
-            Self::Visitor => "visitor",
         }
     }
 }

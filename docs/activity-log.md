@@ -1,9 +1,8 @@
 # Activity log
 
-The activity log records who did what: sign-ins, sign-outs and refused sign-ins, setup, users and their email changes,
-settings changes, changes to item types, entity types and their properties, and the items and entities users add, edit
-and delete. Users with the `view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for
-a year.
+The activity log records who did what: sign-ins and sign-outs, users and their email changes, settings changes, changes
+to item types, entity types and their properties, and the items and entities users add, edit and delete. Users with the
+`view activity log` permission read it on [`/activity-log`](#the-page). Entries are kept for a year.
 
 It is built on [`spatie-laravel-activitylog`](https://spatie.be/docs/laravel-activitylog-rust/v1/introduction), whose
 provider is registered in `src/app.rs`. The package owns the `activity_log` table, its migration and its `Activity`
@@ -15,16 +14,12 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 
 | Log | Event | When | Recorded by |
 | --- | --- | --- | --- |
-| `security` | `signed_in` | A code, a Google account or the dev toolbar signs a user in; `method` is `code`, `google` or `dev_toolbar` | `actions::security_log` |
-| `security` | `sign_in_refused` | A wrong or expired code, or a Google account that is outside the Workspace domain or unknown | `actions::security_log` |
+| `security` | `signed_in` | A code or a Google account signs a user in; `method` is `code` or `google` | `actions::security_log` |
 | `security` | `signed_out` | **Log out** | `actions::security_log` |
-| `security` | `setup_completed` | [Setup](setup.md) creates the first administrator, the entry's author | `actions::setup` |
-| `security` | `setup_token_generated` | A setup token is generated, by `setup:token` or the dev toolbar | `actions::setup` |
-| `security` | `activity_log_cleared` | The dev toolbar empties the log; this entry is then the only one | `actions::activity_log::clear` |
 | `security` | `email_change_requested`, `email_change_cancelled` | A user asks to [change their email](profile.md), or cancels the change | `actions::email_changes` |
 | `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere | `actions::email_changes` |
 | `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the user is signed out everywhere | `actions::email_changes` |
-| `users` | `created`, `updated` | A user is created, renamed or chooses another [theme](profile.md#the-theme), or their Google account is linked | `User` model events |
+| `users` | `updated` | A user is renamed or chooses another [theme](profile.md#the-theme), or their Google account is linked | `User` model events |
 | `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `shared_property_added`, `shared_property_removed` | A [shared property](item-types.md#shared-properties) is added to a type or removed from it; the entry is about the type. A property of a type that becomes shared has an `updated` entry instead | `ItemTypeProperty` model events, renamed by `before_activity_logged` |
@@ -36,19 +31,15 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 
 Each entry has:
 
-- **Its author (the causer):** a user, or another `Author` (`src/models/activity.rs`), which the page shows in
-  brackets. Every entry the application writes has one; one written outside an attributed request or command would show
-  **No user**:
+- **Its author (the causer):** a user, or **[Console]**, the only other `Author` (`src/models/activity.rs`). Every entry
+  the application writes has one; one written outside an attributed request or command would show **[Unknown]**:
   - On authenticated routes, the `attribute_activity` middleware attributes everything the request records to the
     signed-in user, model events included.
   - A sign-in and a Google account's linking are their user's, since nobody is signed in yet. So are the steps of an
     email change, the links' included: using one proves control of the address it was sent to. An email replaced by
     `user:email` (`email_replaced`) is the console's, since its user proved nothing.
-  - **[Setup]** creates the first administrator, who is then the author of the rest of setup.
-  - What the console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`, `db:seed`) record is
-    by **[Console]**, and what the dev toolbar's shortcuts record by **[Dev toolbar]** (the `attribute_to_dev_toolbar`
-    middleware on their routes). Both use `activity_log::as_author`.
-  - A refused sign-in is by **[Visitor]**.
+  - What the console commands (`google:configure`, `google:disable`, `user:email`) record is by **[Console]**, through
+    `activity_log::as_author`.
 - **The changes,** for model events: the values before (`old`) and after (`attributes`), limited to the columns that
   changed. A creation records the new values, a deletion the last ones.
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
@@ -60,22 +51,23 @@ Each entry has:
   [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of
   entities, that lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types
   that got their own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`,
-  `singular` and `gender`, and the `labels` of its properties by id, so it reads “Added a book” and names the changed
-  values once the type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps what
-  happened to the `image` (`added`, `replaced` or `removed`), never the image itself, the titles of the `entities` it
-  links to, as they were, and the label and kind of the values associated with them (`link_values`). Sign-in, refused
-  sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`:
-  `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email`
-  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
-  (`google_unlinked`).
+  `singular` and `gender`, and the `labels` of its properties by id, so it names its type and the changed values once the
+  type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or
+  entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
+  `removed`), never the image itself, the titles of the `entities` it links to, as they were, and the label and kind of
+  the values associated with them (`link_values`). Sign-in and sign-out entries keep the `ip`. Email change entries are
+  about their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether
+  its Google account was unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
 - **Secrets.** A settings entry never holds the Google client secret: it gets `google_secret_changed: true` instead.
-  The setup token's generation is logged, never the token.
-- **Refusals beyond a limit,** so that visitors can't fill the log. Once an email address has had 5 wrong codes in an
-  hour, its next attempts are refused without an entry. And each network address gets at most 20 recorded refusals an
-  hour, whatever the email tried.
+- **Setup,** its tokens included, and **the demo data,** from the [dev toolbar](dev-toolbar.md) or `db:seed`:
+  `setup::complete` and `demo_data` run in `spatie_activitylog::without_logging`, which silences both model events and
+  explicit entries.
+- **The dev toolbar's shortcuts,** **Sign in as** included: the `skip_activity_log` middleware runs its routes in
+  `without_logging` too. What a user does once signed in with it is recorded as usual.
+- **Refused sign-ins,** which go to the [server's logs](#refused-sign-ins).
 - **Writes without model events:** bulk queries, raw SQL, the database's cascades and `laravel::model::without_events`.
   This is why removed properties, and the properties of a deleted type, are deleted one by one rather than by the
   database, and why reordering logs its own entry. The items or entities of a deleted type go by the foreign key's
@@ -85,13 +77,30 @@ Some things are never recorded:
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
   keeps only updates).
-- **An entity's title,** which follows from its values, its type's header and the [entities it
-  shows](entities.md#titles-made-of-other-entities): the entries of these say it all.
+- **An entity's new title when its type's header, or an [entity it shows](entities.md#titles-made-of-other-entities),
+  changes:** the entry of that change says it all.
 - **Positions** in the changes: a new order gets its own entry instead.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
 - **Roles,** which change outside the `users` table, and only at setup and from the command line for now.
-- **The dev toolbar's reset,** which empties the log with every other table: only the `setup_token_generated` entry of
-  its new token remains.
+
+The `2026_12_23_000001_delete_activities_no_longer_recorded` migration deletes for good the entries that an older version
+recorded for setup, the dev toolbar's shortcuts and refused sign-ins. It keeps the language chosen during setup, recorded
+as the administrator's, and the demo data loaded by `db:seed`, recorded as **[Console]**: nothing tells them apart from
+other entries.
+
+### Refused sign-ins
+
+A wrong or expired code, or a Google account that is outside the Workspace domain or unknown, writes one warning in the
+server's logs (`security_log::sign_in_refused`), with the email that was tried, the method, the reason and the network
+address, never the code:
+
+```text
+WARN request{method="POST" path="/login" …}: app::actions::security_log: Sign-in refused email="ada@example.com" method=Code reason=CodeInvalid ip=203.0.113.7
+```
+
+The reason is `CodeInvalid`, `GoogleDomain` or `GoogleUnknown`. Visitors can't fill the logs: each network address gets at
+most 20 lines an hour, whatever the email tried, and once an email address has had 5 wrong codes in an hour, its next
+attempts are refused without a line.
 
 ## The page
 
@@ -99,18 +108,41 @@ Some things are never recorded:
 (`ActivityLogPolicy::view`); others get a `403`.
 The **Activity** link sits after **Settings** in the application's header, for those with the permission.
 
-The entries are in a table, newest first, 50 a page, with **Previous** and **Next** links under it. Each row gives the
-date, the author and a sentence about what happened, with the changed values and the other properties under it. A
-property that [links to entities](item-types.md#properties-that-link-to-entities), once added or deleted, also shows its
-entity type, **Several values** and the value it associates with each entity, if any; one with
-[rules](item-types.md#rules) shows them, like “Rules: Minimum: 1450, Maximum: 2100”, and a number whose [default
-filter](item-types.md#default-filter) is **Between** shows it. Two selects above the table filter by log
-(`?log=security`) and by author: the other authors first (`?author=console`), then the users (`?author=<id>`). They
-apply at once and stay in the address and in the page links. An unknown log or author in the address is ignored.
+The entries are in a list grouped by day, newest first, 50 a page, with **Previous** and **Next** links under it. A day
+cut by the pagination shows its date again on the next page. Days and times are in the browser's time zone. Two selects
+above the list filter by log (`?log=security`) and by author: **[Console]** first (`?author=console`), then the users
+(`?author=<id>`). They apply at once and stay in the address and in the page links. An unknown log or author in the
+address is ignored.
 
-The server sends events and properties, never sentences: the page words them in the application's language
-(`activity.*` keys in `resources/js/lib/i18n.ts`, built in
-`resources/js/components/activity-log/activity-entry.tsx`). An entry without a sentence shows its log and event.
+### How an entry is shown
+
+The server sends events and properties, never sentences: the page words them in the application's language, with the
+components of `resources/js/components/activity-log/`:
+
+| File | What |
+| --- | --- |
+| `days.tsx`, `entries-by-day.ts` | `Days`, the groups by day, around whatever shows an entry, and the function that makes them |
+| `entry.tsx` | `Entry`, one entry: its icon, a `heading` given by the page, its time and its details |
+| `activity-entry.tsx` | `sentenceOf` and `tagOf`, the heading of the log's page, and `details`, what changed |
+| `action.ts` | `actionOf`, the action of an event, and the color and the icon it gives |
+| `change.tsx`, `diff.ts` | `Change`, which shows a value's old and new parts, and the functions that compare them |
+
+- **The heading** is a sentence that starts with the author, then a tag: “Demo User added **Dune** `Book`”. An item or
+  an entity without a title is “Untitled book”; in an entry recorded before the titles were kept, which has no `title` at
+  all, it is “an item” or “an entity”. An event without a sentence shows its log and its name.
+- **The icon** has the color of the entry's action: `created` is green, `updated` blue, `deleted` red, and every other
+  event gray. A type that gets or loses a shared property (`shared_property_added`, `shared_property_removed`) gets or
+  loses a property of its own: green or red. `actionOf` is the only place that decides it.
+- **Each changed value** is a line, its label at the left: the old value, an arrow, then the new one. A value added or
+  removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost all
+  of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities` marks
+  those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web address
+  shows whole, after its text, and is never a link.
+- **An added item or entity** also shows the values it starts with. A deleted one shows none.
+- **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, or what a
+  property that [links to entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules)
+  was, once added or deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then
+  too, and a property that is no longer shared names the types that kept it.
 
 ## Recording something new
 
@@ -129,8 +161,8 @@ The server sends events and properties, never sentences: the page words them in 
   `activity_log::as_user` and `as_author` attribute everything a piece of code records, model events included: a new
   console command or scheduled task that writes runs its writes in `as_author(Author::Console, …)`.
 
-In both cases, add the log to `LogName` if it's new, and add the sentence and its translations to the page. An entry
-written in a transaction is rolled back with it.
+In both cases, add the log to `LogName` if it's new, and add the sentence, its translations and, for a new event, its icon
+to [the page](#how-an-entry-is-shown). An entry written in a transaction is rolled back with it.
 
 ## Retention
 

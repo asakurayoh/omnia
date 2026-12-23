@@ -130,5 +130,6 @@ Tests use `social::fake()`; it also covers the client passed with `.client(...)`
 
 ## Activity
 
-Sign-ins, wrong codes, refused Google accounts and sign-outs (`sessions::destroy`) are recorded in the `security`
-[activity log](activity-log.md#what-is-recorded), with their network address.
+Sign-ins and sign-outs (`sessions::destroy`) are recorded in the `security` [activity
+log](activity-log.md#what-is-recorded), with their network address. Wrong codes and refused Google accounts go to the
+[server's logs](activity-log.md#refused-sign-ins) instead.

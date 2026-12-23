@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 
 use crate::models::{
     Entity, EntityType, EntityTypeProperty, Link, LinkedEntities, LinkedEntity, PropertyValues, TypeProperty,
-    shown_values,
 };
 
 /// How many entities are read at once when the titles of many change.
@@ -164,17 +163,14 @@ impl Titles {
         let mut linked = LinkedEntities::new();
         for ids in ids.chunks(BATCH) {
             for entity in Entity::query().filter(Entity::id.is_in(ids)).get().await? {
-                let values = match self.get(entity.entity_type_id) {
-                    Some(entity_type) => shown_values(&entity_type.properties, &entity.values),
-                    None => entity.values.0,
-                };
-                linked.insert(
-                    entity.id,
-                    LinkedEntity {
+                let shown = match self.get(entity.entity_type_id) {
+                    Some(entity_type) => entity.shown(entity_type),
+                    None => LinkedEntity {
                         title: entity.title,
-                        values,
+                        values: entity.values.0,
                     },
-                );
+                };
+                linked.insert(entity.id, shown);
             }
         }
 

@@ -1,15 +1,17 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { HistoryIcon } from 'lucide-react';
 
-import { describe, details } from '@/components/activity-log/activity-entry';
+import { sentenceOf, tagOf } from '@/components/activity-log/activity-entry';
+import { Days } from '@/components/activity-log/days';
+import { Entry } from '@/components/activity-log/entry';
 import { EmptyState } from '@/components/empty-state';
 import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { appLayout } from '@/layouts/page-layouts';
-import { type Locale, type TranslationKey, useTranslation } from '@/lib/i18n';
+import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import type { ActivityEntry, ActivityLogName, Paginator } from '@/types';
 
 type Filters = { log: ActivityLogName | null; author: string | null };
@@ -35,9 +37,6 @@ const logNames: Record<ActivityLogName, TranslationKey> = {
 /** The authors that are not users. */
 const authors: Record<string, TranslationKey> = {
     console: 'activity.console',
-    dev_toolbar: 'activity.dev_toolbar',
-    setup: 'activity.setup',
-    visitor: 'activity.visitor',
 };
 
 /** The filters apply at once and stay in the address, so a filtered page can be bookmarked or shared. */
@@ -51,17 +50,37 @@ function applyFilters(filters: Filters) {
 
 export default function Index({ entries, filters, users, itemTypes, entityTypes }: Props) {
     const t = useTranslation();
-    const { locale } = usePage<{ locale: Locale }>().props;
     const names = new Map(users.map((user) => [user.id, user.name]));
     const typeNames = {
         itemTypes: new Map(itemTypes.map(({ id, plural }) => [id, plural])),
         entityTypes: new Map(entityTypes.map(({ id, plural }) => [id, plural])),
     };
     const filtered = Boolean(filters.log || filters.author);
-    const dates = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
+    const authorOf = ({ causer_type: type, causer_id: id }: ActivityEntry) => {
+        if (type === 'user' && id) return names.get(id) ?? t('activity.deleted_user', { id });
+
+        return t(authors[type ?? ''] ?? 'activity.unknown_author');
+    };
+    const heading = (entry: ActivityEntry) => {
+        const tag = tagOf(entry, t, typeNames);
+
+        return (
+            <>
+                {sentenceOf(entry, authorOf(entry), t)}
+                {tag && (
+                    <>
+                        {' '}
+                        <Badge
+                            variant="outline"
+                            className="text-muted-foreground max-w-full shrink align-middle font-normal whitespace-normal"
+                        >
+                            {tag}
+                        </Badge>
+                    </>
+                )}
+            </>
+        );
+    };
 
     return (
         <>
@@ -105,43 +124,9 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
                 </EmptyState>
             ) : (
                 <>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t('activity.when')}</TableHead>
-                                <TableHead>{t('activity.who')}</TableHead>
-                                <TableHead>{t('activity.what')}</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {entries.data.map((entry) => (
-                                <TableRow key={entry.id}>
-                                    <TableCell className="text-muted-foreground align-top whitespace-normal md:whitespace-nowrap">
-                                        {dates.format(new Date(entry.created_at))}
-                                    </TableCell>
-                                    <TableCell className="align-top whitespace-normal md:whitespace-nowrap">
-                                        {entry.causer_type === 'user' && entry.causer_id ? (
-                                            (names.get(entry.causer_id) ?? entry.causer_id)
-                                        ) : (
-                                            <span className="text-muted-foreground">
-                                                {t(authors[entry.causer_type ?? ''] ?? 'activity.anonymous')}
-                                            </span>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="align-top whitespace-normal">
-                                        <div className="flex flex-col gap-1">
-                                            <span>{describe(entry, t)}</span>
-                                            {details(entry, t, typeNames).map((line) => (
-                                                <span key={line} className="text-muted-foreground text-xs">
-                                                    {line}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                    <Days entries={entries.data}>
+                        {(entry) => <Entry entry={entry} typeNames={typeNames} heading={heading(entry)} />}
+                    </Days>
                     <Pagination paginator={entries} />
                 </>
             )}

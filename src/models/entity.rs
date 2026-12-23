@@ -15,7 +15,7 @@ use crate::models::filters::containing;
 use crate::models::rules::searched_number;
 use crate::models::{
     EntityType, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters, PropertyValues, User,
-    entity_ids, permissions, records, values,
+    entity_ids, permissions, records, shown_values, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -132,6 +132,15 @@ impl Entity {
                 )
             })
             .collect())
+    }
+
+    /// The entity as the title of another one, or of an item, shows it, with its texts in the formats of the properties
+    /// of `entity_type`, its type, which are loaded.
+    pub fn shown(&self, entity_type: &EntityType) -> LinkedEntity {
+        LinkedEntity {
+            title: self.title.clone(),
+            values: shown_values(&entity_type.properties, &self.values),
+        }
     }
 
     /// The entity as it is, which can't change until the end of the transaction. An item or another entity can still
@@ -299,8 +308,8 @@ impl ActivityModel for Entity {
         LogName::Entities.options().log_only(["values"]).log_empty_changes()
     }
 
-    // `actions::entities` loads the type with its properties before every write, and adds the titles of the entities it
-    // links to and what happened to the image.
+    // `actions::entities` loads the type with its properties before every write, and adds its title, those of the entities
+    // it links to and what happened to the image.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         let Some(entity_type) = self.entity_type.try_loaded() else {
             return Ok(());
