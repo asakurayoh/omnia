@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { collectionLinks, entityLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { User } from '@/types';
 
 const user = (permissions: User['permissions']): User => ({
@@ -12,11 +12,12 @@ const user = (permissions: User['permissions']): User => ({
 });
 
 describe('mainLinks', () => {
-    it('gives an administrator all five links', () => {
+    it('gives an administrator all six links', () => {
         const admin = user(['manage item types', 'manage entity types', 'manage settings', 'view activity log']);
 
-        expect(mainLinks(admin).map(({ href }) => href)).toEqual([
+        expect(mainLinks(admin, true).map(({ href }) => href)).toEqual([
             '/',
+            '/entities',
             '/item-types',
             '/entity-types',
             '/settings',
@@ -24,8 +25,12 @@ describe('mainLinks', () => {
         ]);
     });
 
-    it('gives a user without permissions their collection only', () => {
-        expect(mainLinks(user([])).map(({ href }) => href)).toEqual(['/']);
+    it('gives a user without permissions their collection and the entities', () => {
+        expect(mainLinks(user([]), true).map(({ href }) => href)).toEqual(['/', '/entities']);
+    });
+
+    it('leaves the entities out without an entity type', () => {
+        expect(mainLinks(user([]), false).map(({ href }) => href)).toEqual(['/']);
     });
 });
 
@@ -58,24 +63,11 @@ describe('isCollectionPage', () => {
     });
 });
 
-describe('entityLinks', () => {
-    it('leads to the page of each type, in their order', () => {
-        const menu = [
-            { plural: 'Publishers', slug: 'publishers' },
-            { plural: 'Authors', slug: 'authors' },
-        ];
-
-        expect(entityLinks(menu)).toEqual([
-            { href: '/entities/publishers', label: 'Publishers' },
-            { href: '/entities/authors', label: 'Authors' },
-        ]);
-    });
-});
-
 describe('isCurrentPage', () => {
-    it('marks the type of a page of entities, not one whose slug only starts the same', () => {
-        expect(isCurrentPage('/entities/authors?page=2', '/entities/authors')).toBe(true);
-        expect(isCurrentPage('/entities/authors-old', '/entities/authors')).toBe(false);
+    it('marks the entities on their page and on the page of a type, not on the entity types', () => {
+        expect(isCurrentPage('/entities', '/entities')).toBe(true);
+        expect(isCurrentPage('/entities/authors?page=2', '/entities')).toBe(true);
+        expect(isCurrentPage('/entity-types', '/entities')).toBe(false);
     });
 
     it('marks the collection on the home page only', () => {

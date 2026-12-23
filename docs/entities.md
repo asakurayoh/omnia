@@ -27,6 +27,7 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 
 | Action | Route | Handler |
 | --- | --- | --- |
+| The page that lists the types | `GET /entities` | `entity_lists::index` |
 | The page of a type | `GET /entities/{entity_type:slug}` | `entities::index` |
 | The entities to choose from in a form | `GET /entities/{entity_type:slug}/options` | `entity_options::index` |
 | Add an entity | `POST /entities` | `entities::store` |
@@ -34,9 +35,12 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | Delete it | `DELETE /entities/{entity}` | `entities::destroy` |
 | Show its image, reduced | `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` (see [images](images.md#showing)) |
 
-- **The page** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a paginator of
-  30 (`Entity::of`), with only those that match the [filters](items.md#filters) of the address, also sent as `filters`.
-  `linkedEntities` has those they [link to](items.md#links-to-entities), by id, in one query for the page
+- **The list of the types** renders `EntityLists/Index`, for every signed-in user, with `entityTypes`: the types in the
+  administrators' order, without their properties, each with its `entities_count` (`load_count(EntityType::entities)`,
+  one query for all the types).
+- **The page of a type** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a
+  paginator of 30 (`Entity::of`), with only those that match the [filters](items.md#filters) of the address, also sent
+  as `filters`. `linkedEntities` has those they [link to](items.md#links-to-entities), by id, in one query for the page
   (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from the form. With
   `manage entity types`, the page also gets the number of items that use each entity (`itemCounts`,
   `Item::counts_by_entity`), and of other entities of each type (`entityCounts`, by entity id then by type id,
@@ -137,7 +141,20 @@ items and one for each entity type. The number of items counts everyone's, and t
 When the server refuses all the same, because something got the entity since the page loaded, the dialog gives its
 message.
 
-## The page
+## The list of the types
+
+`resources/js/pages/EntityLists/Index.tsx` shows one card per type, a link to the type's page: its initial on the same
+color as on the **Entity types** page (`TypeInitial`), its plural name, and how many entities it has, which are
+everyone's. `countText` (`resources/js/components/items/item-title.tsx`) words the number with the type's own names:
+French counts 0 in the singular (« 0 auteur »), English in the plural (“0 authors”). A long name wraps rather than widen
+the page.
+
+The header's **Entities** link leads there. It comes from `mainLinks` and is marked as current on the page of a type
+too, which has no link back. Without any type, the link doesn't show (`hasEntityTypes`, a [shared
+prop](authentication.md#shared-props)); the address still works, with an empty state that links to **Entity types** for
+those who can manage them.
+
+## The page of a type
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
 its title and subtitle (`CardHeading`), then `EntityActions`: **Edit**, **Copy** and, with `manage entity types`, the
@@ -149,10 +166,6 @@ The form is the item form, `ValuesDialog` (`resources/js/components/values-dialo
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type
 [allows an image](entity-types.md#allowing-an-image); without one, the labels sit at the left of the fields. The page
 shows the toasts itself, like [**My collection**](items.md#the-page).
-
-The **Entities** menu of the header lists the types in the administrators' order, and leads to their pages. It takes
-them from `entityMenu`, a [shared prop](authentication.md#shared-props), and doesn't show without any type (see the
-[header's rules](design.md#the-header)).
 
 ## Activity log
 

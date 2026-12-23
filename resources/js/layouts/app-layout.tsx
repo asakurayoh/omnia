@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDownIcon, CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
 import { type Key, type ReactElement, useEffect, useId, useRef } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -20,7 +20,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
 import { useTranslation } from '@/lib/i18n';
-import { collectionLinks, entityLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
@@ -109,32 +109,6 @@ function CollectionTabs({ links }: { links: HeaderLink[] }) {
     );
 }
 
-/** The header's menu of the entity types. */
-function EntitiesMenu({ entities, pageKey }: { entities: HeaderLink[]; pageKey: Key | null }) {
-    const t = useTranslation();
-    const [open, setOpen] = useMenuOpen(pageKey);
-
-    return (
-        <DropdownMenu open={open} onOpenChange={setOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="data-open:bg-accent" />}>
-                {t('nav.entities')}
-                <ChevronDownIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-w-72 min-w-48">
-                {entities.map(({ href, label, current }) => (
-                    <DropdownMenuItem
-                        key={href}
-                        render={<Link href={href} aria-current={current ? 'page' : undefined} />}
-                        className="wrap-anywhere aria-[current=page]:font-semibold"
-                    >
-                        {label}
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
 /** A link of the phone menu, which closes it. */
 function SheetLink({
     link: { href, label, current, count },
@@ -186,14 +160,12 @@ function PhoneMenu({
     appName,
     collection,
     collectionPages,
-    entities,
     links,
     pageKey,
 }: {
     appName: string;
     collection: HeaderLink;
     collectionPages: HeaderLink[];
-    entities: HeaderLink[];
     links: HeaderLink[];
     pageKey: Key | null;
 }) {
@@ -219,8 +191,7 @@ function PhoneMenu({
                     ) : (
                         <SheetLink link={collection} onOpen={close} />
                     )}
-                    {entities.length > 0 && <SheetGroup label={t('nav.entities')} links={entities} onOpen={close} />}
-                    {links.length > 0 && (collectionPages.length > 0 || entities.length > 0) && (
+                    {links.length > 0 && collectionPages.length > 0 && (
                         <div className="px-4 py-2">
                             <Separator />
                         </div>
@@ -237,7 +208,7 @@ function PhoneMenu({
 /** `children` is the page, as Inertia renders it. */
 export default function AppLayout({ children }: { children: ReactElement }) {
     const {
-        props: { appName, auth, collectionMenu, entityMenu },
+        props: { appName, auth, collectionMenu, hasEntityTypes },
         url,
     } = usePage<SharedProps>();
     const t = useTranslation();
@@ -246,11 +217,11 @@ export default function AppLayout({ children }: { children: ReactElement }) {
         ...link,
         current: isCurrentPage(url, link.href),
     });
-    // The Entities menu goes after the first link, My collection.
-    const [collection, ...links] = mainLinks(user).map(({ href, label }) => marked({ href, label: t(label) }));
+    const [collection, ...links] = mainLinks(user, hasEntityTypes).map(({ href, label }) =>
+        marked({ href, label: t(label) }),
+    );
     const onCollection = isCollectionPage(url);
     const collectionPages = collectionLinks(collectionMenu, t('nav.all_items')).map(marked);
-    const entities = entityLinks(entityMenu).map(marked);
     const [avatarMenuOpen, setAvatarMenuOpen] = useMenuOpen(children.key);
     // Unmounted from `lg` up, rather than closed, an open menu disappears without an animation when the window widens.
     const isWide = useMediaQuery('(width >= 64rem)');
@@ -264,7 +235,6 @@ export default function AppLayout({ children }: { children: ReactElement }) {
                             appName={appName}
                             collection={collection}
                             collectionPages={collectionPages}
-                            entities={entities}
                             links={links}
                             pageKey={children.key}
                         />
@@ -274,7 +244,6 @@ export default function AppLayout({ children }: { children: ReactElement }) {
                     </Link>
                     <nav className="hidden flex-1 items-center gap-1 lg:flex">
                         <HeaderButton link={{ ...collection, current: onCollection }} />
-                        {entities.length > 0 && <EntitiesMenu entities={entities} pageKey={children.key} />}
                         {links.map((link) => (
                             <HeaderButton key={link.href} link={link} />
                         ))}

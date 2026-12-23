@@ -6,6 +6,7 @@ pub mod email_confirmations;
 pub mod email_reversions;
 pub mod entities;
 pub mod entity_images;
+pub mod entity_lists;
 pub mod entity_options;
 pub mod entity_type_headers;
 pub mod entity_type_layouts;

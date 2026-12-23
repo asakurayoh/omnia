@@ -554,42 +554,68 @@ async fn deleting_a_type_deletes_its_entities_and_logs_their_number(app: Applica
 }
 
 #[laravel::test]
-async fn every_page_gives_the_menu_the_types_in_their_order_to_signed_in_users(
+async fn the_entities_page_lists_the_types_in_their_order_with_their_numbers_of_entities(
     app: Application,
 ) -> laravel::Result<()> {
     let user = User::factory().create().await?;
-    let admin = User::factory().admin().create().await?;
-    app.get("/")
+    entity_type(("Studio", "Studios", "studios"), 2).await?;
+    let (publishers, others) = entity_type(("Publisher", "Publishers", "publishers"), 1).await?;
+    let (authors, properties) = authors().await?;
+    named(&authors, &properties, &["Frank Herbert", "Isaac Asimov"]).await?;
+    named(&publishers, &others, &["Chilton Books"]).await?;
+
+    app.get("/entities")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("entityMenu", 0);
-
-    entity_type(("Publisher", "Publishers", "publishers"), 1).await?;
-    authors().await?;
-    let menu = json!([{ "plural": "Authors", "slug": "authors" }, { "plural": "Publishers", "slug": "publishers" }]);
-
-    app.get("/")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("entityMenu", menu.clone());
-    // This page has the whole types too, in a prop of its own.
-    app.get("/entity-types")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("entityMenu", menu);
+        .component("EntityLists/Index")
+        .has_count("entityTypes", 3)
+        .equals("entityTypes.0.slug", "authors")
+        .equals("entityTypes.0.entities_count", 2)
+        .equals("entityTypes.1.slug", "publishers")
+        .equals("entityTypes.1.entities_count", 1)
+        .equals("entityTypes.2.slug", "studios")
+        .equals("entityTypes.2.entities_count", 0);
 
     Ok(())
 }
 
 #[laravel::test]
-async fn visitors_get_no_menu(app: Application) -> laravel::Result<()> {
+async fn visitors_sign_in_before_the_entities_page(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.get("/entities").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_page_tells_signed_in_users_whether_an_entity_type_exists(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.get("/entities")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("entityTypes", 0)
+        .equals("hasEntityTypes", false);
+
+    authors().await?;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("hasEntityTypes", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn visitors_are_not_told_that_an_entity_type_exists(app: Application) -> laravel::Result<()> {
     User::factory().admin().create().await?;
     authors().await?;
 
-    app.get("/login").await.assert_inertia().has_count("entityMenu", 0);
+    app.get("/login").await.assert_inertia().equals("hasEntityTypes", false);
 
     Ok(())
 }

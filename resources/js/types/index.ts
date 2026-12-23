@@ -36,14 +36,12 @@ export type SharedProps = {
     devToolbar: DevToolbar | null;
     /** The item types, in the administrators' order, for the links to the collection's pages; empty for visitors. */
     collectionMenu: CollectionMenuEntry[];
-    /** The entity types, in the administrators' order, for the Entities menu; empty for visitors. */
-    entityMenu: EntityMenuEntry[];
+    /** Whether an entity type exists, which shows the Entities link; `false` for visitors. */
+    hasEntityTypes: boolean;
 };
 
 /** `count` is how many items of the type the user has. */
 export type CollectionMenuEntry = Pick<TypeName, 'plural' | 'slug'> & { count: number };
-
-export type EntityMenuEntry = Pick<TypeName, 'plural' | 'slug'>;
 
 /** The sections of the help index, from `build.rs`. */
 export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
@@ -188,7 +186,7 @@ export type EntityType = TypeName & {
     layout: EntityLayout | null;
     /** Whether its entities can have an image. */
     allows_image: boolean;
-    /** How many entities have this type; only the Entity types page sends it. */
+    /** How many entities have this type; only the Entity types and Entities pages send it. */
     entities_count?: number;
 };
 

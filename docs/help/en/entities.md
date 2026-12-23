@@ -11,14 +11,17 @@ differ from items, see [Item types, properties and items](concepts.md#entity-typ
 
 ## Open a list of entities
 
-Each entity type has its own page. Open it from the **Entities** menu, in the application’s header, after **My
-collection**. On a phone or a tablet, the pages are under the header’s menu button, at the left, below **Entities**.
-When there is no entity type yet, the menu doesn’t show: ask an administrator to create one.
+1. Select **Entities**, in the application’s header, after **My collection** (on a phone or a tablet, under its menu
+   button, at the left). The page shows one card per entity type, with how many entities it has, like “9 authors”,
+   whoever added them.
+2. Select a card to open the page of that type.
 
-The page lists the entities in alphabetical order, 30 at a time; **Previous** and **Next**, under the list, change page.
-Each one shows its name, often with a detail below it, like “Frank Herbert” and “American”. Select **Edit** to see the
-rest; on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty, the list
-says “Untitled author” and puts it last.
+When there is no entity type yet, the **Entities** link doesn’t show: ask an administrator to create one.
+
+The page of a type lists its entities in alphabetical order, 30 at a time; **Previous** and **Next**, under the list,
+change page. Each one shows its name, often with a detail below it, like “Frank Herbert” and “American”. Select **Edit**
+to see the rest; on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty,
+the list says “Untitled author” and puts it last.
 
 ## Filter a list of entities
 

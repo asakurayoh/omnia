@@ -12,8 +12,8 @@ une tablette, sous son bouton de menu, à gauche). Chaque type s’affiche sous 
 de propriétés. Pour savoir à quoi servent les types et les propriétés, voir [Types d’items, propriétés et
 items](concepts.md#types-dentités-et-entités).
 
-Chaque type a sa propre page, dans le menu **Entités** de l’en-tête, où tous les utilisateurs ajoutent et modifient ses
-entités : voir [Ajouter et modifier des entités](entities.md).
+Chaque type a sa propre page, que sa carte ouvre depuis **Entités**, dans l’en-tête. Tous les utilisateurs y ajoutent et
+modifient ses entités : voir [Ajouter et modifier des entités](entities.md).
 
 ## Créer un type d’entité
 
@@ -180,7 +180,7 @@ suit le nouvel ordre alphabétique. Les items et les autres entités qui les aff
 
 ## Réordonner les types d’entités
 
-Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt. Le menu
+Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt. La page
 **Entités** le suit.
 
 ## Supprimer un type d’entité

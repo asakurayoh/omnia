@@ -12,15 +12,18 @@ modifier. Seuls les administrateurs les suppriment. Pour savoir en quoi elles di
 
 ## Ouvrir une liste d’entités
 
-Chaque type d’entité a sa propre page. Ouvrez-la depuis le menu **Entités**, dans l’en-tête de l’application, après **Ma
-collection**. Sur un téléphone ou une tablette, les pages sont sous le bouton de menu de l’en-tête, à gauche, sous
-**Entités**. Tant qu’il n’y a aucun type d’entité, le menu ne s’affiche pas : demandez à un administrateur d’en créer
-un.
+1. Sélectionnez **Entités**, dans l’en-tête de l’application, après **Ma collection** (sur un téléphone ou une tablette,
+   sous son bouton de menu, à gauche). La page présente une carte par type d’entité, avec son nombre d’entités, comme
+   « 9 auteurs », peu importe qui les a ajoutées.
+2. Sélectionnez une carte pour ouvrir la page de ce type.
 
-La page présente les entités en ordre alphabétique, 30 à la fois; **Précédent** et **Suivant**, sous la liste, changent
-de page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et « Américain ».
-Sélectionnez **Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui
-nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
+Tant qu’il n’y a aucun type d’entité, le lien **Entités** ne s’affiche pas : demandez à un administrateur d’en créer un.
+
+La page d’un type présente ses entités en ordre alphabétique, 30 à la fois; **Précédent** et **Suivant**, sous la liste,
+changent de page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et
+« Américain ». Sélectionnez **Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs
+choisissent ce qui nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place à
+la fin.
 
 ## Filtrer une liste d’entités
 

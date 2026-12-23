@@ -11,8 +11,8 @@ Entity types describe the people, companies or places your items refer to, like 
 shows as a card with its name and its number of properties. To learn what types and properties are for, see [Item types,
 properties and items](concepts.md#entity-types-and-entities).
 
-Each type has its own page, in the header’s **Entities** menu, where every user adds and edits its entities: see
-[Add and edit entities](entities.md).
+Each type has its own page, which its card opens from **Entities**, in the header. Every user adds and edits its
+entities there: see [Add and edit entities](entities.md).
 
 ## Create an entity type
 
@@ -170,7 +170,7 @@ new alphabetical order. The items and the other entities that show them follow t
 
 ## Reorder the entity types
 
-Drag a card by its grip to move it. The new order is saved at once. The **Entities** menu follows it.
+Drag a card by its grip to move it. The new order is saved at once. The **Entities** page follows it.
 
 ## Delete an entity type
 
