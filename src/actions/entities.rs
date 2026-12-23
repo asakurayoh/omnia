@@ -122,7 +122,7 @@ pub async fn delete(entity: Entity) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let mut entity = Entity::query().lock_for_update().find_or_fail(entity.id).await?;
         let ids = [entity.id];
-        if !Item::counts_by_entity(&ids).await?.is_empty() || !Entity::counts_by_entity(&ids).await?.is_empty() {
+        if !Item::counts_by_entity(&ids, None).await?.is_empty() || !Entity::counts_by_entity(&ids).await?.is_empty() {
             invalid!("entity" => "errors.entity_in_use");
         }
 

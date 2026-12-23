@@ -9,5 +9,5 @@ pub async fn show(
     item_type: ItemType,
     Query(filters): Query<SentFilters>,
 ) -> laravel::Result<Response> {
-    collection::render(&user, Some((&item_type, &filters))).await
+    collection::render(&user, Some((&item_type, &filters)), None).await
 }

@@ -622,6 +622,59 @@ async fn a_type_that_links_to_itself_shows_it_everywhere_but_in_its_header(app: 
 }
 
 #[laravel::test]
+async fn an_item_does_not_count_for_what_its_entities_link_to(app: Application) -> laravel::Result<()> {
+    let user = User::factory().admin().create().await?;
+    let countries = entity_type("Countries", &[]).await?;
+    let publishers = entity_type("Publishers", &[("country", &countries)]).await?;
+    for entity_type in [&countries, &publishers] {
+        save_title(&app, &user, entity_type, &["name"]).await.assert_redirect();
+    }
+    let france = entity(&countries, json!({ "name": "France" })).await?;
+    let gallimard = entity(&publishers, json!({ "name": "Gallimard", "country": [france.id] })).await?;
+    let books = create!(ItemType::factory() { singular: "Book", plural: "Books", slug: "books" }).await?;
+    let publisher = create!(books.properties() {
+        label: "Publisher",
+        slug: "publisher",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(publishers.id),
+        position: 0,
+    })
+    .await?;
+    create!(Item::factory() {
+        user_id: user.id,
+        item_type_id: books.id,
+        values: PropertyValues::from([(publisher.id, json!([gallimard.id]))]),
+    })
+    .await?;
+
+    for (page, entity, title, own_items) in [
+        (
+            "publishers",
+            &gallimard,
+            "Gallimard",
+            json!({ gallimard.id.to_string(): 1 }),
+        ),
+        ("countries", &france, "France", json!({})),
+    ] {
+        let total = own_items.as_object().map_or(0, serde_json::Map::len);
+        app.get(format!("/entities/{page}"))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("ownItemCounts", own_items);
+        app.get(format!("/?entity={}", entity.id))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("items.total", total)
+            .equals(&format!("linkedEntities.{}.title", entity.id), title);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_entity_in_use_is_kept_and_its_users_counted_by_type(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let countries = entity_type("Countries", &[]).await?;

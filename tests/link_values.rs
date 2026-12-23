@@ -427,6 +427,74 @@ async fn an_entity_used_only_as_a_value_cannot_be_deleted(app: Application) -> l
 }
 
 #[laravel::test]
+async fn the_users_own_items_are_counted_once_whatever_the_shape_of_their_links(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let people = entity_type("People").await?;
+    let inspiration = LinkValue {
+        entity_type_id: Some(people.id),
+        ..link_value(PropertyKind::Entity)
+    };
+    let (films, actors) = films(&people, Some(inspiration)).await?;
+    let director = create!(films.properties() {
+        label: "Director",
+        slug: "director",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(people.id),
+        multiple: false,
+        position: 1,
+    })
+    .await?;
+    let keanu = entity(&people, "Keanu Reeves").await?;
+    let carrie = entity(&people, "Carrie-Anne Moss").await?;
+
+    let mut expected = Vec::new();
+    for rows in [
+        json!([keanu.id]),
+        json!([{ "entity": keanu.id }]),
+        json!([{ "entity": keanu.id, "value": carrie.id }]),
+        json!([{ "entity": carrie.id, "value": keanu.id }]),
+        json!([{ "entity": keanu.id, "value": keanu.id }, { "entity": keanu.id }]),
+    ] {
+        expected.push(film(&user, &actors, rows).await?.id.to_string());
+    }
+    let twice = create!(Item::factory() {
+        user_id: user.id,
+        item_type_id: films.id,
+        values: PropertyValues::from([(actors.id, json!([keanu.id])), (director.id, json!([keanu.id]))]),
+    })
+    .await?;
+    expected.push(twice.id.to_string());
+    film(&user, &actors, json!([carrie.id])).await?;
+    film(&other, &actors, json!([keanu.id])).await?;
+
+    app.get("/entities/people")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals(
+            "ownItemCounts",
+            json!({ keanu.id.to_string(): 6, carrie.id.to_string(): 3 }),
+        );
+    expected.sort();
+    app.get(format!("/?entity={}", keanu.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("items.total", 6)
+        .satisfies("items.data", move |items: Vec<Value>| {
+            let mut shown: Vec<_> = items.iter().filter_map(|item| item["id"].as_str()).collect();
+            shown.sort_unstable();
+            shown == expected
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn deleting_the_values_needs_a_confirmation(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let other = User::factory().create().await?;

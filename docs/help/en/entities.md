@@ -23,6 +23,10 @@ change page. Each one shows its name, often with a detail below it, like “Fran
 to see the rest; on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty,
 the list says “Untitled author” and puts it last.
 
+The **Items** column says how many of your own items use each entity. Select the number to see them ([See the items of
+an author or another entity](my-collection.md#see-the-items-of-an-author-or-another-entity)). An item counts only for
+the entities on the item itself: a book counts for its author, not for the author’s country.
+
 ## Filter a list of entities
 
 Each list has a filter for each property of its type, like the nationality of the authors; only **Link** properties have
@@ -94,7 +98,8 @@ under the three dots. Select it, then confirm with **Delete**: the entity is rem
 can’t be undone.
 
 An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be
-deleted. A small dialog says how many use it, like “6 items use it.”, counting everyone’s collections, or “2 publishers
-use it.” for a country. Select **OK**: nothing changes. The entity can be deleted once nothing uses it anymore.
+deleted. A small dialog says how many use it, like “6 items use it, in all collections.” or, for a country, “2
+publishers use it.” It counts everyone’s items, so it can refuse an entity whose **Items** column says 0. Select **OK**:
+nothing changes. The entity can be deleted once nothing uses it anymore.
 
 If you don’t have the button, ask an administrator.

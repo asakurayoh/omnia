@@ -25,6 +25,11 @@ changent de page. Chacune affiche son nom, souvent avec une précision en dessou
 choisissent ce qui nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place à
 la fin.
 
+La colonne **Items** indique combien de vos propres items utilisent chaque entité. Sélectionnez le nombre pour les
+afficher ([Voir les items d’un auteur ou d’une autre
+entité](my-collection.md#voir-les-items-dun-auteur-ou-dune-autre-entité)). Un item compte seulement pour les entités qui
+figurent sur l’item lui-même : un livre compte pour son auteur, pas pour le pays de l’auteur.
+
 ## Filtrer une liste d’entités
 
 Chaque liste a un filtre pour chaque propriété de son type, comme la nationalité des auteurs; seules les propriétés
@@ -103,8 +108,9 @@ sur un téléphone, c’est **Supprimer**, sous les trois points. Sélectionnez-
 l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
 
 Une entité que des items ou d’autres entités utilisent, même seulement comme valeur d’une autre, comme le personnage
-d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent. »,
-dans les collections de tout le monde, ou « 2 éditeurs l’utilisent. » pour un pays. Sélectionnez **OK** : rien ne
-change. L’entité pourra être supprimée quand plus rien ne l’utilisera.
+d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent,
+toutes collections confondues. » ou, pour un pays, « 2 éditeurs l’utilisent. » Elle compte les items de tout le monde :
+elle peut donc refuser une entité dont la colonne **Items** indique 0. Sélectionnez **OK** : rien ne change. L’entité
+pourra être supprimée quand plus rien ne l’utilisera.
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.

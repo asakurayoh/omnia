@@ -348,6 +348,88 @@ async fn each_page_of_the_collection_gets_the_titles_of_its_own_items(app: Appli
 }
 
 #[laravel::test]
+async fn the_collection_limited_to_an_entity_keeps_it_across_pages(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let authors = authors().await?;
+    let (books, _, author) = books(&authors, true).await?;
+    let herbert = entity(&authors, "Frank Herbert").await?;
+    let asimov = entity(&authors, "Isaac Asimov").await?;
+    for _ in 0..31 {
+        item(&user, &books, &author, &[&herbert]).await?;
+        item(&user, &books, &author, &[&asimov]).await?;
+    }
+    let path = format!("/?entity={}", herbert.id);
+
+    let next_page = format!("?entity={}&page=2", herbert.id);
+    app.get(&path)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("entity.id", herbert.id.to_string())
+        .equals("items.total", 31)
+        .has_count("items.data", 30)
+        .satisfies("items.next_page_url", move |url: String| url.ends_with(&next_page));
+    app.get(format!("{path}&page=9"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(format!("{path}&page=2"));
+
+    // The new item may not use the entity.
+    app.post("/items")
+        .from(&path)
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": {} }))
+        .await
+        .assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_collection_limited_to_an_entity_without_items_is_empty(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let authors = authors().await?;
+    let (books, _, author) = books(&authors, true).await?;
+    let herbert = entity(&authors, "Frank Herbert").await?;
+    let asimov = entity(&authors, "Isaac Asimov").await?;
+    item(&user, &books, &author, &[&asimov]).await?;
+    let last = item(&user, &books, &author, &[&herbert]).await?;
+
+    app.delete(format!("/items/{}", last.id))
+        .from(&format!("/?entity={}", herbert.id))
+        .acting_as(&user)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("entity.id", herbert.id.to_string())
+        .equals("items.total", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_entity_leads_to_the_whole_collection(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let deleted = entity(&authors().await?, "Frank Herbert").await?;
+    let id = deleted.id;
+    deleted.delete().await?;
+
+    for entity in [id.to_string(), "frank-herbert".into()] {
+        app.get(format!("/?entity={entity}"))
+            .acting_as(&user)
+            .await
+            .assert_redirect_to("/");
+    }
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("entity", Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn renaming_an_entity_renames_it_on_the_items(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let mut authors = authors().await?;
@@ -479,12 +561,17 @@ async fn an_entity_that_items_use_cannot_be_deleted(app: Application) -> laravel
         .equals(
             "itemCounts",
             json!({ asimov.id.to_string(): 1, herbert.id.to_string(): 2 }),
-        );
+        )
+        .equals("ownItemCounts", json!({ herbert.id.to_string(): 1 }));
     app.get("/entities/authors")
         .acting_as(&other)
         .await
         .assert_inertia()
-        .equals("itemCounts", json!({}));
+        .equals("itemCounts", json!({}))
+        .equals(
+            "ownItemCounts",
+            json!({ asimov.id.to_string(): 1, herbert.id.to_string(): 1 }),
+        );
 
     let path = format!("/entities/{}", herbert.id);
     app.delete(&path)

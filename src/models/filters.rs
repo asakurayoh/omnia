@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
 use crate::models::rules::searched_number;
-use crate::models::{Entity, LinkedEntities, LinkedEntity, PropertyKind, PropertyValues, TypeProperty};
+use crate::models::{Entity, LinkedEntities, LinkedEntity, PropertyKind, TypeProperty};
 
 /// How the filter of a number starts, before the user changes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -160,13 +160,7 @@ impl PropertyFilters {
             filters,
             entities: entities
                 .into_iter()
-                .map(|entity| {
-                    let named = LinkedEntity {
-                        title: entity.title,
-                        values: PropertyValues::new(),
-                    };
-                    (entity.id, named)
-                })
+                .map(|entity| (entity.id, LinkedEntity::named(entity.title)))
                 .collect(),
         })
     }

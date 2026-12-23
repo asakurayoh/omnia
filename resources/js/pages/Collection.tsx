@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
+import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
 import { ItemCard } from '@/components/items/item-card';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
@@ -16,26 +17,36 @@ import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import type { AppliedFilters, EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, Entity, EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
 
 type Props = {
     /** The type whose items the page shows, or `null` for every item. */
     itemTypeId: string | null;
+    /** The entity whose items the page shows, or `null` for every item. */
+    entity: Entity | null;
     /** Every item type, in the administrator's order, with its properties and header. */
     itemTypes: ItemType[];
     /** Every entity type, with its properties and header. */
     entityTypes: EntityType[];
     /** A page of the user's items, newest first. */
     items: Paginator<Item>;
-    /** The entities of `items`, by id. */
+    /** The entities of `items`, and `entity`, by id. */
     linkedEntities: LinkedEntities;
     /** Those that `items` match, on the page of a type. */
     filters: AppliedFilters;
 };
 
-export default function Collection({ itemTypeId, itemTypes, entityTypes, items, linkedEntities, filters }: Props) {
+export default function Collection({
+    itemTypeId,
+    entity,
+    itemTypes,
+    entityTypes,
+    items,
+    linkedEntities,
+    filters,
+}: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, linkedEntities);
     const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
@@ -49,6 +60,9 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
     /** The page's type, when it shows only its items. */
     const shownType = itemTypes.find(({ id }) => id === itemTypeId);
     const title = shownType?.plural ?? t('collection.title');
+    const shownEntityType = links.typeOf(entity?.entity_type_id);
+    const entityName = entity && links.nameOf(entity.id, entity.entity_type_id);
+    const entityFilter = shownEntityType && entityName && <EntityFilter type={shownEntityType} name={entityName} />;
 
     // On the page of a type, or with a single type, there is nothing to choose.
     const typeToAdd = shownType ?? (itemTypes.length === 1 ? itemTypes[0] : undefined);
@@ -63,10 +77,13 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
     );
 
     const heading = (
-        <div className="flex flex-wrap items-end justify-between gap-4">
-            <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
-            {addButton}
-        </div>
+        <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
+                {addButton}
+            </div>
+            {entityFilter}
+        </>
     );
     const list = (
         <>
@@ -106,7 +123,10 @@ export default function Collection({ itemTypeId, itemTypes, entityTypes, items, 
             {items.total === 0 && Object.keys(filters).length === 0 ? (
                 <>
                     <h1 className="text-2xl font-semibold break-words">{title}</h1>
-                    {itemTypes.length === 0 ? (
+                    {entityFilter}
+                    {entityName ? (
+                        <NoItemOfEntity name={entityName} />
+                    ) : itemTypes.length === 0 ? (
                         <EmptyState
                             icon={ShapesIcon}
                             title={t('item_types.empty_title')}

@@ -1,19 +1,46 @@
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
+use laravel::str::Ulid;
 
-use crate::models::{Entity, EntityType, Item, ItemType, PropertyFilters, SentFilters, User};
+use crate::models::{Entity, EntityType, Item, ItemType, LinkedEntity, PropertyFilters, SentFilters, User};
 use crate::support::pagination;
 
-/// A page of the user's items, of every type.
+#[laravel::query]
+pub struct Filters {
+    /// An entity's id. A text, since an invalid one would be ignored rather than seen.
+    entity: Option<String>,
+}
+
+/// A page of the user's items, of every type, only those that use an entity when `?entity=` has its id. An id that
+/// isn't one, or an old one, leads to every item.
 #[laravel::auth::page(home)]
-pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
-    render(&user, None).await
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<Filters>,
+) -> laravel::Result<Response> {
+    let Some(id) = filters.entity else {
+        return render(&user, None, None).await;
+    };
+    let entity = match id.parse::<Ulid>() {
+        Ok(id) => Entity::query().find(id).await?,
+        Err(_) => None,
+    };
+
+    match entity {
+        Some(entity) => render(&user, None, Some(entity)).await,
+        None => Ok(Redirect::to("/").into_response()),
+    }
 }
 
 /// A page of the user's items, newest first, with their entities, and the item types they can add and the entity types
 /// these link to, which everyone needs, not only those who manage them. With `of_type`, only the items of that type that
-/// match the filters sent for its properties; every item has no filter, as the types don't have the same properties.
-pub(super) async fn render(user: &User, of_type: Option<(&ItemType, &SentFilters)>) -> laravel::Result<Response> {
+/// match the filters sent for its properties; every item has no such filter, as the types don't have the same
+/// properties. With `entity`, only those that use it.
+pub(super) async fn render(
+    user: &User,
+    of_type: Option<(&ItemType, &SentFilters)>,
+    entity: Option<Entity>,
+) -> laravel::Result<Response> {
     let item_types = ItemType::ordered().await?;
     let item_type_id = of_type.map(|(item_type, _)| item_type.id);
     let mut filters = PropertyFilters::default();
@@ -22,18 +49,24 @@ pub(super) async fn render(user: &User, of_type: Option<(&ItemType, &SentFilters
     {
         filters = PropertyFilters::read(sent, &item_type.properties).await?;
     }
-    let items = Item::of(user, item_type_id, &filters).await?;
+    let items = Item::of(user, item_type_id, entity.as_ref().map(|entity| entity.id), &filters).await?;
     if let Some(last_page) = pagination::past_the_end(&items) {
         return Ok(last_page.into_response());
     }
 
     let mut linked_entities = Entity::linked_to(items.items(), &item_types).await?;
     filters.name_entities(&mut linked_entities);
+    if let Some(Entity { id, title, .. }) = &entity {
+        linked_entities
+            .entry(*id)
+            .or_insert_with(|| LinkedEntity::named(title.clone()));
+    }
 
     Ok(inertia::render(
         "Collection",
         props! {
             itemTypeId => item_type_id,
+            entity,
             itemTypes => item_types,
             entityTypes => EntityType::ordered().await?,
             linkedEntities => linked_entities,

@@ -34,18 +34,20 @@ pub struct Item {
 }
 
 impl Item {
-    /// A page of the user's items that match the `filters`, newest first; only those of `item_type` when it is given.
-    /// The links to its other pages keep the filters.
+    /// A page of the user's items that match the `filters`, newest first; only those of `item_type`, and those that name
+    /// `entity`, when they are given. The links to its other pages keep the filters and the entity.
     pub async fn of(
         user: &User,
         item_type: Option<Ulid>,
+        entity: Option<Ulid>,
         filters: &PropertyFilters,
     ) -> laravel::Result<Paginator<Self>> {
         let items = Self::query()
             .filter(Self::user_id.eq(user.id))
             .when_some(item_type, |items, item_type| {
                 items.filter(Self::item_type_id.eq(item_type))
-            });
+            })
+            .when_some(entity, |items, entity| items.filter(records::ITEMS.naming(entity)));
 
         Ok(filters
             .conditions()
@@ -54,7 +56,8 @@ impl Item {
             .order_by(Self::id.desc())
             .paginate(PER_PAGE)
             .await?
-            .appends(filters.query()))
+            .appends(filters.query())
+            .appends([("entity", entity)]))
     }
 
     /// How many items the user has of each type, by item type id; only types with such items are there.
@@ -91,10 +94,13 @@ impl Item {
             .lazy_by_id(100)
     }
 
-    /// How many items, of every user, name each of `entities`, by entity id: linked through a property, or associated
-    /// with another entity as its value. Only entities with items are there.
-    pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, u64>> {
-        let counts = records::ITEMS.counts_by_entity(entities).await?;
+    /// How many items name each of `entities`, by entity id, as `of` lists them: those of `owner`, or of every user
+    /// without one. Linked through a property, or associated with another entity as its value. Only entities with items
+    /// are there.
+    pub async fn counts_by_entity(entities: &[Ulid], owner: Option<&User>) -> laravel::Result<HashMap<Ulid, u64>> {
+        let counts = records::ITEMS
+            .counts_by_entity(entities, owner.map(|owner| owner.id))
+            .await?;
 
         Ok(counts
             .into_iter()
