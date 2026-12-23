@@ -66,12 +66,26 @@ export type Property = {
     link_value?: LinkValue | null;
     /** What its values must respect. */
     rules?: PropertyRules | null;
+    /** How the filter of a number starts; the other kinds always have `exactly`. */
+    default_filter?: NumberFilter;
     /** The shared property it uses, if any: all but `required` is then the same for every item type that uses it. */
     shared_property_id?: string | null;
 };
 
 /** A property that several item types can use, with what is the same for all of them. */
 export type SharedProperty = Omit<Property, 'required' | 'shared_property_id'>;
+
+/** How to filter a number: one value, or from one to another. */
+export type NumberFilter = 'exactly' | 'between';
+
+/**
+ * A filter of a list, as its address holds it: a text to find, a whole number, `yes` or `no`, the id of an entity, or the
+ * limits of a number.
+ */
+export type AppliedFilter = string | { from?: string; to?: string };
+
+/** By the slug of their property, in the order of the properties. */
+export type AppliedFilters = Record<string, AppliedFilter>;
 
 export type TextFormat = 'isbn' | 'barcode';
 

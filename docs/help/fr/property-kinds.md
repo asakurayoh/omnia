@@ -41,6 +41,7 @@ remplissez-la.
 | **Validation/Format** | Pour un **Texte** seulement : ce que les utilisateurs peuvent écrire (voir [Formats](#formats)) |
 | **Longueur minimale**, **Longueur maximale** | Pour un **Texte long**, ou un **Texte** en **Texte libre** : combien de caractères il faut, et combien il peut y en avoir. Un **Texte** n’en a jamais plus de 255 |
 | **Minimum**, **Maximum** | Pour un **Nombre** seulement : le plus petit et le plus grand nombre acceptés, comme 1450 et 2100 pour une année |
+| **Filtre par défaut** | Pour un **Nombre** seulement : la façon dont son filtre commence, dans [les listes](my-collection.md#filtrer-une-liste). **Exactement** cherche une seule valeur, comme un nombre de joueurs; **Entre** cherche de l’une à l’autre, comme des années. Les utilisateurs peuvent passer à l’autre |
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item, ou une entité, peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si quelque chose est précisé sur chacune des entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
 | **Obligatoire** | Si la propriété doit avoir une valeur. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |

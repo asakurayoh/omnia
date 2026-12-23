@@ -277,8 +277,8 @@ When several types need the same property, like a year for books, records and fi
 change of its label or its limits then applies to every type that uses it.
 
 These are the same for every type: the label, the slug, the type, the entity type, **Several values**, the value of each
-entity, and the format, lengths and limits. Each type keeps its own **Required**, the order of its properties, its
-header and its card.
+entity, the format, lengths and limits, and the default filter. Each type keeps its own **Required**, the order of its
+properties, its header and its card.
 
 ### Create a shared property
 

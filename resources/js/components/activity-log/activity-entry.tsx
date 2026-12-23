@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { numberFilters } from '@/components/filters/range-filter';
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
 import { limitLabels, textFormats } from '@/components/types/rules-fields';
@@ -30,6 +31,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     link_value: 'activity.field_link_value',
     rules: 'activity.field_rules',
     ...limitLabels,
+    default_filter: 'properties.default_filter',
     allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
@@ -40,6 +42,7 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     gender: Object.fromEntries(genders.map(({ gender, label }) => [gender, label])),
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
     format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
+    default_filter: Object.fromEntries(numberFilters.map(({ mode, label }) => [mode, label])),
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
@@ -303,6 +306,16 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     if (property.rules) {
         lines.push(t('activity.field_value', { field: t(fieldLabels.rules), value: value('rules', property.rules) }));
+    }
+
+    // Only when it isn't the usual one.
+    if (property.default_filter === 'between') {
+        lines.push(
+            t('activity.field_value', {
+                field: t(fieldLabels.default_filter),
+                value: value('default_filter', property.default_filter),
+            }),
+        );
     }
 
     // The types whose property is now their own.

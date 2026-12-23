@@ -10,7 +10,7 @@ use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{Image, ItemType, LogName, PropertyValues, User, records, values};
+use crate::models::{Image, ItemType, LogName, PropertyFilters, PropertyValues, User, records, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -34,17 +34,27 @@ pub struct Item {
 }
 
 impl Item {
-    /// A page of the user's items, newest first; only those of `item_type` when it is given.
-    pub async fn of(user: &User, item_type: Option<Ulid>) -> laravel::Result<Paginator<Self>> {
-        Self::query()
+    /// A page of the user's items that match the `filters`, newest first; only those of `item_type` when it is given.
+    /// The links to its other pages keep the filters.
+    pub async fn of(
+        user: &User,
+        item_type: Option<Ulid>,
+        filters: &PropertyFilters,
+    ) -> laravel::Result<Paginator<Self>> {
+        let items = Self::query()
             .filter(Self::user_id.eq(user.id))
             .when_some(item_type, |items, item_type| {
                 items.filter(Self::item_type_id.eq(item_type))
-            })
+            });
+
+        Ok(filters
+            .conditions()
+            .fold(items, |items, condition| items.filter(condition))
             .order_by(Self::created_at.desc())
             .order_by(Self::id.desc())
             .paginate(PER_PAGE)
-            .await
+            .await?
+            .appends(filters.query()))
     }
 
     /// How many items the user has of each type, by item type id; only types with such items are there.

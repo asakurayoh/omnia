@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::models::records::Records;
-use crate::models::{EntityType, Link, LinkValue, PropertyRules, SharedProperty, entity_id, link, web_address};
+use crate::models::{
+    EntityType, Link, LinkValue, NumberFilter, PropertyRules, SharedProperty, entity_id, link, web_address,
+};
 
 /// What a property holds, which decides the field that will edit it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -275,6 +277,10 @@ pub struct PropertyFields {
     pub link_value: Option<LinkValue>,
     /// What its values must respect. Those of another kind are ignored.
     pub rules: Option<PropertyRules>,
+    /// How the filter of a number starts. That of another kind is ignored.
+    #[serde(default)]
+    #[validate(invalid = "errors.invalid")]
+    pub default_filter: NumberFilter,
 }
 
 impl PropertyFields {
@@ -292,6 +298,7 @@ impl PropertyFields {
         self.multiple = shared.multiple;
         self.link_value.clone_from(&shared.link_value);
         self.rules.clone_from(&shared.rules);
+        self.default_filter = shared.default_filter;
     }
 
     /// Check a shared property as a form sends it, under `property`: what `ItemType::save_properties` checks of each
@@ -448,8 +455,8 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     }
 }
 
-/// Keep only the rules that fit the kind of each property, and of the value it associates with each entity, and refuse
-/// those that make no sense.
+/// Keep only the rules, and the default filter, that fit the kind of each property, and the rules that fit the value it
+/// associates with each entity, and refuse the rules that make no sense.
 fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     let mut errors = InvalidInput::new();
     let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
@@ -460,6 +467,9 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
     };
 
     for (index, field) in fields.iter_mut().enumerate() {
+        if field.kind != PropertyKind::Number {
+            field.default_filter = NumberFilter::default();
+        }
         let path = path(index);
         check(format!("{path}.rules"), field.kind, &mut field.rules);
         if let Some(value) = &mut field.link_value {

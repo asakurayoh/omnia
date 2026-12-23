@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import {
+    draftsFor,
+    draftsOf,
+    filterable,
+    filtersOf,
+    isRefusedNumber,
+    type RangeDraft,
+    withMode,
+} from '@/lib/property-filters';
+import type { Property, PropertyKind } from '@/types';
+
+const property = (slug: string, kind: PropertyKind, changes: Partial<Property> = {}): Property => ({
+    id: `id-${slug}`,
+    label: slug,
+    slug,
+    kind,
+    required: false,
+    ...changes,
+});
+
+const properties = [
+    property('title', 'text'),
+    property('year', 'number'),
+    property('pages', 'number', { default_filter: 'between' }),
+    property('read', 'boolean'),
+    property('author', 'entity'),
+];
+
+const range = (changes: Partial<RangeDraft> = {}): RangeDraft => ({
+    mode: 'exactly',
+    exactly: '',
+    from: '',
+    to: '',
+    ...changes,
+});
+
+describe('filterable', () => {
+    it('leaves out the web addresses', () => {
+        expect(filterable([...properties, property('site', 'url')])).toEqual(properties);
+    });
+});
+
+describe('draftsOf', () => {
+    it('starts a number as its property says', () => {
+        expect(draftsOf(properties, {})).toEqual({
+            'id-title': '',
+            'id-year': range(),
+            'id-pages': range({ mode: 'between' }),
+            'id-read': '',
+            'id-author': '',
+        });
+    });
+
+    it('takes the way to filter a number from the address first', () => {
+        const drafts = draftsOf(properties, { title: 'dune', year: { to: '1999' }, pages: '412', read: 'yes' });
+
+        expect(drafts).toMatchObject({
+            'id-title': 'dune',
+            'id-year': range({ mode: 'between', to: '1999' }),
+            'id-pages': range({ exactly: '412' }),
+            'id-read': 'yes',
+        });
+    });
+});
+
+describe('filtersOf', () => {
+    it('gives back the filters of the address', () => {
+        const filters = { title: 'dune', year: { from: '1960', to: '1969' }, pages: '412', read: 'no', author: '01J' };
+
+        expect(filtersOf(properties, draftsOf(properties, filters))).toEqual(filters);
+        expect(Object.keys(filtersOf(properties, draftsOf(properties, filters)))).toEqual(Object.keys(filters));
+    });
+
+    it('leaves out what filters nothing', () => {
+        const drafts = {
+            'id-title': '  ',
+            'id-year': range({ exactly: '1965.5', from: '1960' }),
+            'id-pages': range({ mode: 'between', from: '99999999999999999999', to: ' 0400 ' }),
+        };
+
+        expect(filtersOf(properties, drafts)).toEqual({ pages: { to: '400' } });
+    });
+});
+
+describe('draftsFor', () => {
+    it('keeps what was typed while the list says the same', () => {
+        const drafts = { ...draftsOf(properties, {}), 'id-title': 'dune ', 'id-year': range({ mode: 'between' }) };
+
+        expect(draftsFor(properties, { title: 'dune' }, drafts)).toBe(drafts);
+    });
+
+    it('follows a list whose filters changed', () => {
+        const drafts = draftsOf(properties, { title: 'dune', read: 'yes' });
+
+        expect(draftsFor(properties, {}, drafts)).toEqual(draftsOf(properties, {}));
+    });
+});
+
+describe('isRefusedNumber', () => {
+    it('accepts a whole number, or nothing', () => {
+        expect(['', ' ', '1965', '-3'].some(isRefusedNumber)).toBe(false);
+        expect(['1965.5', '99999999999999999999'].every(isRefusedNumber)).toBe(true);
+    });
+});
+
+describe('withMode', () => {
+    it('keeps the number', () => {
+        const from2018 = range({ mode: 'between', from: '2018' });
+
+        expect(withMode(range({ exactly: '2018' }), 'between')).toEqual(from2018);
+        expect(withMode(from2018, 'exactly')).toEqual(range({ exactly: '2018' }));
+        expect(withMode(range({ mode: 'between', to: '2020' }), 'exactly')).toEqual(range({ exactly: '2020' }));
+        expect(withMode(from2018, 'between')).toBe(from2018);
+    });
+});

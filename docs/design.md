@@ -75,8 +75,9 @@ whole, the links and the avatar menu.
     when it changes (`clearErrorsUnder`, in `resources/js/lib/field-errors.ts`).
 - **A choice among records that every user adds, or of several values, is a `Combobox`**
   (`resources/js/components/ui/combobox.tsx`, shadcn's adapted to `@ui-sdk/react`), like the entities of an item. A
-  dropdown of anything else, like kinds, the types that administrators define or a filter, stays a `Select`. Don't run
-  `shadcn add combobox`: it adds other libraries and overwrites `button.tsx`, `input.tsx` and `textarea.tsx`. Its rules:
+  dropdown of anything else, like kinds, the types that administrators define or a filter by one of them, stays a
+  `Select`. Don't run `shadcn add combobox`: it adds other libraries and overwrites `button.tsx`, `input.tsx` and
+  `textarea.tsx`. Its rules:
   - several values show as rows under the search that adds them, in the order they were added, each with its × button. A
     row's choice can change in place. A single value has a button to clear it;
   - what a row associates with its choice, like an actor's role, is a second field, in a column with a small muted
@@ -260,6 +261,27 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   **Available properties**, keeps them compact. The item being dragged keeps its compact size, and its drop position
   shows as a dashed outline.
 
+## Filters
+
+`FilteredList` (`resources/js/components/filters/filtered-list.tsx`) gives a list of cards or a table its filters:
+
+- **From `lg` up,** they are in a column of 240 px at the right of the list, titled **Filters**, with **Clear all** once
+  one is active. The list takes the rest of the width.
+- **Below `lg`,** a **Filters** button under the page's title has the number of active ones. A chip follows for each,
+  like “Year: from 2000”, whose cross removes it. The button opens a panel from the right (`Sheet`) with the same
+  fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
+- **Each filter has a label,** and a choice that filters nothing: an empty field, or **All** first in a select. A field
+  whose filter can work in two ways, like **Exactly** or **Between**, has a small select at the right of its label.
+- **They apply at once,** without a button, after a short pause while typing, and go back to the first page
+  (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
+  stays in the field.
+- **The number of results is announced** to screen readers (`role="status"`), in the panel too.
+- **When nothing matches,** the [empty state](#lists) says so and offers **Clear all**, not to add something.
+- **What removes a filter goes away with it,** so the focus moves to the **Filters** title or button, or in the panel to
+  its main button.
+
+The activity log is the exception: its filters are two selects above its table, with an “All …” choice first.
+
 ## Tables
 
 - **A long list of records goes in a table** (`Table`, in `resources/js/components/ui/table.tsx`), newest first when
@@ -270,11 +292,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   **Edit**, then the delete button, a muted bin icon, on a phone too. The column's header is for screen readers only
   (`sr-only`). The first column takes the rest of the width; it shows a title in medium weight with its subtitle in
   muted text (`CardHeading` with `inRow`), and breaks a long word (`wrap-anywhere`) rather than push the actions out.
-  Such a list sits in a column of reading width, like the entities: `w-full max-w-prose` around the title, its button,
-  the table and the page links.
-- **Filters** are selects above the table, with a label and an “All …” choice first. They apply at once, without a
-  button, and stay in the address (`router.get` with `preserveState` and `replace`), so a filtered page can be
-  bookmarked.
+  Such a list sits in a column of reading width, `w-full max-w-prose` around the title, its button, the table and the
+  page links, or beside its [filters](#filters), like the entities.
+- **Filters** sit in a [column at the right](#filters), or in a panel below `lg`, except those of the activity log.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.
 - **Nothing to show:** the [empty state](#lists) of a list.

@@ -7,7 +7,9 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions, Model, ModelR
 
 use crate::models::link::names_entity_type;
 use crate::models::records::{self, Records};
-use crate::models::{Item, ItemType, LinkValue, LogName, PropertyFields, PropertyKind, PropertyRules, TypeProperty};
+use crate::models::{
+    Item, ItemType, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules, TypeProperty,
+};
 
 /// One field of the items of a type, like the author of a book.
 #[model]
@@ -31,6 +33,9 @@ pub struct ItemTypeProperty {
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
+    /// How the filter of a number starts; the other kinds keep the default.
+    #[default]
+    pub default_filter: NumberFilter,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -59,6 +64,7 @@ impl ItemTypeProperty {
             multiple: fields.multiple,
             link_value: &fields.link_value,
             rules: &fields.rules,
+            default_filter: fields.default_filter,
             position,
         })
         .await
@@ -139,6 +145,7 @@ impl ActivityModel for ItemTypeProperty {
             "multiple",
             "link_value",
             "rules",
+            "default_filter",
         ])
     }
 

@@ -45,15 +45,18 @@ value of a link](#the-value-of-a-link). A GIN index on `values` finds the items 
 
 Both pages render `Collection` (`collection::render`) with:
 
-- `items`, a page of 30 of the user's items, newest first (`Item::of`, a paginator), filtered by type in the query.
-  Without `page`, it is the first page; a page past the last one redirects to the last one, on the same route;
+- `items`, a page of 30 of the user's items, newest first (`Item::of`, a paginator), with the type and the
+  [filters](#filters) as conditions of the query. Without `page`, it is the first page; a page past the last one
+  redirects to the last one, on the same route;
+- `filters`, those of the address that apply, by the slug of their property; empty on `/`;
 - `itemTypeId`, the id of the page's type, or `null` on `/`. An unknown slug answers `404`;
 - `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every signed-in user gets
   them, not only those with `manage item types`: they need them to add items;
 - `entityTypes`, the entity types with their properties and header, for the [links to entities](#links-to-entities);
 - `linkedEntities`, the entities that the items of the page link to, or have as the value of a link, by id
   (`Entity::linked_to`, one query for the page). Each has its `title`, `null` when it's untitled, and in `values` only
-  the properties that a header or a card layout shows as [fields](item-types.md#fields-of-an-entity).
+  the properties that a header or a card layout shows as [fields](item-types.md#fields-of-an-entity). The entities that
+  the filters look for are there too, for the page to name them.
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
@@ -61,13 +64,49 @@ the values to [save despite their format](#saving-despite-the-format), and `imag
 `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
 (`ItemPolicy::manage`).
 
-Adding redirects to the first page of the list the form was opened from, where the new item is: the page of its type
-when the request comes from there, by its `Referer`, `/` otherwise. Editing and deleting redirect back to the page the
-user was on (`Redirect::back`); when deleting its only item makes that page disappear, the list then leads to its last
-one.
+Adding redirects to the first page of the list the form was opened from, without its filters, so the new item is there:
+the page of its type when the request comes from there, by its `Referer`, `/` otherwise. Editing and deleting redirect
+back to the page the user was on (`Redirect::back`); when deleting its only item makes that page disappear, the list
+then leads to its last one. The filters stay, so an edited item that no longer matches them leaves the list.
 
 The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values, makes the files of
 the image and writes, in one transaction. An edit or a deletion locks the item's row first.
+
+## Filters
+
+The page of an item type has one filter per property, in the properties' order, and so does the [page of an entity
+type](entities.md#the-page). The address holds them, by the slug of their property, and an item must match them all:
+
+| Kind | In the address | Matches |
+| --- | --- | --- |
+| `text`, `long_text` | `filters[title]=dune` | A text that contains it, ignoring case and accents; when the property has a [format](item-types.md#formats), its digits too, with or without the spaces and hyphens |
+| `number` | `filters[year]=1965` | That number |
+| `number` | `filters[year][from]=1960`, `filters[year][to]=1969`, or both | A number from one to the other, both included |
+| `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither |
+| `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
+
+A `url` has no filter, nor has the value of a link. An unknown slug, a value that makes no sense and an entity that is
+gone or of another type are ignored, never an error, so a bookmark outlives a change of the type.
+
+`PropertyFilters` (`src/models/filters.rs`) reads them, gives their conditions to `Item::of` and `Entity::of`, and adds
+them to the links between pages. In `Item::of`, they come on top of the condition on the owner, so they never show
+another user's items. A new kind of property decides whether it has a filter in `Wanted::read`, and in `filterable` on
+the page. No filter needs an index of its own: with 10,000 items of one user, a page and its count take about 5 ms for a
+number or a yes/no, 20 ms for an entity, 30 ms for a text, and 330 ms at worst, for a text that no long text contains.
+
+### The filters on the page
+
+`FilteredList` (`resources/js/components/filters/filtered-list.tsx`) is the frame that any filtered list can use: the
+column and, below `lg`, the button, the chips and the panel, as the [design rules](design.md#filters) say. The page
+gives it the fields and the active filters. `PropertyFilteredList` fills it with those of the properties:
+
+- `usePropertyFilters` (`resources/js/hooks/use-property-filters.ts`) holds what the fields hold, which can be ahead of
+  the list while typing, or say something that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
+- `resources/js/lib/property-filters.ts` turns the fields into the `filters` of the address and back.
+- `RangeFilter` is the filter of a number, **Exactly** or **Between**. It starts as the [default
+  filter](item-types.md#default-filter) of the property, unless the address says otherwise.
+
+Without any item of the type, or any property that can have a filter, the page shows none.
 
 ## Validation
 
@@ -207,9 +246,9 @@ items, and never say whose they are.
 ### The field
 
 `EntityCombobox` (`resources/js/components/items/entity-combobox.tsx`) is a [combobox](design.md#fields) of the entities
-of a type, each with its title and its subtitle. It holds one entity, with a button to clear it. With **Several
-values**, the field is `EntityRows` (`entity-rows.tsx`): a search that adds an entity, then a row for each, in the order
-they were added.
+of a type, each with its title and its subtitle. It holds one entity, with a button to clear it. A [filter](#filters) is
+the same field without the **+** button. With **Several values**, the field is `EntityRows` (`entity-rows.tsx`): a
+search that adds an entity, then a row for each, in the order they were added.
 
 - **A row** has its entity, which can change without losing its place or its value, the field of its value if the
   property associates one (`PropertyControl`, which also makes the field of a property), and a × that removes it.
@@ -249,7 +288,8 @@ its dialogs; the item form is `ValuesDialog` (`resources/js/components/values-di
 follows the [interface design rules](design.md): the list is newest first, so adding is a button in the page header
 rather than a dashed box after the last item, and the links between pages go under the last card (see
 [lists](design.md#lists)). The empty states depend on `items.total`, the items of every page. That of a type names it,
-like “No books yet” (`emptyTitle`, in `item-title.tsx`).
+like “No books yet” (`emptyTitle`, in `item-title.tsx`). When it's the [filters](#filters) that leave nothing, the page
+says “No matching books” instead, and offers to clear them.
 
 Each card shows the item's image at its left (`ItemImage`), or a grey square as wide when it has none, and everything
 else at its right, on a phone too. It renders its title and subtitle with `renderHeader` (see

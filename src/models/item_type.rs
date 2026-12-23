@@ -173,6 +173,7 @@ impl ItemType {
                         multiple: field.multiple,
                         link_value: field.link_value,
                         rules: field.rules,
+                        default_filter: field.default_filter,
                         position,
                     })
                     .await?;

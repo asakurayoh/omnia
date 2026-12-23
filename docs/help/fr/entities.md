@@ -22,6 +22,15 @@ de page. Chacune affiche son nom, souvent avec une précision en dessous, comme 
 Sélectionnez **Modifier** pour voir le reste. Les administrateurs choisissent ce qui nomme une entité; quand ce qu’il
 faut est vide, la liste indique « Auteur sans titre » et la place à la fin.
 
+## Filtrer une liste d’entités
+
+Chaque liste a un filtre pour chaque propriété de son type, comme la nationalité des auteurs; seules les propriétés
+**Lien** n’en ont pas. Remplissez-en un ou plusieurs : la liste garde les entités qui correspondent à tous. Sur un
+téléphone ou une tablette, sélectionnez **Filtres**, sous le titre, pour les voir. **Tout effacer** les retire.
+
+Ils fonctionnent comme ceux de votre collection : voir [Filtrer une liste](my-collection.md#filtrer-une-liste) pour
+chaque sorte de propriété.
+
 ## Ajouter une entité
 
 1. Sélectionnez le bouton d’ajout, comme **Ajouter un auteur**. Il est à droite du titre de la page, ou au milieu de la

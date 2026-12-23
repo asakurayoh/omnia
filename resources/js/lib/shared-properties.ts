@@ -15,6 +15,7 @@ export function sharedPartOf(property: SharedPart): SharedPart {
         multiple: property.multiple ?? false,
         link_value: property.link_value ?? null,
         rules: property.rules ?? null,
+        default_filter: property.default_filter ?? 'exactly',
     };
 }
 

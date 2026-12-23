@@ -189,8 +189,37 @@ le sous-titre.
 **Suivant**, sous la dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous
 pouvez donc la recharger ou l’ajouter à vos favoris.
 
-À part [la page de chaque type](#voir-les-items-dun-seul-type), il n’est pas possible de trier, de filtrer ni de
-chercher dans sa collection.
+Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). L’ordre des items ne peut pas être
+changé.
+
+## Filtrer une liste
+
+La page d’un type d’item a un filtre pour chacune de ses propriétés, sauf les propriétés **Lien**. **Tout** n’en a
+aucun, car les types n’ont pas les mêmes propriétés.
+
+1. Ouvrez [la page d’un type](#voir-les-items-dun-seul-type), comme **Livres**. Sur un ordinateur, les filtres sont à
+   droite de la liste. Sur un téléphone ou une tablette, sélectionnez **Filtres**, sous le titre : ils s’ouvrent dans un
+   panneau.
+2. Remplissez un ou plusieurs filtres. La liste change aussitôt, et garde les items qui correspondent à tous :
+
+   | Propriété | Filtre |
+   | --- | --- |
+   | **Texte**, **Texte long** | Une partie du texte; les majuscules et les accents ne comptent pas |
+   | **Nombre** | **Exactement** un nombre, ou **Entre** deux. Choisissez à côté du nom de la propriété. Avec **Entre**, vous pouvez laisser un côté vide, comme à partir de 2000 |
+   | **Oui/Non** | **Tout**, **Oui** ou **Non**. Un item laissé à **Non défini** s’affiche seulement avec **Tout** |
+   | **Entité** | L’auteur, l’éditeur ou l’autre entité à trouver : écrivez une partie de son nom, puis sélectionnez-la |
+
+3. Dans le panneau, sélectionnez le bouton qui indique combien d’items correspondent, comme **Afficher 3 livres**, pour
+   revenir à la liste.
+
+Pour retirer un filtre, videz-le, ou choisissez **Tout** pour un **Oui/Non**. Sur un téléphone ou une tablette, chaque
+filtre actif a aussi une étiquette sous le titre de la page, comme « Année : à partir de 2000 » : sélectionnez son ×.
+**Tout effacer** les retire tous. Quand aucun item ne correspond, la page l’indique, comme « Aucun livre correspondant
+», avec le même bouton.
+
+Les filtres figurent dans l’adresse : vous pouvez recharger la page ou l’ajouter à vos favoris. Une autre personne qui
+ouvre la même adresse voit ses propres items, pas les vôtres. Quand vous modifiez un item et qu’il ne correspond plus,
+il quitte la liste. Quand vous en ajoutez un, les filtres sont effacés, pour que vous le voyiez.
 
 ## Modifier un item
 

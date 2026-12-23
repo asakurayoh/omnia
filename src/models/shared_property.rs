@@ -6,7 +6,7 @@ use laravel::validation::invalid;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::link::names_entity_type;
-use crate::models::{ItemTypeProperty, LinkValue, LogName, PropertyFields, PropertyKind, PropertyRules};
+use crate::models::{ItemTypeProperty, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules};
 
 /// A property defined once, for any item type to use, like the year of books, records and films. The property of each
 /// type that uses it has a copy of all this, which `actions::shared_properties` keeps up to date: whatever reads the
@@ -26,6 +26,9 @@ pub struct SharedProperty {
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
     pub rules: Option<PropertyRules>,
+    /// How the filter of a number starts; the other kinds keep the default.
+    #[default]
+    pub default_filter: NumberFilter,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -102,6 +105,7 @@ impl ActivityModel for SharedProperty {
             "multiple",
             "link_value",
             "rules",
+            "default_filter",
         ])
     }
 

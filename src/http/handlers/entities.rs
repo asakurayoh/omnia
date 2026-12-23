@@ -9,19 +9,25 @@ use serde_json::Value;
 
 use crate::actions::entities;
 use crate::actions::images::ImageChange;
-use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, User};
+use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, PropertyFilters, SentFilters, User};
 use crate::support::{forms, pagination};
 
-/// A page of a type's entities, for every signed-in user, in alphabetical order, with those they link to, and every
-/// entity type for their form. Those who can delete them also get how many items, and entities of each type, use each,
-/// which refuses the deletion.
-pub async fn index(Authenticated(user): Authenticated<User>, mut entity_type: EntityType) -> laravel::Result<Response> {
-    let entities = Entity::of(&entity_type).await?;
+/// A page of a type's entities that match the filters of the address, for every signed-in user, in alphabetical order,
+/// with those they link to, and every entity type for their form. Those who can delete them also get how many items, and
+/// entities of each type, use each, which refuses the deletion.
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    mut entity_type: EntityType,
+    Query(sent): Query<SentFilters>,
+) -> laravel::Result<Response> {
+    entity_type.load(EntityType::properties_in_order()).await?;
+    let mut filters = PropertyFilters::read(&sent, &entity_type.properties).await?;
+    let entities = Entity::of(&entity_type, &filters).await?;
     if let Some(last_page) = pagination::past_the_end(&entities) {
         return Ok(last_page.into_response());
     }
-    entity_type.load(EntityType::properties_in_order()).await?;
-    let linked_entities = Entity::linked_to_entities(entities.items(), &entity_type).await?;
+    let mut linked_entities = Entity::linked_to_entities(entities.items(), &entity_type).await?;
+    filters.name_entities(&mut linked_entities);
     let (item_counts, entity_counts) = if user.can(EntityTypePolicy::manage, ()).await? {
         let ids: Vec<Ulid> = entities.items().iter().map(|entity| entity.id).collect();
         (
@@ -38,6 +44,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, mut entity_type: En
             entityType => entity_type,
             entityTypes => EntityType::ordered().await?,
             entities,
+            filters,
             linkedEntities => linked_entities,
             itemCounts => item_counts,
             entityCounts => entity_counts,
