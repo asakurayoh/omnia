@@ -38,13 +38,3 @@ export function propertiesErrors(errors: Record<string, string | undefined>): Pr
 export function propertiesErrorFields<E extends object>(errors: E): (keyof E & string)[] {
     return fieldsUnder(Object.keys(errors), 'properties') as (keyof E & string)[];
 }
-
-/** Clears every error about the properties, which the list shows as its own, once the list has changed. */
-export function clearPropertiesErrors<E extends object>(form: {
-    errors: E;
-    clearErrors: (...fields: (keyof E & string)[]) => void;
-}) {
-    const fields = propertiesErrorFields(form.errors);
-    // With no field, Inertia's `clearErrors` would clear every error of the form.
-    if (fields.length > 0) form.clearErrors(...fields);
-}

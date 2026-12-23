@@ -70,7 +70,7 @@ confirmation of a deletion and the Properties dialog word their messages with th
 property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
 entities in each property (`Item::counts_with_several`), `linkValueItemCounts`, the number with a [value for an
 entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, with their properties:
-the property dialog offers the types, and the header editor their [fields](#fields-of-an-entity).
+the property dialog offers the types, and the header and layout editors their [fields](#fields-of-an-entity).
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -118,10 +118,10 @@ Going back to step 2 saves nothing, so step 3 keeps its templates when it comes 
 removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls back
 to the default if none is left. It also drops the [fields](#fields-of-an-entity) that a property no longer offers, after
 a change of its **Type** or its **Entity type**. When a property or a field was dropped, templates that became identical
-are merged, keeping the first, as the server does (see [when properties change](#when-properties-change)); otherwise identical
-templates stay. Step 4 keeps its layout too, keyed by the keys of the properties' rows rather than by slug, so a renamed
-slug stays where it was: a deleted property leaves it, and a new one is available (`keepProperties`, in
-`resources/js/lib/item-layout.ts`).
+are merged, keeping the first, as the server does (see [when properties change](#when-properties-change)); otherwise
+identical templates stay. Step 4 keeps its layout too, keyed by the keys of the properties' rows rather than by slug, so
+a renamed slug stays where it was: a deleted property leaves it, a new one is available, and a property keeps the fields
+it still offers (`keepLayout`, in `resources/js/lib/item-layout.ts`).
 
 The plural suggestions come from `resources/js/lib/plural.ts`: French rules and the `pluralize` package for English.
 When the two disagree, both are offered, the application's language first.
@@ -235,8 +235,8 @@ resolves the slugs to ids among the type's properties and updates the type throu
 records it. The toast is `types.header_saved`.
 
 Saving the layout works the same way: `{ "layout": … }` to `PUT /item-types/{item_type}/layout`, by slug,
-`item_type_layouts::update` and `item_types::replace_layout`, with the toast `types.layout_saved`. Its **Save**
-stays disabled until something has moved (`form.isDirty`).
+`item_type_layouts::update` and `item_types::replace_layout`, with the toast `types.layout_saved`. Its **Save** stays
+disabled until something has changed (`form.isDirty`).
 
 ### When items use a property
 
@@ -357,9 +357,10 @@ entity has a value for it.
 The [values associated with the entities](#a-value-for-each-entity) can't be fields. An entity type itself has no
 `fields` in its header, since none of its properties links to entities.
 
-`FieldChoices` says which properties an entity type offers and checks the `fields` of a request, and
-`EntityFieldsEditor` (`resources/js/components/types/entity-fields-editor.tsx`) edits a list of them. Neither depends on
-where the list is stored, so another place that shows entities can use them. On the page, `fieldChoices`
+The [card](#card-layout) has fields of its own, with the same rules and the same editor: `FieldChoices` says which
+properties an entity type offers and checks the `fields` of a request, and `EntityFieldsEditor`
+(`resources/js/components/types/entity-fields-editor.tsx`) edits a list of them. Neither depends on where the list is
+stored, so another place that shows entities can use them too. On the page, `fieldChoices`
 (`resources/js/lib/entity-fields.ts`) has the same rule.
 
 ### Eligible properties
@@ -458,14 +459,14 @@ its suffix, a button for its display and its ×. **Add a field** lists only what
 entry follow, under “Around all the authors”, or “Around the value” for a property with a single one. The entry's
 display shows only without fields, and the first field added takes it.
 
-An entry is dragged by its grip within its zone, or into the template's other zone, affixes and display included. Both
-zones of a template share one `DragDropProvider`, with the entries in a group per zone and each zone a droppable named
-after it, so an empty zone takes a drop too, and a drop on a zone's free space puts the entry at its end; `regroup`
-(`resources/js/lib/reorder.ts`) applies each move as the entry goes. While an entry is in the zone it didn't start in
-(`zoneEntered`), that zone's border turns solid. A move stays within its template: a pointer released outside the
-template's card, or a canceled drag, puts the template back as it was (`keepsDrop`). A keyboard drag only goes from one
-of the template's targets to another, so it is never put back unless canceled. The grip is greyed out only when the
-template has a single entry, both zones together.
+An entry is dragged by its grip within its zone, or into the template's other zone, affixes, display and fields
+included. Both zones of a template share one `DragDropProvider`, with the entries in a group per zone and each zone a
+droppable named after it, so an empty zone takes a drop too, and a drop on a zone's free space puts the entry at its
+end; `regroup` (`resources/js/lib/reorder.ts`) applies each move as the entry goes. While an entry is in the zone it
+didn't start in (`zoneEntered`), that zone's border turns solid. A move stays within its template: a pointer released
+outside the template's card, or a canceled drag, puts the template back as it was (`keepsDrop`). A keyboard drag only
+goes from one of the template's targets to another, so it is never put back unless canceled. The grip is greyed out only
+when the template has a single entry, both zones together.
 
 ### Default and Generate fallbacks
 
@@ -494,8 +495,8 @@ reconciles the header in the same transaction. For each property deleted, or who
 
 `Header::keep_only` does both. When a property links to another entity type, or to none anymore, it also empties its
 [fields](#fields-of-an-entity), without refusing anything: the new entities show their titles until an administrator
-chooses again. Properties leave the headers from the other side too, when an [entity type
-changes](entity-types.md#properties-shown-in-the-headers-of-item-types).
+chooses again. Fields leave the headers from the other side too, when an [entity type
+changes](entity-types.md#properties-shown-by-item-types).
 
 The Properties dialog warns before the server does. It refuses the deletion or the new kind in a [refusal
 dialog](design.md#feedback), naming the templates whose whole title it is, and it gives notice, before saving, of the
@@ -516,7 +517,8 @@ The card layout says which properties an item's card shows under its header, on 
 columns side by side, **left** and **right**, then a **wide** area across the card. A property in no area is in
 **Available properties** and isn't on the card, though the header still shows it if a template uses it. A property in an
 area always shows there when it has a value, even when the header shows it too: to keep a property only in the header,
-leave it available. How a card renders it is in [items](items.md#the-page).
+leave it available. A property that links to entities can show [fields](#fields-of-an-entity) of each one there, like
+the city of a publisher: “Gollancz · London”. How a card renders it is in [items](items.md#the-page).
 
 ### Shape
 
@@ -524,20 +526,36 @@ leave it available. How a card renders it is in [items](items.md#the-page).
 referenced by id, like the header:
 
 ```json
-{ "left": ["01J…"], "right": ["01J…"], "wide": ["01J…"] }
+{
+  "left": ["01J…"],
+  "right": ["01J…"],
+  "wide": ["01J…"],
+  "fields": {
+    "01J…": [
+      { "property": "01J…", "prefix": "", "suffix": "", "secondary": false },
+      { "property": "01J…", "prefix": "· ", "suffix": "", "secondary": true }
+    ]
+  }
+}
 ```
+
+`fields` holds what the card shows of each entity, by the id of its placed property, in the same shape as [in the
+header](#fields-of-an-entity). The two are independent. A property that isn't there shows the entities' titles. A layout
+stored before `fields` existed has none, so no migration adds it.
 
 Only placed properties are stored: **Available properties** is every other property, in the type's order. So a new
 property is available without writing anything, and reordering the properties orders **Available properties** without
 moving the placed ones. A layout with nothing placed is stored as `NULL`, and a type with `NULL` shows nothing under its
-items' header. The page receives it as is, in `itemTypes[].layout` (the
-`ItemLayout` type in `resources/js/types/index.ts`).
+items' header. The page receives it as is, in `itemTypes[].layout` (the `ItemLayout` type in
+`resources/js/types/index.ts`).
 
 ### Validation
 
 The requests, `POST /item-types` and `PUT /item-types/{item_type}/layout`, send the same shape with slugs
 (`LayoutFields`), which `LayoutFields::resolve` validates and turns into ids in the transaction. A missing area is an
-empty one. Every kind of property can be placed, long texts and yes/no included.
+empty one. Every kind of property can be placed, long texts and yes/no included. The keys of `fields` are slugs too, but
+the properties in its lists are named by id, as in the header. Their affixes keep their spaces the same way:
+`src/app.rs` exempts `layout.fields.*.prefix` and `layout.fields.*.suffix` too.
 
 | Refused | Error on | Key |
 | --- | --- | --- |
@@ -545,6 +563,8 @@ empty one. Every kind of property can be placed, long texts and yes/no included.
 | A slug that isn't a property of the type | `layout.{area}.{i}` | `errors.invalid` |
 | A property already placed, in the same area or another one (on the second one) | The same | `errors.layout_property_twice` |
 | More than 100 properties in an area | `layout.{area}` | `errors.invalid` |
+| Fields for a property that isn't on the card | `layout.fields.{slug}` | `errors.invalid` |
+| A field that the header would [refuse](#validation) | `layout.fields.{slug}.{k}.…` | As in the header |
 
 ### When properties change
 
@@ -553,12 +573,22 @@ so that one save makes one entry in the activity log; a layout left with nothing
 kind changes stays where it is, since every kind can be placed, and a renamed one too, since the layout holds its id. A
 new property is in no area, so it is available.
 
+The fields follow the header's rules (`ItemTypeLayout::keeping`): a deleted property loses them, and so does one that
+links to another entity type, or to none anymore. The Properties dialog gives notice of the latter before saving. When
+an [entity type changes](entity-types.md#properties-shown-by-item-types), the fields it no longer offers leave the
+layouts too.
+
 ### The Layout step
 
 The **Layout** step (`layout-editor.tsx`, in `resources/js/components/types/`) shows **Available properties**
 first, then a card: a strip standing for the header, then the two columns side by side, and the wide area below, even on
 a phone. The areas have no visible names, but each list has an accessible one (Available properties, Left column,
 Right column, Wide area). Each property is a chip with its grip, its kind's icon and its label.
+
+Once it is on the card, a property that links to entities also has a sliders button (`ChipSettings`, in
+`chip-controls.tsx`, shared with the header editor). It opens the same `EntityFieldsEditor` as in the header, then an
+example. Moving the property to another area keeps its fields. In **Available properties**, the button goes: the step
+remembers the fields, in case the property comes back, but `layoutFields` leaves them out of the request.
 
 The properties move with dnd-kit, by mouse, touch or keyboard: each list is a sortable group, and a droppable too, so a
 property can be dropped in an empty one. While a property is dragged, the step moves it in a copy of the lists
@@ -587,16 +617,17 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
 come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
 nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
-for a long text and Yes for a yes/no. A text with a [format](#formats) gets a number in it instead. On the card, a
-property that [associates a value](#a-value-for-each-entity) with its entities has one in parentheses, like the role
-Paul Atreides (`withLinkValues`). In the header, an entity has example values for its [fields](#fields-of-an-entity),
-like American for an author's nationality (`withEntityValues`).
+for a long text and Yes for a yes/no. A text with a [format](#formats) gets a number in it instead. An entity has
+example values for its [fields](#fields-of-an-entity), like American for an author's nationality (`sampleTitleValues`).
+On the card, a property that [associates a value](#a-value-for-each-entity) with its entities also has one in
+parentheses, like the role Paul Atreides (`withCardValues`).
 
-The placement rules (Available properties, keeping the layout in step with the properties, what a card shows) are in
+The rules of the layout (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.
 
 ### Activity log
 
-`layout` is in `ItemType`'s `log_only`, like `header`: a change from the **Layout** dialog, or a properties save that
-drops a property from it, is an `updated` entry of the type, and the `created` entry holds the layout resolved to ids.
-The [activity log](activity-log.md) page shows the change as “Layout changed” (`activity.layout_changed`).
+`layout` is in `ItemType`'s `log_only`, like `header`: a change from the **Layout** dialog, or a change of the
+properties of the item type or of an entity type that drops a property or a field from it, is an `updated` entry of the
+type, and the `created` entry holds the layout resolved to ids. The [activity log](activity-log.md) page shows the
+change as “Layout changed” (`activity.layout_changed`).

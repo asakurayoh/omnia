@@ -82,12 +82,12 @@ impl Entity {
             .await
     }
 
-    /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header shows.
-    /// `item_types` are all the types, with their properties.
+    /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header or a
+    /// card shows. `item_types` are all the types, with their properties.
     pub async fn linked_to(items: &[Item], item_types: &[ItemType]) -> laravel::Result<LinkedEntities> {
         let fields: HashSet<Ulid> = item_types
             .iter()
-            .flat_map(|item_type| item_type.header.fields())
+            .flat_map(|item_type| item_type.entity_fields())
             .map(|field| field.property)
             .collect();
         let ids: Vec<Ulid> = items

@@ -1,9 +1,10 @@
 import { DragDropProvider, useDroppable } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { CopyIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, WandSparklesIcon, XIcon } from 'lucide-react';
-import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { CopyIcon, PlusIcon, Trash2Icon, WandSparklesIcon } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 
 import { HeaderText, secondaryText } from '@/components/header-text';
+import { ChipSettings, RemoveButton, SettingsExample } from '@/components/types/chip-controls';
 import { DisplayField } from '@/components/types/display-field';
 import type { TemplateDraft } from '@/components/types/header-editor';
 import { DragHandle } from '@/components/types/drag-handle';
@@ -18,14 +19,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-    Popover,
-    PopoverContent,
-    PopoverDescription,
-    PopoverHeader,
-    PopoverTitle,
-    PopoverTrigger,
-} from '@/components/ui/popover';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { fieldChoices } from '@/lib/entity-fields';
 import { errorsUnder } from '@/lib/field-errors';
@@ -53,9 +46,6 @@ const zoneLabels: Record<Zone, TranslationKey> = { title: 'header.title', subtit
 
 /** Below the chips' own targets, so a zone's droppable only catches a drop where no chip is. */
 const belowChips = 1;
-
-const chipButton =
-    'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-1.5 outline-none focus-visible:ring-[3px]';
 
 type Props = {
     template: TemplateDraft;
@@ -290,7 +280,6 @@ function EntryChip({
     onRemove: () => void;
 }) {
     const t = useTranslation();
-    const [open, setOpen] = useState(false);
     const [chip, setChip] = useState<HTMLDivElement | null>(null);
     const { ref, handleRef, isDragging } = useSortable({ id, index, group: zone, disabled: !sortable });
     const label = property?.label ?? entry.property;
@@ -298,13 +287,6 @@ function EntryChip({
     const entityType = links?.entityTypes.find(({ id }) => id === property?.entity_type_id);
     const linksToEntities = property?.kind === 'entity' && !!entityType;
     const invalid = Object.values(errors).some(Boolean);
-
-    // Enter would submit the dialog's form, around the popover in the React tree.
-    const closeOnEnter = (event: KeyboardEvent) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        setOpen(false);
-    };
 
     // Once there are fields, the display is each one's: the first takes that of the whole.
     const changeFields = (fields: EntityField[]) => {
@@ -317,12 +299,9 @@ function EntryChip({
     };
 
     const shownExample = (
-        <p className="text-muted-foreground text-xs">
-            {t('header.example')}{' '}
-            <span className={cn('text-sm whitespace-pre-wrap', zone === 'title' && 'text-foreground font-semibold')}>
-                <HeaderText segments={example} />
-            </span>
-        </p>
+        <SettingsExample className={zone === 'title' ? 'text-foreground font-semibold' : undefined}>
+            <HeaderText segments={example} />
+        </SettingsExample>
     );
 
     return (
@@ -346,85 +325,65 @@ function EntryChip({
                     <span className={cn('max-w-40 truncate', entry.secondary && secondaryText)}>{label}</span>
                     {entry.suffix && <Affix text={entry.suffix} />}
                 </span>
-                <Popover open={open} onOpenChange={setOpen}>
-                    <PopoverTrigger
-                        aria-label={t('header.affixes', { name: label })}
-                        aria-invalid={invalid}
-                        className={chipButton}
-                    >
-                        <SlidersHorizontalIcon className="size-3.5" />
-                    </PopoverTrigger>
-                    <PopoverContent
-                        anchor={chip}
-                        align="start"
-                        className={cn(
-                            'max-h-(--available-height) max-w-[calc(100vw-1rem)] gap-4 overflow-y-auto p-4',
-                            linksToEntities ? 'w-88' : 'w-80',
-                        )}
-                    >
-                        <PopoverHeader>
-                            <PopoverTitle>
-                                {t(zone === 'title' ? 'header.in_title' : 'header.in_subtitle', { name: label })}
-                            </PopoverTitle>
-                            <PopoverDescription className="text-xs">
-                                {t('header.affixes_description')}
-                            </PopoverDescription>
-                        </PopoverHeader>
-                        {linksToEntities && (
-                            <>
-                                <EntityFieldsEditor
-                                    fields={entry.fields}
-                                    choices={fieldChoices([entityType])(property)}
-                                    errors={errorsUnder(errors, 'fields')}
-                                    onChange={changeFields}
-                                    onKeyDown={closeOnEnter}
-                                />
-                                {shownExample}
-                                <h5 className="border-t pt-4 font-medium">
-                                    {property.multiple
-                                        ? t(`header.around_all_${entityType.gender}`, {
-                                              names: lowercaseName(entityType.plural),
-                                          })
-                                        : t('header.around_value')}
-                                </h5>
-                            </>
-                        )}
-                        <div className="grid grid-cols-2 gap-3">
-                            {(['prefix', 'suffix'] as const).map((side) => (
-                                <Field key={side} data-invalid={!!errors[side]}>
-                                    <FieldLabel htmlFor={`${id}-${side}`}>{t(`header.${side}`)}</FieldLabel>
-                                    <Input
-                                        id={`${id}-${side}`}
-                                        value={entry[side]}
-                                        maxLength={maxAffix}
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                        aria-invalid={!!errors[side]}
-                                        onKeyDown={closeOnEnter}
-                                        onChange={(event) => onChange({ ...entry, [side]: event.target.value })}
-                                    />
-                                    <FieldError>{t.message(errors[side])}</FieldError>
-                                </Field>
-                            ))}
-                        </div>
-                        {entry.fields.length === 0 && (
-                            <DisplayField
-                                id={`${id}-display`}
-                                secondary={entry.secondary}
-                                onChange={(secondary) => onChange({ ...entry, secondary })}
-                            />
-                        )}
-                        {!linksToEntities && shownExample}
-                    </PopoverContent>
-                </Popover>
-                <button
-                    type="button"
-                    aria-label={t('header.remove', { name: label })}
-                    onClick={onRemove}
-                    className={chipButton}
+                <ChipSettings
+                    label={t('header.affixes', { name: label })}
+                    title={t(zone === 'title' ? 'header.in_title' : 'header.in_subtitle', { name: label })}
+                    description={t('header.affixes_description')}
+                    chip={chip}
+                    invalid={invalid}
+                    wide={linksToEntities}
                 >
-                    <XIcon className="size-3.5" />
-                </button>
+                    {(closeOnEnter) => (
+                        <>
+                            {linksToEntities && (
+                                <>
+                                    <EntityFieldsEditor
+                                        fields={entry.fields}
+                                        choices={fieldChoices([entityType])(property)}
+                                        errors={errorsUnder(errors, 'fields')}
+                                        onChange={changeFields}
+                                        onKeyDown={closeOnEnter}
+                                    />
+                                    {shownExample}
+                                    <h5 className="border-t pt-4 font-medium">
+                                        {property.multiple
+                                            ? t(`header.around_all_${entityType.gender}`, {
+                                                  names: lowercaseName(entityType.plural),
+                                              })
+                                            : t('header.around_value')}
+                                    </h5>
+                                </>
+                            )}
+                            <div className="grid grid-cols-2 gap-3">
+                                {(['prefix', 'suffix'] as const).map((side) => (
+                                    <Field key={side} data-invalid={!!errors[side]}>
+                                        <FieldLabel htmlFor={`${id}-${side}`}>{t(`header.${side}`)}</FieldLabel>
+                                        <Input
+                                            id={`${id}-${side}`}
+                                            value={entry[side]}
+                                            maxLength={maxAffix}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            aria-invalid={!!errors[side]}
+                                            onKeyDown={closeOnEnter}
+                                            onChange={(event) => onChange({ ...entry, [side]: event.target.value })}
+                                        />
+                                        <FieldError>{t.message(errors[side])}</FieldError>
+                                    </Field>
+                                ))}
+                            </div>
+                            {entry.fields.length === 0 && (
+                                <DisplayField
+                                    id={`${id}-display`}
+                                    secondary={entry.secondary}
+                                    onChange={(secondary) => onChange({ ...entry, secondary })}
+                                />
+                            )}
+                            {!linksToEntities && shownExample}
+                        </>
+                    )}
+                </ChipSettings>
+                <RemoveButton name={label} onClick={onRemove} />
             </div>
         </li>
     );

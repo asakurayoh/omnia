@@ -21,8 +21,8 @@ export function isFormatError(message: string | undefined): boolean {
 export const maxTextLength = 255;
 
 /**
- * Stands for a hyphen that a card shows but that isn't copied: see `ShownValue`. A private-use character, which no text
- * has.
+ * Stands for a hyphen that a card shows but that isn't copied: see `UncopiedHyphens`. A private-use character, which no
+ * text has.
  */
 export const uncopiedHyphen = '\ue000';
 

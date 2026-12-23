@@ -378,7 +378,7 @@ async fn layout_changes_are_logged_on_their_type(app: Application) -> laravel::R
     assert_eq!(activity.attribute_changes["old"]["layout"], json!(null));
     assert_eq!(
         activity.attribute_changes["attributes"]["layout"],
-        json!({ "left": [pages.id], "right": [], "wide": [author.id] })
+        json!({ "left": [pages.id], "right": [], "wide": [author.id], "fields": {} })
     );
 
     let before = entries_but_users().await?.len();
@@ -418,7 +418,7 @@ async fn layout_changes_are_logged_on_their_type(app: Application) -> laravel::R
     );
     assert_eq!(
         activity.attribute_changes["attributes"]["layout"],
-        json!({ "left": [], "right": [], "wide": [author.id] })
+        json!({ "left": [], "right": [], "wide": [author.id], "fields": {} })
     );
 
     Ok(())

@@ -21,7 +21,7 @@ import {
     untitled,
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
-import { sampleValues, withEntityValues } from '@/lib/sample-values';
+import { sampleTitleValues } from '@/lib/sample-values';
 import type { TypeHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
@@ -83,7 +83,7 @@ export function HeaderEditor({ value, onChange, properties, singular, errors }: 
     useEscapeCancelsDrag(dragging);
     const { templates } = value;
     const above = value.subtitle_position === 'above';
-    const samples = withEntityValues(properties, sampleValues(properties, examples), links?.entityTypes);
+    const samples = sampleTitleValues(properties, examples, links?.entityTypes);
     const untitledText = untitled(singular, t);
     const eligible = properties.filter(({ kind }) => fitsHeader(kind));
 

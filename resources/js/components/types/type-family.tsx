@@ -3,17 +3,17 @@ import { createContext, type ReactNode, useContext } from 'react';
 import { EntityCardContent } from '@/components/entities/entity-card';
 import { ItemCardContent } from '@/components/items/item-card';
 import type { TranslationKey } from '@/lib/i18n';
-import type { TitleValues, Values } from '@/lib/item-header';
-import { type Areas, emptyLayout, type LayoutProperty } from '@/lib/item-layout';
+import type { CardValues, TitleValues } from '@/lib/item-header';
+import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
 import type { EntityType, Property, TypeDefinition, TypeHeader } from '@/types';
 
-/** An item type or an entity type as the shared components edit it, its layout as named areas. */
+/** An item type or an entity type as the shared components edit it, its layout with named areas. */
 export type ManagedType = TypeDefinition & {
     id: string;
     properties: Property[];
     header: TypeHeader;
-    layout: Areas | null;
+    layout: Layout | null;
     /** How many items have this type, for an item type; how many entities, for an entity type. */
     items_count?: number;
     entities_count?: number;
@@ -23,11 +23,11 @@ export type ManagedType = TypeDefinition & {
 type CardContent = {
     singular: string;
     header: TypeHeader;
-    layout: Areas;
+    areas: Areas;
     properties: LayoutProperty[];
     /** What the title and the subtitle show. */
     titleValues: TitleValues;
-    values: Values;
+    values: CardValues;
 };
 
 export type PropertyLinks = {
@@ -52,9 +52,9 @@ export type TypeFamily = {
      * included.
      */
     moves: Record<string, Partial<Record<string, string[]>>>;
-    emptyLayout: () => Areas;
+    emptyLayout: () => Layout;
     /** The layout as the server takes it. */
-    layoutField: (layout: Areas) => Areas | string[];
+    layoutField: (layout: Layout) => object;
     examples: Examples;
     card: (content: CardContent) => ReactNode;
     /** Whether each type says if what it describes can have an image; an item always can. */
@@ -62,8 +62,8 @@ export type TypeFamily = {
     /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
     links?: PropertyLinks;
     /**
-     * The names of the item types whose header shows each property, by its id, from the page of the entity types; those
-     * that no header shows are left out.
+     * The names of the item types that show each property, in their header or on their cards, by its id, from the page
+     * of the entity types; those that none shows are left out.
      */
     fieldItemTypes?: Record<string, string[]>;
 };
@@ -85,15 +85,15 @@ export const itemTypes: TypeFamily = {
         right: { ArrowUp: ['right', 'available'], ArrowDown: ['right', 'wide'], ArrowLeft: ['left'] },
         wide: { ArrowUp: ['wide', 'left', 'right'], ArrowDown: ['wide'] },
     },
-    emptyLayout,
-    layoutField: (layout) => layout,
+    emptyLayout: () => ({ areas: emptyAreas(), fields: {} }),
+    layoutField: ({ areas, fields }) => ({ ...areas, fields }),
     examples: itemExamples,
     imageOption: false,
-    card: ({ singular, header, layout: { left, right, wide }, properties, titleValues, values }) => (
+    card: ({ singular, header, areas: { left, right, wide }, properties, titleValues, values }) => (
         <ItemCardContent
             singular={singular}
             header={header}
-            layout={{ left, right, wide }}
+            areas={{ left, right, wide }}
             labels={new Map(properties.map(({ key, label }) => [key, label]))}
             titleValues={titleValues}
             values={values}
@@ -109,13 +109,11 @@ export const entityTypes: TypeFamily = {
         available: { ArrowDown: ['list'] },
         list: { ArrowUp: ['list', 'available'], ArrowDown: ['list'] },
     },
-    emptyLayout: () => ({ list: [] }),
-    layoutField: ({ list }) => list,
+    emptyLayout: () => ({ areas: { list: [] }, fields: {} }),
+    layoutField: ({ areas }) => areas.list,
     examples: entityExamples,
     imageOption: true,
-    card: ({ layout: { list }, titleValues: _titleValues, ...content }) => (
-        <EntityCardContent {...content} layout={list} />
-    ),
+    card: ({ areas: { list }, ...content }) => <EntityCardContent {...content} layout={list} />,
 };
 
 const TypeFamilyContext = createContext(itemTypes);

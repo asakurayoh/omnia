@@ -61,7 +61,7 @@ const en = {
     'errors.header_title_required': 'Add at least one property to the title.',
     'errors.header_property_twice': 'A property can appear only once per template.',
     'errors.entity_field_twice': 'A field can appear only once.',
-    'errors.property_in_headers': 'The header of an item type shows this property.',
+    'errors.property_in_item_types': 'An item type shows this property, in its header or on its cards.',
     'errors.layout_property_twice': 'A property can be placed only once on the card.',
     'errors.header_title_emptied':
         'This change would leave a header template without a title. Add another property to its title in Header first.',
@@ -405,6 +405,7 @@ const en = {
     'properties.header_notice_other':
         '{name} is used in templates {templates} of the header. Saving also removes it from there.',
     'properties.header_fields_notice': 'The fields chosen for {name} in the header no longer fit. Saving removes them.',
+    'properties.layout_fields_notice': 'The fields chosen for {name} on the card no longer fit. Saving removes them.',
     'properties.header_merge_one':
         'Template {templates} then becomes identical to an earlier one and is merged into it.',
     'properties.header_merge_other':
@@ -448,12 +449,12 @@ const en = {
     'entity_fields.prefix': 'Prefix of {name}',
     'entity_fields.suffix': 'Suffix of {name}',
     'entity_fields.secondary': 'Show {name} smaller and paler',
-    'entity_fields.remove_title': 'Remove {name} from the headers that show it?',
-    'entity_fields.remove_title_several': 'Remove several properties from the headers that show them?',
+    'entity_fields.remove_title': 'Remove {name} from the item types that show it?',
+    'entity_fields.remove_title_several': 'Remove several properties from the item types that show them?',
     'entity_fields.remove_one':
-        '{name} is a field in the header of the item type {names}. Saving also removes it from there.',
+        'The item type {names} shows {name} in its header or on its cards. Saving also removes it from there.',
     'entity_fields.remove_other':
-        '{name} is a field in the headers of the item types {names}. Saving also removes it from there.',
+        'The item types {names} show {name} in their headers or on their cards. Saving also removes it from there.',
     'entity_fields.remove_confirm': 'Save and remove',
     'layout.available': 'Available properties',
     'layout.available_description':
@@ -461,6 +462,10 @@ const en = {
     'layout.all_placed': 'Every property is on the card.',
     'layout.card': 'Card',
     'layout.header_strip': 'Title and subtitle, from the header',
+    'layout.fields': 'Fields of {name}',
+    'layout.on_card': '{name} on the card',
+    'layout.fields_description':
+        'The fields to show, in order. An empty field is left out, with its prefix and suffix.',
     'layout.preview': 'Preview',
     'layout.left': 'Left column',
     'layout.right': 'Right column',
@@ -709,7 +714,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.header_title_required': 'Ajoutez au moins une propriété au titre.',
     'errors.header_property_twice': 'Une propriété ne peut figurer qu’une fois par gabarit.',
     'errors.entity_field_twice': 'Un champ ne peut figurer qu’une fois.',
-    'errors.property_in_headers': 'L’en-tête d’un type d’item affiche cette propriété.',
+    'errors.property_in_item_types': 'Un type d’item affiche cette propriété, dans son en-tête ou sur ses cartes.',
     'errors.layout_property_twice': 'Une propriété ne peut figurer qu’une fois sur la carte.',
     'errors.header_title_emptied':
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
@@ -1061,6 +1066,8 @@ const fr: Record<TranslationKey, string> = {
         'La propriété {name} figure dans les gabarits {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
     'properties.header_fields_notice':
         'Les champs choisis pour la propriété {name} dans l’en-tête ne conviennent plus. L’enregistrement les retire.',
+    'properties.layout_fields_notice':
+        'Les champs choisis pour la propriété {name} sur la carte ne conviennent plus. L’enregistrement les retire.',
     'properties.header_merge_one':
         'Le gabarit {templates} devient alors identique à un gabarit précédent et y est fusionné.',
     'properties.header_merge_other':
@@ -1104,12 +1111,12 @@ const fr: Record<TranslationKey, string> = {
     'entity_fields.prefix': 'Préfixe de {name}',
     'entity_fields.suffix': 'Suffixe de {name}',
     'entity_fields.secondary': 'Afficher {name} plus petit et plus pâle',
-    'entity_fields.remove_title': 'Retirer {name} des en-têtes qui l’affichent?',
-    'entity_fields.remove_title_several': 'Retirer plusieurs propriétés des en-têtes qui les affichent?',
+    'entity_fields.remove_title': 'Retirer {name} des types d’items qui l’affichent?',
+    'entity_fields.remove_title_several': 'Retirer plusieurs propriétés des types d’items qui les affichent?',
     'entity_fields.remove_one':
-        'La propriété {name} est un champ dans l’en-tête du type d’item {names}. L’enregistrement l’en retire aussi.',
+        'Le type d’item {names} affiche la propriété {name} dans son en-tête ou sur ses cartes. L’enregistrement l’en retire aussi.',
     'entity_fields.remove_other':
-        'La propriété {name} est un champ dans les en-têtes des types d’items {names}. L’enregistrement l’en retire aussi.',
+        'Les types d’items {names} affichent la propriété {name} dans leur en-tête ou sur leurs cartes. L’enregistrement l’en retire aussi.',
     'entity_fields.remove_confirm': 'Enregistrer et retirer',
     'layout.available': 'Propriétés disponibles',
     'layout.available_description':
@@ -1117,6 +1124,10 @@ const fr: Record<TranslationKey, string> = {
     'layout.all_placed': 'Toutes les propriétés sont sur la carte.',
     'layout.card': 'Carte',
     'layout.header_strip': 'Titre et sous-titre, tirés de l’en-tête',
+    'layout.fields': 'Champs de {name}',
+    'layout.on_card': '{name} sur la carte',
+    'layout.fields_description':
+        'Les champs à afficher, dans l’ordre. Un champ vide est omis, avec son préfixe et son suffixe.',
     'layout.preview': 'Aperçu',
     'layout.left': 'Colonne de gauche',
     'layout.right': 'Colonne de droite',

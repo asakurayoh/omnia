@@ -111,8 +111,8 @@ pub async fn update(
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A
-/// property that the header of an item type shows, and that is deleted or no longer fits a header, leaves it too, which
-/// needs the property's id in `remove_fields`.
+/// property that an item type shows, in its header or on its cards, and that is deleted or no longer fits there, leaves
+/// them too, which needs the property's id in `remove_fields`.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
     properties: Vec<PropertyFields>,
@@ -141,9 +141,9 @@ pub async fn replace_properties(
     .await
 }
 
-/// Take the fields that were in `choices` and that the type no longer offers out of the headers of the item types. It's
-/// refused unless `accepted` has them all, with an error on `header_fields.<property id>`, so that the page asks before
-/// sending it again.
+/// Take the fields that were in `choices` and that the type no longer offers out of the headers and the layouts of the
+/// item types. It's refused unless `accepted` has them all, with an error on `item_type_fields.<property id>`, so that
+/// the page asks before sending it again.
 async fn forget_fields_gone(
     entity_type: &EntityType,
     choices: &FieldChoices,
@@ -159,13 +159,13 @@ async fn forget_fields_gone(
 
     let mut refused = InvalidInput::new();
     let item_types = ItemType::hold_linking_to(entity_type.id).await?;
-    for field in item_types.iter().flat_map(|item_type| item_type.header.fields()) {
+    for field in item_types.iter().flat_map(ItemType::entity_fields) {
         if gone.contains(&field.property) && !accepted.contains(&field.property) {
-            // Once, however many headers show it.
+            // Once, however many item types show it.
             gone.remove(&field.property);
             refused.add(
-                format!("header_fields.{}", field.property),
-                "errors.property_in_headers",
+                format!("item_type_fields.{}", field.property),
+                "errors.property_in_item_types",
             );
         }
     }

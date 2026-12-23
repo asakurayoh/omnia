@@ -1,5 +1,6 @@
-import { hasValue, type Values } from '@/lib/item-header';
-import type { ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types';
+import type { FieldChoices } from '@/lib/entity-fields';
+import { type CardValues, hasValue, keepFields } from '@/lib/item-header';
+import type { EntityField, ItemAreas, ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types';
 
 /**
  * Where a card shows its properties, under its header, from the layout of its type: the rules shared by the Layout
@@ -11,9 +12,18 @@ import type { ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types
 /** The properties in each area of a card, by the area's name: an item's card has three, an entity's a single one. */
 export type Areas = Record<string, string[]>;
 
+/**
+ * What a card shows of the entities of its properties, by the property's key: their titles for one that isn't there.
+ */
+export type CardFields = Record<string, EntityField[]>;
+
+/** A layout as the Layout step edits it, whatever the areas of its card. */
+export type Layout = { areas: Areas; fields: CardFields };
+
 /** A property as the Layout step and its preview show it. */
 export type LayoutProperty = {
     key: string;
+    slug: string;
     label: string;
     kind: PropertyKind;
     entity_type_id?: string | null;
@@ -24,31 +34,60 @@ export type LayoutProperty = {
 /** The lists of the Layout step: Available properties, then the card's areas. */
 export type Board = { available: string[] } & Areas;
 
-export function emptyLayout(): ItemLayout {
+export function emptyAreas(): ItemAreas {
     return { left: [], right: [], wide: [] };
 }
 
-/** The layout with each area's keys changed by `change`. */
-function eachArea<T extends Areas>(layout: T, change: (keys: string[]) => string[]): T {
-    return Object.fromEntries(Object.entries(layout).map(([area, keys]) => [area, change(keys)])) as T;
+/** The layout of an item type as the Layout step edits it. */
+export function editableLayout({ fields, ...areas }: ItemLayout): Layout {
+    return { areas, fields };
+}
+
+/** The areas with the keys of each changed by `change`. */
+function eachArea<T extends Areas>(areas: T, change: (keys: string[]) => string[]): T {
+    return Object.fromEntries(Object.entries(areas).map(([area, keys]) => [area, change(keys)])) as T;
 }
 
 /** Available properties: the keys in no area, in their order, `keys` being the type's properties in their order. */
-export function availableProperties(keys: string[], layout: Areas | null): string[] {
-    const placed = new Set(Object.values(layout ?? {}).flat());
+export function availableProperties(keys: string[], areas: Areas): string[] {
+    const placed = placedProperties(areas);
 
     return keys.filter((key) => !placed.has(key));
 }
 
-/** The layout without the properties that are gone from `keys`, as the server drops a deleted property. */
-export function keepProperties<T extends Areas>(layout: T, keys: string[]): T {
-    const kept = new Set(keys);
-
-    return eachArea(layout, (area) => area.filter((key) => kept.has(key)));
+function placedProperties(areas: Areas): Set<string> {
+    return new Set(Object.values(areas).flat());
 }
 
-export function boardOf(keys: string[], layout: Areas): Board {
-    return { available: availableProperties(keys, layout), ...layout };
+/** `all` with the fields of the property `key`, which isn't there without any. */
+export function withFields(all: CardFields, key: string, fields: EntityField[]): CardFields {
+    const { [key]: _replaced, ...others } = all;
+
+    return fields.length > 0 ? { ...others, [key]: fields } : others;
+}
+
+/**
+ * The layout without the properties that are gone from `properties`, nor the fields that a property no longer offers,
+ * as the server drops them.
+ */
+export function keepLayout(
+    { areas, fields }: Layout,
+    properties: Pick<LayoutProperty, 'key' | 'kind' | 'entity_type_id'>[],
+    choices: FieldChoices,
+): Layout {
+    const byKey = new Map(properties.map((property) => [property.key, property]));
+
+    return {
+        areas: eachArea(areas, (area) => area.filter((key) => byKey.has(key))),
+        fields: Object.entries(fields).reduce<CardFields>(
+            (kept, [key, chosen]) => withFields(kept, key, keepFields(chosen, byKey.get(key), choices)),
+            {},
+        ),
+    };
+}
+
+export function boardOf(keys: string[], areas: Areas): Board {
+    return { available: availableProperties(keys, areas), ...areas };
 }
 
 /**
@@ -56,24 +95,39 @@ export function boardOf(keys: string[], layout: Areas): Board {
  * there takes its place in that order, wherever it was dropped.
  */
 export function settleBoard(board: Board, keys: string[]): Board {
-    const { available: _available, ...layout } = board;
+    const { available: _available, ...areas } = board;
 
-    return boardOf(keys, layout);
+    return boardOf(keys, areas);
 }
 
 /** The properties of an area that its card shows: those with a value, in the area's order. */
-export function shownProperties(keys: string[], values: Values): string[] {
+export function shownProperties(keys: string[], values: CardValues): string[] {
     return keys.filter((key) => hasValue(values, key));
 }
 
 /** The properties each area of an item's card shows. */
-export function cardAreas(layout: ItemLayout | null, values: Values): ItemLayout {
-    return eachArea(layout ?? emptyLayout(), (keys) => shownProperties(keys, values));
+export function cardAreas(areas: ItemAreas | null, values: CardValues): ItemAreas {
+    const { left, right, wide } = areas ?? emptyAreas();
+
+    return eachArea({ left, right, wide }, (keys) => shownProperties(keys, values));
 }
 
-/** The layout as the server expects it: each property by its slug, without the keys that are gone. */
-export function layoutFields<T extends Areas>(layout: T, properties: { key: string; slug: string }[]): T {
+/**
+ * The layout as the server expects it: each property by its slug, without the keys that are gone, nor the fields of a
+ * property that isn't on the card.
+ */
+export function layoutFields({ areas, fields }: Layout, properties: { key: string; slug: string }[]): Layout {
     const slugs = new Map(properties.map(({ key, slug }) => [key, slug]));
+    const placed = placedProperties(areas);
 
-    return eachArea(layout, (keys) => keys.flatMap((key) => slugs.get(key) ?? []));
+    return {
+        areas: eachArea(areas, (keys) => keys.flatMap((key) => slugs.get(key) ?? [])),
+        fields: Object.fromEntries(
+            Object.entries(fields).flatMap(([key, chosen]) => {
+                const slug = slugs.get(key);
+
+                return slug !== undefined && placed.has(key) ? [[slug, chosen]] : [];
+            }),
+        ),
+    };
 }

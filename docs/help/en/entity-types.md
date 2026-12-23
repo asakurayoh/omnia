@@ -117,12 +117,12 @@ title or a subtitle:
 - Otherwise, the dialog warns that saving also removes the property from the templates where it appears. Templates that
   become identical are merged into one.
 
-The header of an item type can also show the property, like the nationality of an author under the title of a book. When
-you delete such a property, or change its type to **Long text** or **Yes/No**, Omnia names these item types when you
-save. Select **Save and remove** to take the property out of their headers too, or **Cancel** to go back to the
-properties.
+An item type can also show the property, in its header or on its cards, like the nationality of an author under the
+title of a book. When you delete such a property, or change its type to **Long text** or **Yes/No**, Omnia names these
+item types when you save. Select **Save and remove** to take the property out of them too, or **Cancel** to go back to
+the properties.
 
-A property you delete leaves the card too. A property you rename, or whose type you change, stays on the card.
+A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 
 Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows the
 new alphabetical order. The items that show them follow too.

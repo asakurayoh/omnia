@@ -6,17 +6,23 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { EyeIcon } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { ChipSettings, SettingsExample } from '@/components/types/chip-controls';
 import { DragHandle } from '@/components/types/drag-handle';
+import { EntityFieldsEditor } from '@/components/types/entity-fields-editor';
 import { LayoutPreviewDialog } from '@/components/types/layout-preview';
+import { ShownValue } from '@/components/shown-value';
 import { kindOf } from '@/components/types/property-dialog';
 import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
+import { fieldChoices } from '@/lib/entity-fields';
+import { errorsUnder } from '@/lib/field-errors';
 import { type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
-import { type Areas, type Board, boardOf, type LayoutProperty, settleBoard } from '@/lib/item-layout';
+import { type Board, boardOf, type Layout, type LayoutProperty, settleBoard, withFields } from '@/lib/item-layout';
+import { sampleTitleValues, withCardValues } from '@/lib/sample-values';
 import { cn } from '@/lib/utils';
-import type { Gender, TypeHeader } from '@/types';
+import type { EntityField, Gender, TypeHeader } from '@/types';
 
 /** A list of the step, by its name: `available`, or an area of the card. */
 type Place = string;
@@ -25,8 +31,8 @@ type Place = string;
 type Hold = { width: number; at: number };
 
 type Props = {
-    value: Areas;
-    onChange: (value: Areas) => void;
+    value: Layout;
+    onChange: (value: Layout) => void;
     /** The type's properties, in their order. */
     properties: LayoutProperty[];
     /** The type's names and header, for the preview. */
@@ -39,12 +45,13 @@ type Props = {
 
 /**
  * Step 4 of the wizard: Available properties, then a card whose areas, which the type's family gives, the properties
- * are dragged into, and its preview. Each property is in one place. A drag moves it in a copy of the lists, which only
- * becomes the layout once it is dropped; Escape puts everything back.
+ * are dragged into, and its preview. A property placed there that links to entities chooses what shows of each one.
+ * Each property is in one place. A drag moves it in a copy of the lists, which only becomes the layout once it is
+ * dropped; Escape puts everything back.
  */
 export function LayoutEditor({ value, onChange, properties, singular, gender, header, errors }: Props) {
     const t = useTranslation();
-    const { texts, areas, moves } = useTypeFamily();
+    const { texts, areas, moves, links } = useTypeFamily();
     const names: Record<Place, TranslationKey> = {
         available: 'layout.available',
         ...Object.fromEntries(areas.flat().map(({ name, label }) => [name, label])),
@@ -55,7 +62,7 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
     // The board as the last drag event left it, read by the next event and by the announcements before React renders.
     const latest = useRef<Board | null>(null);
     const keys = properties.map(({ key }) => key);
-    const board = dragged ?? boardOf(keys, value);
+    const board = dragged ?? boardOf(keys, value.areas);
     const error = Object.entries(errors).find(([path, message]) => path.startsWith('layout') && message)?.[1];
 
     const labelOf = (key: unknown) => properties.find((property) => property.key === key)?.label ?? String(key);
@@ -138,9 +145,20 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
             return;
         }
 
-        const { available: _available, ...layout } = dropped;
-        if (!samePlaces(boardOf(keys, layout), boardOf(keys, value))) onChange(layout);
+        const { available: _available, ...areas } = dropped;
+        if (!samePlaces(boardOf(keys, areas), boardOf(keys, value.areas))) onChange({ ...value, areas });
     };
+
+    const settingsOf = (property: LayoutProperty) =>
+        links?.entityTypes.some(({ id }) => property.kind === 'entity' && id === property.entity_type_id) && (
+            <EntityFields
+                property={property}
+                properties={properties}
+                fields={value.fields[property.key] ?? []}
+                errors={errorsUnder(errors as Record<string, string>, `layout.fields.${property.slug}`)}
+                onChange={(fields) => onChange({ ...value, fields: withFields(value.fields, property.key, fields) })}
+            />
+        );
 
     return (
         <DragDropProvider plugins={plugins} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd}>
@@ -191,6 +209,7 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
                                             properties={properties}
                                             accept={accepts}
                                             hold={hold}
+                                            settingsOf={settingsOf}
                                         />
                                     </Zone>
                                 ))}
@@ -299,19 +318,24 @@ function Chips({
     properties,
     accept,
     hold,
+    settingsOf,
 }: {
     keys: string[];
     place: Place;
     properties: LayoutProperty[];
     accept: (place: Place) => Accept;
     hold: Hold | null;
+    /** What a placed property can set, if anything. */
+    settingsOf?: (property: LayoutProperty) => ReactNode;
 }) {
     return keys.map((key, index) => {
         const property = properties.find((candidate) => candidate.key === key);
 
         return (
             property && (
-                <Chip key={key} property={property} index={index} place={place} accept={accept(place)} hold={hold} />
+                <Chip key={key} property={property} index={index} place={place} accept={accept(place)} hold={hold}>
+                    {settingsOf?.(property)}
+                </Chip>
             )
         );
     });
@@ -323,12 +347,15 @@ function Chip({
     place,
     accept,
     hold,
+    children,
 }: {
     property: LayoutProperty;
     index: number;
     place: Place;
     accept: Accept;
     hold: Hold | null;
+    /** Its settings, at its end, but while it is dragged. */
+    children?: ReactNode;
 }) {
     const t = useTranslation();
     const { ref, handleRef, isDragging } = useSortable({
@@ -342,9 +369,9 @@ function Chip({
 
     // In an area, the row spans the area, so that the arrow keys find the area beside it or above it rather than the
     // rest of its own row. The chip spans the row once placed, and keeps its compact size while it is dragged: dnd-kit
-    // sizes the dragged row to the placeholder it leaves in the list, which shows the drop position as a dashed outline.
-    // As the row widens or narrows, dnd-kit keeps the pointer at the same fraction of it; the offset keeps the chip
-    // where the pointer took hold of it. Only the dragged row uses it: the placeholder is a copy of the row.
+    // sizes the dragged row to the placeholder it leaves in the list, which shows the drop position as a dashed
+    // outline. As the row widens or narrows, dnd-kit keeps the pointer at the same fraction of it; the offset keeps the
+    // chip where the pointer took hold of it. Only the dragged row uses it: the placeholder is a copy of the row.
     return (
         <li
             ref={ref}
@@ -374,7 +401,59 @@ function Chip({
                 />
                 <kind.icon className="text-muted-foreground size-4 shrink-0" />
                 <span className="truncate">{property.label}</span>
+                {!isDragging && children}
             </div>
         </li>
+    );
+}
+
+/** The button of a placed property that links to entities, and the fields it shows of each. */
+function EntityFields({
+    property,
+    properties,
+    fields,
+    errors,
+    onChange,
+}: {
+    property: LayoutProperty;
+    /** Every property of the type, which the examples go through in their order. */
+    properties: LayoutProperty[];
+    fields: EntityField[];
+    /** Errors by their path under the fields, like `0.prefix`. */
+    errors: Record<string, string>;
+    onChange: (fields: EntityField[]) => void;
+}) {
+    const t = useTranslation();
+    const { examples, links } = useTypeFamily();
+    const [button, setButton] = useState<HTMLSpanElement | null>(null);
+    const titleValues = sampleTitleValues(properties, examples, links?.entityTypes);
+    const values = withCardValues(properties, titleValues, { [property.key]: fields });
+
+    return (
+        <span ref={setButton} className="-mr-2 ml-auto flex shrink-0">
+            <ChipSettings
+                label={t('layout.fields', { name: property.label })}
+                title={t('layout.on_card', { name: property.label })}
+                description={t('layout.fields_description')}
+                chip={button?.closest('li') ?? null}
+                invalid={Object.values(errors).some(Boolean)}
+                wide
+            >
+                {(closeOnEnter) => (
+                    <>
+                        <EntityFieldsEditor
+                            fields={fields}
+                            choices={fieldChoices(links?.entityTypes)(property)}
+                            errors={errors}
+                            onChange={onChange}
+                            onKeyDown={closeOnEnter}
+                        />
+                        <SettingsExample className="text-foreground">
+                            <ShownValue value={values[property.key]} />
+                        </SettingsExample>
+                    </>
+                )}
+            </ChipSettings>
+        </span>
     );
 }

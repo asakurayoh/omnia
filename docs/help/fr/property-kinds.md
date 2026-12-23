@@ -22,8 +22,8 @@ d’une entité, dans l’**En-tête** de son type.
 
 Dans un titre ou un sous-titre, une **Entité** affiche son propre titre, ou les champs choisis dans l’**En-tête** du
 type d’item, comme le nom et la nationalité d’un auteur. S’il y en a plusieurs, des virgules les séparent, comme « Terry
-Pratchett, Neil Gaiman ». Pour choisir entre un **Texte** et une **Entité**, voir [Types d’items, propriétés et
-items](concepts.md#lier-des-items-à-des-entités).
+Pratchett, Neil Gaiman ». Ailleurs sur la carte, les champs se choisissent dans la **Disposition**. Pour choisir entre
+un **Texte** et une **Entité**, voir [Types d’items, propriétés et items](concepts.md#lier-des-items-à-des-entités).
 
 ## Autres champs d’une propriété
 

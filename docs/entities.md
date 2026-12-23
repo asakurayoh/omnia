@@ -79,7 +79,7 @@ stored title.
   serves the list.
 
 Items keep no copy of what they show of an entity. Their page reads it each time (see [the items'
-routes](items.md#routes)), so editing an author's nationality changes the header of every book that shows it.
+routes](items.md#routes)), so editing an author's nationality changes the card of every book that shows it.
 
 ## Duplicates
 

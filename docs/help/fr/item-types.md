@@ -37,10 +37,10 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 9. Sélectionnez **Créer**.
 
 Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long** ou **Oui/Non**,
-l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les
-[champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type
-d’entité**. La disposition de la carte garde les propriétés là où vous les avez placées, même renommées : une propriété
-retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
+l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les [champs choisis
+pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type d’entité**, tout
+comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées, même renommées : une
+propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -200,18 +200,43 @@ Sur la carte :
 Un type dont toutes les propriétés sont disponibles n’affiche rien sous l’en-tête de ses items tant que vous n’en placez
 pas.
 
+### Choisir ce que la carte affiche d’une entité
+
+Par défaut, une propriété **Entité** placée sur la carte, comme l’éditeur d’un livre, affiche le titre de chaque entité.
+Comme dans l’[en-tête](#choisir-ce-qui-saffiche-dune-entité), vous pouvez afficher d’autres propriétés de l’entité à la
+place. Par exemple, avec le Nom d’un éditeur, puis sa Ville avec le préfixe `· `, Good Omens affiche « Éditeur :
+Gollancz · Londres ».
+
+1. Glissez la propriété dans une zone de la carte. Elle a alors une icône à curseurs, à sa droite (**Champs de Éditeur**
+   pour Éditeur).
+2. Sélectionnez cette icône, puis **Ajouter un champ**, et choisissez une propriété. Le menu propose les propriétés
+   **Texte** et **Nombre** du type d’entité qui n’y sont pas encore.
+3. Remplissez son **Préfixe** et son **Suffixe** au besoin. Le bouton à deux lettres A rend le champ plus petit et plus
+   pâle.
+4. Glissez les champs par leur poignée pour les ordonner. L’exemple sous la liste montre le résultat.
+
+- Une entité affiche seulement les champs pour lesquels elle a une valeur. Si elle n’en a aucune, elle affiche son
+  titre.
+- La valeur associée à une entité, comme le rôle d’un acteur, vient après ses champs, entre parenthèses : « Keanu Reeves
+  · Canadien (Neo) ».
+- La carte et l’en-tête ont chacun leurs champs : changer les uns laisse les autres tels quels.
+- Les champs suivent la propriété d’une zone à l’autre. Si vous enregistrez pendant qu’elle est dans **Propriétés
+  disponibles**, ils sont perdus.
+
 ### Vérifier la carte dans l’aperçu
 
 Sélectionnez **Aperçu**, à droite de **Carte** : il montre la carte d’un item avec des valeurs d’exemple, les mêmes que
 pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui. Une
-propriété qui associe une valeur à chaque entité en montre aussi un exemple, entre parenthèses. Le carré gris, à gauche,
-est la place de l’image d’un item. Sélectionnez **Fermer** pour revenir à la disposition.
+**Entité** affiche les champs choisis pour la carte. Une propriété qui associe une valeur à chaque entité en montre
+aussi un exemple, entre parenthèses. Le carré gris, à gauche, est la place de l’image d’un item. Sélectionnez **Fermer**
+pour revenir à la disposition.
 
 ### Quand les propriétés changent
 
 Une propriété ajoutée au type va dans **Propriétés disponibles**. Une propriété supprimée quitte la carte. Une propriété
 dont le type change reste où elle est, tout comme une propriété renommée ou déplacée dans la liste : l’ordre des
-propriétés n’ordonne que **Propriétés disponibles**.
+propriétés n’ordonne que **Propriétés disponibles**. Une propriété **Entité** dont le **Type** ou le **Type d’entité**
+change perd les champs choisis pour elle : la boîte de dialogue **Propriétés** vous prévient avant l’enregistrement.
 
 ## Modifier un type d’item
 
@@ -225,9 +250,9 @@ Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dial
   ne change tant que vous n’enregistrez pas.
 - **En-tête** : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête), puis sélectionnez
   **Enregistrer**.
-- **Disposition** : modifiez-la comme l’explique
-  [Configurer la disposition de la carte](#configurer-la-disposition-de-la-carte), puis sélectionnez **Enregistrer**,
-  qui reste indisponible tant que vous n’avez déplacé aucune propriété.
+- **Disposition** : modifiez-la comme l’explique [Configurer la disposition de la
+  carte](#configurer-la-disposition-de-la-carte), puis sélectionnez **Enregistrer**, qui reste indisponible tant que
+  vous n’avez rien changé.
 
 ### Supprimer une propriété utilisée dans l’en-tête
 

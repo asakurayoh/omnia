@@ -78,8 +78,14 @@ pub fn configure() -> ApplicationBuilder {
                 middleware.trust_proxies(proxies);
             }
 
-            // A header's prefixes and suffixes keep their spaces, which decide where two values are joined.
-            let affixes = ["header.*.prefix", "header.*.suffix"];
+            // The prefixes and suffixes of a header and of a layout keep their spaces, which decide where two values
+            // are joined.
+            let affixes = [
+                "header.*.prefix",
+                "header.*.suffix",
+                "layout.fields.*.prefix",
+                "layout.fields.*.suffix",
+            ];
             middleware.replace(TrimStrings::except(affixes));
             middleware.replace(ConvertEmptyStringsToNull::except(affixes));
 

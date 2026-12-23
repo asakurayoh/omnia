@@ -25,10 +25,10 @@ shared:
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs, foreign ids and rules that make no sense |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
-| `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that a header of an item type shows, and `LinkedEntity`, the entity it takes them from |
+| `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that an item type shows, and `LinkedEntity`, the entity it takes them from |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation |
 | `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
-| `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout` |
+| `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout`, and of the [fields of an entity](item-types.md#fields-of-an-entity) on an item's card |
 
 ## Routes
 
@@ -37,7 +37,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types that link to each type (`linkedItemTypes`) and of those whose header shows each property (`fieldItemTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types that link to each type (`linkedItemTypes`) and of those that show each property (`fieldItemTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -53,26 +53,27 @@ kind](item-types.md#when-items-use-a-property), and the confirmation of a deleti
 change of the header, or of the format of a property, also gives the entities their new
 [titles](entities.md#the-title).
 
-## Properties shown in the headers of item types
+## Properties shown by item types
 
-The header of an item type can show [fields of an entity](item-types.md#fields-of-an-entity), like the nationality of a
-book's author. Renaming such a property changes nothing, since the header holds its id. Deleting it, or giving it a kind
-that doesn't fit a header, takes it out of these headers, after a confirmation
-(`actions::entity_types::replace_properties`):
+An item type can show [fields of an entity](item-types.md#fields-of-an-entity) in its header and in its [card
+layout](item-types.md#card-layout), like the nationality of a book's author. Renaming such a property changes nothing,
+since both hold its id. Deleting it, or giving it a kind that can't be a field, takes it out of them, after a
+confirmation (`actions::entity_types::replace_properties`):
 
 1. The page asks before it sends anything, in `RemoveFieldsDialog`
-   (`resources/js/components/types/remove-fields-dialog.tsx`): “Remove Nationality from the headers that show it?”, then
-   “Nationality is a field in the header of the item type Books.” It takes the names from `fieldItemTypes`. **Cancel**
-   goes back to the unsaved properties.
-2. **Save and remove** sends the properties with the ids of those that leave the headers in `remove_fields`.
-3. The headers change in the transaction that saves the properties. Templates that become identical are merged, and an
-   entry left without fields shows the entities' titles.
+   (`resources/js/components/types/remove-fields-dialog.tsx`): “Remove Nationality from the item types that show it?”,
+   then “The item type Books shows Nationality in its header or on its cards.” It takes the names from `fieldItemTypes`.
+   **Cancel** goes back to the unsaved properties.
+2. **Save and remove** sends the properties with the ids of those that leave the item types in `remove_fields`.
+3. The headers and the layouts change in the transaction that saves the properties. Templates that become identical are
+   merged, and a property left without fields shows the entities' titles.
 
-The server refuses a property missing from `remove_fields` on `header_fields.<property id>`
-(`errors.property_in_headers`), and saves nothing. The page then asks too, since a header got the field after it loaded.
+The server refuses a property missing from `remove_fields` on `item_type_fields.<property id>`
+(`errors.property_in_item_types`), and saves nothing. The page then asks too, since an item type got the field after it
+loaded.
 
 A property that entities have a value for is refused before all this. `manage entity types` is enough: the user doesn't
-need `manage item types`. The activity log has an entry for each item type whose header changed.
+need `manage item types`. The activity log has an entry for each item type that changed.
 
 The item types that link to the type are locked before its own row (`ItemType::hold_linking_to`), in the order that
 saving an item type takes the locks, so that the two don't block each other.
@@ -149,10 +150,11 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `card` | The card of the layout's preview |
 | `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
 | `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities, and with values for them, in each property. Without it, the property dialog doesn't offer the kind |
-| `fieldItemTypes` | For entity types only, the names of the item types whose header [shows each property](#properties-shown-in-the-headers-of-item-types) |
+| `fieldItemTypes` | For entity types only, the names of the item types that [show each property](#properties-shown-by-item-types) |
 
-In these components, a layout is always named areas (`Areas`, in `resources/js/lib/item-layout.ts`). An entity type has
-one, `list`: `resources/js/pages/EntityTypes/Index.tsx` wraps the server's list into it, and `layoutField` unwraps it.
+In these components, a layout is a `Layout` (`resources/js/lib/item-layout.ts`): named areas (`Areas`), and apart from
+them the fields of the entities they show. An entity type has one area, `list`, and no fields:
+`resources/js/pages/EntityTypes/Index.tsx` wraps the server's list into it, and `layoutField` unwraps it.
 
 ## Activity log
 

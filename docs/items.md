@@ -53,7 +53,7 @@ Both pages render `Collection` (`collection::render`) with:
 - `entityTypes`, the entity types with their properties and header, for the [links to entities](#links-to-entities);
 - `linkedEntities`, the entities that the items of the page link to, or have as the value of a link, by id
   (`Entity::linked_to`, one query for the page). Each has its `title`, `null` when it's untitled, and in `values` only
-  the properties that a header shows as [fields](item-types.md#fields-of-an-entity).
+  the properties that a header or a card layout shows as [fields](item-types.md#fields-of-an-entity).
 
 `POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
@@ -240,11 +240,12 @@ forms:
 
 - `named`, for titles, subtitles and messages: each entity once, with its name and the values of its
   [fields](item-types.md#fields-of-an-entity), which `renderHeader` chooses from.
-- `detailed`, for the properties of the card, as text: each entity once, at the place of its first row, followed by its
-  values in parentheses, like “Keanu Reeves (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)”. An entity without a
-  value has its name alone. A yes/no shows its label when it's yes, and nothing otherwise. A stand-in (`uncopiedHyphen`)
-  replaces the hyphens of an ISBN, which `ShownValue` shows as generated content: copying the ISBN gives its digits
-  only, and a screen reader still reads the hyphens.
+- `detailed`, for the properties of the card, with the entities as [segments](item-types.md#rendering): each once, at
+  the place of its first row, by the fields that the [card layout](item-types.md#card-layout) chooses or by its name,
+  followed by its values in parentheses, like “Keanu Reeves · Canadian (Neo, Thomas Anderson), Laurence Fishburne
+  (Morpheus)”. An entity without a value has nothing after it. A yes/no shows its label when it's yes, and nothing
+  otherwise. A stand-in (`uncopiedHyphen`) replaces the hyphens of an ISBN, which `UncopiedHyphens` shows as generated
+  content: copying the ISBN gives its digits only, and a screen reader still reads the hyphens.
 
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).

@@ -71,8 +71,8 @@ whole, the links and the avatar menu.
     changed;
   - a form kept in local state, like the property dialog, and the page's own errors, like the setup token's, call
     `useClearChangedErrors` over their values;
-  - a list that shows the errors of its entries as its own, like the property list, clears them all when it changes
-    (`clearPropertiesErrors`, in `resources/js/lib/property-errors.ts`).
+  - a list that shows the errors of its entries as its own, like the property list or the card layout, clears them all
+    when it changes (`clearErrorsUnder`, in `resources/js/lib/field-errors.ts`).
 - **A choice among records that every user adds, or of several values, is a `Combobox`**
   (`resources/js/components/ui/combobox.tsx`, shadcn's adapted to `@ui-sdk/react`), like the entities of an item. A
   dropdown of anything else, like kinds, the types that administrators define or a filter, stays a `Select`. Don't run

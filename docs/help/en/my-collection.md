@@ -141,10 +141,10 @@ Items show newest first, one card each. A card shows:
   Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
 
 An author or a publisher that is an entity shows by its current name: when someone renames it, your cards follow.
-Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. The title and the subtitle can also show
-other details of an entity, like “Terry Pratchett · British”, which follow its changes too. A value filled in for an
-entity follows it in parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s
-**Yes**, and not at all otherwise.
+Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. The card can also show other details of an
+entity, like “Terry Pratchett · British”, which follow its changes too. A value filled in for an entity follows it in
+parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s **Yes**, and not at
+all otherwise.
 
 An ISBN shows with hyphens, like “978-2-07-036822-8”. Copied from the properties of a card, it gives its digits only,
 ready to paste in a search; copied from a title or a subtitle, it keeps its hyphens.

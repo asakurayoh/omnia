@@ -170,7 +170,8 @@ pub async fn demo_data() -> laravel::Result<User> {
     let laurence_fishburne = actor(&actors, "Laurence Fishburne", "American").await?;
     let carrie_anne_moss = actor(&actors, "Carrie-Anne Moss", "Canadian").await?;
 
-    let author = named_with_nationality(&authors);
+    let mut author = entry("author");
+    author["fields"] = name_and(&authors, "nationality");
     let books = item_type(
         ("Book", "Books", Gender::Masculine, "books"),
         json!([
@@ -192,7 +193,10 @@ pub async fn demo_data() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [author] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
-        json!({ "left": ["publisher"], "right": ["read"], "wide": ["summary"] }),
+        json!({
+            "left": ["publisher"], "right": ["read"], "wide": ["summary"],
+            "fields": { "publisher": name_and(&publishers, "city") },
+        }),
     )
     .await?;
     let records = item_type(
@@ -375,22 +379,20 @@ fn secondary(mut entry: Value) -> Value {
     entry
 }
 
-/// The authors of a book, each with a smaller nationality, like “Frank Herbert · American”.
-fn named_with_nationality(authors: &EntityType) -> Value {
+/// What shows of an entity: its name, then a smaller `detail`, like “Frank Herbert · American”.
+fn name_and(entity_type: &EntityType, detail: &str) -> Value {
     let id = |slug: &str| {
-        authors
+        entity_type
             .properties
             .iter()
             .find(|property| property.slug == slug)
             .map(|property| property.id)
     };
-    let mut author = entry("author");
-    author["fields"] = json!([
-        { "property": id("name") },
-        { "property": id("nationality"), "prefix": "· ", "secondary": true },
-    ]);
 
-    author
+    json!([
+        { "property": id("name") },
+        { "property": id(detail), "prefix": "· ", "secondary": true },
+    ])
 }
 
 async fn item_type(

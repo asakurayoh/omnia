@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { entityHeading, entityName, linksText, titleTextProperty, withDetails, withTitles } from '@/lib/entity-links';
+import {
+    entityHeading,
+    entityName,
+    linkSegments,
+    linksText,
+    titleTextProperty,
+    withDetails,
+    withTitles,
+} from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
-import { plainText, renderHeader } from '@/lib/item-header';
+import { plainText, renderHeader, type ShownEntity } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
-import type { EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
+import type { EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
     id,
@@ -126,7 +134,59 @@ describe('the values associated with entities', () => {
         const shown = (id: string) => ({ name: nameOf(id), values: {} });
 
         expect(withTitles(film, values, shown)).toEqual({ actors: [shown('keanu')] });
-        expect(withDetails(film, values, nameOf)).toEqual({ actors: 'Keanu Reeves (Neo, Thomas Anderson)' });
+        expect(withDetails(film, values, shown)).toEqual({
+            actors: [{ text: 'Keanu Reeves (Neo, Thomas Anderson)', secondary: false }],
+        });
+    });
+});
+
+describe('the fields of entities on a card', () => {
+    const role: LinkValue = { label: 'Role', kind: 'text', entity_type_id: null, required: false };
+    const actors: Record<string, ShownEntity> = {
+        keanu: { name: 'Keanu Reeves', values: { name: 'Keanu Reeves', nationality: 'Canadian' } },
+        laurence: { name: 'Laurence Fishburne', values: { name: 'Laurence Fishburne', nationality: ' ' } },
+        nobody: { name: 'Untitled actor', values: {} },
+    };
+    const name = { property: 'name', prefix: '', suffix: '', secondary: false };
+    const nationality = { property: 'nationality', prefix: '· ', suffix: '', secondary: true };
+    const shown = (links: StoredLink[], fields: EntityField[], linkValue?: LinkValue) =>
+        linkSegments(links, 'actors', (id) => actors[id], linkValue, fields);
+
+    it('shows each with its display, then the values associated with the entity', () => {
+        const links = [
+            { entity: 'keanu', value: 'Neo' },
+            { entity: 'laurence', value: 'Morpheus' },
+            { entity: 'keanu', value: 'Thomas Anderson' },
+        ];
+
+        expect(shown(links, [name, nationality], role)).toEqual([
+            { text: 'Keanu Reeves ', secondary: false },
+            { text: '· Canadian', secondary: true },
+            { text: ' (Neo, Thomas Anderson), Laurence Fishburne (Morpheus)', secondary: false },
+        ]);
+    });
+
+    it('leaves out an empty field, and shows the name of an entity without any', () => {
+        expect(plainText(shown(['laurence', 'keanu'], [nationality]))).toBe('Laurence Fishburne, · Canadian');
+        expect(plainText(shown(['nobody'], [name, nationality]))).toBe('Untitled actor');
+    });
+
+    it('puts a single space before the associated values', () => {
+        const spaced = { ...nationality, prefix: '', suffix: ' ' };
+
+        expect(plainText(shown([{ entity: 'keanu', value: 'Neo' }], [spaced], role))).toBe('Canadian (Neo)');
+    });
+
+    it('takes the fields of each property, by its id', () => {
+        const film = [property('actors', 'entity', 'actors'), property('extras', 'entity', 'actors')];
+        const values = withDetails(film, { actors: ['keanu'], extras: ['keanu'] }, (id) => actors[id], {
+            actors: [nationality],
+        });
+
+        expect(values).toEqual({
+            actors: [{ text: '· Canadian', secondary: true }],
+            extras: [{ text: 'Keanu Reeves', secondary: false }],
+        });
     });
 });
 
@@ -147,14 +207,14 @@ describe('the format of the texts', () => {
             isbn: '978-2-07-036822-8',
             publisher: [gallimard],
         });
-        expect(withDetails(book, values, () => 'Gallimard')).toEqual({
+        expect(withDetails(book, values, () => gallimard)).toEqual({
             isbn: withHyphens('978-2-07-036822-8'),
-            publisher: withHyphens('Gallimard (2-070-36822-X)'),
+            publisher: [{ text: withHyphens('Gallimard (2-070-36822-X)'), secondary: false }],
         });
     });
 
     it('leaves the hyphens typed in a value that is not in the format', () => {
-        expect(withDetails(book, { isbn: '978-0' }, () => '')).toEqual({ isbn: '978-0' });
+        expect(withDetails(book, { isbn: '978-0' }, () => ({ name: '', values: {} }))).toEqual({ isbn: '978-0' });
     });
 });
 

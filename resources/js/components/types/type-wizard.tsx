@@ -13,9 +13,10 @@ import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
 import { fieldChoices } from '@/lib/entity-fields';
+import { clearErrorsUnder } from '@/lib/field-errors';
 import { pruneTemplates } from '@/lib/item-header';
-import { keepProperties, layoutFields } from '@/lib/item-layout';
-import { clearPropertiesErrors, propertiesErrorFields } from '@/lib/property-errors';
+import { keepLayout, layoutFields } from '@/lib/item-layout';
+import { propertiesErrorFields } from '@/lib/property-errors';
 import type { TypeName, PropertyDraft } from '@/types';
 
 type Props = {
@@ -129,14 +130,9 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                 return;
             }
 
-            // Step 4 keeps where the properties are, without those deleted since; new ones are available.
-            form.setData(
-                'layout',
-                keepProperties(
-                    form.data.layout,
-                    properties.map(({ key }) => key),
-                ),
-            );
+            // Step 4 keeps where the properties are, without those deleted since; new ones are available. The fields of
+            // their entities stay too, as long as the properties offer them.
+            form.setData('layout', keepLayout(form.data.layout, properties, fieldChoices(family.links?.entityTypes)));
             setStep(3);
             return;
         }
@@ -184,7 +180,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                             properties={form.data.properties}
                             onChange={(properties) => {
                                 form.setData('properties', properties);
-                                clearPropertiesErrors(form);
+                                clearErrorsUnder(form, 'properties');
                             }}
                             errors={form.errors}
                             onRefusalSeen={() => form.clearErrors()}
@@ -202,7 +198,10 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                     {step === 3 && form.data.header && (
                         <LayoutEditor
                             value={form.data.layout}
-                            onChange={(layout) => form.setData('layout', layout)}
+                            onChange={(layout) => {
+                                form.setData('layout', layout);
+                                clearErrorsUnder(form, 'layout');
+                            }}
                             properties={form.data.properties}
                             singular={form.data.singular}
                             gender={form.data.gender}
