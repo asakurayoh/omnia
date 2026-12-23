@@ -22,6 +22,8 @@ type Props = {
     valueCounts?: Record<string, number>;
     /** The names of the item types that link to each entity type, by its id: it can't be deleted. */
     linkedItemTypes?: Record<string, string[]>;
+    /** The names of the other entity types that link to each one, the same way. */
+    linkedEntityTypes?: Record<string, string[]>;
     /** How many entities of each entity type have an image, by its id; types without any are left out. */
     imageCounts?: Record<string, number>;
     /** What the page has under the types. */
@@ -29,7 +31,15 @@ type Props = {
 };
 
 /** The page of the item types, or of the entity types: their cards, and the dialogs that create and edit them. */
-export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, imageCounts = {}, children }: Props) {
+export function TypesPage({
+    family,
+    types,
+    valueCounts,
+    linkedItemTypes = {},
+    linkedEntityTypes = {},
+    imageCounts = {},
+    children,
+}: Props) {
     const t = useTranslation();
     const { path, texts } = family;
     // Dragging shows the new order at once, before the server has saved it.
@@ -51,24 +61,29 @@ export function TypesPage({ family, types, valueCounts, linkedItemTypes = {}, im
     // A shared property that changes while the dialog is open changes the type too.
     const editedProperties = types.find(({ id }) => id === editingProperties?.id) ?? editingProperties;
 
-    const isLinked = ({ id }: ManagedType) => (linkedItemTypes[id] ?? []).length > 0;
+    const isLinked = ({ id }: ManagedType) => !!(linkedItemTypes[id]?.length || linkedEntityTypes[id]?.length);
 
     const refusalOf = ({ type: { id, plural }, error }: NonNullable<typeof undeletable>): Refusal => {
-        const names = linkedItemTypes[id] ?? [];
+        const sentences = (
+            [
+                ['entity_types.used', linkedItemTypes[id]],
+                ['entity_types.used_by_entity_types', linkedEntityTypes[id]],
+            ] as const
+        ).flatMap(([key, names = []]) =>
+            names.length > 0 ? [t(`${key}_${names.length === 1 ? 'one' : 'other'}`, { names: t.list(names) })] : [],
+        );
 
         return {
             title: t('entity_types.delete_refused_title', { name: plural }),
             description:
-                names.length > 0
-                    ? t(`entity_types.used_${names.length === 1 ? 'one' : 'other'}`, { names: t.list(names) })
-                    : (t.message(error) ?? t('errors.entity_type_in_use')),
+                sentences.length > 0 ? sentences.join(' ') : (t.message(error) ?? t('errors.entity_type_in_use')),
         };
     };
 
     const remove = (type: ManagedType) =>
         router.delete(`${path}/${type.id}`, {
             preserveScroll: true,
-            // An item type may have linked to it since the page loaded, or a shared property links to it.
+            // Another type may have linked to it since the page loaded, or a shared property links to it.
             onError: (errors) => setUndeletable({ type, error: errors.entity_type }),
         });
 

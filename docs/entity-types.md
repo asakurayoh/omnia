@@ -8,16 +8,17 @@ What users add to a type, on its own page, is in [Entities](entities.md).
 
 ## Data
 
-`entity_types` (`app::models::EntityType`) has the [columns of `item_types`](item-types.md#data), but its `layout` is a
-[list](#card-layout), and it has one more, `allows_image`, `false` by default (see [allowing an
+`entity_types` (`app::models::EntityType`) has the [columns of `item_types`](item-types.md#data), but its `layout` has a
+[single list](#card-layout), and it has one more, `allows_image`, `false` by default (see [allowing an
 image](#allowing-an-image)). Its `slug` is unique among entity types only, so an item type may have the same one.
 
-`entity_type_properties` (`app::models::EntityTypeProperty`) has the columns of `item_type_properties`, with
-`entity_type_id` instead of `item_type_id`, and the same deferrable unique constraint, on `(entity_type_id, slug)`. It
-has neither the columns nor the kind of the [properties that link to
-entities](item-types.md#properties-that-link-to-entities): `EntityType::save_properties` refuses the `entity` kind
-(`errors.invalid` on `properties.{i}.kind`). It refuses `shared_property_id` and `share` too: only item types [share
-properties](item-types.md#shared-properties).
+`entity_type_properties` (`app::models::EntityTypeProperty`) has the columns of `item_type_properties` and the same
+deferrable unique constraint, on `(entity_type_id, slug)`, with two differences:
+
+- `entity_type_id` is the type that has the property. The one that its [entities](#properties-that-link-to-entities) are
+  of is `linked_entity_type_id`, which requests and pages still call `entity_type_id`, as for an item type's property.
+- There is no `shared_property_id`: only item types [share properties](item-types.md#shared-properties), and
+  `EntityType::save_properties` refuses `shared_property_id` and `share`.
 
 The tables are separate from the item types' because the two will grow apart. What doesn't depend on the table is
 shared:
@@ -26,10 +27,13 @@ shared:
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs, foreign ids and rules that make no sense |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
-| `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that an item type shows, and `LinkedEntity`, the entity it takes them from |
+| `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |
+| `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that another type shows, and `LinkedEntity`, the entity it takes them from |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation |
 | `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
-| `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout`, and of the [fields of an entity](item-types.md#fields-of-an-entity) on an item's card |
+| `src/models/records.rs` | `Records`, the queries on the values of items or of entities: how many use a property or an entity, and deleting the values associated with entities |
+| `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout`, and of the [fields of an entity](item-types.md#fields-of-an-entity) on a card |
+| `src/actions/values.rs` | `checked`, which checks the values a form sends, links included, and `record`, which logs them with the titles of their entities |
 
 ## Routes
 
@@ -38,7 +42,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types that link to each type (`linkedItemTypes`) and of those that show each property (`fieldItemTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -49,35 +53,75 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 They behave like the item types' ([creating](item-types.md#creating-a-type), [editing](item-types.md#editing-a-type),
 [header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
-count where items do: a property they have a value for [can't be deleted nor change
-kind](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
+count where items do: a property they have a value for [can't be deleted, nor change kind or entity
+type](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
 change of the header, or of the format of a property, also gives the entities their new
 [titles](entities.md#the-title).
 
-## Properties shown by item types
+## Properties that link to entities
 
-An item type can show [fields of an entity](item-types.md#fields-of-an-entity) in its header and in its [card
-layout](item-types.md#card-layout), like the nationality of a book's author. Renaming such a property changes nothing,
-since both hold its id. Deleting it, or giving it a kind that can't be a field, takes it out of them, after a
-confirmation (`actions::entity_types::replace_properties`):
+A property of an entity type can link to entities too, of any type, its own included: a publisher to its country, or to
+the publisher that owns it. It follows the [rules of an item type's](item-types.md#properties-that-link-to-entities),
+[the value for each entity](item-types.md#a-value-for-each-entity) included. Two things are particular to entity types.
+
+**A new type can't link to itself,** since it doesn't exist while the wizard is open. Add such a property afterwards,
+from **Properties**.
+
+**A title can't need itself.** The [stored title](entities.md#titles-made-of-other-entities) of an entity is made from
+those of the entities in its type's title, so a header that would loop is refused:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| A property that links to its own type, in a title or a subtitle | `header.templates.{i}.{title\|subtitle}.{j}.property` | `errors.header_own_type` |
+| A property whose entities need, for their title, that of this type, directly or through other types | `header.templates.{i}.title.{j}.property` | `errors.header_loop` |
+| The same, when the property is already in the title and starts to link to such a type | `properties.{i}.entity_type_id` | `errors.header_loop` |
+
+The message names the property. A property that links to its own type stays allowed in the form and on the card, and
+the header editor doesn't offer it (`fitsHeader`). When a property of the header starts to link to its own type, saving
+the properties takes it out, as for a [kind that no longer fits](item-types.md#when-properties-change). Only titles
+are stored, so a subtitle may show a type whose title or subtitle shows this one.
+
+`Titles::loop_through` (`src/models/titles.rs`) finds a loop once the header or the properties are written, in their
+transaction, which it cancels. Two headers that are fine alone could loop together, so both saves first lock every
+entity type.
+
+### Locks
+
+Every transaction takes its locks in the same order, after those of the [shared properties and the item
+types](item-types.md#locks):
+
+1. **The entity types, all of them, by id,** in one query. A change of a header, of properties, of a layout or of the
+   order of the types locks them for itself (`EntityType::lock_all`); saving an entity shares them
+   (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves don't wait for each
+   other. Renaming or deleting a type locks its row only.
+2. **The entities,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
+
+`tests/concurrent_saves.rs` runs two saves at once against these rules.
+
+## Properties shown by other types
+
+An item type, or another entity type, can show [fields of an entity](item-types.md#fields-of-an-entity) in its header
+and in its card layout, like the nationality of a book's author, or the continent of a publisher's country. Renaming
+such a property changes nothing, since both hold its id. Deleting it, or giving it a kind that can't be a field, takes
+it out of them, after a confirmation (`actions::entity_types::replace_properties`):
 
 1. The page asks before it sends anything, in `RemoveFieldsDialog`
-   (`resources/js/components/types/remove-fields-dialog.tsx`): “Remove Nationality from the item types that show it?”,
-   then “The item type Books shows Nationality in its header or on its cards.” It takes the names from `fieldItemTypes`.
-   **Cancel** goes back to the unsaved properties.
-2. **Save and remove** sends the properties with the ids of those that leave the item types in `remove_fields`.
+   (`resources/js/components/types/remove-fields-dialog.tsx`): “Remove Nationality from the types that show it?”, then
+   “The type Books shows Nationality in its header or on its cards.” It takes the names from `showingTypes`. **Cancel**
+   goes back to the unsaved properties.
+2. **Save and remove** sends the properties with the ids of those that leave the other types in `remove_fields`.
 3. The headers and the layouts change in the transaction that saves the properties. Templates that become identical are
-   merged, and a property left without fields shows the entities' titles.
+   merged, a property left without fields shows the entities' titles, and entities get the titles this makes.
 
-The server refuses a property missing from `remove_fields` on `item_type_fields.<property id>`
-(`errors.property_in_item_types`), and saves nothing. The page then asks too, since an item type got the field after it
+The server refuses a property missing from `remove_fields` on `shown_fields.<property id>`
+(`errors.property_in_other_types`), and saves nothing. The page then asks too, since another type got the field after it
 loaded.
 
 A property that entities have a value for is refused before all this. `manage entity types` is enough: the user doesn't
-need `manage item types`. The activity log has an entry for each item type that changed.
+need `manage item types`. The activity log has an entry for each type that changed.
 
-The item types that link to the type are locked before its own row (`ItemType::hold_linking_to`), in the order that
-saving an item type takes the locks, so that the two don't block each other.
+The item types that link to the type are locked before the entity types (`ItemType::hold_linking_to`), in the [order of
+the locks](#locks).
 
 ## Allowing an image
 
@@ -102,34 +146,39 @@ log has one entry, the type's, with the number of images (`images`), rather than
 
 ## Deleting a type
 
-A type that a property of an item type links to, or whose entities are the
-[value](item-types.md#a-value-for-each-entity) it associates with others, can't be deleted, whether items use the
-property or not: `actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). The page
-refuses it first, in a [refusal dialog](design.md#feedback) that names the item types from `linkedItemTypes`: “The
-Authors entity type can’t be deleted”, then “A property of the item type Books links to it.” A [shared
-property](item-types.md#shared-properties) that no item type uses refuses it too, with
-`errors.entity_type_in_shared_property`, which the page shows in the same dialog. Otherwise, deleting works as for an
-[item type](item-types.md#deleting-a-type).
+A type that a property of an item type or of another entity type links to, or whose entities are the
+[value](item-types.md#a-value-for-each-entity) it associates with others, can't be deleted, whether the property has
+values or not: `actions::entity_types::delete` refuses it on `entity_type` (`errors.entity_type_in_use`). A type that
+only links to itself can be. The page refuses it first, in a [refusal dialog](design.md#feedback) that names the types
+from `linkedItemTypes` and `linkedEntityTypes`: “The Countries entity type can’t be deleted”, then “A property of the
+entity type Publishers links to it.” A [shared property](item-types.md#shared-properties) that no item type uses refuses
+it too, with `errors.entity_type_in_shared_property`, which the page shows in the same dialog. Otherwise, deleting works
+as for an [item type](item-types.md#deleting-a-type).
 
 ## Card layout
 
 The layout says which properties an entity's card shows under its header, and in which order. `entity_types.layout` is
-JSON (`jsonb`), an `Option<EntityTypeLayout>`: a list of property ids.
+JSON (`jsonb`), an `Option<EntityTypeLayout>`: `list`, property ids in their order, and `fields`, what the card shows of
+each entity they link to, as in an [item type's](item-types.md#shape-1).
 
 ```json
-["01J…", "01J…"]
+{
+  "list": ["01J…", "01J…"],
+  "fields": { "01J…": [{ "property": "01J…", "prefix": "", "suffix": "", "secondary": false }] }
+}
 ```
 
-As for an item type, only placed properties are stored, a layout with nothing placed is `NULL`, and a deleted property
-leaves it (`EntityTypeLayout::keeping`). Requests send the slugs, in the same shape, which `EntityTypeLayout::resolve`
+As for an item type, only placed properties are stored, a layout with nothing placed is `NULL`, and what no longer fits
+leaves it (`EntityTypeLayout::keeping`). Requests send the slugs, in the same shape, which `EntityLayoutFields::resolve`
 turns into ids:
 
 | Refused | Error on | Key |
 | --- | --- | --- |
-| No `layout`, on `PUT …/layout`. An empty list is accepted, and stores `NULL` | `layout` | `errors.required` |
-| A slug that isn't a property of the type | `layout.{i}` | `errors.invalid` |
-| A property already placed (on the second one) | `layout.{i}` | `errors.layout_property_twice` |
-| More than 100 properties | `layout` | `errors.invalid` |
+| No `layout`, or an empty object, on `PUT …/layout`. An empty `list` is accepted, and stores `NULL` | `layout` | `errors.required` |
+| A slug that isn't a property of the type | `layout.list.{i}` | `errors.invalid` |
+| A property already placed (on the second one) | `layout.list.{i}` | `errors.layout_property_twice` |
+| More than 100 properties | `layout.list` | `errors.invalid` |
+| Fields for a property that isn't placed, or that the header would refuse | `layout.fields.{slug}…` | As for an [item type](item-types.md#validation-1) |
 
 `EntityCardContent` (`resources/js/components/entities/entity-card.tsx`) renders a card: the title and subtitle, then
 the listed properties that have a value, in order. A long text goes under its label, the others beside theirs. The card
@@ -152,13 +201,12 @@ them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, 
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
 | `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
-| `links` | For item types only, what their [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items with several entities, and with values for them, in each property. Without it, the property dialog doesn't offer the kind |
+| `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property |
 | `sharing` | For item types only, the [shared properties](item-types.md#shared-properties), and the item types to tell which use each. Without it, nothing about sharing shows |
-| `fieldItemTypes` | For entity types only, the names of the item types that [show each property](#properties-shown-by-item-types) |
+| `showingTypes` | For entity types only, the names of the types that [show each property](#properties-shown-by-other-types) |
 
 In these components, a layout is a `Layout` (`resources/js/lib/item-layout.ts`): named areas (`Areas`), and apart from
-them the fields of the entities they show. An entity type has one area, `list`, and no fields:
-`resources/js/pages/EntityTypes/Index.tsx` wraps the server's list into it, and `layoutField` unwraps it.
+them the fields of the entities they show. An entity type has one area, `list`.
 
 ## Activity log
 

@@ -38,12 +38,12 @@ export function entityName(
     return title ?? untitled(type?.singular ?? '', t);
 }
 
-/**
- * The title and the subtitle of an entity from its type's header, as plain text; the title is `null` when it's
- * untitled.
- */
-export function entityHeading(type: EntityType, entity: Entity): { title: string | null; subtitle: string } {
-    const rendered = renderHeader(type.header.templates, shownTexts(type.properties, entity.values));
+/** The title and the subtitle of an entity as plain text; the title is `null` when it's untitled. */
+export type Heading = { title: string | null; subtitle: string };
+
+/** Those that its type's header gives, with the entities it links to from `entityOf`. */
+export function entityHeading(type: EntityType, entity: Entity, entityOf: ShownEntityOf): Heading {
+    const rendered = renderHeader(type.header.templates, withTitles(type.properties, entity.values, entityOf));
 
     return { title: rendered && plainText(rendered.title), subtitle: rendered ? plainText(rendered.subtitle) : '' };
 }
@@ -108,8 +108,8 @@ export function linksText(
 }
 
 /**
- * The values other than links with each text in the format of its property, whose hyphens are `hyphen`: an entity has
- * no other, since it links to nothing.
+ * The values other than links with each text in the format of its property, whose hyphens are `hyphen`. What is shown of
+ * an entity has no other: fields go one level deep only.
  */
 export function shownTexts(properties: Property[], values: StoredValues, hyphen = '-'): Values {
     const rules = new Map(properties.map((property) => [property.id, property.rules]));
@@ -139,7 +139,8 @@ function mapLinks<T>(
 }
 
 /**
- * The values of an item as its title and subtitle show them: each entity of a property once, whatever its value there.
+ * The values of an item or an entity as its title and subtitle show them: each entity of a property once, whatever its
+ * value there.
  */
 export function withTitles(properties: Property[], values: StoredValues, entityOf: ShownEntityOf): TitleValues {
     return {
@@ -151,8 +152,9 @@ export function withTitles(properties: Property[], values: StoredValues, entityO
 }
 
 /**
- * The values of an item as the rest of its card shows them: its entities by the `fields` of their property, or by their
- * names, with the values associated with them. The hyphens of a format aren't copied, those of `entityOf` included.
+ * The values of an item or an entity as the rest of its card shows them: its entities by the `fields` of their property,
+ * or by their names, with the values associated with them. The hyphens of a format aren't copied, those of `entityOf`
+ * included.
  */
 export function withDetails(
     properties: Property[],

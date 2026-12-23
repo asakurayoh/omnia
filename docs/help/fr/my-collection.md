@@ -115,7 +115,8 @@ contenir, comme le lieu où une photo a été prise, mais n’affiche que des co
 ## Choisir un auteur, un éditeur ou une autre entité
 
 Certains champs lient l’item à des [entités](entities.md), comme les auteurs d’un livre. Tout le monde les partage :
-vous les choisissez donc dans une liste, plutôt que de les taper.
+vous les choisissez donc dans une liste, plutôt que de les taper. Le formulaire d’une entité fonctionne de la même
+façon, comme celui d’un éditeur pour son pays.
 
 1. Sélectionnez le champ : sa liste s’ouvre, en ordre alphabétique. Une précision en gris, comme « Américain »,
    distingue deux personnes du même nom.
@@ -148,6 +149,9 @@ Thomas Anderson) ».
 
 La nouvelle entité est choisie dans votre item, et tout le monde peut maintenant l’utiliser. **Annuler** revient à votre
 item. Dans les deux cas, le formulaire de l’item garde ce que vous y avez rempli.
+
+Le formulaire de la nouvelle entité peut aussi avoir un **+**, comme celui d’un éditeur pour son pays. Le formulaire
+suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par le menu **Entités**.
 
 ## Consulter sa collection
 

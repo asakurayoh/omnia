@@ -24,6 +24,8 @@ const fieldLabels: Record<string, TranslationKey> = {
     required: 'properties.required',
     shared_property_id: 'shared_properties.badge',
     entity_type_id: 'properties.entity_type',
+    // An entity type's property: `entity_type_id` is there the type it belongs to.
+    linked_entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
     link_value: 'activity.field_link_value',
     rules: 'activity.field_rules',
@@ -183,7 +185,7 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
         if (field === 'locale' && typeof raw === 'string' && raw in locales) {
             return locales[raw as Locale];
         }
-        if (field === 'entity_type_id' && typeof raw === 'string') {
+        if ((field === 'entity_type_id' || field === 'linked_entity_type_id') && typeof raw === 'string') {
             return entityTypes.get(raw) ?? t('activity.deleted_entity_type');
         }
         if (field === 'link_value') {
@@ -280,8 +282,9 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
 
     // Those that the entities of a property no longer have.
     if (typeof props.values_deleted === 'number') {
+        const key = entry.subject_type === 'entity_type_property' ? 'entity_values_deleted' : 'values_deleted';
         lines.push(
-            t(`activity.values_deleted_${props.values_deleted === 1 ? 'one' : 'other'}`, {
+            t(`activity.${key}_${props.values_deleted === 1 ? 'one' : 'other'}`, {
                 count: props.values_deleted,
             }),
         );
@@ -290,7 +293,8 @@ export function details(entry: ActivityEntry, t: Translate, { itemTypes, entityT
     // What a property that links to entities was, once added or deleted.
     const property = isCreation ? attributes : isDeletion ? old : {};
     if (property.kind === 'entity') {
-        for (const field of ['entity_type_id', 'multiple', ...(property.link_value ? ['link_value'] : [])]) {
+        const linked = 'linked_entity_type_id' in property ? 'linked_entity_type_id' : 'entity_type_id';
+        for (const field of [linked, 'multiple', ...(property.link_value ? ['link_value'] : [])]) {
             lines.push(
                 t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );

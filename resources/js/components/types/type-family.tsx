@@ -33,9 +33,12 @@ type CardContent = {
 export type PropertyLinks = {
     /** With what can be shown of their entities, among their properties. */
     entityTypes: Pick<EntityType, 'id' | 'plural' | 'gender' | 'properties'>[];
-    /** How many items have several entities for each property, by property id; properties without any are left out. */
+    /**
+     * How many items, or entities, have several entities for each property, by property id; properties without any are
+     * left out.
+     */
     severalValuesCounts: Record<string, number>;
-    /** How many items associate a value with an entity of each property, the same way. */
+    /** How many associate a value with an entity of each property, the same way. */
     linkValueCounts: Record<string, number>;
 };
 
@@ -66,15 +69,15 @@ export type TypeFamily = {
     card: (content: CardContent) => ReactNode;
     /** Whether each type says if what it describes can have an image; an item always can. */
     imageOption: boolean;
-    /** What properties can link to, from the page of the item types; those of entity types link to nothing. */
+    /** What properties can link to, from the page of the types. */
     links?: PropertyLinks;
     /** The properties that several types can use, from the page of the item types; entity types share none. */
     sharing?: Sharing;
     /**
-     * The names of the item types that show each property, in their header or on their cards, by its id, from the page
-     * of the entity types; those that none shows are left out.
+     * The names of the other types, of items or of entities, that show each property, in their header or on their cards,
+     * by its id, from the page of the entity types; those that none shows are left out.
      */
-    fieldItemTypes?: Record<string, string[]>;
+    showingTypes?: Record<string, string[]>;
 };
 
 export const itemTypes: TypeFamily = {
@@ -119,7 +122,7 @@ export const entityTypes: TypeFamily = {
         list: { ArrowUp: ['list', 'available'], ArrowDown: ['list'] },
     },
     emptyLayout: () => ({ areas: { list: [] }, fields: {} }),
-    layoutField: ({ areas }) => areas.list,
+    layoutField: ({ areas: { list }, fields }) => ({ list, fields }),
     examples: entityExamples,
     imageOption: true,
     card: ({ areas: { list }, ...content }) => <EntityCardContent {...content} layout={list} />,

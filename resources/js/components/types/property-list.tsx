@@ -29,6 +29,7 @@ import {
     templatesUsing,
     propertiesLeavingHeader,
     withoutGoneFields,
+    withOwnType,
 } from '@/lib/item-header';
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
@@ -105,7 +106,7 @@ export function PropertyList({
     useEscapeCancelsDrag(dragging);
     const { error, refusal: serverRefusal } = propertiesErrors(errors);
     const templates = saved?.header.templates ?? [];
-    const removed = saved ? propertiesLeavingHeader(templates, properties) : new Set<string>();
+    const removed = saved ? propertiesLeavingHeader(templates, withOwnType(properties, saved.id)) : new Set<string>();
 
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
@@ -127,7 +128,7 @@ export function PropertyList({
     /** How many items or entities have a value for the property, if any does: they keep it as it is. */
     const usedBy = (property: PropertyDraft) => countSentence('properties.used', valueCounts, property);
 
-    /** How many items have several entities for the property, if any does. */
+    /** How many items or entities have several others for the property, if any does. */
     const severalIn = (property: PropertyDraft) =>
         countSentence('properties.multiple_used', links?.severalValuesCounts ?? {}, property);
 
@@ -165,8 +166,13 @@ export function PropertyList({
             return { title: t('properties.multiple_used_title', { name: property.label }), description: several };
         }
 
-        const wholeTitle = fitsHeader(property.kind) ? undefined : wholeTitleOf(property);
+        const [marked] = withOwnType([property], saved?.id);
+        const wholeTitle = fitsHeader(marked) ? undefined : wholeTitleOf(property);
         if (!wholeTitle) return;
+
+        if (marked.links_to_own_type) {
+            return { title: t('properties.own_type_refused_title', { name: property.label }), description: wholeTitle };
+        }
 
         return {
             title: t('properties.kind_refused_title', { name: property.label, kind: t(kindOf(property.kind).label) }),
@@ -184,7 +190,11 @@ export function PropertyList({
     });
 
     // Another entity type, or another kind, empties what the header shows of each entity.
-    const choices = fieldChoices(links?.entityTypes);
+    // A type that links to itself shows its own properties, as they'll be saved.
+    const own = properties.flatMap((property) => (property.id ? [{ ...property, id: property.id }] : []));
+    const choices = fieldChoices(
+        links?.entityTypes.map((type) => (type.id === saved?.id ? { ...type, properties: own } : type)),
+    );
     const fitting = withoutGoneFields(templates, properties, choices);
     const emptied = (saved?.properties ?? []).filter(
         ({ id }) => !removed.has(id) && fieldsOf(templates, id) > fieldsOf(fitting, id),

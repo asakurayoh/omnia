@@ -16,21 +16,21 @@ export function fieldChoices(entityTypes: Pick<EntityType, 'id' | 'properties'>[
 }
 
 function fitsField(kind: Property['kind']): boolean {
-    return fitsHeader(kind) && kind !== 'entity';
+    return kind !== 'entity' && fitsHeader({ kind });
 }
 
 /**
- * The saved properties of an entity type that saving `drafts` would take out of the headers and the cards of the item
- * types which show them, those with names in `itemTypes`: deleted, or of a kind that no longer fits.
+ * The saved properties of an entity type that saving `drafts` would take out of the headers and the cards of the other
+ * types which show them, those with names in `types`: deleted, or of a kind that no longer fits.
  */
-export function fieldsLeavingItemTypes(
+export function fieldsLeavingTypes(
     saved: Property[],
     drafts: PropertyDraft[],
-    itemTypes: Record<string, string[]>,
+    types: Record<string, string[]>,
 ): Property[] {
     return saved.filter(({ id }) => {
         const draft = drafts.find((draft) => draft.id === id);
 
-        return (itemTypes[id] ?? []).length > 0 && !(draft && fitsField(draft.kind));
+        return (types[id] ?? []).length > 0 && !(draft && fitsField(draft.kind));
     });
 }

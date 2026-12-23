@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use app::models::{EntityType, EntityTypeLayout, EntityTypeProperty, Gender, ItemType, PropertyKind, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -53,7 +55,7 @@ fn new_authors() -> Value {
         "header": { "subtitle_position": "below", "templates": [
             { "title": [{ "property": "nom" }], "subtitle": [{ "property": "naissance", "prefix": "(", "suffix": ")" }] },
         ] },
-        "layout": ["biographie", "naissance"],
+        "layout": { "list": ["biographie", "naissance"] },
     })
 }
 
@@ -77,8 +79,8 @@ async fn slugs(entity_type: &EntityType) -> laravel::Result<Vec<String>> {
 async fn layout(entity_type: &EntityType, slugs: &[&str]) -> laravel::Result<EntityTypeLayout> {
     let properties = properties(entity_type).await?;
 
-    Ok(EntityTypeLayout(
-        slugs
+    Ok(EntityTypeLayout {
+        list: slugs
             .iter()
             .map(|slug| {
                 properties
@@ -88,7 +90,8 @@ async fn layout(entity_type: &EntityType, slugs: &[&str]) -> laravel::Result<Ent
                     .id
             })
             .collect(),
-    ))
+        fields: BTreeMap::new(),
+    })
 }
 
 async fn reloaded(entity_type: &EntityType) -> laravel::Result<EntityType> {
@@ -171,7 +174,7 @@ async fn other_users_cannot_manage_entity_types(app: Application) -> laravel::Re
         .assert_forbidden();
     app.put(format!("{path}/layout"))
         .acting_as(&user)
-        .json(json!({ "layout": ["nom"] }))
+        .json(json!({ "layout": { "list": ["nom"] } }))
         .await
         .assert_forbidden();
     app.delete(&path).acting_as(&user).await.assert_forbidden();
@@ -217,7 +220,10 @@ async fn administrators_create_an_entity_type_in_one_go(app: Application) -> lar
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("entityTypes.1.layout", json!([properties[2].id, properties[1].id]));
+        .equals(
+            "entityTypes.1.layout",
+            json!({ "list": [properties[2].id, properties[1].id], "fields": {} }),
+        );
 
     Ok(())
 }
@@ -226,7 +232,7 @@ async fn administrators_create_an_entity_type_in_one_go(app: Application) -> lar
 async fn a_type_created_without_placing_a_property_has_no_layout(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let mut untouched = new_authors();
-    untouched["layout"] = json!([]);
+    untouched["layout"] = json!({ "list": [] });
     let mut without = new_authors();
     without["slug"] = json!("romancieres");
     without.as_object_mut().unwrap().remove("layout");
@@ -297,20 +303,28 @@ async fn an_invalid_entity_type_is_refused(app: Application) -> laravel::Result<
             "header.templates",
             "errors.header_templates_required",
         ),
-        (with("layout", json!(["editeur"])), "layout.0", "errors.invalid"),
         (
-            with("layout", json!(["nom", "naissance", "nom"])),
-            "layout.2",
+            with("layout", json!({ "list": ["editeur"] })),
+            "layout.list.0",
+            "errors.invalid",
+        ),
+        (
+            with("layout", json!({ "list": ["nom", "naissance", "nom"] })),
+            "layout.list.2",
             "errors.layout_property_twice",
         ),
-        (with("layout", json!(vec!["nom"; 101])), "layout", "errors.invalid"),
+        (
+            with("layout", json!({ "list": vec!["nom"; 101] })),
+            "layout.list",
+            "errors.invalid",
+        ),
     ];
     for (form, field, message) in refused {
         // A duplicate slug is only found once the header and the layout resolve, so those stay out of its way.
         let mut form = form;
         if field == "properties.1.slug" {
             form["header"]["templates"][0]["subtitle"] = json!([]);
-            form["layout"] = json!([]);
+            form["layout"] = json!({ "list": [] });
         }
         app.post("/entity-types")
             .acting_as(&admin)
@@ -442,40 +456,42 @@ async fn administrators_change_the_layout_of_an_entity_type(app: Application) ->
 
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "layout": ["biographie", "vivant", "naissance"] }))
+        .json(json!({ "layout": { "list": ["biographie", "vivant", "naissance"] } }))
         .follow_redirects()
         .await
         .assert_inertia()
         .component("EntityTypes/Index")
         .flash("toast.message", "types.layout_saved")
         .flash("toast.params.name", "Auteurs")
-        .has_count("entityTypes.0.layout", 3);
+        .has_count("entityTypes.0.layout.list", 3);
     let placed = Some(layout(&authors, &["biographie", "vivant", "naissance"]).await?);
     assert_eq!(reloaded(&authors).await?.layout, placed);
 
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "layout": ["nom", "ville", "nom"] }))
+        .json(json!({ "layout": { "list": ["nom", "ville", "nom"] } }))
         .await
         .assert_invalid_messages(&[
-            ("layout.1", "errors.invalid"),
-            ("layout.2", "errors.layout_property_twice"),
+            ("layout.list.1", "errors.invalid"),
+            ("layout.list.2", "errors.layout_property_twice"),
         ]);
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "layout": vec!["nom"; 101] }))
+        .json(json!({ "layout": { "list": vec!["nom"; 101] } }))
         .await
-        .assert_invalid_messages(&[("layout", "errors.invalid")]);
-    app.put(&path)
-        .acting_as(&admin)
-        .json(json!({}))
-        .await
-        .assert_invalid_messages(&[("layout", "errors.required")]);
+        .assert_invalid_messages(&[("layout.list", "errors.invalid")]);
+    for missing in [json!({}), json!({ "layout": {} })] {
+        app.put(&path)
+            .acting_as(&admin)
+            .json(missing)
+            .await
+            .assert_invalid_messages(&[("layout", "errors.required")]);
+    }
     assert_eq!(reloaded(&authors).await?.layout, placed);
 
     app.put(&path)
         .acting_as(&admin)
-        .json(json!({ "layout": [] }))
+        .json(json!({ "layout": { "list": [] } }))
         .await
         .assert_redirect_to("/entity-types");
     assert_eq!(reloaded(&authors).await?.layout, None);

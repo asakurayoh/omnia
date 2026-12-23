@@ -1,5 +1,7 @@
-//! The links of an item to entities, through a property of the `entity` kind, and the value that the property may
-//! associate with each, like the role of each actor in a film.
+//! The links of an item, or of an entity, to entities, through a property of the `entity` kind, and the value that the
+//! property may associate with each, like the role of each actor in a film.
+
+use std::collections::HashSet;
 
 use laravel::db;
 use laravel::str::Ulid;
@@ -7,13 +9,13 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::property::TEXT_LENGTH;
-use crate::models::{PropertyKind, PropertyRules};
+use crate::models::{PropertyKind, PropertyRules, TypeProperty};
 
 /// What a property associates with each of its entities.
 #[laravel::input]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, db::Json)]
 pub struct LinkValue {
-    /// Checked by `ItemType::save_properties` rather than here, since the whole value is ignored when it doesn't apply.
+    /// Checked by `check_entity_types` rather than here, since the whole value is ignored when it doesn't apply.
     pub label: Option<String>,
     /// One that `PropertyKind::fits_link_value`.
     #[validate(invalid = "errors.invalid")]
@@ -36,6 +38,14 @@ pub(super) fn entity_types(linked: Option<Ulid>, value: Option<&LinkValue>) -> i
         .flatten()
 }
 
+/// The entity types that any of `properties` names.
+pub(super) fn named_types(properties: &[impl TypeProperty]) -> HashSet<Ulid> {
+    properties
+        .iter()
+        .flat_map(|property| entity_types(property.entity_type(), property.link_value()))
+        .collect()
+}
+
 /// What holds for a property that names an entity type, given what holds when it links to it: that type can't be
 /// deleted.
 pub(super) fn names_entity_type(links: db::Condition, entity_type: Ulid) -> db::Condition {
@@ -54,7 +64,7 @@ impl LinkValue {
         }
     }
 
-    /// Whether the values of items still fit once this one becomes `other`: a new label or new rules change
+    /// Whether the saved values still fit once this one becomes `other`: a new label or new rules change
     /// nothing.
     pub fn keeps_values(&self, other: Option<&Self>) -> bool {
         other.is_some_and(|other| self.kind == other.kind && self.entity_type_id == other.entity_type_id)
@@ -69,8 +79,8 @@ pub struct Link {
 }
 
 impl Link {
-    /// Read a row of a list: `{ "entity": id, "value": … }`, or the plain id of a link without a value, which an item
-    /// saved before its property associated one still has. `None` for anything else.
+    /// Read a row of a list: `{ "entity": id, "value": … }`, or the plain id of a link without a value, which those
+    /// saved before their property associated one still are. `None` for anything else.
     pub fn read(row: &Value) -> Option<Self> {
         let Value::Object(fields) = row else {
             return entity_id(row).map(|entity| Self { entity, value: None });
@@ -85,7 +95,12 @@ impl Link {
         })
     }
 
-    /// The row as an item stores it: an object when its property associates a value, a plain id otherwise.
+    /// The links of a property's `value`.
+    pub fn in_value(value: &Value) -> impl Iterator<Item = Self> {
+        value.as_array().into_iter().flatten().filter_map(Self::read)
+    }
+
+    /// The row as it's stored: an object when its property associates a value, a plain id otherwise.
     pub fn stored(self, with_value: bool) -> Value {
         match self.value {
             _ if !with_value => json!(self.entity),

@@ -6,10 +6,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use laravel::db;
 use laravel::str::Ulid;
 use laravel::validation::InvalidInput;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityDraft;
 
-use crate::models::{Gender, TypeProperty};
+use crate::models::{Gender, Link, LinkValue, TypeProperty};
 
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
@@ -110,6 +110,33 @@ pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues) -
     shown
 }
 
+/// The ids of the entities that `values` name, through any of the `properties` of their type: those they link to, and
+/// those associated with them.
+pub fn entity_ids(properties: &[impl TypeProperty], values: &PropertyValues) -> Vec<Ulid> {
+    properties
+        .iter()
+        .filter_map(|property| Some(property.entities_in(values.get(&property.id())?)))
+        .flatten()
+        .collect()
+}
+
+/// The values with every link in the shape its property stores now, to compare them with new ones: those saved before
+/// the property associated a value are plain ids.
+pub fn as_stored_now(properties: &[impl TypeProperty], values: &PropertyValues) -> PropertyValues {
+    let mut values = values.clone();
+    for property in properties.iter().filter(|property| property.link_value().is_some()) {
+        if let Some(Value::Array(rows)) = values.get_mut(&property.id()) {
+            for row in rows {
+                if let Some(link) = Link::read(row) {
+                    *row = link.stored(true);
+                }
+            }
+        }
+    }
+
+    values
+}
+
 /// Only `null`, a text of nothing but spaces and a list without entities are empty, as in
 /// `resources/js/lib/item-header.ts`.
 pub fn is_empty(value: &Value) -> bool {
@@ -141,7 +168,8 @@ pub(super) fn counts(rows: Vec<db::Row>) -> laravel::Result<HashMap<Ulid, u64>> 
 }
 
 /// Keep in an entry of the activity log the type of its item or entity and the labels of its properties as they were,
-/// so it still reads once they're renamed or gone. `id_key` is where the page looks for the type's id.
+/// so it still reads once they're renamed or gone, with what the properties associate with their entities. `id_key` is
+/// where the page looks for the type's id.
 pub(super) fn log_type(
     activity: &mut ActivityDraft,
     (id_key, id): (&str, Ulid),
@@ -160,6 +188,17 @@ pub(super) fn log_type(
             .map(|property| (property.id().to_string(), property.label().into()))
             .collect();
         activity.properties.insert("labels".into(), labels.into());
+
+        let link_values: Map<String, Value> = properties
+            .iter()
+            .filter_map(|property| {
+                let LinkValue { label, kind, .. } = property.link_value()?;
+                Some((property.id().to_string(), json!({ "label": label, "kind": kind })))
+            })
+            .collect();
+        if !link_values.is_empty() {
+            activity.properties.insert("link_values".into(), link_values.into());
+        }
     }
 
     Ok(())

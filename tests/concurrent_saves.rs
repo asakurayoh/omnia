@@ -1,0 +1,227 @@
+//! Saves made at the same time, whose locks keep the links and the titles of entities right. The transaction that wraps
+//! any other test would hide them, so each of these has a database of its own, where its writes are committed.
+
+use std::collections::HashMap;
+
+use app::actions::images::ImageChange;
+use app::actions::{activity_log, entities, entity_types};
+use app::models::{Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind};
+use laravel::model::create;
+use laravel::task::sleep;
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+use tokio::join;
+
+/// Enough for the two saves to meet in every order.
+const ROUNDS: i64 = 25;
+
+fn links() -> Application {
+    app::testing::committing("links")
+}
+
+fn titles() -> Application {
+    app::testing::committing("titles")
+}
+
+fn loops() -> Application {
+    app::testing::committing("loops")
+}
+
+fn mutual() -> Application {
+    app::testing::committing("mutual")
+}
+
+async fn entity_type(slug: &str) -> laravel::Result<EntityType> {
+    let entity_type = create!(EntityType::factory() { slug }).await?;
+    create!(entity_type.properties() {
+        label: "Name",
+        slug: "name",
+        kind: PropertyKind::Text,
+        required: false,
+        position: 0,
+    })
+    .await?;
+
+    Ok(entity_type)
+}
+
+async fn link(entity_type: &EntityType, linked: &EntityType) -> laravel::Result<EntityTypeProperty> {
+    create!(entity_type.properties() {
+        label: "Linked",
+        slug: "linked",
+        kind: PropertyKind::Entity,
+        required: false,
+        linked_entity_type_id: Some(linked.id),
+        position: 1,
+    })
+    .await
+}
+
+/// On the heap: several at once would overflow the stack of a debug build.
+async fn as_console<F: Future>(write: F) -> F::Output {
+    activity_log::as_author(Author::Console, Box::pin(write)).await
+}
+
+fn header(slugs: &[&str]) -> laravel::Result<HeaderFields> {
+    let title: Vec<Value> = slugs.iter().map(|slug| json!({ "property": slug })).collect();
+
+    Ok(serde_json::from_value(
+        json!({ "subtitle_position": "below", "templates": [{ "title": title }] }),
+    )?)
+}
+
+async fn save_title(entity_type: &EntityType, slugs: &[&str]) -> laravel::Result<()> {
+    let mut entity_type = entity_type.clone();
+
+    as_console(entity_types::replace_header(&mut entity_type, header(slugs)?)).await
+}
+
+fn fields<const N: usize>(values: [(&EntityTypeProperty, Value); N]) -> HashMap<String, Value> {
+    values
+        .into_iter()
+        .map(|(property, value)| (property.id.to_string(), value))
+        .collect()
+}
+
+async fn add<const N: usize>(
+    entity_type: &EntityType,
+    values: [(&EntityTypeProperty, Value); N],
+) -> laravel::Result<Entity> {
+    as_console(entities::create(
+        entity_type.id,
+        fields(values).into(),
+        ImageChange::Keep,
+        true,
+    ))
+    .await
+}
+
+async fn edit<const N: usize>(entity: &Entity, values: [(&EntityTypeProperty, Value); N]) -> laravel::Result<()> {
+    let mut entity = entity.clone();
+
+    as_console(entities::update(
+        &mut entity,
+        fields(values).into(),
+        ImageChange::Keep,
+        true,
+    ))
+    .await
+}
+
+/// One of the two saves went through, and the other was refused with one of `messages`: a deadlock is no refusal.
+fn assert_refused(first: laravel::Result<()>, second: laravel::Result<()>, messages: &[&str]) {
+    let refusal = match (&first, &second) {
+        (Ok(()), Err(refusal)) | (Err(refusal), Ok(())) => format!("{refusal:?}"),
+        _ => panic!("one is refused: {first:?} {second:?}"),
+    };
+
+    assert!(
+        messages.iter().any(|message| refusal.contains(message)),
+        "unexpected refusal: {refusal}"
+    );
+}
+
+async fn name_of(entity_type: &EntityType) -> laravel::Result<EntityTypeProperty> {
+    entity_type
+        .properties()
+        .filter(EntityTypeProperty::slug.eq("name"))
+        .first_or_fail()
+        .await
+}
+
+#[laravel::test(app = links)]
+async fn no_link_is_left_to_an_entity_deleted_at_the_same_time(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (countries, publishers) = (entity_type("countries").await?, entity_type("publishers").await?);
+    let country = link(&publishers, &countries).await?;
+
+    for round in 0..ROUNDS {
+        let deleted = add(&countries, []).await?;
+        let publisher = add(&publishers, []).await?;
+        let (saved, removed) = join!(edit(&publisher, [(&country, json!([deleted.id]))]), async {
+            // The shorter of the two: later each time, so that it doesn't always come first.
+            sleep(round.milliseconds()).await;
+            as_console(entities::delete(deleted.clone())).await
+        },);
+
+        assert_refused(saved, removed, &["errors.invalid", "errors.entity_in_use"]);
+        let is_linked = !Entity::find_or_fail(publisher.id).await?.values.is_empty();
+        assert_eq!(is_linked, Entity::find(deleted.id).await?.is_some());
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = titles)]
+async fn a_title_never_keeps_the_former_name_of_an_entity(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (countries, publishers) = (entity_type("countries").await?, entity_type("publishers").await?);
+    let country = link(&publishers, &countries).await?;
+    let name = name_of(&countries).await?;
+    save_title(&countries, &["name"]).await?;
+    save_title(&publishers, &["linked"]).await?;
+
+    for _ in 0..ROUNDS {
+        let renamed = add(&countries, [(&name, json!("Before"))]).await?;
+        let publisher = add(&publishers, []).await?;
+        let (saved, name_saved, added) = join!(
+            edit(&publisher, [(&country, json!([renamed.id]))]),
+            edit(&renamed, [(&name, json!("After"))]),
+            add(&publishers, [(&country, json!([renamed.id]))]),
+        );
+        saved?;
+        name_saved?;
+
+        for id in [publisher.id, added?.id] {
+            assert_eq!(Entity::find_or_fail(id).await?.title.as_deref(), Some("After"));
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = loops)]
+async fn two_headers_saved_at_the_same_time_never_loop(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (countries, cities) = (entity_type("countries").await?, entity_type("cities").await?);
+    link(&countries, &cities).await?;
+    link(&cities, &countries).await?;
+
+    for _ in 0..ROUNDS {
+        save_title(&countries, &["name"]).await?;
+        save_title(&cities, &["name"]).await?;
+
+        let (country, city) = join!(save_title(&countries, &["linked"]), save_title(&cities, &["linked"]),);
+
+        assert_refused(country, city, &["errors.header_loop"]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = mutual)]
+async fn entities_that_link_to_each_other_are_saved_at_the_same_time(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (people, places) = (entity_type("people").await?, entity_type("places").await?);
+    let (home, owner) = (link(&people, &places).await?, link(&places, &people).await?);
+    // One of them can show the other in its title.
+    save_title(&places, &["name"]).await?;
+    save_title(&people, &["linked"]).await?;
+    let person = add(&people, []).await?;
+    let place = add(&places, []).await?;
+    let name = name_of(&places).await?;
+
+    for round in 0..ROUNDS {
+        let named = json!(format!("Place {round}"));
+        let (first, second) = join!(
+            edit(&person, [(&home, json!([place.id]))]),
+            edit(&place, [(&owner, json!([person.id])), (&name, named.clone())]),
+        );
+        first?;
+        second?;
+
+        assert_eq!(json!(Entity::find_or_fail(person.id).await?.title), named);
+    }
+
+    Ok(())
+}

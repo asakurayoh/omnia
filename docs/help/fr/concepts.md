@@ -66,6 +66,8 @@ Une propriété d’un type d’item peut contenir un texte ou mener à des enti
 pour chaque livre, avec sa propre orthographe. Avec une entité, tout le monde choisit le même Frank Herbert, et le
 renommer change son nom sur tous les livres. Le texte convient à ce que les items ne partagent pas, comme une référence.
 
+Les entités peuvent mener à d’autres entités de la même façon, comme un éditeur à son pays.
+
 ## Qui définit quoi
 
 Les administrateurs créent les types d’items et les types d’entités, avec leurs propriétés, sous **Types d’items** et

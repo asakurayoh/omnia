@@ -9,7 +9,9 @@ use serde_json::{Map, json};
 use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log::{self, Entry};
-use crate::models::{Item, ItemType, ItemTypeProperty, LogName, PropertyFields, RefusedChange, SharedProperty};
+use crate::models::{
+    Item, ItemType, ItemTypeProperty, LogName, PropertyFields, RefusedChange, SharedProperty, TypeProperty,
+};
 use crate::support::messages::naming;
 
 /// A new shared property, that no type uses yet.
@@ -42,16 +44,19 @@ pub async fn update(
 
         let mut losing = Vec::new();
         for property in &mut properties {
-            if property.load_lost_values(fields.link_value.as_ref()).await? {
+            if property.loses_values(fields.link_value.as_ref()) {
+                property.load_lost_values().await?;
                 losing.push(&*property);
             }
         }
-        let items: u64 = losing.iter().map(|property| property.items.count()).sum();
+        let items: u64 = losing.iter().map(|property| property.lost_values()).sum();
         if items > 0 && !delete_values {
             invalid!("link_values" => items.to_string());
         }
         for property in losing {
-            Item::delete_link_values(property).await?;
+            ItemTypeProperty::records()
+                .delete_link_values(property.item_type_id, property.id)
+                .await?;
         }
 
         let old = shared.clone();

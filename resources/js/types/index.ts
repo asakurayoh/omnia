@@ -58,11 +58,11 @@ export type Property = {
     slug: string;
     kind: PropertyKind;
     required: boolean;
-    /** The type of the entities an `entity` property links to; only item types have such properties. */
+    /** The type of the entities an `entity` property links to. */
     entity_type_id?: string | null;
-    /** Whether an item may link to several entities through it. */
+    /** Whether an item, or an entity, may link to several entities through it. */
     multiple?: boolean;
-    /** What it associates with each entity, like the role of each actor; only when an item may link to several. */
+    /** What it associates with each entity, like the role of each actor; only when it may link to several. */
     link_value?: LinkValue | null;
     /** What its values must respect. */
     rules?: PropertyRules | null;
@@ -98,8 +98,9 @@ export type LinkValue = {
 };
 
 /**
- * One entity of an item, through a property: an object when the property associates a value with each, without `value`
- * when it's empty; a plain id otherwise, or when the item was saved before its property associated one.
+ * One entity that an item or another entity links to, through a property: an object when the property associates a value
+ * with each, without `value` when it's empty; a plain id otherwise, or when it was saved before its property associated
+ * one.
  */
 export type StoredLink = string | { entity: string; value?: ItemValue };
 
@@ -151,6 +152,9 @@ export type ItemAreas = { left: string[]; right: string[]; wide: string[] };
  */
 export type ItemLayout = ItemAreas & { fields: Record<string, EntityField[]> };
 
+/** The same for an entity's card, which has a single area: a `list` of its properties, in their order. */
+export type EntityLayout = { list: string[]; fields: Record<string, EntityField[]> };
+
 export type ItemType = TypeName & {
     id: string;
     properties: Property[];
@@ -161,14 +165,13 @@ export type ItemType = TypeName & {
 };
 
 /**
- * An entity type. Its layout lists the properties an entity's card shows under its header, in their order; `null`
- * shows none.
+ * An entity type; without a layout, an entity's card shows nothing under its header.
  */
 export type EntityType = TypeName & {
     id: string;
     properties: Property[];
     header: TypeHeader;
-    layout: string[] | null;
+    layout: EntityLayout | null;
     /** Whether its entities can have an image. */
     allows_image: boolean;
     /** How many entities have this type; only the Entity types page sends it. */
@@ -198,14 +201,14 @@ export type SavedImage = { id: string; width: number; height: number };
 export type Entity = {
     id: string;
     entity_type_id: string;
-    values: Record<string, ItemValue | WebAddress>;
+    values: Record<string, ItemValue | WebAddress | StoredLink[]>;
     /** Only when its type allows one. */
     image: SavedImage | null;
     created_at: string;
     updated_at: string;
 };
 
-/** What a page of items gets of an entity they link to: its values are only those that a header shows. */
+/** What a page gets of an entity that its items or entities link to: its values are only those that they show. */
 export type LinkedEntity = { title: string | null } & Pick<Entity, 'values'>;
 
 /** One page of a Laravel paginator, as the server sends it. */

@@ -4,7 +4,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { Property } from '@/types';
 
 /**
- * Asks before saving the properties of an entity type without those that item types show, over their form, which Cancel
+ * Asks before saving the properties of an entity type without those that other types show, over their form, which Cancel
  * goes back to. The dialog is open while `leaving` has properties.
  */
 export function RemoveFieldsDialog({
@@ -17,10 +17,10 @@ export function RemoveFieldsDialog({
     onConfirm: () => void;
 }) {
     const t = useTranslation();
-    const { fieldItemTypes = {} } = useTypeFamily();
+    const { showingTypes = {} } = useTypeFamily();
 
     const sentence = ({ id, label }: Property) => {
-        const names = fieldItemTypes[id] ?? [];
+        const names = showingTypes[id] ?? [];
 
         return t(`entity_fields.remove_${names.length === 1 ? 'one' : 'other'}`, { name: label, names: t.list(names) });
     };

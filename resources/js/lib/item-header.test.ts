@@ -10,6 +10,7 @@ import {
     fitsHeader,
     joinEntries,
     plainText,
+    propertiesLeavingHeader,
     pruneTemplates,
     usedProperties,
     renderHeader,
@@ -18,6 +19,7 @@ import {
     templatesMergedWithout,
     templatesTitledOnlyBy,
     templatesUsing,
+    withOwnType,
     zoneEntered,
 } from '@/lib/item-header';
 import { shownTexts, withTitles } from '@/lib/entity-links';
@@ -60,12 +62,26 @@ const normal = (text: string): Segment => ({ text, secondary: false });
 
 describe('fitsHeader', () => {
     it('accepts text, numbers and entities only', () => {
-        expect(fitsHeader('text')).toBe(true);
-        expect(fitsHeader('number')).toBe(true);
-        expect(fitsHeader('entity')).toBe(true);
-        expect(fitsHeader('long_text')).toBe(false);
-        expect(fitsHeader('boolean')).toBe(false);
-        expect(fitsHeader('url')).toBe(false);
+        expect(fitsHeader({ kind: 'text' })).toBe(true);
+        expect(fitsHeader({ kind: 'number' })).toBe(true);
+        expect(fitsHeader({ kind: 'entity' })).toBe(true);
+        expect(fitsHeader({ kind: 'long_text' })).toBe(false);
+        expect(fitsHeader({ kind: 'boolean' })).toBe(false);
+        expect(fitsHeader({ kind: 'url' })).toBe(false);
+    });
+
+    it('refuses the entities of the type itself, whose title would need itself', () => {
+        const [parent, country] = withOwnType(
+            [
+                { key: 'parent', label: 'Parent', kind: 'entity', required: false, entity_type_id: 'publishers' },
+                { key: 'country', label: 'Country', kind: 'entity', required: false, entity_type_id: 'countries' },
+            ] satisfies HeaderProperty[],
+            'publishers',
+        );
+
+        expect([fitsHeader(parent), fitsHeader(country)]).toEqual([false, true]);
+        expect(defaultTemplates([parent])).toEqual([]);
+        expect(propertiesLeavingHeader([template([entry('parent')])], [parent])).toEqual(new Set(['parent']));
     });
 });
 

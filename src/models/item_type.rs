@@ -6,7 +6,7 @@ use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, mod
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
-use laravel::validation::{InvalidInput, invalid};
+use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
@@ -15,7 +15,7 @@ use crate::models::link;
 use crate::models::property::{check_entity_types, path_in_list};
 use crate::models::{
     EntityField, FieldChoices, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName, PropertyChanges,
-    PropertyFields, RefusedChange, SharedProperty, User, named, permissions,
+    PropertyFields, SharedProperty, User, named, permissions,
 };
 use crate::support::messages::naming;
 
@@ -83,11 +83,7 @@ impl ItemType {
     /// others, by entity type id, in their order.
     pub fn names_by_entity_type(item_types: &[Self]) -> HashMap<Ulid, Vec<String>> {
         names_by(item_types, |item_type| {
-            item_type
-                .properties
-                .iter()
-                .flat_map(|property| link::entity_types(property.entity_type_id, property.link_value.as_ref()))
-                .collect()
+            (&item_type.plural, link::named_types(&item_type.properties))
         })
     }
 
@@ -95,7 +91,9 @@ impl ItemType {
     /// property id, in their order.
     pub fn names_by_entity_field(item_types: &[Self]) -> HashMap<Ulid, Vec<String>> {
         names_by(item_types, |item_type| {
-            item_type.entity_fields().map(|field| field.property).collect()
+            let fields = item_type.entity_fields().map(|field| field.property);
+
+            (&item_type.plural, fields.collect())
         })
     }
 
@@ -148,8 +146,8 @@ impl ItemType {
         check_entity_types(&mut fields, path_in_list).await?;
         let used = Item::counts_by_property(Some(self.id)).await?.into_keys().collect();
         let mut changes = PropertyChanges::between(existing, fields, &used)?;
-        self.check_values(&changes, &used).await?;
-        delete_link_values(&mut changes, delete_values).await?;
+        changes.check_values(&used, &Item::counts_with_several(Some(self.id)).await?)?;
+        changes.delete_link_values(delete_values).await?;
 
         // One by one rather than in one query, so that the activity log records each deletion...
         for property in changes.removed {
@@ -198,28 +196,6 @@ impl ItemType {
         Ok(())
     }
 
-    /// Refuse the changes that the values of the items prevent: see [`ItemTypeProperty::refused_change`].
-    async fn check_values(
-        &self,
-        changes: &PropertyChanges<ItemTypeProperty>,
-        used: &HashSet<Ulid>,
-    ) -> laravel::Result<()> {
-        let with_several = Item::counts_with_several(Some(self.id)).await?;
-        for (index, (field, property)) in changes.saved.iter().enumerate() {
-            let Some(property) = property else { continue };
-            let (used, several) = (used.contains(&property.id), with_several.contains_key(&property.id));
-            if let Some(refused) = property.refused_change(field, used, several) {
-                let message = match refused {
-                    RefusedChange::Kind | RefusedChange::EntityType => "errors.property_in_use",
-                    RefusedChange::SingleValue => "errors.property_has_several",
-                };
-                invalid!(format!("{}.{}", path_in_list(index), refused.field()) => message);
-            }
-        }
-
-        Ok(())
-    }
-
     /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
     /// they link to. One update for both, so that a save that changes both is one entry of the activity log.
     pub async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
@@ -240,45 +216,19 @@ impl ItemType {
     }
 }
 
-/// The names of the `item_types` by each of the ids that `ids_of` gives for them, in their order.
-fn names_by(item_types: &[ItemType], ids_of: impl Fn(&ItemType) -> HashSet<Ulid>) -> HashMap<Ulid, Vec<String>> {
+/// The names of the `types` by each of the ids that go with them, in their order; `named` gives both.
+pub(super) fn names_by<'a, T>(
+    types: &'a [T],
+    named: impl Fn(&'a T) -> (&'a String, HashSet<Ulid>),
+) -> HashMap<Ulid, Vec<String>> {
     let mut names: HashMap<Ulid, Vec<String>> = HashMap::new();
-    for item_type in item_types {
-        for id in ids_of(item_type) {
-            names.entry(id).or_default().push(item_type.plural.clone());
+    for (name, ids) in types.iter().map(named) {
+        for id in ids {
+            names.entry(id).or_default().push(name.clone());
         }
     }
 
     names
-}
-
-/// Delete the values associated with the entities of each property whose change no longer fits them. When items have
-/// some, it's refused unless `accepted` has the property's id, with the number of items as the error on
-/// `link_values.<property id>`, so that the page asks before sending it again.
-async fn delete_link_values(changes: &mut PropertyChanges<ItemTypeProperty>, accepted: &[Ulid]) -> laravel::Result<()> {
-    let mut losing = Vec::new();
-    let mut refused = InvalidInput::new();
-    for (field, property) in &mut changes.saved {
-        let Some(property) = property else { continue };
-        if !property.load_lost_values(field.link_value.as_ref()).await? {
-            continue;
-        }
-        let items = property.items.count();
-        if items > 0 && !accepted.contains(&property.id) {
-            refused.add(format!("link_values.{}", property.id), items.to_string());
-        }
-        losing.push(&*property);
-    }
-    if !refused.is_empty() {
-        return Err(refused.into());
-    }
-
-    // Even without any value, the rows of the items become plain ids, each once.
-    for property in losing {
-        Item::delete_link_values(property).await?;
-    }
-
-    Ok(())
 }
 
 #[factory(ItemType)]

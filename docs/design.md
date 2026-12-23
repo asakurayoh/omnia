@@ -86,7 +86,8 @@ whole, the links and the avatar menu.
   - it says when it is loading, when nothing matches and when the list can't be loaded;
   - what tells two choices apart, like a nationality, follows the name in muted text;
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
-    “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs.
+    “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
+    that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
@@ -295,7 +296,7 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   `resources/js/components/refusal-dialog.tsx`), not a message in the page. Its title says what was refused, like
   “Author can’t be deleted”; its description says why, like “1 book has a value for it.”; its only button, **OK**,
   closes it and changes nothing. It is for an action refused because of what is saved, like deleting a property or an
-  entity that items use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows
+  entity in use, whether the page or the server refuses it. A value to correct is not a refusal: its error shows
   under its field.
 - **A likely duplicate asks first,** in an alert dialog over the form (`DuplicateDialog`, in
   `resources/js/components/entities/duplicate-dialog.tsx`), when what is saved may be right all the same, like a second

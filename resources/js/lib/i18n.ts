@@ -63,7 +63,10 @@ const en = {
     'errors.header_title_required': 'Add at least one property to the title.',
     'errors.header_property_twice': 'A property can appear only once per template.',
     'errors.entity_field_twice': 'A field can appear only once.',
-    'errors.property_in_item_types': 'An item type shows this property, in its header or on its cards.',
+    'errors.property_in_other_types': 'Another type shows this property, in its header or on its cards.',
+    'errors.header_loop':
+        '{names} can’t be in the title: the title of the entities it links to would in turn need this one.',
+    'errors.header_own_type': '{names} can’t be in the header: it links to entities of the same type.',
     'errors.layout_property_twice': 'A property can be placed only once on the card.',
     'errors.header_title_emptied':
         'This change would leave a header template without a title. Add another property to its title in Header first.',
@@ -76,10 +79,10 @@ const en = {
     'errors.shared_property_is_title':
         'It’s the whole title of a header template: {names}. Add another property to that title in Header first.',
     'errors.shared_property_used': 'It’s still used by {names}. Remove it from their properties first.',
-    'errors.property_has_several': 'A property you set to a single value already has several on an item.',
-    'errors.entity_in_use': 'Items use it.',
+    'errors.property_has_several': 'A property you set to a single value already has several.',
+    'errors.entity_in_use': 'Items or other entities use it.',
     'errors.entity_type_in_shared_property': 'A shared property links to it.',
-    'errors.entity_type_in_use': 'A property of an item type links to it.',
+    'errors.entity_type_in_use': 'A property of another type links to it.',
     'errors.image_type': 'This file isn’t an accepted image.',
     'errors.image_size': 'This image is over 10\u00a0MB.',
     'errors.image_unreadable': 'This image can’t be read: it’s damaged or too large.',
@@ -227,6 +230,8 @@ const en = {
     'entities.delete_refused_title': '{name} can’t be deleted',
     'entities.used_one': '{count} item uses it.',
     'entities.used_other': '{count} items use it.',
+    'entities.used_by_one': '{count} {name} uses it.',
+    'entities.used_by_other': '{count} {name} use it.',
     'entities.search': 'Search…',
     'entities.show_list': 'Show the list',
     'entities.clear': 'Clear',
@@ -271,7 +276,7 @@ const en = {
     'item_types.header_untitled_hint':
         'Some items may show “{untitled}”: the last template needs {properties}. Generate its fallbacks to cover them.',
     'item_types.header_no_title_property':
-        'No property can be the title: only text and number properties can, and this type has {properties}. Items will show “{untitled}”.',
+        'No property can be the title: only text, number and entity properties can, and this type has {properties}. Items will show “{untitled}”.',
     'item_types.header_no_templates': 'No template: items will show “{untitled}”.',
     'item_types.layout_description':
         'Choose which properties show on an item’s card, under its header, and where. Drag them from the available properties into the card, between its areas, or back.',
@@ -342,12 +347,14 @@ const en = {
     'entity_types.delete_refused_title': 'The {name} entity type can’t be deleted',
     'entity_types.used_one': 'A property of the item type {names} links to it.',
     'entity_types.used_other': 'Properties of the item types {names} link to it.',
+    'entity_types.used_by_entity_types_one': 'A property of the entity type {names} links to it.',
+    'entity_types.used_by_entity_types_other': 'Properties of the entity types {names} link to it.',
     'entity_types.header_description':
         'The header names each entity: it shows at the top of its card, and in lists and pickers.',
     'entity_types.header_untitled_hint':
         'Some entities may show “{untitled}”: the last template needs {properties}. Generate its fallbacks to cover them.',
     'entity_types.header_no_title_property':
-        'No property can be the title: only text and number properties can, and this type has {properties}. Entities will show “{untitled}”.',
+        'No property can be the title: only text and number properties, and those that link to another entity type, can, and this type has {properties}. Entities will show “{untitled}”.',
     'entity_types.header_no_templates': 'No template: entities will show “{untitled}”.',
     'entity_types.layout_description':
         'Choose which properties show on an entity’s card, under its header, and in which order. Drag them from the available properties into the card, or back.',
@@ -424,7 +431,7 @@ const en = {
     'properties.multiple': 'Several values',
     'properties.link_value': 'Associate a value with each entity',
     'properties.link_value_description':
-        'Each item says something about each of its entities, like the role of each actor in a film.',
+        'It says something about each of its entities, like the role of each actor in a film.',
     'properties.link_value_label': 'Value label',
     'properties.link_value_kind': 'Value kind',
     'properties.link_value_required': 'Value required for each entity',
@@ -438,6 +445,7 @@ const en = {
     'properties.required': 'Required',
     'properties.delete_refused_title': '{name} can’t be deleted',
     'properties.kind_refused_title': '{name} can’t become {kind}',
+    'properties.own_type_refused_title': '{name} can’t link to its own entity type',
     'properties.kind_used_title': 'The type of {name} can’t change',
     'properties.entity_type_used_title': 'The entity type of {name} can’t change',
     'properties.multiple_used_title': '{name} can’t be limited to a single value',
@@ -499,12 +507,12 @@ const en = {
     'entity_fields.prefix': 'Prefix of {name}',
     'entity_fields.suffix': 'Suffix of {name}',
     'entity_fields.secondary': 'Show {name} smaller and paler',
-    'entity_fields.remove_title': 'Remove {name} from the item types that show it?',
-    'entity_fields.remove_title_several': 'Remove several properties from the item types that show them?',
+    'entity_fields.remove_title': 'Remove {name} from the types that show it?',
+    'entity_fields.remove_title_several': 'Remove several properties from the types that show them?',
     'entity_fields.remove_one':
-        'The item type {names} shows {name} in its header or on its cards. Saving also removes it from there.',
+        'The type {names} shows {name} in its header or on its cards. Saving also removes it from there.',
     'entity_fields.remove_other':
-        'The item types {names} show {name} in their headers or on their cards. Saving also removes it from there.',
+        'The types {names} show {name} in their headers or on their cards. Saving also removes it from there.',
     'entity_fields.remove_confirm': 'Save and remove',
     'layout.available': 'Available properties',
     'layout.available_description':
@@ -667,6 +675,8 @@ const en = {
     'activity.images_deleted_other': '{count} images deleted',
     'activity.values_deleted_one': 'Values deleted in {count} item',
     'activity.values_deleted_other': 'Values deleted in {count} items',
+    'activity.entity_values_deleted_one': 'Values deleted in {count} entity',
+    'activity.entity_values_deleted_other': 'Values deleted in {count} entities',
     'activity.field_link_value': 'Value of each entity',
     'activity.field_rules': 'Rules',
     'activity.empty_value': '—',
@@ -773,7 +783,11 @@ const fr: Record<TranslationKey, string> = {
     'errors.header_title_required': 'Ajoutez au moins une propriété au titre.',
     'errors.header_property_twice': 'Une propriété ne peut figurer qu’une fois par gabarit.',
     'errors.entity_field_twice': 'Un champ ne peut figurer qu’une fois.',
-    'errors.property_in_item_types': 'Un type d’item affiche cette propriété, dans son en-tête ou sur ses cartes.',
+    'errors.property_in_other_types': 'Un autre type affiche cette propriété, dans son en-tête ou sur ses cartes.',
+    'errors.header_loop':
+        'La propriété {names} ne peut pas figurer dans le titre : le titre des entités auxquelles elle mène aurait à son tour besoin de celui-ci.',
+    'errors.header_own_type':
+        'La propriété {names} ne peut pas figurer dans l’en-tête : elle mène à des entités du même type.',
     'errors.layout_property_twice': 'Une propriété ne peut figurer qu’une fois sur la carte.',
     'errors.header_title_emptied':
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
@@ -787,11 +801,10 @@ const fr: Record<TranslationKey, string> = {
     'errors.shared_property_is_title':
         'Elle est le titre entier d’un gabarit d’en-tête : {names}. Ajoutez d’abord une autre propriété à ce titre dans En-tête.',
     'errors.shared_property_used': 'Elle est encore utilisée par {names}. Retirez-la d’abord de leurs propriétés.',
-    'errors.property_has_several':
-        'Une propriété que vous avez limitée à une seule valeur en a déjà plusieurs pour un item.',
-    'errors.entity_in_use': 'Des items l’utilisent.',
+    'errors.property_has_several': 'Une propriété que vous avez limitée à une seule valeur en a déjà plusieurs.',
+    'errors.entity_in_use': 'Des items ou d’autres entités l’utilisent.',
     'errors.entity_type_in_shared_property': 'Une propriété partagée y mène.',
-    'errors.entity_type_in_use': 'Une propriété d’un type d’item y mène.',
+    'errors.entity_type_in_use': 'Une propriété d’un autre type y mène.',
     'errors.image_type': 'Ce fichier n’est pas une image acceptée.',
     'errors.image_size': 'Cette image dépasse 10\u00a0Mo.',
     'errors.image_unreadable': 'Cette image est illisible : elle est endommagée ou trop grande.',
@@ -943,6 +956,8 @@ const fr: Record<TranslationKey, string> = {
     'entities.delete_refused_title': 'Impossible de supprimer {name}',
     'entities.used_one': '{count} item l’utilise.',
     'entities.used_other': '{count} items l’utilisent.',
+    'entities.used_by_one': '{count} {name} l’utilise.',
+    'entities.used_by_other': '{count} {name} l’utilisent.',
     'entities.search': 'Rechercher…',
     'entities.show_list': 'Afficher la liste',
     'entities.clear': 'Effacer',
@@ -987,7 +1002,7 @@ const fr: Record<TranslationKey, string> = {
     'item_types.header_untitled_hint':
         'Certains items pourraient afficher « {untitled} » : le dernier gabarit exige {properties}. Générez ses replis pour les couvrir.',
     'item_types.header_no_title_property':
-        'Aucune propriété ne peut servir de titre : seules les propriétés de type texte ou nombre le peuvent, et ce type a {properties}. Les items afficheront « {untitled} ».',
+        'Aucune propriété ne peut servir de titre : seules les propriétés de type texte, nombre ou entité le peuvent, et ce type a {properties}. Les items afficheront « {untitled} ».',
     'item_types.header_no_templates': 'Aucun gabarit : les items afficheront « {untitled} ».',
     'item_types.layout_description':
         'Choisissez les propriétés qu’affiche la carte d’un item, sous son en-tête, et leur emplacement. Glissez-les des propriétés disponibles vers la carte, d’une zone à l’autre, ou à l’inverse.',
@@ -1060,12 +1075,14 @@ const fr: Record<TranslationKey, string> = {
     'entity_types.delete_refused_title': 'Impossible de supprimer le type d’entité {name}',
     'entity_types.used_one': 'Une propriété du type d’item {names} y mène.',
     'entity_types.used_other': 'Des propriétés des types d’items {names} y mènent.',
+    'entity_types.used_by_entity_types_one': 'Une propriété du type d’entité {names} y mène.',
+    'entity_types.used_by_entity_types_other': 'Des propriétés des types d’entités {names} y mènent.',
     'entity_types.header_description':
         'L’en-tête nomme chaque entité : il s’affiche en haut de sa carte, ainsi que dans les listes et les sélecteurs.',
     'entity_types.header_untitled_hint':
         'Certaines entités pourraient afficher « {untitled} » : le dernier gabarit exige {properties}. Générez ses replis pour les couvrir.',
     'entity_types.header_no_title_property':
-        'Aucune propriété ne peut servir de titre : seules les propriétés de type texte ou nombre le peuvent, et ce type a {properties}. Les entités afficheront « {untitled} ».',
+        'Aucune propriété ne peut servir de titre : seules les propriétés de type texte ou nombre, et celles qui mènent à un autre type d’entité, le peuvent, et ce type a {properties}. Les entités afficheront « {untitled} ».',
     'entity_types.header_no_templates': 'Aucun gabarit : les entités afficheront « {untitled} ».',
     'entity_types.layout_description':
         'Choisissez les propriétés qu’affiche la carte d’une entité, sous son en-tête, et leur ordre. Glissez-les des propriétés disponibles vers la carte, ou à l’inverse.',
@@ -1142,7 +1159,7 @@ const fr: Record<TranslationKey, string> = {
     'properties.multiple': 'Plusieurs valeurs',
     'properties.link_value': 'Associer une valeur à chaque entité',
     'properties.link_value_description':
-        'Chaque item précise quelque chose sur chacune de ses entités, comme le rôle de chaque acteur dans un film.',
+        'Elle précise quelque chose sur chacune de ses entités, comme le rôle de chaque acteur dans un film.',
     'properties.link_value_label': 'Libellé de la valeur',
     'properties.link_value_kind': 'Type de la valeur',
     'properties.link_value_required': 'Valeur obligatoire pour chaque entité',
@@ -1157,6 +1174,7 @@ const fr: Record<TranslationKey, string> = {
     'properties.required': 'Obligatoire',
     'properties.delete_refused_title': 'La propriété {name} ne peut pas être supprimée',
     'properties.kind_refused_title': 'La propriété {name} ne peut pas devenir de type {kind}',
+    'properties.own_type_refused_title': 'La propriété {name} ne peut pas mener à son propre type d’entité',
     'properties.kind_used_title': 'Le type de la propriété {name} ne peut pas changer',
     'properties.entity_type_used_title': 'Le type d’entité de la propriété {name} ne peut pas changer',
     'properties.multiple_used_title': 'La propriété {name} ne peut pas se limiter à une seule valeur',
@@ -1220,12 +1238,12 @@ const fr: Record<TranslationKey, string> = {
     'entity_fields.prefix': 'Préfixe de {name}',
     'entity_fields.suffix': 'Suffixe de {name}',
     'entity_fields.secondary': 'Afficher {name} plus petit et plus pâle',
-    'entity_fields.remove_title': 'Retirer {name} des types d’items qui l’affichent?',
-    'entity_fields.remove_title_several': 'Retirer plusieurs propriétés des types d’items qui les affichent?',
+    'entity_fields.remove_title': 'Retirer {name} des types qui l’affichent?',
+    'entity_fields.remove_title_several': 'Retirer plusieurs propriétés des types qui les affichent?',
     'entity_fields.remove_one':
-        'Le type d’item {names} affiche la propriété {name} dans son en-tête ou sur ses cartes. L’enregistrement l’en retire aussi.',
+        'Le type {names} affiche la propriété {name} dans son en-tête ou sur ses cartes. L’enregistrement l’en retire aussi.',
     'entity_fields.remove_other':
-        'Les types d’items {names} affichent la propriété {name} dans leur en-tête ou sur leurs cartes. L’enregistrement l’en retire aussi.',
+        'Les types {names} affichent la propriété {name} dans leur en-tête ou sur leurs cartes. L’enregistrement l’en retire aussi.',
     'entity_fields.remove_confirm': 'Enregistrer et retirer',
     'layout.available': 'Propriétés disponibles',
     'layout.available_description':
@@ -1392,6 +1410,8 @@ const fr: Record<TranslationKey, string> = {
     'activity.images_deleted_other': '{count} images supprimées',
     'activity.values_deleted_one': 'Valeurs supprimées dans {count} item',
     'activity.values_deleted_other': 'Valeurs supprimées dans {count} items',
+    'activity.entity_values_deleted_one': 'Valeurs supprimées dans {count} entité',
+    'activity.entity_values_deleted_other': 'Valeurs supprimées dans {count} entités',
     'activity.field_link_value': 'Valeur de chaque entité',
     'activity.field_rules': 'Règles',
     'activity.empty_value': '—',

@@ -32,7 +32,10 @@ puts it last.
 A message confirms it, like “Author **Frank Herbert** added.”, and the list opens on the page that holds the new entity.
 Everyone sees it.
 
-You can also add one while you fill in an item that needs it: see [Add one that is
+Some fields link the entity to others, like the country of a publisher: see [Choose an author, a publisher or another
+entity](my-collection.md#choose-an-author-a-publisher-or-another-entity).
+
+You can also add one while you fill in an item, or an entity, that needs it: see [Add one that is
 missing](my-collection.md#add-one-that-is-missing).
 
 ## Add an image
@@ -58,15 +61,16 @@ Omnia also asks when you edit an entity and give it a name that another one has;
 1. On its row, select **Edit**.
 2. Change the values or the [image](#add-an-image), then select **Save**.
 
-The change shows for everyone, on every item that uses the entity too.
+The change shows for everyone, on every item and every other entity that uses it too. When the name of others is made
+from it, theirs changes at once.
 
 ## Delete an entity
 
 Only administrators, who manage entity types, have the delete button (the bin) on each row. Select it, then **Delete**:
 the entity is removed for everyone, with its image. This can’t be undone.
 
-An entity that items use, even only as the value of another one, like an actor’s character, can’t be deleted. A small
-dialog says how many use it, like “6 items use it.”, counting everyone’s collections. Select **OK**: nothing changes.
-The entity can be deleted once no item uses it anymore.
+An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be
+deleted. A small dialog says how many use it, like “6 items use it.”, counting everyone’s collections, or “2 publishers
+use it.” for a country. Select **OK**: nothing changes. The entity can be deleted once nothing uses it anymore.
 
 If you don’t have the button, ask an administrator.

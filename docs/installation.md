@@ -73,7 +73,9 @@ ddev exec <command>              # anything else, in the web container
 Saving a file in `src/`, `docs/help/`, `Cargo.toml`, `Cargo.lock` or `.env` rebuilds and restarts the server, queue
 worker and scheduler; frontend edits in `resources/` hot-reload through Vite.
 
-Tests create numbered copies of the checkout's database (`db_1`, …), which stay between runs.
+Tests create numbered copies of the checkout's database (`db_1`, …), which stay between runs. Those that need two
+connections at once, which can't share a test's transaction, have a database of their own (`db_committing_…`, see
+`testing::committing` in `src/testing.rs`).
 
 DDEV's database tools work as usual: `ddev export-db`, `ddev import-db --file=dump.sql`, `ddev snapshot` and
 `ddev snapshot restore`.

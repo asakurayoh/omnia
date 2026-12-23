@@ -14,7 +14,11 @@ pub struct UpdateEntityTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
-    /// The properties, by id, that may leave the headers and the cards of the item types that show them.
+    /// The properties, by id, whose change may delete the values that entities associate with those they link to.
+    #[serde(default)]
+    #[validate(max_items(100).message("errors.invalid"))]
+    delete_values: Vec<Ulid>,
+    /// The properties, by id, that may leave the headers and the cards of the other types that show them.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
     remove_fields: Vec<Ulid>,
@@ -24,7 +28,13 @@ pub async fn update(
     mut entity_type: EntityType,
     Valid(form): Valid<UpdateEntityTypeProperties>,
 ) -> laravel::Result<Redirect> {
-    entity_types::replace_properties(&mut entity_type, form.properties, &form.remove_fields).await?;
+    entity_types::replace_properties(
+        &mut entity_type,
+        form.properties,
+        &form.delete_values,
+        &form.remove_fields,
+    )
+    .await?;
 
     toast::success_naming("types.properties_saved", &entity_type.plural)?;
 

@@ -1,12 +1,12 @@
 import type { LinkValue, Property, PropertyDraft } from '@/types';
 
-/** A property whose change deletes the values that `count` items associate with its entities. */
+/** A property whose change deletes the values that `count` items or entities associate with those it links to. */
 export type LostValues = { property: Property & { link_value: LinkValue }; count: number };
 
 /**
  * What saving `drafts` would delete: the values of each saved property that no longer associates one, or one of another
  * kind or entity type, as `LinkValue::keeps_values` decides on the server. `counts` gives, by property id, how many
- * items have such values.
+ * items or entities have such values.
  */
 export function lostValues(saved: Property[], drafts: PropertyDraft[], counts: Record<string, number>): LostValues[] {
     return saved.flatMap((property) => {
@@ -22,7 +22,7 @@ export function lostValues(saved: Property[], drafts: PropertyDraft[], counts: R
     });
 }
 
-/** The numbers of items whose values the server refused to delete, by property id: its `link_values` errors. */
+/** The numbers of items or entities whose values the server refused to delete, by property id: its `link_values` errors. */
 export function refusedCounts(errors: Record<string, string | undefined>): Record<string, number> {
     const prefix = 'link_values.';
 

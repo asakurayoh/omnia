@@ -12,27 +12,35 @@ use crate::actions::images::ImageChange;
 use crate::models::{Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, User};
 use crate::support::{forms, pagination};
 
-/// A page of a type's entities, for every signed-in user, in alphabetical order. Those who can delete them also get how
-/// many items use each, which refuses the deletion.
+/// A page of a type's entities, for every signed-in user, in alphabetical order, with those they link to, and every
+/// entity type for their form. Those who can delete them also get how many items, and entities of each type, use each,
+/// which refuses the deletion.
 pub async fn index(Authenticated(user): Authenticated<User>, mut entity_type: EntityType) -> laravel::Result<Response> {
     let entities = Entity::of(&entity_type).await?;
     if let Some(last_page) = pagination::past_the_end(&entities) {
         return Ok(last_page.into_response());
     }
     entity_type.load(EntityType::properties_in_order()).await?;
-    let item_counts = if user.can(EntityTypePolicy::manage, ()).await? {
+    let linked_entities = Entity::linked_to_entities(entities.items(), &entity_type).await?;
+    let (item_counts, entity_counts) = if user.can(EntityTypePolicy::manage, ()).await? {
         let ids: Vec<Ulid> = entities.items().iter().map(|entity| entity.id).collect();
-        Item::counts_by_entity(&ids).await?
+        (
+            Item::counts_by_entity(&ids).await?,
+            Entity::counts_by_entity(&ids).await?,
+        )
     } else {
-        HashMap::new()
+        (HashMap::new(), HashMap::new())
     };
 
     Ok(inertia::render(
         "Entities/Index",
         props! {
             entityType => entity_type,
+            entityTypes => EntityType::ordered().await?,
             entities,
+            linkedEntities => linked_entities,
             itemCounts => item_counts,
+            entityCounts => entity_counts,
         },
     )
     .into_response())

@@ -797,7 +797,7 @@ async fn entity_types_have_their_own_log(app: Application) -> laravel::Result<()
     for _ in 0..2 {
         app.put(format!("{path}/layout"))
             .acting_as(&admin)
-            .json(json!({ "layout": ["naissance"] }))
+            .json(json!({ "layout": { "list": ["naissance"] } }))
             .await
             .assert_redirect_to("/entity-types");
     }
@@ -852,7 +852,7 @@ async fn entity_types_have_their_own_log(app: Application) -> laravel::Result<()
     assert_eq!(entries[2].causer_id.as_deref(), Some(admin.id.to_string().as_str()));
     assert_eq!(
         entries[4].attribute_changes,
-        json!({ "old": { "layout": null }, "attributes": { "layout": [id] } })
+        json!({ "old": { "layout": null }, "attributes": { "layout": { "list": [id], "fields": {} } } })
     );
     assert_eq!(
         entries[5].attribute_changes["attributes"]["header"]["subtitle_position"],

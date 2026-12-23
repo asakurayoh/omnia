@@ -95,10 +95,11 @@ entity of a property that takes several, by its position. The form shows each un
 | `entity` | A [combobox](#the-field) and a **+** button | A list of ids of entities of the property's type, each once, and a single one without **Several values**. With [a value for each](#the-value-of-a-link), a list of objects, where an entity may repeat | Anything else (`errors.invalid`); a value associated with an entity, as its kind refuses it |
 
 Any other type of value, like a number for a text, is `errors.invalid`. The rule of `entity` needs the property and the
-entities that exist, so it isn't in `PropertyKind::check` but in `actions::items` (`checked_links`). A new property kind
-states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a
-title (`PropertyKind::fits_header`) and associated with an entity (`PropertyKind::fits_link_value`): add its row here
-and to the help's table of fields, [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
+entities that exist, so it isn't in `PropertyKind::check` but in `actions::values` (`checked_links`), for entities too.
+A new property kind states its form field and its check in `PropertyKind::check` when it is introduced, as it states
+whether it can be in a title (`PropertyKind::fits_header`) and associated with an entity
+(`PropertyKind::fits_link_value`): add its row here and to the help's table of fields,
+[`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
 The form checks some of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, a number that isn't
@@ -165,6 +166,8 @@ A property of the [`entity` kind](item-types.md#properties-that-link-to-entities
 [entities](entities.md), like a book to its authors. The item holds their ids, and pages show their titles or, in
 headers, their [fields](item-types.md#fields-of-an-entity), so changing an entity changes it on every item.
 
+Entities link to entities the same way, with the same code: what this section says of an item goes for them too.
+
 ### The value of a link
 
 When its property [associates a value](item-types.md#a-value-for-each-entity) with each entity, like the role of each
@@ -180,22 +183,23 @@ actor in a film, a link is an object:
   roles. Without a value, an entity is there once.
 - **A plain id is a link without a value.** Adding a value to a property rewrites no item: those saved before keep their
   plain ids until their next save, and saving one unchanged isn't a change for the activity log
-  (`Item::values_as_stored_now`).
+  (`as_stored_now`, in `src/models/values.rs`).
 
 `Link` (`src/models/link.rs`) reads both shapes, and `readLink` (`resources/js/lib/item-values.ts`) does on the page:
 read links through them only. Whether a value is an entity depends on the property, never on what the text looks like
-(`ItemTypeProperty::entities_in`).
+(`TypeProperty::entities_in`).
 
 ### No broken links
 
 JSON has no foreign key, so locks on the entity's row keep a link, or its value when it's an entity, from pointing to
 nothing:
 
-- **Saving an item** reads its entities with `FOR KEY SHARE` (`Entity::hold`), in the transaction that writes it. An
-  entity already deleted is `errors.invalid`; the others can't be deleted until the item is saved, and an edit waits
-  until then too.
-- **Deleting an entity** locks its row for update, then counts the items that link to it or have it as the value of a
-  link (`Item::counts_by_entity`), and is [refused](entities.md#deleting-an-entity) when there are any.
+- **Saving an item or an entity** reads the entities it links to with `FOR KEY SHARE` (`Entity::hold`), in the
+  transaction that writes it. An entity already deleted is `errors.invalid`; the others can't be deleted until the save
+  ends. Saving an entity also [locks those its title shows](entities.md#titles-made-of-other-entities).
+- **Deleting an entity** locks its row for update, then counts the items and the entities that link to it or have it as
+  the value of a link (`Item::counts_by_entity`, `Entity::counts_by_entity`), and is
+  [refused](entities.md#deleting-an-entity) when there are any.
 
 So whichever comes second sees what the first did. Both also apply to other users' items: the counts cover everyone's
 items, and never say whose they are.
@@ -216,11 +220,12 @@ they were added.
 - **The search** is always active, however few entities the type has: typing searches all of them on the server, with
   the same route. The list says when nothing matches the text (`entities.no_match`) and, without a text, when the
   type is empty (`entities.none`).
-- **The + button**, which a row's entity doesn't have, opens the form of a new entity over the item's, the same
+- **The + button**, which a row's entity doesn't have, opens the form of a new entity over the one it's in, the same
   `ValuesDialog` as the entities' page, [duplicates](entities.md#duplicates) included. The text left in the search fills
   in the first text property of the entity type's title (`titleTextProperty`). The form is sent with `useJsonForm`,
-  without an Inertia visit, so the item's form keeps what was typed. The new entity is then chosen, and the search finds
-  it at once.
+  without an Inertia visit, so the form under it keeps what was typed. The new entity is then chosen, and the search
+  finds it at once. That form has the button too, but not the third one: each form knows its level (`useFormLevel`), and
+  `deepestAdding` is the last that adds.
 
 `useEntityLinks` (`resources/js/hooks/use-entity-links.ts`) holds what the page knows of the entities: the titles and
 values the server sent, and those of the entities chosen or added since. `EntityLinksContext` gives it to the fields.

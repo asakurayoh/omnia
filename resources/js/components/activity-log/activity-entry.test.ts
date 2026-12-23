@@ -138,6 +138,20 @@ describe('details', () => {
         ).toEqual(['Entity type: a deleted type → Authors', 'Item type: Books']);
     });
 
+    it('gives them for a property of an entity type too, apart from the type it belongs to', () => {
+        const property = (fields: Partial<ActivityEntry>) =>
+            entry({ log: 'entity_types', subject_type: 'entity_type_property', ...fields });
+        const attributes = { kind: 'entity', linked_entity_type_id: 'authors', multiple: false };
+
+        expect(details(property({ event: 'created', changes: { attributes } }), t, names)).toEqual([
+            'Entity type: Authors',
+            'Several values: No',
+        ]);
+        expect(details(property({ properties: { values_deleted: 2 } }), t, names)).toEqual([
+            'Values deleted in 2 entities',
+        ]);
+    });
+
     it('shows a web address after its text, neither being a link', () => {
         const changed = entry({
             changes: {

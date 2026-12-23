@@ -15,12 +15,12 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | **Number** | A whole number | A number of pages, a year | Yes |
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
 | **Link** | A web address, with an optional text to show in its place | A publisher’s website, a page about the item | No |
-| **Entity** | A link to one or several shared entities. For item types only | The authors of a book, its publisher | Yes |
+| **Entity** | A link to one or several shared entities | The authors of a book, the country of a publisher | Yes, unless it links to entities of the same type |
 
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
 **Header** of its type.
 
-An **Entity** in a title or a subtitle shows the entity’s own title, or the fields chosen in the **Header** of the item
+An **Entity** in a title or a subtitle shows the entity’s own title, or the fields chosen in the **Header** of the
 type, like an author’s name and nationality. Several are separated by commas, like “Terry Pratchett, Neil Gaiman”.
 Elsewhere on the card, the fields are chosen in the **Layout**. To choose between a **Text** and an **Entity**, see
 [Item types, properties and items](concepts.md#link-items-to-entities).
@@ -35,12 +35,12 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | --- | --- |
 | **Label** | The name of the property, as users see it |
 | **Slug** | Identifies the property: lowercase letters and digits, in words joined by single hyphens, like `first-edition`. Unique within its type; two types may both have an `author` property. It follows the label until you change it |
-| **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. Until an administrator creates an entity type, **Entity** can’t be chosen |
+| **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. A property of an entity type can link to entities of the same type. Until an administrator creates an entity type, **Entity** can’t be chosen |
 | **Validation/Format** | For a **Text** only: what users can write (see [Formats](#formats)) |
 | **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
 | **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
-| **Several values** | For an **Entity** only: whether an item can link to several, like a book with two authors. Otherwise, it links to one |
-| **Associate a value with each entity** | For an **Entity** with **Several values** only: whether each item says something about each of its entities (see [A value for each entity](#a-value-for-each-entity)) |
+| **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
+| **Associate a value with each entity** | For an **Entity** with **Several values** only: whether something is said about each of the entities (see [A value for each entity](#a-value-for-each-entity)) |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
 | **Share with other item types** | For the property of an item type only: whether other item types can use it too |
 
@@ -77,10 +77,11 @@ that role beside each actor. It has its own fields:
 | **Value required for each entity** | Whether each entity must have a value |
 
 The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
-shows its label when it’s **Yes**, and nothing otherwise. Titles and subtitles show only the entities.
+shows its label when it’s **Yes**, and nothing otherwise. Titles and subtitles show only the entities. For a
+property of an entity type, the value shows in the entity’s form.
 
-A property has one such value at most. To change or remove it once items use it, see the help page **Manage item
-types**.
+A property has one such value at most. To change or remove it once it’s filled in, see the help page **Manage item
+types** or **Manage entity types**, depending on what you manage.
 
 ## In the form
 

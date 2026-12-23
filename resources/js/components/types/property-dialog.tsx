@@ -195,9 +195,7 @@ function PropertyForm({
         clearErrors,
     );
     const isEntity = kind === 'entity';
-    // Only item types have properties that link to entities.
-    const kinds = propertyKinds.filter((option) => option.kind !== 'entity' || links);
-    const linkFields = links && {
+    const linkFields = {
         entity_type_id: isEntity ? entityType : null,
         multiple: isEntity && multiple,
         link_value:
@@ -216,9 +214,9 @@ function PropertyForm({
         slugText === property.slug &&
         kind === property.kind &&
         sameRules(rulesOf(kind, rules), property.rules) &&
-        (linkFields?.entity_type_id ?? null) === (property.entity_type_id ?? null) &&
-        (linkFields?.multiple ?? false) === (property.multiple ?? false) &&
-        sameLinkValue(linkFields?.link_value, property.link_value);
+        linkFields.entity_type_id === (property.entity_type_id ?? null) &&
+        linkFields.multiple === (property.multiple ?? false) &&
+        sameLinkValue(linkFields.link_value, property.link_value);
     const unchanged = commonUnchanged && required === property.required && share === (property.share ?? false);
     const submitted = {
         id: property?.id,
@@ -286,7 +284,7 @@ function PropertyForm({
         }
 
         if (isEntity && !entityType) found.entity_type_id = 'errors.required';
-        const associated = linkFields?.link_value;
+        const associated = linkFields.link_value;
         if (associated && !associated.label) found['link_value.label'] = 'errors.required';
         if (associated?.kind === 'entity' && !associated.entity_type_id) {
             found['link_value.entity_type_id'] = 'errors.required';
@@ -364,7 +362,7 @@ function PropertyForm({
                         <KindField
                             id="property-kind"
                             label={t('properties.kind')}
-                            kinds={kinds}
+                            kinds={propertyKinds}
                             value={kind}
                             onChange={setKind}
                         />

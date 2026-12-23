@@ -15,9 +15,9 @@ import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
-import { fieldsLeavingItemTypes } from '@/lib/entity-fields';
+import { fieldsLeavingTypes } from '@/lib/entity-fields';
 import { clearErrorsUnder, same } from '@/lib/field-errors';
-import { defaultTemplates } from '@/lib/item-header';
+import { defaultTemplates, withOwnType } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
 import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
 import { withShared } from '@/lib/shared-properties';
@@ -152,7 +152,7 @@ function PropertiesForm({
     onSaved: () => void;
 }) {
     const t = useTranslation();
-    const { path, links, sharing, fieldItemTypes = {} } = useTypeFamily();
+    const { path, links, sharing, showingTypes = {} } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({ properties: propertyDrafts(type.properties) });
     // What is common to the types of a shared property is saved on its own, at once: only the rest is the form's.
@@ -160,8 +160,10 @@ function PropertiesForm({
     const isDirty = !same(propertyFields(properties), propertyFields(propertyDrafts(type.properties)));
     /** The values associated with entities that saving would delete, while the dialog asks about them. */
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
-    /** The properties that saving would take out of the item types that show them, while the dialog asks about them. */
+    /** The properties that saving would take out of the types that show them, while the dialog asks about them. */
     const [toRemove, setToRemove] = useState<Property[] | null>(null);
+    /** The values already accepted to be deleted, while the dialog asks about the properties. */
+    const [acceptedValues, setAcceptedValues] = useState<LostValues[]>([]);
     const lostWith = (counts?: Record<string, number>) =>
         lostValues(type.properties, properties, { ...links?.linkValueCounts, ...counts });
 
@@ -174,14 +176,19 @@ function PropertiesForm({
         form.put(`${path}/${type.id}/properties`, {
             onSuccess: onSaved,
             onError: (errors) => {
-                // Items got such values since the page loaded: it asks with the server's numbers, and nothing in the
+                // Items or entities got such values since the page loaded: it asks with the server's numbers, and nothing in the
                 // form is wrong.
                 const refused = refusedCounts(errors);
-                // Item types show such a field since: the page has just received the names of their item types.
-                const shown = type.properties.filter(({ id }) => `item_type_fields.${id}` in errors);
-                if (Object.keys(refused).length > 0) setToDelete(lostWith(refused));
-                else if (shown.length > 0) setToRemove([...removed, ...shown]);
-                else shake();
+                // Types show such a field since: the page has just received their names.
+                const shown = type.properties.filter(({ id }) => `shown_fields.${id}` in errors);
+                if (Object.keys(refused).length > 0) {
+                    setToDelete(lostWith(refused));
+                } else if (shown.length > 0) {
+                    setAcceptedValues(accepted);
+                    setToRemove([...removed, ...shown]);
+                } else {
+                    shake();
+                }
             },
         });
     };
@@ -196,7 +203,9 @@ function PropertiesForm({
         }
 
         const lost = lostWith();
-        const leaving = fieldsLeavingItemTypes(type.properties, properties, fieldItemTypes);
+        setAcceptedValues([]);
+        const leaving = fieldsLeavingTypes(type.properties, properties, showingTypes);
+        // The server then asks about the properties too, if it must.
         if (lost.length > 0) setToDelete(lost);
         else if (leaving.length > 0) setToRemove(leaving);
         else save();
@@ -238,7 +247,7 @@ function PropertiesForm({
             <RemoveFieldsDialog
                 leaving={toRemove}
                 onClose={() => setToRemove(null)}
-                onConfirm={() => save([], toRemove ?? [])}
+                onConfirm={() => save(acceptedValues, toRemove ?? [])}
             />
         </form>
     );
@@ -270,7 +279,7 @@ function HeaderForm({ type, onSaved }: { type: ManagedType; onSaved: () => void 
     const { path } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     // The editor references properties by id, which a renamed slug doesn't change.
-    const properties = propertyDrafts(type.properties);
+    const properties = withOwnType(propertyDrafts(type.properties), type.id);
     // A type whose properties couldn't make a title has no template: once they can, it opens on the default ones.
     const [initial] = useState<HeaderDraft>(() => ({
         subtitle_position: type.header.subtitle_position,

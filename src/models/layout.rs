@@ -41,45 +41,49 @@ impl ItemTypeLayout {
         for area in self.areas_mut() {
             keep(area, properties);
         }
-        self.fields.retain(|id, fields| {
-            let entity_type = properties
-                .iter()
-                .find(|property| property.id() == *id)
-                .and_then(TypeProperty::entity_type);
-            choices.keep(entity_type, fields);
-            !fields.is_empty()
-        });
+        keep_fields(&mut self.fields, properties, choices);
 
         (!self.is_empty()).then_some(self)
     }
 }
 
 /// Which properties an entity's card shows under its header, in their order: a single list. Like an item type's, it
-/// names them by id, and a type stores `None` rather than an empty list.
+/// names them by id, with what it shows of their entities, and a type stores `None` rather than an empty list.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
-pub struct EntityTypeLayout(pub Vec<Ulid>);
+pub struct EntityTypeLayout {
+    pub list: Vec<Ulid>,
+    pub fields: BTreeMap<Ulid, Vec<EntityField>>,
+}
 
 impl EntityTypeLayout {
-    /// The layout with the ids of the type's `properties` in place of their `slugs`, or `None` when nothing is placed.
-    /// Every property of any kind may be placed, once.
-    pub fn resolve(slugs: &[String], properties: &[NamedProperty<'_>]) -> laravel::Result<Option<Self>> {
-        let mut placement = Placement::new(properties);
-        let layout = Self(placement.area("layout", slugs));
-        placement.check()?;
-
-        Ok(layout.stored())
+    /// The fields that the card shows of the entities it links to; one may be there several times.
+    pub fn entity_fields(&self) -> impl Iterator<Item = &EntityField> {
+        self.fields.values().flatten()
     }
 
-    /// The layout without the properties that aren't in `properties`, or `None` once nothing is placed.
-    pub fn keeping(mut self, properties: &[impl TypeProperty]) -> Option<Self> {
-        keep(&mut self.0, properties);
+    /// The layout without the properties and the fields that no longer fit, as for an item type, or `None` once nothing
+    /// is placed.
+    pub fn keeping(mut self, properties: &[impl TypeProperty], choices: &FieldChoices) -> Option<Self> {
+        keep(&mut self.list, properties);
+        keep_fields(&mut self.fields, properties, choices);
 
-        self.stored()
+        (!self.list.is_empty()).then_some(self)
     }
+}
 
-    fn stored(self) -> Option<Self> {
-        (!self.0.is_empty()).then_some(self)
-    }
+fn keep_fields(
+    fields: &mut BTreeMap<Ulid, Vec<EntityField>>,
+    properties: &[impl TypeProperty],
+    choices: &FieldChoices,
+) {
+    fields.retain(|id, fields| {
+        let entity_type = properties
+            .iter()
+            .find(|property| property.id() == *id)
+            .and_then(TypeProperty::entity_type);
+        choices.keep(entity_type, fields);
+        !fields.is_empty()
+    });
 }
 
 fn keep(area: &mut Vec<Ulid>, properties: &[impl TypeProperty]) {
@@ -123,6 +127,36 @@ impl LayoutFields {
         placement.check()?;
 
         Ok((!layout.is_empty()).then_some(layout))
+    }
+}
+
+/// An entity type's layout as a form sends it, naming its properties by slug, like an item type's.
+#[laravel::input]
+pub struct EntityLayoutFields {
+    #[serde(default)]
+    #[validate(max_items(100).message("errors.invalid"))]
+    pub list: Vec<String>,
+    /// What the card shows of each entity of a placed property, by the property's slug; the fields are named by id.
+    #[serde(default)]
+    pub fields: BTreeMap<String, Vec<EntityField>>,
+}
+
+impl EntityLayoutFields {
+    /// The layout with its slugs replaced by the ids of the type's `properties`, or `None` when nothing is placed, by
+    /// the rules of an item type's.
+    pub fn resolve(
+        self,
+        properties: &[NamedProperty<'_>],
+        choices: &FieldChoices,
+    ) -> laravel::Result<Option<EntityTypeLayout>> {
+        let mut placement = Placement::new(properties);
+        let layout = EntityTypeLayout {
+            list: placement.area("layout.list", &self.list),
+            fields: placement.fields("layout.fields", self.fields, choices),
+        };
+        placement.check()?;
+
+        Ok((!layout.list.is_empty()).then_some(layout))
     }
 }
 

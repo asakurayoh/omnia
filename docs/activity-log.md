@@ -32,7 +32,7 @@ Each entry belongs to a log, which the page filters by (`LogName` in `src/models
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 | `entity_types` | The same events as `item_types`, except those of shared properties | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
-| `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged, and whether its image was added, replaced or removed | `actions::entities`; `Entity` model events for `deleted` |
+| `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged, and whether its image was added, replaced or removed | `actions::entities` |
 
 Each entry has:
 
@@ -57,16 +57,16 @@ Each entry has:
   also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's
   entry keeps the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type
   that no longer allows an image, the number of images deleted (`images`). The entry of a property that no longer
-  [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items that lost
-  theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types that got their own
-  (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`,
-  and the `labels` of its properties by id, so it reads “Added a book” and names the changed values once the type or its
-  properties are renamed or gone (see [items](items.md#activity-log)). It also keeps what happened to the `image`
-  (`added`, `replaced` or `removed`), never the image itself, and an item entry, the titles of its `entities`, as they
-  were, and the label and kind of the values associated with them (`link_values`). Sign-in, refused sign-in and sign-out
-  entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`: `code_invalid`,
-  `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email` and the
-  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of
+  entities, that lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types
+  that got their own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`,
+  `singular` and `gender`, and the `labels` of its properties by id, so it reads “Added a book” and names the changed
+  values once the type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps what
+  happened to the `image` (`added`, `replaced` or `removed`), never the image itself, the titles of the `entities` it
+  links to, as they were, and the label and kind of the values associated with them (`link_values`). Sign-in, refused
+  sign-in and sign-out entries keep the `ip`, and a refused sign-in the `email` that was tried and the `reason`:
+  `code_invalid`, `google_domain` or `google_unknown`. Email change entries are about their user, with the `old_email`
+  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
   (`google_unlinked`).
 
 Some things are never recorded:
@@ -85,7 +85,8 @@ Some things are never recorded:
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
   keeps only updates).
-- **An entity's title,** which follows from its values and its type's header: the entries of these say it all.
+- **An entity's title,** which follows from its values, its type's header and the [entities it
+  shows](entities.md#titles-made-of-other-entities): the entries of these say it all.
 - **Positions** in the changes: a new order gets its own entry instead.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
 - **Roles,** which change outside the `users` table, and only at setup and from the command line for now.
@@ -119,7 +120,7 @@ The server sends events and properties, never sentences: the page words them in 
   created model comes back without its relations, so create it in `spatie_activitylog::without_logging`, load them, and
   record its `created` entry with `activity_log::record_event`, as `actions::entities::create` does. The same function
   takes properties that the model can't give, like what happened to an image: write in `without_logging`, then record,
-  as `actions::items` does for every entry.
+  as `actions::items` and `actions::entities` do.
 - **Anything else:** record an `actions::activity_log::Entry` with its log and event, and optionally its author
   (`by`), its subject (`about`, or `about_key` without loading it), its changes (`changes`) and its properties
   (`with`). A write that can't load its model, like turning Google off when no key decrypts the secret, records, with
