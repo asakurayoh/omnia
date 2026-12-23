@@ -15,9 +15,9 @@ impl inertia::Middleware for HandleInertiaRequests {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
-        let (collection_menu, entity_menu) = match &user {
-            Some(user) => (collection_menu(user).await?, entity_menu().await?),
-            None => (Vec::new(), Vec::new()),
+        let (collection_menu, has_entity_types) = match &user {
+            Some(user) => (collection_menu(user).await?, EntityType::query().exists().await?),
+            None => (Vec::new(), false),
         };
         let user = match user {
             Some(user) => Some(user_props(user).await?),
@@ -29,7 +29,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             locale => settings.locale,
             auth => json!({ "user": user }),
             collectionMenu => collection_menu,
-            entityMenu => entity_menu,
+            hasEntityTypes => has_entity_types,
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             devToolbar => dev_toolbar,
         })
@@ -69,17 +69,6 @@ async fn collection_menu(user: &User) -> laravel::Result<Vec<Value>> {
                 "count": counts.get(&item_type.id).copied().unwrap_or(0),
             })
         })
-        .collect())
-}
-
-/// What the Entities menu lists: the entity types, in the administrators' order. It isn't named `entityTypes`, a prop of
-/// some pages, which would replace it there.
-async fn entity_menu() -> laravel::Result<Vec<Value>> {
-    Ok(EntityType::in_order()
-        .get()
-        .await?
-        .iter()
-        .map(|entity_type| json!({ "plural": entity_type.plural, "slug": entity_type.slug }))
         .collect())
 }
 

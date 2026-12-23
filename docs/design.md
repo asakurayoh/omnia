@@ -53,20 +53,20 @@ whole, the links and the avatar menu.
   an animation, and stays closed when the window narrows again. Both take their links from `mainLinks`
   (`resources/js/lib/navigation.ts`): add a new link there, with the permission that shows it, and never to one of them
   alone.
-- **Links that users define are grouped in one menu,** not one link each, since their number has no limit: the
-  **Entities** menu lists the entity types (`entityLinks`). In the header, it is a `DropdownMenu` opened by a ghost
-  button with a chevron, among the links; in the phone's menu, a heading in muted text with its links indented under it.
-  With nothing to list, it doesn't show.
+- **What administrators define gets one link, to a page that lists it,** not one link each nor a dropdown, since their
+  number has no limit: **Entities** leads to a card per entity type, with its number of entities (see [the list of the
+  types](entities.md#the-list-of-the-types)). With nothing to list, the link doesn't show.
 - **The item types are the exception: they are tabs,** so that the pages of a collection stay in view. On those pages,
   from `lg` up, a row under the header (`CollectionTabs`) has **All**, then each item type, with the number of items in
   muted text; the current tab is underlined. They are links in a labelled `nav`, not `role="tab"`, since each leads to a
   page. With many types, the row scrolls sideways within itself, never the page, and opens on the current tab. Below
-  `lg`, there are no tabs: the phone's menu has a **My collection** group in place of the link, like the **Entities**
-  one, with the same entries and numbers. Both take their links from `collectionLinks`. The entity types have no number.
-- **In the phone's menu, one separator** follows these groups, before the other links.
+  `lg`, there are no tabs: the phone's menu has a **My collection** group in place of the link, a heading in muted text
+  with the same entries and numbers indented under it. Both take their links from `collectionLinks`.
+- **In the phone's menu, one separator** follows this group, before the other links.
 - **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
-  collection** is also marked on the page of an item type (`isCollectionPage`). In the phone's menu, its link is in bold
-  on a muted background; in the header's dropdown, in bold. Choosing a link closes the menu, even the current page's.
+  collection** is also marked on the page of an item type (`isCollectionPage`), and **Entities** on that of an entity
+  type. In the phone's menu, the current page's link is in bold on a muted background. Choosing a link closes the menu,
+  even the current page's.
 
 ## Fields
 
@@ -270,6 +270,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   exception, newest first like **My collection** or alphabetical like the entities: a new item doesn't go at the end,
   where the dashed box would sit, so a button in the page header, at the right of the title, adds instead
   (`flex flex-wrap items-end justify-between gap-4` around the `h1` and the button).
+- **Cards that lead to pages,** like the types on **Entities**, are each one whole link: a `Card` in a `Link`, with a
+  muted chevron at its right and no button. A long name wraps.
 - **Pagination** goes under the list, in its column: **Previous** and **Next**, with “Page 2 of 5” between them
   (`Pagination`, in `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page. The page
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by

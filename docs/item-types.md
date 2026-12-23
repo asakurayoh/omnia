@@ -509,9 +509,9 @@ and `ConvertEmptyStringsToNull` (`::except`); a new input that needs its spaces 
 ### Rendering
 
 `resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the header preview, the item
-cards of **My collection** (see [items](items.md#the-page)) and the [entities](entities.md#the-page), so they always
-agree. Its Vitest unit tests run with `ddev npm test`. The server renders titles too, to sort entities: a change of
-these rules also goes in `Header::title` (see [the title of an entity](entities.md#the-title)).
+cards of **My collection** (see [items](items.md#the-page)) and the [entities](entities.md#the-page-of-a-type), so they
+always agree. Its Vitest unit tests run with `ddev npm test`. The server renders titles too, to sort entities: a change
+of these rules also goes in `Header::title` (see [the title of an entity](entities.md#the-title)).
 
 - **Selection.** Templates are tried in order. A template is usable only when every property in its title and its
   subtitle has a value; the first usable one is rendered. When none is, the item shows “Untitled {singular}”

@@ -93,7 +93,8 @@ no route for it, since nothing is created before **Add**, which sends the usual 
 ## Filters
 
 The page of an item type has one filter per property, in the properties' order, and so does the [page of an entity
-type](entities.md#the-page). The address holds them, by the slug of their property, and an item must match them all:
+type](entities.md#the-page-of-a-type). The address holds them, by the slug of their property, and an item must match
+them all:
 
 | Kind | In the address | Matches |
 | --- | --- | --- |

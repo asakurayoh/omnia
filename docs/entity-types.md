@@ -184,7 +184,7 @@ turns into ids:
 `EntityCardContent` (`resources/js/components/entities/entity-card.tsx`) renders a card: the title and subtitle, then
 the listed properties that have a value, in order. A long text goes under its label, the others beside theirs. The card
 has no type badge, since a page shows a single type. For now, only the previews of the **Header** and **Layout** steps
-show a card: the [page of a type](entities.md#the-page) is a table.
+show a card: the [page of a type](entities.md#the-page-of-a-type) is a table.
 
 ## The interface
 

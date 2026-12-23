@@ -151,7 +151,7 @@ La nouvelle entité est choisie dans votre item, et tout le monde peut maintenan
 item. Dans les deux cas, le formulaire de l’item garde ce que vous y avez rempli.
 
 Le formulaire de la nouvelle entité peut aussi avoir un **+**, comme celui d’un éditeur pour son pays. Le formulaire
-suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par le menu **Entités**.
+suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par la page **Entités**.
 
 ## Consulter sa collection
 

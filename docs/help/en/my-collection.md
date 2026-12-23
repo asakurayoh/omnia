@@ -140,7 +140,7 @@ The new entity is chosen in your item, and everyone can now use it. **Cancel** g
 item’s form keeps what you filled in.
 
 The form of the new entity can have a **+** too, like that of a publisher for its country. The next form doesn’t: to add
-what it needs, use the **Entities** menu first.
+what it needs, go through the **Entities** page first.
 
 ## Read your collection
 

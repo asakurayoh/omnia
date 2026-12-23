@@ -224,6 +224,12 @@ const en = {
     'image.remove': 'Remove the image',
     'image.restore': 'Restore the previous image',
 
+    'entities.title': 'Entities',
+    'entities.description': 'The people, companies and places that items refer to. Everyone shares them.',
+    'entities.no_types_create':
+        'Administrators define the entity types, like authors or publishers. Create the first one from the Entity types page.',
+    'entities.no_types_ask':
+        'Administrators define the entity types, like authors or publishers. Ask one of them to create the first one.',
     'entities.add_masculine': 'Add a {name}',
     'entities.add_masculine_vowel': 'Add an {name}',
     'entities.add_feminine': 'Add a {name}',
@@ -984,6 +990,13 @@ const fr: Record<TranslationKey, string> = {
     'image.remove': 'Retirer l’image',
     'image.restore': 'Remettre l’image précédente',
 
+    'entities.title': 'Entités',
+    'entities.description':
+        'Les personnes, les entreprises et les lieux auxquels les items se rapportent. Tout le monde les partage.',
+    'entities.no_types_create':
+        'Les administrateurs définissent les types d’entités, comme des auteurs ou des éditeurs. Créez le premier depuis la page Types d’entités.',
+    'entities.no_types_ask':
+        'Les administrateurs définissent les types d’entités, comme des auteurs ou des éditeurs. Demandez à l’un d’eux de créer le premier.',
     'entities.add_masculine': 'Ajouter un {name}',
     'entities.add_masculine_vowel': 'Ajouter un {name}',
     'entities.add_feminine': 'Ajouter une {name}',
