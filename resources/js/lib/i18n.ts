@@ -634,6 +634,19 @@ const en = {
     'activity.description':
         'Who did what in the application: sign-ins, users and their emails, settings, item types, items, entity types and entities. Kept for a year.',
     'activity.filter_log': 'Log',
+    'activity.results_one': '{count} activity',
+    'activity.results_other': '{count} activities',
+    'activity.filter_type': 'Type',
+    'activity.all_types': 'All types',
+    'activity.filter_action': 'Action',
+    'activity.all_actions': 'All actions',
+    'activity.action_added': 'Added',
+    'activity.action_edited': 'Edited',
+    'activity.action_deleted': 'Deleted',
+    'activity.action_other': 'Other',
+    'activity.filter_date': 'Date',
+    'activity.date_from': 'from {date}',
+    'activity.date_until': 'until {date}',
     'activity.all_logs': 'All logs',
     'activity.log_security': 'Security',
     'activity.log_users': 'Users',
@@ -689,8 +702,6 @@ const en = {
     'activity.empty_description':
         'Sign-ins and changes to users, settings, item types, items, entity types and entities will show here.',
     'activity.no_match_title': 'No matching activity',
-    'activity.no_match_description': 'No activity matches these filters.',
-    'activity.clear_filters': 'Clear the filters',
     'activity.deleted_entity_type': 'a deleted type',
     'activity.field_value': '{field}: {value}',
     'activity.items_deleted': 'Items deleted with it: {count}',
@@ -1394,6 +1405,19 @@ const fr: Record<TranslationKey, string> = {
     'activity.description':
         'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres, types d’items, items, types d’entités et entités. Conservé un an.',
     'activity.filter_log': 'Journal',
+    'activity.results_one': '{count} activité',
+    'activity.results_other': '{count} activités',
+    'activity.filter_type': 'Type',
+    'activity.all_types': 'Tous les types',
+    'activity.filter_action': 'Action',
+    'activity.all_actions': 'Toutes les actions',
+    'activity.action_added': 'Ajout',
+    'activity.action_edited': 'Modification',
+    'activity.action_deleted': 'Suppression',
+    'activity.action_other': 'Autre',
+    'activity.filter_date': 'Date',
+    'activity.date_from': 'depuis le {date}',
+    'activity.date_until': 'jusqu’au {date}',
     'activity.all_logs': 'Tous les journaux',
     'activity.log_security': 'Sécurité',
     'activity.log_users': 'Utilisateurs',
@@ -1449,8 +1473,6 @@ const fr: Record<TranslationKey, string> = {
     'activity.empty_description':
         'Les connexions et les modifications des utilisateurs, des paramètres, des types d’items, des items, des types d’entités et des entités s’afficheront ici.',
     'activity.no_match_title': 'Aucune activité correspondante',
-    'activity.no_match_description': 'Aucune activité ne correspond à ces filtres.',
-    'activity.clear_filters': 'Effacer les filtres',
     'activity.deleted_entity_type': 'un type supprimé',
     'activity.field_value': '{field} : {value}',
     'activity.items_deleted': 'Items supprimés avec lui : {count}',
@@ -1591,4 +1613,9 @@ export function translator(locale: Locale): Translate {
 /** Translate into the application's language, shared by the server on every page. */
 export function useTranslation(): Translate {
     return translator(usePage<{ locale: Locale }>().props.locale);
+}
+
+/** Whether a number takes the singular: 1, and in French 0 too. */
+export function isOne(count: number, t: Translate): boolean {
+    return new Intl.PluralRules(t.locale).select(count) === 'one';
 }

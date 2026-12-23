@@ -123,11 +123,12 @@ text that no long text contains.
 column and, below `lg`, the button, the chips and the panel, as the [design rules](design.md#filters) say. The page
 gives it the fields and the active filters. `PropertyFilteredList` fills it with those of the properties:
 
-- `usePropertyFilters` (`resources/js/hooks/use-property-filters.ts`) holds what the fields hold, which can be ahead of
-  the list while typing, or say something that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
+- `usePropertyFilters` (`resources/js/hooks/use-property-filters.ts`) gives them what they hold, from `useFilterDrafts`,
+  shared with the [activity log](activity-log.md#the-filters): it can be ahead of the list while typing, or say something
+  that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
 - `resources/js/lib/property-filters.ts` turns the fields into the `filters` of the address and back.
-- `RangeFilter` is the filter of a number, **Exactly** or **Between**. It starts as the [default
-  filter](item-types.md#default-filter) of the property, unless the address says otherwise.
+- `RangeFilter` is the filter of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
+  starts as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
 
 Without any item of the type, or any filterable property, the page shows none.
 

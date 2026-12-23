@@ -82,15 +82,3 @@ export function withMode(draft: RangeDraft, mode: NumberFilter): RangeDraft {
         ? { mode, exactly: '', from: draft.exactly, to: '' }
         : { mode, exactly: draft.from || draft.to, from: '', to: '' };
 }
-
-export function sameFilters(some: AppliedFilters, others: AppliedFilters): boolean {
-    return JSON.stringify(some) === JSON.stringify(others);
-}
-
-/**
- * What the fields hold once the list has these filters: the same `drafts` when they already say so, with what was typed,
- * like a space at the end; otherwise those of the address.
- */
-export function draftsFor(properties: Property[], applied: AppliedFilters, drafts: FilterDrafts): FilterDrafts {
-    return sameFilters(filtersOf(properties, drafts), applied) ? drafts : draftsOf(properties, applied);
-}

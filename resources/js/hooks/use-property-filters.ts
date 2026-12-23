@@ -1,14 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-
-import { useFilterVisit } from '@/hooks/use-filter-visit';
-import {
-    draftsFor,
-    draftsOf,
-    type FilterDraft,
-    type FilterDrafts,
-    filtersOf,
-    sameFilters,
-} from '@/lib/property-filters';
+import { useFilterDrafts } from '@/hooks/use-filter-drafts';
+import { draftsOf, type FilterDraft, type FilterDrafts, filtersOf } from '@/lib/property-filters';
 import type { AppliedFilters, Property } from '@/types';
 
 export type PropertyFilters = {
@@ -22,32 +13,16 @@ export type PropertyFilters = {
     clear: () => void;
 };
 
-/** What the filters' fields hold, wherever they show, and the visits that apply them. */
+/** What the fields of the properties' filters hold, and what changes them. */
 export function usePropertyFilters(properties: Property[], applied: AppliedFilters): PropertyFilters {
-    const visit = useFilterVisit();
-    const [drafts, setDrafts] = useState(() => draftsOf(properties, applied));
-    /** The last filters asked for, until their page is there. */
-    const asked = useRef<AppliedFilters>(undefined);
-    const key = JSON.stringify(applied);
-
-    useEffect(() => {
-        // While a page is on its way, the list may be behind what is being typed. Otherwise the filters changed from
-        // elsewhere, like after adding an item, which shows the whole list, and the fields follow them.
-        if (!asked.current) setDrafts((drafts) => draftsFor(properties, applied, drafts));
-        // `key` stands for `applied`.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
-
-    const apply = (changed: FilterDrafts, typing?: boolean) => {
-        setDrafts(changed);
-        const filters = filtersOf(properties, changed);
-        if (sameFilters(filters, asked.current ?? applied)) return;
-        asked.current = filters;
-        const onFinish = () => {
-            if (asked.current === filters) asked.current = undefined;
-        };
-        visit({ filters }, { typing, onFinish });
-    };
+    const { drafts, apply } = useFilterDrafts<FilterDrafts, AppliedFilters>(
+        applied,
+        {
+            draftsOf: (applied) => draftsOf(properties, applied),
+            filtersOf: (drafts) => filtersOf(properties, drafts),
+        },
+        (filters) => ({ filters }),
+    );
 
     return {
         properties,

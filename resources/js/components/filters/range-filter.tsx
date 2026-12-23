@@ -12,24 +12,28 @@ export const numberFilters: { mode: NumberFilter; label: TranslationKey; hint: T
     { mode: 'between', label: 'filters.between', hint: 'filters.between_hint' },
 ];
 
-/** The filter of a number: exactly one, or between two, either of which can be empty. */
+/** The filter of a number or of a day: exactly one, or between two, either of which can be empty. */
 export function RangeFilter({
+    type = 'number',
     label,
     value,
     onChange,
 }: {
+    type?: 'number' | 'date';
     label: string;
     value: RangeDraft;
     onChange: (value: RangeDraft, typing?: boolean) => void;
 }) {
     const t = useTranslation();
     const id = useId();
-    const isInvalid = (value.mode === 'exactly' ? [value.exactly] : [value.from, value.to]).some(isRefusedNumber);
+    const isDate = type === 'date';
+    const isRefused = (text: string) => !isDate && isRefusedNumber(text);
+    const isInvalid = (value.mode === 'exactly' ? [value.exactly] : [value.from, value.to]).some(isRefused);
     const input = (name: 'exactly' | 'from' | 'to') => ({
-        type: 'number',
-        step: 1,
+        type,
+        ...(isDate ? { className: 'block dark:scheme-dark' } : { step: 1 }),
         value: value[name],
-        'aria-invalid': isRefusedNumber(value[name]),
+        'aria-invalid': isRefused(value[name]),
         onChange: (event: { target: { value: string } }) => onChange({ ...value, [name]: event.target.value }, true),
     });
 
@@ -62,6 +66,27 @@ export function RangeFilter({
             </div>
             {value.mode === 'exactly' ? (
                 <Input id={id} {...input('exactly')} />
+            ) : isDate ? (
+                // A date and its button need the width of the column, and have no placeholder.
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
+                    <span aria-hidden="true" className="text-muted-foreground text-sm">
+                        {t('filters.from')}
+                    </span>
+                    <Input
+                        id={id}
+                        {...input('from')}
+                        max={value.to || undefined}
+                        aria-label={t('filters.from_of', { name: label })}
+                    />
+                    <span aria-hidden="true" className="text-muted-foreground text-sm">
+                        {t('filters.to')}
+                    </span>
+                    <Input
+                        {...input('to')}
+                        min={value.from || undefined}
+                        aria-label={t('filters.to_of', { name: label })}
+                    />
+                </div>
             ) : (
                 <div className="flex items-center gap-2">
                     <Input

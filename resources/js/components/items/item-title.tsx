@@ -1,6 +1,6 @@
 import { toast } from '@ui-sdk/react/toast';
 
-import type { Translate } from '@/lib/i18n';
+import { isOne, type Translate } from '@/lib/i18n';
 import { plainText, renderHeader, type TitleValues, untitled } from '@/lib/item-header';
 import { capitalize, lowercaseName, nameForm } from '@/lib/text';
 import type { TypeHeader, TypeName } from '@/types';
@@ -32,9 +32,7 @@ export function emptyTitle({ singular, plural, gender }: TypeName, t: Translate)
 
 /** How many items or entities of a type there are, like “3 books”. */
 export function countText({ singular, plural }: Pick<TypeName, 'singular' | 'plural'>, count: number, t: Translate) {
-    const isOne = new Intl.PluralRules(t.locale).select(count) === 'one';
-
-    return t('filters.results', { count, name: lowercaseName((isOne ? singular : plural).trim()) });
+    return t('filters.results', { count, name: lowercaseName((isOne(count, t) ? singular : plural).trim()) });
 }
 
 /** What the list of a type says when nothing matches its filters, like “No matching books”. */

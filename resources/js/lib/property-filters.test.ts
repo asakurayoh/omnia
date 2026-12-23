@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { draftsFor } from '@/lib/filter-drafts';
 import {
-    draftsFor,
     draftsOf,
+    type FilterDrafts,
     filtersOf,
     isFilterable,
     isRefusedNumber,
     type RangeDraft,
     withMode,
 } from '@/lib/property-filters';
-import type { Property, PropertyKind } from '@/types';
+import type { AppliedFilters, Property, PropertyKind } from '@/types';
 
 const property = (slug: string, kind: PropertyKind, changes: Partial<Property> = {}): Property => ({
     id: `id-${slug}`,
@@ -96,16 +97,21 @@ describe('filtersOf', () => {
 });
 
 describe('draftsFor', () => {
+    const fields = {
+        draftsOf: (applied: AppliedFilters) => draftsOf(properties, applied),
+        filtersOf: (drafts: FilterDrafts) => filtersOf(properties, drafts),
+    };
+
     it('keeps what was typed while the list says the same', () => {
         const drafts = { ...draftsOf(properties, {}), 'id-title': 'dune ', 'id-year': range({ mode: 'between' }) };
 
-        expect(draftsFor(properties, { title: 'dune' }, drafts)).toBe(drafts);
+        expect(draftsFor(fields, { title: 'dune' }, drafts)).toBe(drafts);
     });
 
     it('follows a list whose filters changed', () => {
         const drafts = draftsOf(properties, { title: 'dune', read: 'yes' });
 
-        expect(draftsFor(properties, {}, drafts)).toEqual(draftsOf(properties, {}));
+        expect(draftsFor(fields, {}, drafts)).toEqual(draftsOf(properties, {}));
     });
 });
 

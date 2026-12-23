@@ -1,4 +1,5 @@
 mod activity;
+mod activity_filters;
 mod email_change;
 mod entity;
 mod entity_field;
@@ -24,6 +25,7 @@ mod values;
 mod web_address;
 
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, LogName};
+pub use activity_filters::{ActivityAction, ActivityFilters};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};

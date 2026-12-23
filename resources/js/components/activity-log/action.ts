@@ -11,23 +11,21 @@ import {
 } from 'lucide-react';
 
 import type { TranslationKey } from '@/lib/i18n';
+import type { ActivityAction } from '@/types';
 
-/** What an entry did, which gives its icon its color. Every event has exactly one. */
-export type Action = 'added' | 'edited' | 'deleted' | 'other';
+export type Action = ActivityAction;
+
+/** The events that aren't `other`. The server filters by action the same way, in `src/models/activity_filters.rs`. */
+export const eventActions: Record<string, Action> = {
+    created: 'added',
+    shared_property_added: 'added',
+    updated: 'edited',
+    deleted: 'deleted',
+    shared_property_removed: 'deleted',
+};
 
 export function actionOf(event: string | null): Action {
-    switch (event) {
-        case 'created':
-        case 'shared_property_added':
-            return 'added';
-        case 'updated':
-            return 'edited';
-        case 'deleted':
-        case 'shared_property_removed':
-            return 'deleted';
-        default:
-            return 'other';
-    }
+    return eventActions[event ?? ''] ?? 'other';
 }
 
 /** The background and the text of an action, with a contrast of at least 4.5:1 in both themes. */

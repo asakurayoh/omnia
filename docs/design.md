@@ -260,8 +260,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 
 - **Empty state** (`EmptyState`, in `resources/js/components/empty-state.tsx`): an icon in a muted circle, a title, a
   short description and a button to create the first one. On a page it sits in a dashed-border block; in a dialog,
-  without a border. A list nobody creates from, like the activity log, has no button, unless filters hide everything:
-  it then says so and offers to clear them.
+  without a border. A list nobody creates from, like the activity log, has no button, unless its
+  [filters](#filters) hide everything.
 - **A second list under the page's own,** like the shared properties under the item types, has an `h2`, a muted
   sentence, its rows in one bordered block and an outline button under them that adds one. Without any row, the title,
   the sentence and the button are enough.
@@ -298,15 +298,17 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 
 ## Filters
 
-`FilteredList` (`resources/js/components/filters/filtered-list.tsx`) gives a list of cards or a table its filters:
+`FilteredList` (`resources/js/components/filters/filtered-list.tsx`) gives a list of cards, a table or
+[events](#events) its filters:
 
 - **From `lg` up,** they are in a column of 240 px at the right of the list, titled **Filters**, with **Clear all** once
   one is active. The list takes the rest of the width.
 - **Below `lg`,** a **Filters** button under the page's title has the number of active ones. A chip follows for each,
   like “Year: from 2000”, whose cross removes it (`FilterChip`). The button opens a panel from the right (`Sheet`) with
   the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
-- **Each filter has a label,** and a choice that filters nothing: an empty field, or **All** first in a select. A field
-  whose filter can work in two ways, like **Exactly** or **Between**, has a small select at the right of its label.
+- **Each filter has a label,** and a choice that filters nothing: an empty field, or **All**, like **All types**, first
+  in a select (`FilterSelect`). A field whose filter can work in two ways, like **Exactly** or **Between**, has a small
+  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**.
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
   (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
   stays in the field.
@@ -314,8 +316,6 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **When nothing matches,** the [empty state](#lists) says so and offers **Clear all**, not to add something.
 - **What removes a filter goes away with it,** so the focus moves to the **Filters** title or button, or in the panel to
   its main button.
-
-The activity log is the exception: its filters are two selects above its list, with an “All …” choice first.
 
 ## Tables
 
