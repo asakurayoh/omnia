@@ -13,6 +13,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let mut entity_types = EntityType::ordered().await?;
     entity_types.load_count(EntityType::entities).await?;
+    let uses = Entity::property_uses().await?;
     let item_types = ItemType::ordered().await?;
     let mut showing_types = ItemType::names_by_entity_field(&item_types);
     for (property, names) in EntityType::names_by_entity_field(&entity_types) {
@@ -24,9 +25,9 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         props! {
             linkedEntityTypes => EntityType::names_by_entity_type(&entity_types),
             entityTypes => entity_types,
-            propertyEntityCounts => Entity::counts_by_property(None).await?,
-            severalValuesEntityCounts => Entity::counts_with_several(None).await?,
-            linkValueEntityCounts => Entity::counts_with_link_values().await?,
+            propertyEntityCounts => uses.values,
+            severalValuesEntityCounts => uses.several,
+            linkValueEntityCounts => uses.link_values,
             imageCounts => Entity::image_counts().await?,
             linkedItemTypes => ItemType::names_by_entity_type(&item_types),
             showingTypes => showing_types,

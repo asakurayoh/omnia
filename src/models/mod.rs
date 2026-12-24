@@ -45,6 +45,7 @@ pub use property::{
     NamedProperty, PropertyChanges, PropertyFields, PropertyKind, RefusedChange, Slug, TypeProperty, is_reordered,
     named, named_fields,
 };
+pub use records::PropertyUses;
 pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;

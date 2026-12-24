@@ -14,14 +14,15 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let mut item_types = ItemType::ordered().await?;
     item_types.load_count(ItemType::items).await?;
+    let uses = Item::property_uses().await?;
 
     Ok(inertia::render(
         "ItemTypes/Index",
         props! {
             itemTypes => item_types,
-            propertyItemCounts => Item::counts_by_property(None).await?,
-            severalValuesItemCounts => Item::counts_with_several(None).await?,
-            linkValueItemCounts => Item::counts_with_link_values().await?,
+            propertyItemCounts => uses.values,
+            severalValuesItemCounts => uses.several,
+            linkValueItemCounts => uses.link_values,
             entityTypes => EntityType::ordered().await?,
             sharedProperties => SharedProperty::ordered().await?,
         },

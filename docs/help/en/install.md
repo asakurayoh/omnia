@@ -13,7 +13,8 @@ page waits for the administrator.
 
 - A Linux server with systemd, a domain name, and HTTPS through a reverse proxy, such as Caddy or nginx, or through
   your host’s load balancer.
-- PostgreSQL 18 or later, with an empty database for Omnia.
+- PostgreSQL 18 or later, with an empty database that belongs to Omnia’s user, and the `pg_trgm` extension available.
+  It comes with PostgreSQL, sometimes in a separate package named `postgresql-contrib`; Omnia turns it on itself.
 - An account at [Resend](https://resend.com) to send emails, with your domain verified (see
   [Set up email delivery](email.md)). Without it, Omnia works with Google sign-in only, set up from the server (see
   [Turn on Google sign-in](google.md#from-the-server)).
@@ -173,13 +174,14 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
 ## Update Omnia
 
 1. [Back up](backup.md) the database, the images and the `.env` file. Omnia needs PostgreSQL 18 or later: if yours is
-   older, upgrade it first.
+   older, upgrade it first. Check too that the database belongs to Omnia’s user and that `pg_trgm` is available (see
+   [What you need](#what-you-need)).
 2. Build the new version, as in step 1.
 3. Stop Omnia, since its program can’t be replaced while it runs:
    `sudo systemctl stop omnia omnia-worker omnia-scheduler.timer omnia-scheduler.service`.
 4. Replace the program and the `public/` and `resources/views/` folders. Keep `storage/`, which holds the images, and
    `.env`. Then give them back to the `omnia` user: `sudo chown -R omnia: /opt/omnia`.
-5. Update the tables: `sudo -u omnia ./omnia migrate --force`.
+5. Update the tables: `sudo -u omnia ./omnia migrate --force`. A large collection can take a minute.
 6. Correct the hyphens in the titles that show an ISBN: `sudo -u omnia ./omnia isbn:update`. If it fails, for lack of
    access to `www.isbn-international.org`, go on: Omnia tries again every week.
 7. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which

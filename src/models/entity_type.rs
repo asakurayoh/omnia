@@ -157,9 +157,9 @@ impl EntityType {
             invalid!(format!("properties.{index}.shared_property_id") => "errors.invalid");
         }
         check_entity_types(&mut fields, path_in_list).await?;
-        let used = Entity::counts_by_property(Some(self.id)).await?.into_keys().collect();
+        let used = Entity::counts_by_property(self.id).await?.into_keys().collect();
         let mut changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
-        changes.check_values(&used, &Entity::counts_with_several(Some(self.id)).await?)?;
+        changes.check_values(&used, &Entity::counts_with_several(self.id).await?)?;
         changes.delete_link_values(delete_values).await?;
         let formats = changes.change_formats();
 

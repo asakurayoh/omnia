@@ -8,7 +8,8 @@ fn database(env: &Env) -> Database {
     database
         .add_connection(
             "postgres",
-            ConnectionConfig::new("postgres://postgres@127.0.0.1/laravel"),
+            // Compiling a query takes longer than running any of Omnia's.
+            ConnectionConfig::new("postgres://postgres@127.0.0.1/laravel").initialize("SET jit = off"),
         )
         .apply_env(env);
 
