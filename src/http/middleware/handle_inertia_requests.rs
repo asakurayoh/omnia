@@ -1,5 +1,6 @@
 use laravel::inertia::{self, Prop, Props, props};
 use laravel::prelude::*;
+use laravel::task;
 use serde_json::{Value, json};
 
 use super::dev_toolbar::CHOICE;
@@ -15,17 +16,18 @@ impl inertia::Middleware for HandleInertiaRequests {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
-        let (collection_menu, has_entity_types) = match &user {
-            Some(user) => (collection_menu(user).await?, EntityType::query().exists().await?),
-            None => (Vec::new(), false),
-        };
-        let isbn_ranges = match &user {
-            Some(_) => Some(isbn_ranges().await?),
-            None => None,
-        };
-        let user = match user {
-            Some(user) => Some(user_props(user).await?),
-            None => None,
+        let (user, collection_menu, has_entity_types, isbn_ranges) = match &user {
+            Some(user) => {
+                let (user, menu, has_entity_types, ranges) = task::try_join!(
+                    user_props(user),
+                    collection_menu(user),
+                    EntityType::query().exists(),
+                    isbn_ranges(),
+                )?;
+
+                (Some(user), menu, has_entity_types, Some(ranges))
+            }
+            None => (None, Vec::new(), false, None),
         };
 
         Ok(props! {
@@ -48,7 +50,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 }
 
 /// Only what pages need about the signed-in user, with the names of every permission their roles give them.
-async fn user_props(user: User) -> laravel::Result<Value> {
+async fn user_props(user: &User) -> laravel::Result<Value> {
     let permissions = user.permission_names().await?;
 
     Ok(json!({
@@ -72,11 +74,9 @@ async fn isbn_ranges() -> laravel::Result<Prop> {
 /// The pages of My collection: the item types, in the administrators' order, with how many items of each the user has.
 /// It isn't named `itemTypes`, a prop of some pages, which would replace it there.
 async fn collection_menu(user: &User) -> laravel::Result<Vec<Value>> {
-    let counts = Item::counts_by_type(user).await?;
+    let (counts, item_types) = task::try_join!(Item::counts_by_type(user), ItemType::in_order().get())?;
 
-    Ok(ItemType::in_order()
-        .get()
-        .await?
+    Ok(item_types
         .iter()
         .map(|item_type| {
             json!({

@@ -169,8 +169,8 @@ async fn check_items(
     let mut refused: Vec<((&str, &str), Ulid)> = Vec::new();
     for property in properties {
         let id = property.item_type_id;
-        let used = Item::counts_by_property(Some(id)).await?.contains_key(&property.id);
-        let several = Item::counts_with_several(Some(id)).await?.contains_key(&property.id);
+        let used = Item::counts_by_property(id).await?.contains_key(&property.id);
+        let several = Item::counts_with_several(id).await?.contains_key(&property.id);
         if let Some(change) = property.refused_change(fields, used, several) {
             let message = match change {
                 RefusedChange::Kind | RefusedChange::EntityType => "errors.shared_property_in_use",

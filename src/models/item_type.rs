@@ -151,9 +151,9 @@ impl ItemType {
         SharedProperty::fill(&mut fields, &existing).await?;
         self.check_shared_slugs(&fields)?;
         check_entity_types(&mut fields, path_in_list).await?;
-        let used = Item::counts_by_property(Some(self.id)).await?.into_keys().collect();
+        let used = Item::counts_by_property(self.id).await?.into_keys().collect();
         let mut changes = PropertyChanges::between(existing, fields, &used)?;
-        changes.check_values(&used, &Item::counts_with_several(Some(self.id)).await?)?;
+        changes.check_values(&used, &Item::counts_with_several(self.id).await?)?;
         changes.delete_link_values(delete_values).await?;
 
         // One by one rather than in one query, so that the activity log records each deletion...

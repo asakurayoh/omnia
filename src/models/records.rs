@@ -35,36 +35,81 @@ pub(super) static ENTITIES: Records = Records {
 /// The JSON path, from a property's links, of the values associated with their entities.
 const LINK_VALUES: &str = "$[*].value";
 
+/// How many items, or entities, use each property, by property id; only properties that some use are there.
+#[derive(Debug, Default)]
+pub struct PropertyUses {
+    /// Those with a value for it.
+    pub values: HashMap<Ulid, u64>,
+    /// Those that link to several entities through it.
+    pub several: HashMap<Ulid, u64>,
+    /// Those that associate a value with one of its entities.
+    pub link_values: HashMap<Ulid, u64>,
+}
+
+/// Whether the `value` of a property links to several entities.
+fn has_several(value: &str) -> String {
+    format!("CASE jsonb_typeof({value}) WHEN 'array' THEN jsonb_array_length({value}) > 1 ELSE FALSE END")
+}
+
 impl Records {
-    /// How many have a value for each property, by property id; only properties with values are there. Of one type's
-    /// properties when `of_type` is given.
-    pub async fn counts_by_property(&self, of_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    /// How many use each property, of every type. One query for the three counts, since it reads the whole table.
+    pub async fn property_uses(&self) -> laravel::Result<PropertyUses> {
+        let Self {
+            table,
+            type_key,
+            properties,
+            ..
+        } = self;
+        let value = r#"records."values" -> properties.id"#;
+        let several = has_several(value);
+        let rows = select(format!(
+            r#"SELECT
+                   properties.id AS key,
+                   COUNT(*) AS "values",
+                   COUNT(*) FILTER (WHERE {several}) AS several,
+                   COUNT(*) FILTER (WHERE jsonb_path_exists({value}, '{LINK_VALUES}')) AS link_values
+               FROM {table} AS records
+               JOIN {properties} AS properties ON properties.{type_key} = records.{type_key}
+               WHERE records."values" ? properties.id
+               GROUP BY properties.id"#
+        ))
+        .await?;
+
+        let mut uses = PropertyUses::default();
+        for row in rows {
+            let property: Ulid = row.try_get("key")?;
+            for (counts, column) in [
+                (&mut uses.values, "values"),
+                (&mut uses.several, "several"),
+                (&mut uses.link_values, "link_values"),
+            ] {
+                let count: i64 = row.try_get(column)?;
+                if count > 0 {
+                    counts.insert(property, count.unsigned_abs());
+                }
+            }
+        }
+
+        Ok(uses)
+    }
+
+    /// How many of the type have a value for each property, by property id; only properties with values are there.
+    pub async fn counts_by_property(&self, of_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         self.counts("TRUE", of_type).await
     }
 
     /// How many link to several entities through each property, the same way.
-    pub async fn counts_with_several(&self, of_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
-        self.counts(
-            "CASE jsonb_typeof(value) WHEN 'array' THEN jsonb_array_length(value) > 1 ELSE FALSE END",
-            of_type,
-        )
-        .await
+    pub async fn counts_with_several(&self, of_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
+        self.counts(&has_several("value"), of_type).await
     }
 
-    /// How many associate a value with an entity of each property, the same way.
-    pub async fn counts_with_link_values(&self) -> laravel::Result<HashMap<Ulid, u64>> {
-        self.counts(&format!("jsonb_path_exists(value, '{LINK_VALUES}')"), None)
-            .await
-    }
-
-    /// How many have, for each property, a `value` for which `condition` holds.
-    async fn counts(&self, condition: &str, of_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    /// How many of the type have, for each property, a `value` for which `condition` holds.
+    async fn counts(&self, condition: &str, of_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         let Self { table, type_key, .. } = self;
-        let of_type = of_type.map_or("TRUE".to_owned(), |id| format!("{type_key} = '{id}'"));
         let rows = select(format!(
             r#"SELECT key, COUNT(*) AS count
                FROM {table} CROSS JOIN LATERAL jsonb_each({table}."values") AS entry (key, value)
-               WHERE {of_type} AND {condition}
+               WHERE {type_key} = '{of_type}' AND {condition}
                GROUP BY key"#
         ))
         .await?;
@@ -72,7 +117,7 @@ impl Records {
         values::counts(rows)
     }
 
-    /// Whether one associates a value with an entity of `property`, as `counts_with_link_values` counts.
+    /// Whether one associates a value with an entity of `property`, as `PropertyUses::link_values` counts.
     pub fn has_link_values(&self, property: Ulid) -> db::Raw {
         let table = self.table;
 
@@ -102,38 +147,44 @@ impl Records {
         .await
     }
 
-    /// Those that name `entity`: linked through a property, or associated with another entity as its value.
+    /// Those that name `entity`: linked through a property, or associated with another entity as its value. The shapes
+    /// that the entity's id can have in the values are an array, not a join, so that PostgreSQL uses the index of
+    /// `values`.
     pub fn naming(&self, entity: Ulid) -> db::Raw {
-        db::raw!(AssertSqlSafe(self.names(entity)))
+        let table = self.table;
+        let shapes = self.shapes(&[entity]);
+
+        db::raw!(AssertSqlSafe(format!(
+            r#"{table}."values" @> ANY (ARRAY(SELECT shape FROM ({shapes}) AS shapes))"#
+        )))
     }
 
-    /// The condition of `naming`. The shapes that the entity's id can have in the values are an array, not a join, so
-    /// that PostgreSQL uses the index of `values`.
-    fn names(&self, entity: Ulid) -> String {
+    /// The query of each `shape` that the id of each `entity` can have in the values.
+    fn shapes(&self, entities: &[Ulid]) -> String {
         let Self {
-            table,
             properties,
             linked_type_key,
             ..
         } = self;
+        let ids: Vec<String> = entities.iter().map(|id| format!("'{id}'")).collect();
 
         format!(
-            r#"{table}."values" @> ANY (ARRAY(
-                   SELECT jsonb_build_object(properties.id, jsonb_build_array(link.shape))
-                   FROM entities AS linked
-                   CROSS JOIN {properties} AS properties
-                   CROSS JOIN LATERAL (VALUES
-                       (properties.{linked_type_key}::text, to_jsonb(linked.id)),
-                       (properties.{linked_type_key}::text, jsonb_build_object('entity', linked.id)),
-                       (properties.link_value ->> 'entity_type_id', jsonb_build_object('value', linked.id))
-                   ) AS link (entity_type_id, shape)
-                   WHERE linked.id = '{entity}' AND link.entity_type_id = linked.entity_type_id
-               ))"#
+            r#"SELECT linked.id AS entity, jsonb_build_object(properties.id, jsonb_build_array(link.shape)) AS shape
+               FROM entities AS linked
+               CROSS JOIN {properties} AS properties
+               CROSS JOIN LATERAL (VALUES
+                   (properties.{linked_type_key}::text, to_jsonb(linked.id)),
+                   (properties.{linked_type_key}::text, jsonb_build_object('entity', linked.id)),
+                   (properties.link_value ->> 'entity_type_id', jsonb_build_object('value', linked.id))
+               ) AS link (entity_type_id, shape)
+               WHERE linked.id IN ({ids}) AND link.entity_type_id = linked.entity_type_id"#,
+            ids = ids.join(", "),
         )
     }
 
     /// How many of each type name each of `entities`, by entity id then by type id; of one user's when `owner` is given,
-    /// as only items have one. An entity that only names itself isn't there.
+    /// as only items have one. An entity that only names itself isn't there. Each shape is one search of the index of
+    /// `values`; one that names an entity in several shapes counts once.
     pub async fn counts_by_entity(
         &self,
         entities: &[Ulid],
@@ -144,20 +195,17 @@ impl Records {
         }
 
         let Self { table, type_key, .. } = self;
-        let of_owner = owner.map_or("TRUE".to_owned(), |id| format!("user_id = {id}"));
-        let counts: Vec<String> = entities
-            .iter()
-            .map(|&entity| {
-                format!(
-                    r#"SELECT '{entity}' AS entity, {type_key} AS type, COUNT(*) AS count
-                       FROM {table}
-                       WHERE {names} AND {of_owner} AND id <> '{entity}'
-                       GROUP BY {type_key}"#,
-                    names = self.names(entity),
-                )
-            })
-            .collect();
-        let rows = select(counts.join(" UNION ALL ")).await?;
+        let of_owner = owner.map_or("TRUE".to_owned(), |id| format!("records.user_id = {id}"));
+        let shapes = self.shapes(entities);
+        let rows = select(format!(
+            r#"WITH shapes AS MATERIALIZED ({shapes})
+               SELECT shapes.entity, records.{type_key} AS type, COUNT(DISTINCT records.id) AS count
+               FROM shapes
+               JOIN {table} AS records ON records."values" @> shapes.shape
+               WHERE {of_owner} AND records.id <> shapes.entity
+               GROUP BY shapes.entity, records.{type_key}"#
+        ))
+        .await?;
 
         let mut counts: HashMap<Ulid, HashMap<Ulid, u64>> = HashMap::new();
         for row in rows {

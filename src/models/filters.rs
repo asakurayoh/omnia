@@ -1,7 +1,7 @@
 //! The filters of a list of items or entities, one for each filterable property of their type, as its address holds
 //! them. Items and entities keep their values the same way, so the conditions are the same for both.
 
-use laravel::db;
+use laravel::db::{self, Condition, col};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use serde::{Deserialize, Serialize, Serializer};
@@ -167,7 +167,7 @@ impl PropertyFilters {
     }
 
     /// The condition of each filter, on the `values` of the items or the entities that a query reads.
-    pub(super) fn conditions(&self) -> impl Iterator<Item = db::Raw> {
+    pub(super) fn conditions(&self) -> impl Iterator<Item = Condition> {
         self.filters.iter().map(PropertyFilter::condition)
     }
 
@@ -204,7 +204,7 @@ impl Serialize for PropertyFilters {
 }
 
 impl PropertyFilter {
-    fn condition(&self) -> db::Raw {
+    fn condition(&self) -> Condition {
         let property = self.property.to_string();
 
         match &self.wanted {
@@ -214,14 +214,20 @@ impl PropertyFilter {
                     .filter(|_| self.is_formatted)
                     .map(|number| containing(&number));
 
-                db::raw!(
-                    r#"(("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {pattern}
-                        OR ("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {number})"#
-                )
+                // Without a number, no second comparison: each one is slow.
+                let matches = match number {
+                    Some(number) => db::raw!(
+                        r#"(("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {pattern}
+                            OR ("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {number})"#
+                    ),
+                    None => db::raw!(r#"("values" ->> {property}::text) COLLATE ignore_case_accents LIKE {pattern}"#),
+                };
+
+                narrowed("search_key", text, matches)
             }
-            Wanted::Exactly(number) => between(&property, Some(*number), Some(*number)),
-            Wanted::Between { from, to } => between(&property, *from, *to),
-            Wanted::Boolean(yes) => db::raw!(r#"("values" -> {property}::text) = to_jsonb({yes}::boolean)"#),
+            Wanted::Exactly(number) => between(&property, Some(*number), Some(*number)).into(),
+            Wanted::Between { from, to } => between(&property, *from, *to).into(),
+            Wanted::Boolean(yes) => db::raw!(r#"("values" -> {property}::text) = to_jsonb({yes}::boolean)"#).into(),
             // The two shapes of a link, which the index on `values` finds: a plain id, and an object with or without
             // the value associated with the entity.
             Wanted::LinkedTo(entity) => {
@@ -233,6 +239,7 @@ impl PropertyFilter {
                             {property}::text, jsonb_build_array(jsonb_build_object('entity', {entity}::text))
                         ))"#
                 )
+                .into()
             }
         }
     }
@@ -249,6 +256,24 @@ fn between(property: &str, from: Option<i64>, to: Option<i64>) -> db::Raw {
                ELSE FALSE
            END"#
     )
+}
+
+/// The search itself when the index of the search keys can narrow it down, or `None` when every text must be compared:
+/// the index needs three letters or digits, and the keys follow the collation only for the Latin, Greek and
+/// Cyrillic letters. See `docs/items.md#speed`.
+pub(super) fn indexed(search: &str) -> Option<&str> {
+    let mut letters = search.chars().filter(|character| character.is_alphanumeric());
+    let has_key = |letter: char| matches!(letter, '\0'..'\u{530}' | '\u{1E00}'..'\u{2000}');
+
+    (letters.clone().count() >= 3 && letters.all(has_key)).then_some(search)
+}
+
+/// The condition `matches` of a search for a text, with the index of the `key` column to narrow it down when it can.
+pub(super) fn narrowed(key: &'static str, search: &str, matches: impl Into<Condition>) -> Condition {
+    match indexed(search) {
+        Some(search) => col(key).like_case_sensitive(db::raw!("'%' || search_key({search}) || '%'")) & matches,
+        None => matches.into(),
+    }
 }
 
 /// The `LIKE` pattern of the texts that have `search` in them, whose own wildcards are ordinary characters.

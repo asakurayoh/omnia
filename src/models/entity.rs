@@ -11,11 +11,11 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::filters::containing;
+use crate::models::filters::{containing, indexed, narrowed};
 use crate::models::rules::searched_number;
 use crate::models::{
     EntityType, Image, IsbnRanges, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters,
-    PropertyValues, User, entity_ids, permissions, records, shown_values, values,
+    PropertyUses, PropertyValues, User, entity_ids, permissions, records, shown_values, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -68,10 +68,12 @@ impl Entity {
         let search = search.trim();
         let pattern = containing(search);
         let matches = (!search.is_empty()).then(|| {
-            db::raw!(
+            let matches = db::raw!(
                 "(title COLLATE ignore_case_accents LIKE {pattern} \
                  OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
-            )
+            );
+
+            narrowed("title_key", search, matches)
         });
 
         Self::query()
@@ -195,12 +197,14 @@ impl Entity {
     /// `except` is the entity being edited.
     pub async fn same_title(entity_type: Ulid, title: &str, except: Option<Ulid>) -> laravel::Result<Option<String>> {
         let (entity_type, except) = (entity_type.to_string(), except.map(|id| id.to_string()));
+        let indexed = indexed(title);
 
         db::query!(
             r"SELECT title
               FROM entities
               WHERE entity_type_id = {entity_type}
                   AND id IS DISTINCT FROM {except}
+                  AND ({indexed}::text IS NULL OR title_key LIKE search_key({indexed}))
                   AND btrim(regexp_replace(title, '[\s\u00a0\u202f\ufeff]+', ' ', 'g')) COLLATE ignore_case_accents
                       = btrim(regexp_replace({title}, '[\s\u00a0\u202f\ufeff]+', ' ', 'g'))
               ORDER BY id
@@ -256,20 +260,20 @@ impl Entity {
         values::counts(rows)
     }
 
-    /// How many entities have a value for each property, by property id; only properties with values are there. Of one
-    /// type's properties when `entity_type` is given.
-    pub async fn counts_by_property(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    /// How many entities use each property, of every type.
+    pub async fn property_uses() -> laravel::Result<PropertyUses> {
+        records::ENTITIES.property_uses().await
+    }
+
+    /// How many entities of the type have a value for each property, by property id; only properties with values are
+    /// there.
+    pub async fn counts_by_property(entity_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ENTITIES.counts_by_property(entity_type).await
     }
 
     /// How many entities link to several others through each property, the same way.
-    pub async fn counts_with_several(entity_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    pub async fn counts_with_several(entity_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ENTITIES.counts_with_several(entity_type).await
-    }
-
-    /// How many entities associate a value with one of each property, the same way.
-    pub async fn counts_with_link_values() -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ENTITIES.counts_with_link_values().await
     }
 
     /// How many entities of each type name each of `entities`, by entity id then by type id: linked through a property,

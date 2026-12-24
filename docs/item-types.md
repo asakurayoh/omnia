@@ -72,11 +72,11 @@ one.
 
 Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets `propertyItemCounts`:
 for each property that items use, the number of items, every user's, that have a value for it
-(`Item::counts_by_property`, which counts the keys of `items.values`). A property without one is left out. The
+(`Item::property_uses`, which reads the three counts of this page in one query). A property without one is left out. The
 confirmation of a deletion and the Properties dialog word their messages with them (see [when items use a
 property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
-entities in each property (`Item::counts_with_several`), `linkValueItemCounts`, the number with a [value for an
-entity](#a-value-for-each-entity) in each (`Item::counts_with_link_values`), and `entityTypes`, with their properties:
+entities in each property, `linkValueItemCounts`, the number with a [value for an
+entity](#a-value-for-each-entity) in each, and `entityTypes`, with their properties:
 the property dialog offers the types, and the header and layout editors their [fields](#fields-of-an-entity).
 `sharedProperties` lists the [shared properties](#shared-properties), oldest first, for their section under the types.
 

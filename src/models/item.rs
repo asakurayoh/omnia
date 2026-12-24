@@ -10,7 +10,7 @@ use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{Image, ItemType, LogName, PropertyFilters, PropertyValues, User, records, values};
+use crate::models::{Image, ItemType, LogName, PropertyFilters, PropertyUses, PropertyValues, User, records, values};
 
 const PER_PAGE: u64 = 30;
 
@@ -108,21 +108,20 @@ impl Item {
             .collect())
     }
 
-    /// How many items, of every user, link to several entities through each property, by property id; only properties
-    /// with such items are there. Of one type's properties when `item_type` is given.
-    pub async fn counts_with_several(item_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    /// How many items, of every user, use each property, of every type.
+    pub async fn property_uses() -> laravel::Result<PropertyUses> {
+        records::ITEMS.property_uses().await
+    }
+
+    /// How many items of the type, of every user, link to several entities through each property, by property id; only
+    /// properties with such items are there.
+    pub async fn counts_with_several(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ITEMS.counts_with_several(item_type).await
     }
 
-    /// How many items, of every user, associate a value with an entity of each property, by property id; only
-    /// properties with such items are there.
-    pub async fn counts_with_link_values() -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ITEMS.counts_with_link_values().await
-    }
-
-    /// How many items, of every user, have a value for each property, by property id; only properties with values
-    /// are there. Of one type's properties when `item_type` is given.
-    pub async fn counts_by_property(item_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, u64>> {
+    /// How many items of the type, of every user, have a value for each property, by property id; only properties with
+    /// values are there.
+    pub async fn counts_by_property(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ITEMS.counts_by_property(item_type).await
     }
 }
