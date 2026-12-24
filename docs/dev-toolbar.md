@@ -109,9 +109,10 @@ builds it from made-up data through its real constructor. When you add an email,
   `src/actions/dev.rs`; the demo data itself is in `database/seeders/mod.rs`.
 - Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
   `resources/js/pages/Dev/MailPreviews.tsx`.
-- Interface: `DevToolbarLayout`, in `resources/js/components/dev-toolbar.tsx`, is around every page and also holds its
-  toasts. It is the default layout (`resources/js/app.tsx`); a page with its own `layout` replaces the default, so the
-  layouts in `resources/js/layouts/page-layouts.ts` start with it. `AboveModals`
+- Interface: `resources/js/components/dev-toolbar.tsx`, which the browser downloads only where the toolbar is enabled.
+  `DevToolbarLayout` (`resources/js/layouts/dev-toolbar-layout.tsx`), around every page, loads it and also holds the
+  page's toasts. It is the default layout (`resources/js/app.tsx`); a page with its own `layout` replaces the default,
+  so the layouts in `resources/js/layouts/page-layouts.ts` start with it. `AboveModals`
   (`resources/js/components/above-modals.tsx`) keeps the button and its menu above dialogs.
 - Hiding the button: the `remember_dev_toolbar_choice` middleware (`src/http/middleware/dev_toolbar.rs`, in the `web`
   group) keeps `?dev_toolbar=hide` or `show` in the session, only where the toolbar is enabled, and the `devToolbar`

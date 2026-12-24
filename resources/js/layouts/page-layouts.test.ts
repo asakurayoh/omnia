@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { DevToolbarLayout } from '@/components/dev-toolbar';
+import { DevToolbarLayout } from '@/layouts/dev-toolbar-layout';
 import { GuestLayout } from '@/layouts/auth-layout';
 import { appLayout, helpLayout } from '@/layouts/page-layouts';
 import type { SharedProps, User } from '@/types';

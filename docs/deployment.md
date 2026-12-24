@@ -26,6 +26,10 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   `storage/app/private/images/`. Keep `storage/` from one release to the next and back it up with the database (see
   [images](images.md)). Several servers must share that folder: the build has no `s3` disk, which
   would take the `s3` feature of `laravel-rust`. A reverse proxy must let forms of 12 MB through.
+- **Compression and browser cache.** Omnia compresses its responses itself, with gzip, so the reverse proxy
+  doesn't have to (`CompressionLayer`, in `src/app.rs`). The browser keeps the files of `public/build/assets/` for a
+  year without asking again (`keep_built_assets`, in `src/http/middleware/assets.rs`): their names change with their
+  content.
 - **Email.** `log` and `mailpit` (the default in `.env.example`, which only works in the
   [development environment](installation.md#email)) are not real mailers: without `MAIL_MAILER=resend`, the login page
   hides the code form (see [the login page](authentication.md#the-login-page)) and emails can't be changed.
