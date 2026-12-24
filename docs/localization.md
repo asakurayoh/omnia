@@ -1,7 +1,8 @@
 # Localization
 
 Omnia runs in one language for everyone, English or French, chosen during [setup](setup.md) and changed later in the
-admin settings. There is no per-user language.
+admin settings. There is no per-user language. Only the
+[diagnostics page](#the-diagnostics-page), which can't read the settings, follows the browser's.
 
 ## Where the language lives
 
@@ -14,7 +15,8 @@ or `fr`). Read it with `Setting::current()`, which creates the row with its defa
 ## Translating pages
 
 All interface text lives in `resources/js/lib/i18n.ts`: one dictionary per language, with the English one defining the
-keys. TypeScript fails the build if the French dictionary misses a key. The help is the exception: each page is a
+keys. TypeScript fails the build if the French dictionary misses a key. There are two exceptions: the
+[diagnostics page](#the-diagnostics-page), whose texts are in Rust, and the help. Each help page is a
 Markdown file per language in `docs/help/`, shown in the application's language (see [help pages](help-pages.md)).
 
 ```tsx
@@ -89,6 +91,12 @@ bold ([toast rule](design.md#feedback)).
 Emails are rendered on the server in the application's language. Each mailable picks its texts from the `Locale` it is
 given (see `src/mail.rs`), and callers pass `Setting::current().await?.locale`.
 
+## The diagnostics page
+
+The [diagnostics page](setup.md#diagnostics) must show without the settings nor the interface's files, so its texts are
+in Rust, in both languages, in `src/diagnostics.rs`. Its language is the one its toggle chose (`?lang=en` or
+`?lang=fr`), else the browser's.
+
 ## French typography
 
 French text follows the Quebec rules of the [OQLF][oqlf-spacing]: a space before `:` and inside `« »`, none before `;`,
@@ -102,6 +110,7 @@ French text follows the Quebec rules of the [OQLF][oqlf-spacing]: a space before
 - **Emails:** pass each French text that contains a `:` or `« »` through `support::typography::french`, as
   `src/mail.rs` does. It applies to the whole text, values included, such as the application's name. Only the HTML
   body keeps the non-breaking spaces: the plain-text body the framework generates from it has ordinary ones.
+- **Diagnostics page:** `Language::say` applies it to the French sentences; `Language::pick`, for short labels, doesn't.
 
 The rule lives in `src/support/typography.rs`, which `build.rs` includes too, and in `frenchTypography` in `i18n.ts`.
 

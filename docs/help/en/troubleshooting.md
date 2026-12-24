@@ -27,6 +27,36 @@ tried, the method (`Code` or `Google`), the IP address and the reason: `CodeInva
 nobody can fill the logs, there are at most 20 an hour for an IP address (a `/64` network for IPv6), and none after 5
 wrong codes in an hour for an email address.
 
+## Omnia isn’t ready yet
+
+The **Diagnostics** page lists what stops Omnia from working. It shows instead of setup until everything is fixed, and
+whenever Omnia can’t reach its database, even after setup.
+
+1. For each red X, do what the page says. A gray dash is a check that waits for another problem to be fixed.
+2. If you changed the `.env` file, restart Omnia: `sudo systemctl restart omnia omnia-worker`, or, if
+   you started it by hand, stop it with Ctrl+C and start it again.
+3. Select **Check again**. Once everything is correct, Omnia opens.
+
+The page checks:
+
+| Check | What must be true |
+| --- | --- |
+| **Encryption key** | `APP_KEY` holds a complete key, and so does each of `APP_PREVIOUS_KEYS` |
+| **Database** | PostgreSQL 18 or later answers at `DATABASE_URL`, and accepts Omnia’s user |
+| **Database tables** | Every migration has run |
+| **Saved secrets** | The encryption key can read the setup token and the Google client secret |
+| **Interface files** | `public/build/` holds the built interface |
+| **Image storage** | Omnia can write in its `storage/` folder |
+| **Sessions and cache** | `SESSION_DRIVER` and `CACHE_STORE` are `database` |
+| **Public address** | You opened the page at the address in `APP_URL` |
+| **A way to sign in** | Omnia can send emails, or Google sign-in is set up |
+
+The page doesn’t check that the queue worker and the scheduler run. It never shows the values of your settings: the
+cause of an error is in the [server logs](#server-logs).
+
+To check an Omnia that works, open `/setup/diagnostics` after its address. After setup, only an
+administrator can.
+
 ## The sign-in page doesn’t offer a code
 
 Omnia offers codes only when it can send emails: `MAIL_MAILER` must be `resend`. See

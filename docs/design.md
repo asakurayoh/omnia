@@ -426,6 +426,18 @@ Pages that show text to read rather than a form, like the help.
 - **A link to the help** on a sign-in page is discreet: a small link button in muted text, in the card's footer
   (`SignInHelpLink`, in `resources/js/layouts/auth-layout.tsx`).
 
+## The diagnostics page
+
+The [diagnostics page](setup.md#diagnostics) looks like a card of setup, but it isn't an Inertia page: it must show when
+the interface's files are missing. Its styles are by hand in `resources/views/diagnostics.html`: when the theme's colors
+(`resources/css/app.css`), `AuthCard`, `LanguageToggle` or `Button` change, change them there too.
+
+- **One line per check,** separated by borders: a green check mark when it is correct, a red X for a problem, a gray dash
+  when it can't be checked yet.
+- **A problem says what is wrong, in red, then what to do,** with each command or setting to copy in a block of its own,
+  which wraps rather than scrolls.
+- **Color never says the state alone:** the icon changes too, and a text that only screen readers get names it.
+
 ## Examples
 
 - **Example values follow the [demo data](dev-toolbar.md#demo-data),** in the interface, the docs and the help, like

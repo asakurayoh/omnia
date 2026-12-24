@@ -3,14 +3,16 @@ use std::time::Duration;
 use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::layer;
-use laravel::http::middleware::{ConvertEmptyStringsToNull, TrimStrings};
+use laravel::http::middleware::{ConvertEmptyStringsToNull, SecurityHeaders, TrimStrings};
 use laravel::{Application, inertia, model};
 use spatie_permission::Role;
 use tower_http::compression::CompressionLayer;
 
 use crate::config::dev_toolbar::DevToolbar;
 use crate::config::proxies::Proxies;
-use crate::http::middleware::{HandleInertiaRequests, keep_built_assets, remember_dev_toolbar_choice};
+use crate::http::middleware::{
+    HandleInertiaRequests, keep_built_assets, remember_dev_toolbar_choice, show_diagnostics,
+};
 use crate::models::{
     Entity, EntityType, EntityTypeProperty, Item, ItemType, ItemTypeProperty, Setting, SharedProperty, User,
 };
@@ -93,6 +95,12 @@ pub fn configure() -> ApplicationBuilder {
             ];
             middleware.replace(TrimStrings::except(affixes));
             middleware.replace(ConvertEmptyStringsToNull::except(affixes));
+
+            // Before TrustHosts, which refuses the addresses other than APP_URL's: the page must say so instead. Only
+            // SecurityHeaders comes first, so that the page has them too.
+            middleware.remove::<SecurityHeaders>();
+            middleware.prepend(show_diagnostics);
+            middleware.prepend(SecurityHeaders);
 
             middleware.append(layer(CompressionLayer::new()));
             middleware.append(keep_built_assets);

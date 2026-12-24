@@ -2,6 +2,7 @@ pub mod activity_log;
 pub mod collection;
 pub mod collection_types;
 pub mod dev;
+pub mod diagnostics;
 pub mod email_confirmations;
 pub mod email_reversions;
 pub mod entities;

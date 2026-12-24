@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>{{ eyebrow }}</title>
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600">
+        <style>
+            {# The colors of resources/css/app.css and the shapes of AuthCard, LanguageToggle and Button, written by hand:
+               the built stylesheet may be what is missing. #}
+            :root {
+                color-scheme: light dark;
+                --background: oklch(1 0 0);
+                --foreground: oklch(0.145 0 0);
+                --primary: oklch(0.205 0 0);
+                --primary-foreground: oklch(0.985 0 0);
+                --muted: oklch(0.97 0 0);
+                --muted-foreground: oklch(0.556 0 0);
+                --destructive: oklch(0.577 0.245 27.325);
+                --success: oklch(0.527 0.154 150.069);
+                --border: oklch(0.922 0 0);
+                --ring: oklch(0.87 0 0);
+            }
+
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --background: oklch(0.145 0 0);
+                    --foreground: oklch(0.985 0 0);
+                    --primary: oklch(0.985 0 0);
+                    --primary-foreground: oklch(0.205 0 0);
+                    --muted: oklch(0.269 0 0);
+                    --muted-foreground: oklch(0.708 0 0);
+                    --destructive: oklch(0.704 0.191 22.216);
+                    --success: oklch(0.723 0.219 149.579);
+                    --border: oklch(0.269 0 0);
+                    --ring: oklch(0.439 0 0);
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+
+            body {
+                display: flex;
+                min-height: 100svh;
+                align-items: center;
+                justify-content: center;
+                padding: 1.5rem;
+                background: var(--muted);
+                color: var(--foreground);
+                font: 0.875rem/1.25rem 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            main {
+                display: grid;
+                gap: 1.5rem;
+                width: 100%;
+                max-width: 28rem;
+                padding: 1.5rem;
+                border: 1px solid var(--border);
+                border-radius: 0.875rem;
+                background: var(--background);
+                box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            }
+
+            main > * {
+                min-width: 0;
+            }
+
+            header {
+                display: grid;
+                gap: 0.375rem;
+                text-align: center;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+                font-weight: 600;
+                line-height: 1.25;
+            }
+
+            .eyebrow {
+                font-size: 0.75rem;
+                font-weight: 500;
+                line-height: 1rem;
+            }
+
+            .muted {
+                color: var(--muted-foreground);
+            }
+
+            nav {
+                display: flex;
+                overflow: hidden;
+                border: 1px solid var(--border);
+                border-radius: 0.5rem;
+                box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+            }
+
+            nav a {
+                display: flex;
+                flex: 1;
+                height: 2.25rem;
+                align-items: center;
+                justify-content: center;
+                color: var(--muted-foreground);
+                font-weight: 500;
+                text-decoration: none;
+            }
+
+            nav a + a {
+                border-left: 1px solid var(--border);
+            }
+
+            nav a[aria-current],
+            nav a:hover {
+                background: var(--muted);
+                color: var(--foreground);
+            }
+
+            ul {
+                padding: 0;
+                border-bottom: 1px solid var(--border);
+                list-style: none;
+            }
+
+            li {
+                display: grid;
+                grid-template-columns: 1rem minmax(0, 1fr);
+                gap: 0.75rem;
+                padding: 0.625rem 0;
+                border-top: 1px solid var(--border);
+            }
+
+            li > div {
+                display: grid;
+                gap: 0.375rem;
+            }
+
+            h2 {
+                font-size: inherit;
+                font-weight: 500;
+            }
+
+            svg {
+                width: 1rem;
+                height: 1rem;
+                flex-shrink: 0;
+                fill: none;
+                stroke: currentColor;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                stroke-width: 2;
+            }
+
+            li > svg {
+                margin-top: 0.125rem;
+            }
+
+            .correct > svg {
+                color: var(--success);
+            }
+
+            .problem > svg,
+            .problem .message {
+                color: var(--destructive);
+            }
+
+            .unchecked > svg,
+            .unchecked .message {
+                color: var(--muted-foreground);
+            }
+
+            pre {
+                padding: 0.5rem 0.625rem;
+                border-radius: 0.5rem;
+                background: var(--muted);
+                font: 0.75rem/1.125rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                overflow-wrap: anywhere;
+                white-space: pre-wrap;
+            }
+
+            .button {
+                display: flex;
+                height: 2.25rem;
+                align-items: center;
+                justify-content: center;
+                gap: 0.5rem;
+                border-radius: 0.5rem;
+                background: var(--primary);
+                color: var(--primary-foreground);
+                font-weight: 500;
+                text-decoration: none;
+            }
+
+            .button:hover {
+                opacity: 0.9;
+            }
+
+            a:focus-visible {
+                outline: 3px solid var(--ring);
+                outline-offset: 1px;
+            }
+
+            nav a:focus-visible {
+                outline-offset: -3px;
+            }
+
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+
+            @media (min-width: 48rem) {
+                body {
+                    padding: 2.5rem;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>
+                <p class="eyebrow muted">{{ eyebrow }}</p>
+                <h1>{{ title }}</h1>
+                <p class="muted">{{ summary }}</p>
+            </header>
+            <nav aria-label="{{ language_label }}">
+                <a href="{{ path }}?lang=en" lang="en" hreflang="en"{% if lang == "en" %} aria-current="true"{% endif %}>English</a>
+                <a href="{{ path }}?lang=fr" lang="fr" hreflang="fr"{% if lang == "fr" %} aria-current="true"{% endif %}>Français</a>
+            </nav>
+            <ul role="list">
+                {% for line in lines %}
+                <li class="{{ line.state }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        {% if line.state == "correct" %}<path d="M20 6 9 17l-5-5"/>
+                        {% elif line.state == "problem" %}<path d="M18 6 6 18M6 6l12 12"/>
+                        {% else %}<path d="M5 12h14"/>{% endif %}
+                    </svg>
+                    <div>
+                        <h2>{{ line.name }}<span class="sr-only"> – {{ line.state_name }}</span></h2>
+                        {% if line.message %}<p class="message">{{ line.message }}</p>{% endif %}
+                        {% for step in line.steps %}
+                        <p>{{ step.text }}</p>
+                        {% if step.code %}<pre><code>{{ step.code }}</code></pre>{% endif %}
+                        {% endfor %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            <a class="button" href="{{ link }}">
+                {{ button }}
+                {% if icon == "arrow" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                {% elif icon == "again" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"/></svg>{% endif %}
+            </a>
+        </main>
+    </body>
+</html>

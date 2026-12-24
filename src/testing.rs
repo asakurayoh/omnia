@@ -17,6 +17,9 @@ use crate::actions::isbn_table::FILE_URL;
 use crate::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
 use crate::models::{Setting, User};
 
+/// Where the test applications find `public/`, `resources/` and `storage/`.
+const BASE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/app");
+
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
     configure().create()
@@ -30,17 +33,70 @@ pub fn configure() -> ApplicationBuilder {
 /// once. The test migrates it first, with `migrate:fresh --force`, which creates it when it's missing; `name` tells it
 /// apart from those of the other tests, which run at the same time.
 pub fn committing(name: &str) -> Application {
-    let mut url: Url = std::env::var("DATABASE_URL")
+    without_database()
+        .with_env("DATABASE_URL", committing_url(name))
+        .create()
+}
+
+/// An application as on a server whose public address is `url`, installed correctly but for `vars`, on the database
+/// that [`committing`] names: in production, nothing refreshes the usual one.
+pub fn on_server(name: &str, url: &str, vars: &[(&str, &str)]) -> Application {
+    without_database()
+        .with_envs([
+            ("APP_ENV", "production"),
+            ("APP_DEBUG", "false"),
+            ("APP_URL", url),
+            ("SESSION_DRIVER", "database"),
+            ("CACHE_STORE", "database"),
+            ("MAIL_MAILER", "resend"),
+            ("RESEND_API_KEY", "re_test"),
+        ])
+        .with_env("DATABASE_URL", committing_url(name))
+        .with_envs(vars.iter().copied())
+        .create()
+}
+
+fn committing_url(name: &str) -> String {
+    let mut url = database_url();
+    url.set_path(&format!("{}_committing_{name}", url.path()));
+
+    url.into()
+}
+
+fn database_url() -> Url {
+    std::env::var("DATABASE_URL")
         .expect("DATABASE_URL is set")
         .parse()
-        .expect("DATABASE_URL is an address");
-    url.set_path(&format!("{}_committing_{name}", url.path()));
+        .expect("DATABASE_URL is an address")
+}
+
+/// An application whose database server doesn't answer, at an address whose parts no page may show.
+pub fn unreachable_database() -> Application {
+    without_database()
+        .with_env(
+            "DATABASE_URL",
+            "postgres://hidden-user:hidden-password@127.0.0.1:1/hidden-database",
+        )
+        .create()
+}
+
+/// An application whose `DATABASE_URL` is that of the tests, but for its `password`, its `database` or its `port`.
+pub fn database_with_wrong(part: &str) -> Application {
+    let mut url = database_url();
+    match part {
+        "password" => url.set_password(Some("wrong")).expect("an address with a user"),
+        "database" => url.set_path("missing_database"),
+        "port" => url.set_port(Some(1)).expect("an address with a port"),
+        _ => panic!("DATABASE_URL has no {part} to change"),
+    }
 
     without_database().with_env("DATABASE_URL", url.as_str()).create()
 }
 
 fn without_database() -> ApplicationBuilder {
     crate::configure().for_testing(env!("CARGO_MANIFEST_DIR")).with_envs([
+        // With a built interface, whether or not this checkout has one, and a storage folder of its own.
+        ("APP_BASE_PATH", BASE_PATH),
         ("APP_ENV", "testing"),
         ("APP_DEBUG", "true"),
         ("BCRYPT_ROUNDS", "4"),

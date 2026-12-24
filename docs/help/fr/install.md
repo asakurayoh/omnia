@@ -97,7 +97,9 @@ sudo chmod 600 /opt/omnia/.env
    aussi `SERVER_HOST=0.0.0.0`. Avec nginx, ajoutez `client_max_body_size 12m;` au bloc `server` d’Omnia : par défaut,
    il refuse les formulaires de plus de 1 Mo, et les images des items et des entités peuvent peser 10 Mo.
 3. Démarrez le serveur Web : `sudo -u omnia ./omnia`. Ouvrez l’adresse d’Omnia : la page de configuration
-   s’affiche. Arrêtez le serveur avec Ctrl+C.
+   s’affiche. Si c’est plutôt la page **Diagnostic**, corrigez ce qu’elle indique, redémarrez le serveur si vous avez
+   modifié `.env`, puis sélectionnez **Vérifier de nouveau** (voir
+   [Omnia n’est pas encore prêt](troubleshooting.md#omnia-nest-pas-encore-prêt)). Arrêtez le serveur avec Ctrl+C.
 
 ## 5. Le faire tourner comme service
 

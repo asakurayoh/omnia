@@ -69,6 +69,14 @@ impl ImageChange {
     }
 }
 
+/// Write a small file where the images go, then delete it, to know whether Omnia can.
+pub async fn try_writing() -> laravel::Result<()> {
+    let file = format!("{FOLDER}/.write-test-{}", str::random(16));
+    storage::put(&file, "").await?;
+
+    storage::delete(&file).await
+}
+
 /// Make `change` to the image `current`, within the transaction that writes its row. Returns the image to write, and
 /// what happened to it for the activity log: `added`, `replaced` or `removed`. The files of the image that goes are
 /// deleted once the transaction commits.

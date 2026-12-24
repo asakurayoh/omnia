@@ -2,12 +2,12 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, collection, collection_types, email_confirmations, email_reversions, entities, entity_histories,
-    entity_images, entity_lists, entity_options, entity_type_headers, entity_type_layouts, entity_type_order,
-    entity_type_properties, entity_types, general_settings, google_sessions, google_settings, help_pages,
-    item_histories, item_images, item_type_headers, item_type_layouts, item_type_order, item_type_properties,
-    item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings, setup, setup_tokens,
-    shared_properties, shared_property_sharing,
+    activity_log, collection, collection_types, diagnostics, email_confirmations, email_reversions, entities,
+    entity_histories, entity_images, entity_lists, entity_options, entity_type_headers, entity_type_layouts,
+    entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions, google_settings,
+    help_pages, item_histories, item_images, item_type_headers, item_type_layouts, item_type_order,
+    item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings,
+    setup, setup_tokens, shared_properties, shared_property_sharing,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -62,6 +62,7 @@ pub fn routes(route: &mut Router) {
             route.put("/profile", profile::update);
             route.delete("/profile/pending-email", pending_emails::destroy);
             route.put("/profile/theme", profile_themes::update);
+            route.get(crate::diagnostics::PATH, diagnostics::show);
             route.get("/settings", settings::edit);
             route.put("/settings/general", general_settings::update);
             route.put("/settings/google", google_settings::update);

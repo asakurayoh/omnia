@@ -71,15 +71,36 @@ impl SavedSettings {
 
     /// The setup token, once one was generated, or `Unreadable` when no key decrypts it.
     pub fn setup_token(&self) -> laravel::Result<Option<Result<String, Unreadable>>> {
-        let Some(payload) = &self.setup_token else {
-            return Ok(None);
-        };
+        decrypted(self.setup_token.as_deref())
+    }
 
-        match crypt::decrypt_string(payload) {
-            Ok(token) => Ok(Some(Ok(token))),
-            Err(error) if error.is::<DecryptError>() => Ok(Some(Err(Unreadable))),
-            Err(error) => Err(error),
-        }
+    /// The Google client secret, once one is saved, or `Unreadable` when no key decrypts it.
+    pub fn google_secret(&self) -> laravel::Result<Option<Result<String, Unreadable>>> {
+        decrypted(self.google_client_secret.as_deref())
+    }
+
+    /// Whether a Google OAuth client is saved, whether or not a key decrypts its secret.
+    pub fn has_google(&self) -> bool {
+        is_google_client(self.google_client_id.as_deref(), self.google_client_secret.as_deref())
+    }
+}
+
+/// Whether Google sign-in has what it needs. The secret may still be encrypted.
+fn is_google_client(id: Option<&str>, secret: Option<&str>) -> bool {
+    [id, secret]
+        .iter()
+        .all(|value| value.is_some_and(|value| !value.is_empty()))
+}
+
+fn decrypted(payload: Option<&str>) -> laravel::Result<Option<Result<String, Unreadable>>> {
+    let Some(payload) = payload else {
+        return Ok(None);
+    };
+
+    match crypt::decrypt_string(payload) {
+        Ok(secret) => Ok(Some(Ok(secret))),
+        Err(error) if error.is::<DecryptError>() => Ok(Some(Err(Unreadable))),
+        Err(error) => Err(error),
     }
 }
 
@@ -119,11 +140,10 @@ impl Setting {
 
     /// Whether an administrator has entered a Google OAuth client.
     pub fn has_google(&self) -> bool {
-        self.google_client_id.as_deref().is_some_and(|id| !id.is_empty())
-            && self
-                .google_client_secret
-                .as_deref()
-                .is_some_and(|secret| !secret.is_empty())
+        is_google_client(
+            self.google_client_id.as_deref(),
+            self.google_client_secret.as_deref().map(String::as_str),
+        )
     }
 
     /// The Google OAuth client to sign in with, once an administrator has entered one.

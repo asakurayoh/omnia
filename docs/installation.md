@@ -77,6 +77,9 @@ Tests create numbered copies of the checkout's database (`db_1`, …), which sta
 connections at once, which can't share a test's transaction, have a database of their own (`db_committing_…`, see
 `testing::committing` in `src/testing.rs`).
 
+Every test application takes `tests/fixtures/app/` as its base path, not the checkout's root: its `public/` holds an
+empty Vite manifest, so the tests pass without a built interface, and Git ignores its `storage/`.
+
 DDEV's database tools work as usual: `ddev export-db`, `ddev import-db --file=dump.sql`, `ddev snapshot` and
 `ddev snapshot restore`.
 

@@ -70,8 +70,12 @@ commande refuse de s’exécuter.
 `APP_KEY` chiffre les sessions et les secrets enregistrés dans les paramètres : le code secret du client Google, et le
 jeton de configuration tant que l’administrateur n’existe pas. Quand elle change, tout le monde est déconnecté et les
 liens déjà envoyés par courriel cessent de fonctionner. Si un secret est enregistré, Omnia ne peut plus le lire :
-toutes les pages affichent une erreur du serveur, et les [journaux du serveur](troubleshooting.md#journaux-du-serveur)
-nomment la colonne, comme « error occurred while decoding column google_client_secret ».
+
+- avant la configuration, toutes les pages mènent à la page **Diagnostic**, qui l’indique (voir
+  [Omnia n’est pas encore prêt](troubleshooting.md#omnia-nest-pas-encore-prêt));
+- après la configuration, toutes les pages affichent une erreur du serveur, et les
+  [journaux du serveur](troubleshooting.md#journaux-du-serveur) nomment la colonne, comme « error occurred while
+  decoding column google_client_secret ».
 
 1. Si vous avez encore l’ancienne clé, remettez-la dans `APP_KEY` et redémarrez Omnia. Il n’y a rien d’autre à faire.
 2. Sinon, effacez le client Google, dont Omnia ne peut plus lire le code secret :
@@ -89,7 +93,7 @@ nomment la colonne, comme « error occurred while decoding column google_client_
    ```
 
    La commande affiche le nouveau jeton, à saisir sur la page de configuration. Tant que vous ne l’avez pas lancée,
-   toutes les pages, y compris la page de configuration, affichent encore une erreur du serveur. Sans `--regenerate`,
+   toutes les pages mènent encore à la page **Diagnostic**. Sans `--regenerate`,
    `setup:token` refuse d’afficher un jeton qu’elle ne peut pas lire.
 
 Omnia fonctionne de nouveau, sans la connexion Google : configurez-la de nouveau avec

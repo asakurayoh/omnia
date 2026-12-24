@@ -28,6 +28,37 @@ expiré, `GoogleUnknown` pour un compte Google qu’aucun utilisateur n’a, ou 
 Workspace. Pour que personne ne puisse remplir les journaux, il y en a au plus 20 par heure pour une adresse IP (un
 réseau `/64` en IPv6), et plus aucune après 5 codes erronés en une heure pour une adresse courriel.
 
+## Omnia n’est pas encore prêt
+
+La page **Diagnostic** indique ce qui empêche Omnia de fonctionner. Elle remplace la configuration jusqu’à ce que tout
+soit corrigé, et s’affiche dès qu’Omnia n’arrive pas à joindre sa base de données, même après la configuration.
+
+1. Pour chaque X rouge, faites ce que la page indique. Un tiret gris est une vérification qui attend la correction d’un
+   autre problème.
+2. Si vous avez modifié le fichier `.env`, redémarrez Omnia : `sudo systemctl restart omnia omnia-worker`, ou,
+   si vous l’avez lancé à la main, arrêtez-le avec Ctrl+C et relancez-le.
+3. Sélectionnez **Vérifier de nouveau**. Une fois que tout est correct, Omnia s’ouvre.
+
+La page vérifie :
+
+| Vérification | Ce qui doit être vrai |
+| --- | --- |
+| **Clé de chiffrement** | `APP_KEY` contient une clé complète, et chacune de `APP_PREVIOUS_KEYS` aussi |
+| **Base de données** | PostgreSQL 18 ou plus récent répond à l’adresse de `DATABASE_URL` et accepte l’utilisateur d’Omnia |
+| **Tables de la base de données** | Toutes les migrations ont été exécutées |
+| **Secrets enregistrés** | La clé de chiffrement peut lire le jeton de configuration et le code secret du client Google |
+| **Fichiers de l’interface** | `public/build/` contient l’interface construite |
+| **Stockage des images** | Omnia peut écrire dans son dossier `storage/` |
+| **Sessions et cache** | `SESSION_DRIVER` et `CACHE_STORE` valent `database` |
+| **Adresse publique** | Vous avez ouvert la page à l’adresse de `APP_URL` |
+| **Un moyen de se connecter** | Omnia peut envoyer des courriels, ou la connexion Google est configurée |
+
+Elle ne vérifie pas que le processus de file d’attente et le planificateur tournent. La page n’affiche jamais les valeurs de
+vos réglages : la cause d’une erreur est dans les [journaux du serveur](#journaux-du-serveur).
+
+Pour vérifier un Omnia qui fonctionne, ouvrez `/setup/diagnostics` à la suite de son adresse. Après la configuration, seul
+un administrateur le peut.
+
 ## La page de connexion ne propose pas de code
 
 Omnia propose des codes seulement s’il peut envoyer des courriels : `MAIL_MAILER` doit valoir `resend`. Voir
