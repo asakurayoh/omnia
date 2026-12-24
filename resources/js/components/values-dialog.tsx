@@ -1,5 +1,5 @@
 import { toast } from '@ui-sdk/react/toast';
-import { type ComponentProps, createContext, type FormEvent, useContext } from 'react';
+import { type ComponentProps, createContext, type FormEvent, useContext, useState } from 'react';
 
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
@@ -215,6 +215,7 @@ function ValuesForm({
     const { named } = useLinkedEntities();
     const { shake, ...shaking } = useShake();
     const level = useFormLevel();
+    const [isReadingImage, setIsReadingImage] = useState(false);
     const { properties } = type;
     const { path, typeField } = families[family];
     // An item can always have one, an entity only when its type allows it.
@@ -278,6 +279,7 @@ function ValuesForm({
         event.preventDefault();
         // In place, the form sits inside the other one in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
+        if (isReadingImage) return;
 
         const fields = event.currentTarget.elements;
         const errors = draftErrors(
@@ -347,6 +349,7 @@ function ValuesForm({
                                         : undefined
                                 }
                                 onRefuse={(error) => form.setError('image', error)}
+                                onReading={setIsReadingImage}
                                 error={t.message(form.errors.image)}
                             />
                         </div>
@@ -450,7 +453,7 @@ function ValuesForm({
             <FormDialogFooter>
                 <Button
                     type="submit"
-                    disabled={form.processing || (!!record && !form.isDirty)}
+                    disabled={form.processing || isReadingImage || (!!record && !form.isDirty)}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >
@@ -462,6 +465,7 @@ function ValuesForm({
                 existing={duplicate}
                 type={type}
                 editing={!!record}
+                disabled={isReadingImage}
                 onClose={() => form.clearErrors('duplicate' as keyof typeof form.errors)}
                 onAccept={() => save(true)}
             />

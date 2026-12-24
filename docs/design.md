@@ -150,6 +150,10 @@ whole, the links and the avatar menu.
     right of the box, which narrows. It never shows for a record without a saved image. In the form of a copy, the
     original's image counts as the saved one.
   - A refused file shows its error under the image, which stays as it was.
+  - The form can't be sent while an image is being read, or it would be saved without it: **Add** or **Save** is
+    disabled, and Enter in a field doesn't send the form either. The button works again, under the usual rules, once the
+    image or its error shows, or as soon as the image is removed or restored. With several files chosen in a row, it
+    waits for the last one. **Add anyway** and **Save anyway**, in the question about a duplicate, wait too.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps
   the texts of all the cards aligned. Its `alt` is empty, since the title beside it says what it is.

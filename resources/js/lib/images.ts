@@ -55,7 +55,12 @@ function isAcceptedType(bytes: Uint8Array): boolean {
 
 /** Why a file is refused before it's sent, with the server's own messages, or `null`. */
 export async function refusalOf(file: Blob): Promise<TranslationKey | null> {
-    if (!isAcceptedType(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return 'errors.image_type';
+    try {
+        if (!isAcceptedType(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return 'errors.image_type';
+    } catch {
+        // Deleted since it was chosen, for instance.
+        return 'errors.image_unreadable';
+    }
 
     return file.size > maxBytes ? 'errors.image_size' : null;
 }

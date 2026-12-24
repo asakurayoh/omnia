@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { imageSize, refusalOf, savedImage } from '@/lib/images';
 
@@ -29,6 +29,14 @@ describe('refusalOf', () => {
         expect(await refusalOf(new Blob([]))).toBe('errors.image_type');
         expect(await refusalOf(file('text', limit + 1))).toBe('errors.image_type');
         expect(await refusalOf(file(jpeg, limit + 1))).toBe('errors.image_size');
+    });
+
+    it('refuses a file that is gone since it was chosen', async () => {
+        const gone = file(jpeg);
+        vi.spyOn(gone, 'slice').mockReturnValue(gone);
+        vi.spyOn(gone, 'arrayBuffer').mockRejectedValue(new DOMException('Gone.', 'NotFoundError'));
+
+        expect(await refusalOf(gone)).toBe('errors.image_unreadable');
     });
 });
 
