@@ -1,4 +1,4 @@
-import { DevToolbarLayout } from '@/components/dev-toolbar';
+import { DevToolbarLayout } from '@/layouts/dev-toolbar-layout';
 import AppLayout from '@/layouts/app-layout';
 import { GuestLayout } from '@/layouts/auth-layout';
 import type { SharedProps } from '@/types';

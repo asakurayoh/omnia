@@ -16,7 +16,7 @@ import {
     ShieldOffIcon,
     WrenchIcon,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { AboveModals } from '@/components/above-modals';
 import { FormDialogBody, FormDialogContent } from '@/components/form-dialog';
@@ -46,7 +46,6 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Toaster } from '@/components/ui/sonner';
 import { useRetained } from '@/hooks/use-retained';
 import {
     type DevToolbarAction,
@@ -60,26 +59,7 @@ import { applyTheme, saveTheme, storedTheme, storeTheme, type Theme, themes } fr
 import type { DevToolbarUser, SharedProps } from '@/types';
 
 /** What a shortcut flashes for the toolbar to show: a value to copy, or a message. Both are translation keys but the value. */
-type Revealed = { title: string; value?: string; message?: string };
-
-/**
- * The layout around every page: the page, with its toasts, and the dev toolbar over it where the server enables it. It
- * also shows the signed-in user's theme, or the device's once signed out, since Inertia visits, like signing in or out,
- * don't run the root view's script again.
- */
-export function DevToolbarLayout({ children }: { children: ReactNode }) {
-    const userTheme = usePage<SharedProps>().props.auth.user?.theme ?? null;
-
-    useEffect(() => applyTheme(userTheme), [userTheme]);
-
-    return (
-        <>
-            {children}
-            <Toaster />
-            <DevToolbar />
-        </>
-    );
-}
+export type Revealed = { title: string; value?: string; message?: string };
 
 /** The keys that hide or show the button, as this device writes them. */
 const shortcut = devToolbarShortcut(typeof navigator === 'undefined' ? '' : navigator.userAgent);
@@ -135,35 +115,25 @@ const destructiveShortcuts = {
     { icon: LucideIcon; label: TranslationKey; title: TranslationKey; description: TranslationKey; run: () => void }
 >;
 
-function DevToolbar() {
-    const { devToolbar, locale, auth } = usePage<SharedProps>().props;
+/** The dev toolbar, over every page where the server enables it. `DevToolbarLayout` loads it only there. */
+export default function DevToolbar({
+    devToolbar,
+    revealed,
+    onClose,
+}: {
+    devToolbar: NonNullable<SharedProps['devToolbar']>;
+    revealed: Revealed | null;
+    onClose: () => void;
+}) {
+    const { locale, auth } = usePage<SharedProps>().props;
     const { url } = usePage();
     const t = useTranslation();
     const [confirming, setConfirming] = useState<keyof typeof destructiveShortcuts | null>(null);
-    const [revealed, setRevealed] = useState<Revealed | null>(null);
     const shownRevealed = useRetained(revealed);
     const [forcedTheme, setForcedTheme] = useState<Theme>(storedTheme);
-    const enabled = devToolbar !== null;
-    const visible =
-        enabled && devToolbarVisible(devToolbar.choice, typeof navigator !== 'undefined' && navigator.webdriver);
-
-    useEffect(
-        () =>
-            router.on('flash', (event) => {
-                const data = (event as CustomEvent).detail?.flash?.devToolbar as Revealed | undefined;
-
-                if (data) {
-                    setRevealed(data);
-                }
-            }),
-        [],
-    );
+    const visible = devToolbarVisible(devToolbar.choice, typeof navigator !== 'undefined' && navigator.webdriver);
 
     useEffect(() => {
-        if (!enabled) {
-            return;
-        }
-
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.repeat || !isDevToolbarShortcut(event)) {
                 return;
@@ -180,11 +150,7 @@ function DevToolbar() {
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [enabled, visible, locale]);
-
-    if (!devToolbar) {
-        return null;
-    }
+    }, [visible, locale]);
 
     const onCodePage = url.startsWith('/login/code') && devToolbar.loginEmail !== null;
 
@@ -334,7 +300,7 @@ function DevToolbar() {
                 )}
             </AlertDialog>
 
-            <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
+            <Dialog open={revealed !== null} onOpenChange={(open) => !open && onClose()}>
                 {shownRevealed && (
                     <FormDialogContent
                         title={t.message(shownRevealed.title) ?? shownRevealed.title}
