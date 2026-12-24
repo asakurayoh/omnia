@@ -42,8 +42,8 @@ pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
 pub use property::{
-    NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty, named,
-    named_fields,
+    AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty,
+    named, named_fields,
 };
 pub use records::PropertyUses;
 pub use rules::{PropertyRules, TextFormat};

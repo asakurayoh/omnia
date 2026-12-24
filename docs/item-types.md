@@ -327,12 +327,17 @@ Unlike the changes above, a property that items use can stop [associating a valu
 entities, or associate one of another kind or entity type. The values no longer fit, so saving the properties deletes
 them, in the items of every user, after a confirmation:
 
-1. When items have such values, the request is refused on `link_values.<property id>`, whose message is their number
-   rather than a translation key.
+1. When more items have such values than the request accepts, none when it doesn't say, it's refused on
+   `link_values.<property id>`, whose message is their number rather than a translation key, and nothing is saved.
 2. The page asks, in `DeleteLinkValuesDialog`: “Delete the Role values of Actors?”, with that number. When it already
    knows it, from `linkValueItemCounts`, it asks before the first request. **Cancel** goes back to the unsaved
    properties.
-3. **Save and delete** sends the same request with the ids of these properties in `delete_values`.
+3. **Save and delete** sends the same request with the number that the dialog showed for each of these properties:
+   `"delete_values": [{ "property": "<id>", "count": 3 }]`. When more items have such values by then, the request is
+   refused again, and the same dialog opens with the new numbers.
+
+The numbers say how many items lose values, not which ones: when one item lost its values and another got some, nothing
+is asked again.
 
 `Records::delete_link_values` (`src/models/records.rs`) then turns the links back into plain ids, each entity once, at
 the place of its first row. It runs in the transaction that saves the properties, which holds the type's row: no value
@@ -436,8 +441,8 @@ that uses it. Its messages name the types that refuse:
 
 What no longer fits leaves the headers and the cards, as when a type's own [properties
 change](#when-properties-change); the dialog gives notice first. A change that would [delete the values of
-entities](#deleting-the-values) is refused on `link_values`, with the number of items of every type, until the request
-has `"delete_values": true`.
+entities](#deleting-the-values) is refused on `link_values`, with the number of items of every type, unless the request
+accepts at least as many, like `"delete_values": 3`.
 
 ### Deleting it, or no longer sharing it
 

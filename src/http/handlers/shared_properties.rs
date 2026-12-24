@@ -23,9 +23,9 @@ pub async fn store(Valid(form): Valid<StoreSharedProperty>) -> laravel::Result<R
 #[validate(authorize(ItemTypePolicy::manage))]
 pub struct UpdateSharedProperty {
     property: PropertyFields,
-    /// Whether the change may delete the values that items associate with its entities.
+    /// How many items may lose the values that they associate with its entities.
     #[serde(default)]
-    delete_values: bool,
+    delete_values: u64,
 }
 
 pub async fn update(

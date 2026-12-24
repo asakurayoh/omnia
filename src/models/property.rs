@@ -383,6 +383,14 @@ fn is_slug(value: &str) -> bool {
     })
 }
 
+/// What a form accepts to delete: the values that at most `count` items or entities associate with the entities of a
+/// property.
+#[laravel::input]
+pub struct AcceptedDeletion {
+    property: Ulid,
+    count: u64,
+}
+
 /// What a save of the properties of a type changed besides them.
 pub struct SavedProperties {
     /// The order of those it already had.
@@ -400,7 +408,7 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     existing: Vec<P>,
     mut fields: Vec<PropertyFields>,
     new_ids: impl IntoIterator<Item = Ulid>,
-    delete_values: &[Ulid],
+    delete_values: &[AcceptedDeletion],
 ) -> laravel::Result<SavedProperties> {
     check_entity_types(&mut fields, path_in_list).await?;
     let before: Vec<Ulid> = existing.iter().map(TypeProperty::id).collect();
@@ -496,9 +504,9 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     }
 
     /// Delete the values associated with the entities of each property whose change no longer fits them. When items or
-    /// entities have some, it's refused unless `accepted` has the property's id, with their number as the error on
-    /// `link_values.<property id>`, so that the page asks before sending it again.
-    async fn delete_link_values(&mut self, accepted: &[Ulid]) -> laravel::Result<()> {
+    /// entities have some, it's refused unless `accepted` has at least as many for the property, with their number as
+    /// the error on `link_values.<property id>`, so that the page asks before sending it again.
+    async fn delete_link_values(&mut self, accepted: &[AcceptedDeletion]) -> laravel::Result<()> {
         let mut losing = Vec::new();
         let mut refused = InvalidInput::new();
         for (field, property) in &mut self.saved {
@@ -508,7 +516,10 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
             }
             property.load_lost_values().await?;
             let count = property.lost_values();
-            if count > 0 && !accepted.contains(&property.id()) {
+            let is_accepted = accepted
+                .iter()
+                .any(|deletion| deletion.property == property.id() && deletion.count >= count);
+            if count > 0 && !is_accepted {
                 refused.add(format!("link_values.{}", property.id()), count.to_string());
             }
             losing.push(&*property);

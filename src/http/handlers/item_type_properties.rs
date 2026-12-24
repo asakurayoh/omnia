@@ -1,8 +1,7 @@
 use laravel::prelude::*;
-use laravel::str::Ulid;
 
 use crate::actions::item_types;
-use crate::models::{ItemType, ItemTypePolicy, PropertyFields};
+use crate::models::{AcceptedDeletion, ItemType, ItemTypePolicy, PropertyFields};
 use crate::support::toast;
 
 /// The whole list of a type's properties, in their new order.
@@ -14,10 +13,10 @@ pub struct UpdateItemTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
-    /// The properties, by id, whose change may delete the values that items associate with their entities.
+    /// How many items may lose the values that they associate with their entities, by property.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
-    delete_values: Vec<Ulid>,
+    delete_values: Vec<AcceptedDeletion>,
 }
 
 pub async fn update(

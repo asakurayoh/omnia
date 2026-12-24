@@ -12,8 +12,9 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    EntityField, FieldChoices, Header, IsbnRanges, Item, ItemTypeLayout, ItemTypeProperty, LinkedEntities, LogName,
-    PropertyFields, PropertyValues, SavedProperties, SharedProperty, User, named, permissions, shown_values,
+    AcceptedDeletion, EntityField, FieldChoices, Header, IsbnRanges, Item, ItemTypeLayout, ItemTypeProperty,
+    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, SharedProperty, User, named, permissions,
+    shown_values,
 };
 use crate::models::{link, property};
 use crate::support::messages::naming;
@@ -138,13 +139,13 @@ impl ItemType {
     /// the properties deleted; a new property is in no area. Run it in a transaction, as `actions::item_types` does: a
     /// field that fails returns the validation error after earlier fields were written. New properties take their ids
     /// from `new_ids`, in their order, then fresh ones. A change that no longer fits the values associated with the
-    /// entities of a property deletes them, once `delete_values` has the property's id. A property that is shared takes
+    /// entities of a property deletes them, once `delete_values` accepts as many. A property that is shared takes
     /// everything but whether it's required from the shared one, and a field with `share` makes one of it.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
-        delete_values: &[Ulid],
+        delete_values: &[AcceptedDeletion],
     ) -> laravel::Result<SavedProperties> {
         let existing = self.properties().order_by(ItemTypeProperty::position).get().await?;
         SharedProperty::fill(&mut fields, &existing).await?;

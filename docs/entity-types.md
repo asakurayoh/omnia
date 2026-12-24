@@ -135,13 +135,17 @@ and an edited one stays as it is.
 
 Turning it off deletes the images of the type's entities (`actions::entity_types::update`):
 
-1. When entities have one, the request is refused on `images`, whose message is their number rather than a translation
-   key, and nothing is saved.
+1. When more entities have one than `delete_images` accepts, 0 when it's left out, the request is refused on `images`,
+   whose message is their number rather than a translation key, and nothing is saved.
 2. The page asks first, in `StopImagesDialog` (`resources/js/components/types/stop-images-dialog.tsx`): “Stop allowing
    an image for Authors?”. It takes the number from `imageCounts`, or from the refusal when an image was added since the
    page loaded. **Cancel** goes back to the form as it was.
-3. **Turn off and delete** sends the same request with `delete_images: true`. The option and `entities.image` change in
-   one transaction, then the files are deleted.
+3. **Turn off and delete** sends the same request with the number that the dialog showed, like `delete_images: 3`. The
+   option and `entities.image` change in one transaction, then the files are deleted. When there are more images by
+   then, the request is refused again, and the same dialog opens with the new number.
+
+The number says how many images are deleted, not which ones: when one was removed and another added, nothing is asked
+again.
 
 The type's row is locked meanwhile, and saving an entity takes a shared lock on it: no image can slip in. The activity
 log has one entry, the type's, with the number of images (`images`), rather than one per entity.

@@ -12,8 +12,9 @@ use spatie_permission::HasRoles;
 
 use crate::models::item_type::names_by;
 use crate::models::{
-    Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header, IsbnRanges,
-    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions, shown_values,
+    AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header,
+    IsbnRanges, LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions,
+    shown_values,
 };
 use crate::models::{link, property};
 
@@ -150,7 +151,7 @@ impl EntityType {
         &mut self,
         fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
-        delete_values: &[Ulid],
+        delete_values: &[AcceptedDeletion],
     ) -> laravel::Result<SavedProperties> {
         if let Some(index) = fields.iter().position(PropertyFields::is_shared) {
             invalid!(format!("properties.{index}.shared_property_id") => "errors.invalid");

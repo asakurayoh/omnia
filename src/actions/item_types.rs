@@ -8,8 +8,8 @@ use serde_json::json;
 use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
-    FieldChoices, Gender, HeaderFields, Item, ItemType, LayoutFields, LogName, PropertyFields, SharedProperty, named,
-    named_fields,
+    AcceptedDeletion, FieldChoices, Gender, HeaderFields, Item, ItemType, LayoutFields, LogName, PropertyFields,
+    SharedProperty, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -58,12 +58,12 @@ pub async fn create(
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
-/// that deletes values associated with entities, in the items of every user, needs the property's id in
-/// `delete_values`.
+/// that deletes the values associated with entities in more items, of every user, than `delete_values` accepts is
+/// refused.
 pub async fn replace_properties(
     item_type: &mut ItemType,
     properties: Vec<PropertyFields>,
-    delete_values: &[Ulid],
+    delete_values: &[AcceptedDeletion],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         SharedProperty::hold(&properties).await?;

@@ -25,14 +25,14 @@ pub async fn create(mut fields: PropertyFields) -> laravel::Result<SharedPropert
 }
 
 /// Change what is common to every type that uses it. The values of the items of any of them may refuse it, as they
-/// refuse a change of a type's own property (see [`ItemType::save_properties`]), and so may a slug that one of them
-/// has already: the message names the types. A change that deletes values associated with entities needs
-/// `delete_values`; without it, their number is the error on `link_values`, so that the page asks before sending it
-/// again.
+/// refuse a change of a type's own property (see [`ItemType::save_properties`]), and so may a slug that one of them has
+/// already: the message names the types. A change that deletes the values associated with entities in more than
+/// `delete_values` items is refused, with their number as the error on `link_values`, so that the page asks before
+/// sending it again.
 pub async fn update(
     shared: &mut SharedProperty,
     mut fields: PropertyFields,
-    delete_values: bool,
+    delete_values: u64,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let item_types = lock(shared).await?;
@@ -50,7 +50,7 @@ pub async fn update(
             }
         }
         let items: u64 = losing.iter().map(|property| property.lost_values()).sum();
-        if items > 0 && !delete_values {
+        if items > delete_values {
             invalid!("link_values" => items.to_string());
         }
         for property in losing {

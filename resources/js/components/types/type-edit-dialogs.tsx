@@ -67,13 +67,13 @@ function NameForm({ type, imageCount, onSaved }: { type: ManagedType; imageCount
     /** How many images saving would delete, while the dialog asks about it. */
     const [imagesToDelete, setImagesToDelete] = useState<number | null>(null);
 
-    const save = (deleteImages = false) => {
-        form.transform((data) => (deleteImages ? { ...data, delete_images: true } : data));
+    const save = (accepted = 0) => {
+        form.transform((data) => (accepted > 0 ? { ...data, delete_images: accepted } : data));
         form.put(`${path}/${type.id}`, {
             onSuccess: onSaved,
             onError: (errors) => {
-                // Entities got an image since the page loaded: it asks with the server's number, and nothing in the
-                // form is wrong.
+                // Entities got an image since the page loaded, or since the confirmation: it asks with the server's
+                // number, and nothing in the form is wrong.
                 const { images } = errors as Record<string, string | undefined>;
                 if (images) setImagesToDelete(Number(images));
                 else shake();
@@ -107,7 +107,7 @@ function NameForm({ type, imageCount, onSaved }: { type: ManagedType; imageCount
                 count={imagesToDelete}
                 type={type}
                 onClose={() => setImagesToDelete(null)}
-                onConfirm={() => save(true)}
+                onConfirm={() => save(imagesToDelete ?? 0)}
             />
         </form>
     );
@@ -164,24 +164,29 @@ function PropertiesForm({
     const [toRemove, setToRemove] = useState<Property[] | null>(null);
     /** The values already accepted to be deleted, while the dialog asks about the properties. */
     const [acceptedValues, setAcceptedValues] = useState<LostValues[]>([]);
+    /** The properties already accepted to leave the types, while the dialog asks again about the values. */
+    const [acceptedRemovals, setAcceptedRemovals] = useState<Property[]>([]);
     const lostWith = (counts?: Record<string, number>) =>
         lostValues(type.properties, properties, { ...links?.linkValueCounts, ...counts });
 
     const save = (accepted: LostValues[] = [], removed: Property[] = []) => {
         form.transform((data) => ({
             properties: propertyFields(data.properties),
-            ...(accepted.length > 0 ? { delete_values: accepted.map(({ property }) => property.id) } : {}),
+            ...(accepted.length > 0
+                ? { delete_values: accepted.map(({ property, count }) => ({ property: property.id, count })) }
+                : {}),
             ...(removed.length > 0 ? { remove_fields: removed.map(({ id }) => id) } : {}),
         }));
         form.put(`${path}/${type.id}/properties`, {
             onSuccess: onSaved,
             onError: (errors) => {
-                // Items or entities got such values since the page loaded: it asks with the server's numbers, and nothing in the
-                // form is wrong.
+                // Items or entities got such values since the page loaded, or since the confirmation: it asks with the
+                // server's numbers, and nothing in the form is wrong.
                 const refused = refusedCounts(errors);
                 // Types show such a field since: the page has just received their names.
                 const shown = type.properties.filter(({ id }) => `shown_fields.${id}` in errors);
                 if (Object.keys(refused).length > 0) {
+                    setAcceptedRemovals(removed);
                     setToDelete(lostWith(refused));
                 } else if (shown.length > 0) {
                     setAcceptedValues(accepted);
@@ -204,6 +209,7 @@ function PropertiesForm({
 
         const lost = lostWith();
         setAcceptedValues([]);
+        setAcceptedRemovals([]);
         const leaving = fieldsLeavingTypes(type.properties, properties, showingTypes);
         // The server then asks about the properties too, if it must.
         if (lost.length > 0) setToDelete(lost);
@@ -242,7 +248,7 @@ function PropertiesForm({
                 lost={toDelete}
                 type={type}
                 onClose={() => setToDelete(null)}
-                onConfirm={() => save(toDelete ?? [])}
+                onConfirm={() => save(toDelete ?? [], acceptedRemovals)}
             />
             <RemoveFieldsDialog
                 leaving={toRemove}

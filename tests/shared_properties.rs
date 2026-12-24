@@ -523,7 +523,7 @@ async fn deleting_the_values_of_entities_counts_the_items_of_every_type(app: App
         })
         .await?;
     }
-    let save = |changes: Value, delete_values: bool| {
+    let save = |changes: Value, delete_values: u64| {
         let mut body = json!({ "property": {
             "label": "Actors", "slug": "actors", "kind": "entity", "entity_type_id": actors.id, "multiple": true,
         } });
@@ -535,23 +535,29 @@ async fn deleting_the_values_of_entities_counts_the_items_of_every_type(app: App
         app.put(path(&shared)).acting_as(&admin).json(body)
     };
 
-    save(json!({ "multiple": false }), false)
-        .await
-        .assert_invalid_messages(&[(
-            "property.multiple",
-            "errors.shared_property_has_several?names=Films%2C+Plays",
-        )]);
+    save(json!({ "multiple": false }), 2).await.assert_invalid_messages(&[(
+        "property.multiple",
+        "errors.shared_property_has_several?names=Films%2C+Plays",
+    )]);
     let others = EntityType::factory().create().await?;
-    save(json!({ "entity_type_id": others.id }), false)
+    save(json!({ "entity_type_id": others.id }), 2)
         .await
         .assert_invalid_messages(&[(
             "property.entity_type_id",
             "errors.shared_property_in_use?names=Films%2C+Plays",
         )]);
-    save(json!({}), false)
-        .await
-        .assert_invalid_messages(&[("link_values", "2")]);
-    save(json!({}), true).await.assert_redirect_to("/item-types");
+    for too_few in [0, 1] {
+        save(json!({}), too_few)
+            .await
+            .assert_invalid_messages(&[("link_values", "2")]);
+    }
+    for item in Item::query().get().await? {
+        let rows = item.values.values().next().expect("the actors");
+        assert_eq!(rows[0]["value"], "Neo");
+    }
+
+    // More than there are: some values went since.
+    save(json!({}), 3).await.assert_redirect_to("/item-types");
 
     for item in Item::query().get().await? {
         let rows = item.values.values().next().expect("the actors");
