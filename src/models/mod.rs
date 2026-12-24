@@ -30,7 +30,7 @@ pub use activity_filters::{ActivityAction, ActivityFilters};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
-pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy, TitleChanges};
+pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
 pub use filters::{NumberFilter, PropertyFilters, SentFilters};
 pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
@@ -42,8 +42,8 @@ pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
 pub use property::{
-    NamedProperty, PropertyChanges, PropertyFields, PropertyKind, RefusedChange, Slug, TypeProperty, is_reordered,
-    named, named_fields,
+    NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty, named,
+    named_fields,
 };
 pub use records::PropertyUses;
 pub use rules::{PropertyRules, TextFormat};

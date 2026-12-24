@@ -4,19 +4,18 @@ use laravel::auth::policy;
 use laravel::db::Builder;
 use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
-use laravel::str::{self, Ulid};
+use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::link;
-use crate::models::property::{check_entity_types, path_in_list};
 use crate::models::{
     EntityField, FieldChoices, Header, IsbnRanges, Item, ItemTypeLayout, ItemTypeProperty, LinkedEntities, LogName,
-    PropertyChanges, PropertyFields, PropertyValues, SharedProperty, User, named, permissions, shown_values,
+    PropertyFields, PropertyValues, SavedProperties, SharedProperty, User, named, permissions, shown_values,
 };
+use crate::models::{link, property};
 use crate::support::messages::naming;
 
 /// The grammatical gender of a type's name, so French text can say « Nouvelle figurine » or « Nouveau livre ».
@@ -146,50 +145,14 @@ impl ItemType {
         mut fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[Ulid],
-    ) -> laravel::Result<()> {
-        let existing = self.properties().get().await?;
+    ) -> laravel::Result<SavedProperties> {
+        let existing = self.properties().order_by(ItemTypeProperty::position).get().await?;
         SharedProperty::fill(&mut fields, &existing).await?;
         self.check_shared_slugs(&fields)?;
-        check_entity_types(&mut fields, path_in_list).await?;
-        let used = Item::counts_by_property(self.id).await?.into_keys().collect();
-        let mut changes = PropertyChanges::between(existing, fields, &used)?;
-        changes.check_values(&used, &Item::counts_with_several(self.id).await?)?;
-        changes.delete_link_values(delete_values).await?;
+        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
+        saved.header = self.forget_properties_gone().await?;
 
-        // One by one rather than in one query, so that the activity log records each deletion...
-        for property in changes.removed {
-            property.delete().await?;
-        }
-
-        let mut new_ids = new_ids.into_iter();
-        for (position, (mut field, property)) in (0..).zip(changes.saved) {
-            if field.share && field.shared_property_id.is_none() {
-                field.shared_property_id = Some(create!(SharedProperty { ..&field }).await?.id);
-            }
-            match property {
-                Some(mut property) => property.save_fields(&field, field.required, position).await?,
-                None => {
-                    create!(self.properties() {
-                        id: new_ids.next().unwrap_or_else(str::ulid),
-                        shared_property_id: field.shared_property_id,
-                        filterable: field.is_filterable(),
-                        label: field.label,
-                        slug: field.slug,
-                        kind: field.kind,
-                        required: field.required,
-                        entity_type_id: field.entity_type_id,
-                        multiple: field.multiple,
-                        link_value: field.link_value,
-                        rules: field.rules,
-                        default_filter: field.default_filter,
-                        position,
-                    })
-                    .await?;
-                }
-            }
-        }
-
-        self.forget_properties_gone().await
+        Ok(saved)
     }
 
     /// Refuse a shared property, or one about to be, whose slug another property of the type has. The message names the
@@ -206,8 +169,9 @@ impl ItemType {
     }
 
     /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
-    /// they link to. One update for both, so that a save that changes both is one entry of the activity log.
-    pub async fn forget_properties_gone(&mut self) -> laravel::Result<()> {
+    /// they link to. One update for both, so that a save that changes both is one entry of the activity log. Returns
+    /// whether the header changed.
+    pub async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
         let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
@@ -221,7 +185,7 @@ impl ItemType {
             update!(self { header, layout }).await?;
         }
 
-        Ok(())
+        Ok(header_changed)
     }
 }
 

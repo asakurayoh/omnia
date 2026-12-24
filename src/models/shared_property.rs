@@ -1,5 +1,5 @@
 use laravel::db::Builder;
-use laravel::model::{HasMany, model};
+use laravel::model::{HasMany, create, model};
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
@@ -92,6 +92,15 @@ impl SharedProperty {
                 invalid!(format!("properties.{index}.shared_property_id") => "errors.property_not_shared");
             };
             field.copy(shared);
+        }
+
+        Ok(())
+    }
+
+    /// Make a shared property of the `fields` that ask for it, which then use it.
+    pub(super) async fn share(fields: &mut PropertyFields) -> laravel::Result<()> {
+        if fields.share && fields.shared_property_id.is_none() {
+            fields.shared_property_id = Some(create!(Self { ..&*fields }).await?.id);
         }
 
         Ok(())
