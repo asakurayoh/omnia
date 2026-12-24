@@ -82,6 +82,7 @@ export function ImageField({
     onRemove,
     onRestore,
     onRefuse,
+    onReading,
     error,
 }: {
     /** The file chosen, which replaces `saved`. */
@@ -94,6 +95,8 @@ export function ImageField({
     onRestore?: () => void;
     /** With the message of a file that isn't accepted; the image stays as it was. */
     onRefuse: (error: TranslationKey) => void;
+    /** Whether a chosen file is still being read: sent now, the form would lose it. */
+    onReading: (reading: boolean) => void;
     error?: string;
 }) {
     const t = useTranslation();
@@ -137,6 +140,7 @@ export function ImageField({
     const choose = async (chosen: File | undefined) => {
         if (!chosen) return;
         const turn = ++latest.current;
+        onReading(true);
 
         const refusal = await refusalOf(chosen);
         const read = refusal ? null : await previewOf(chosen);
@@ -144,6 +148,8 @@ export function ImageField({
             if (read) URL.revokeObjectURL(read.src);
             return;
         }
+        // In the same render as the file or its error, so the form is never free without it.
+        onReading(false);
         setFilesRead((count) => count + 1);
         if (!read) {
             onRefuse(refusal ?? 'errors.image_unreadable');
@@ -157,6 +163,7 @@ export function ImageField({
 
     const remove = () => {
         latest.current++;
+        onReading(false);
         focusNext.current = true;
         setPreview(null);
         onRemove();
@@ -164,6 +171,7 @@ export function ImageField({
 
     const restore = () => {
         latest.current++;
+        onReading(false);
         // The button goes away with the focus on it. After a removal, the one that gets it isn't there yet.
         if (hasImage) replace.current?.focus();
         else focusNext.current = true;

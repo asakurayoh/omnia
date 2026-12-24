@@ -22,6 +22,7 @@ export function DuplicateDialog({
     existing,
     type,
     editing,
+    disabled,
     onClose,
     onAccept,
 }: {
@@ -29,6 +30,8 @@ export function DuplicateDialog({
     type: Pick<TypeName, 'singular' | 'gender'>;
     /** Whether the form edits an entity rather than adds one. */
     editing: boolean;
+    /** Whether it can't be saved yet: the form still reads its image. */
+    disabled: boolean;
     onClose: () => void;
     onAccept: () => void;
 }) {
@@ -62,7 +65,7 @@ export function DuplicateDialog({
                         <AlertDialogClose render={<Button type="button" variant="outline" />}>
                             {t('common.cancel')}
                         </AlertDialogClose>
-                        <AlertDialogClose render={<Button type="button" />} value="accept">
+                        <AlertDialogClose render={<Button type="button" />} value="accept" disabled={disabled}>
                             {t(editing ? 'entities.save_anyway' : 'entities.add_anyway')}
                         </AlertDialogClose>
                     </AlertDialogFooter>
