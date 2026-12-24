@@ -65,9 +65,12 @@ run.
 
 `APP_KEY` encrypts the sessions and the secrets saved in the settings: the Google client secret, and the setup token
 until the administrator exists. When it changes, everyone is signed out and the links already emailed stop working.
-If a secret is saved, Omnia can no longer read it: every page shows a server error, and the
-[server logs](troubleshooting.md#server-logs) name the column, like “error occurred while decoding column
-google_client_secret”.
+If a secret is saved, Omnia can no longer read it:
+
+- before setup, every page leads to the **Diagnostics** page, which says so (see
+  [Omnia isn’t ready yet](troubleshooting.md#omnia-isnt-ready-yet));
+- after setup, every page shows a server error, and the [server logs](troubleshooting.md#server-logs) name the column,
+  like “error occurred while decoding column google_client_secret”.
 
 1. If you still have the old key, put it back in `APP_KEY` and restart Omnia. Nothing else is needed.
 2. Otherwise, erase the Google client, whose secret Omnia can no longer read:
@@ -84,8 +87,8 @@ google_client_secret”.
    sudo -u omnia ./omnia setup:token --regenerate
    ```
 
-   It shows the new token, for the setup page. Until you run it, every page, the setup page included, keeps showing a
-   server error. Without `--regenerate`, `setup:token` refuses to show a token it can’t read.
+   It shows the new token, for the setup page. Until you run it, every page keeps leading to the **Diagnostics** page.
+   Without `--regenerate`, `setup:token` refuses to show a token it can’t read.
 
 Omnia works again, without Google sign-in: set it up again with [Turn on Google sign-in](google.md). Until then, users
 sign in with an email code, if email delivery is set up; otherwise, see [Nobody can sign in](#nobody-can-sign-in).

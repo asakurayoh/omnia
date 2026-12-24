@@ -13,7 +13,7 @@ struct BuiltFile(PathBuf);
 impl BuiltFile {
     fn new(name: &str) -> Self {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("public/build/assets")
+            .join("tests/fixtures/app/public/build/assets")
             .join(name);
         fs::create_dir_all(path.parent().expect("a folder")).expect("the folder of the built files");
         fs::write(&path, "export const omnia = 'omnia';\n".repeat(100)).expect("a built file");

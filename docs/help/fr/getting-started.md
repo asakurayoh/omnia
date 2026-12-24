@@ -31,6 +31,8 @@ La commande affiche un jeton comme `4Q7P-K2ZD-9XWM`. Gardez-le sous la main.
 ## 2. Créer l’administrateur
 
 1. Ouvrez l’adresse d’Omnia dans votre navigateur. Toutes les pages mènent à la page de configuration.
+   Si c’est plutôt la page **Diagnostic** qui s’affiche, voir
+   [Omnia n’est pas encore prêt](troubleshooting.md#omnia-nest-pas-encore-prêt).
 2. Choisissez la langue de l’application : **English** ou **Français**. La page change aussitôt.
 3. Saisissez le jeton de configuration, puis sélectionnez **Continuer**. Les majuscules, les espaces et les tirets n’ont
    pas d’importance.

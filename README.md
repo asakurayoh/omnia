@@ -53,7 +53,7 @@ For developers:
 - [Development environment](docs/installation.md): DDEV, commands, Git worktrees
 - [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme, hide the button
 - [Deployment](docs/deployment.md): what a production build holds and changes
-- [First-run setup](docs/setup.md): the setup token and the first administrator
+- [First-run setup](docs/setup.md): the setup token, the first administrator, and the diagnostics page of a broken installation
 - [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it
 - [Pull request evidence](docs/pull-request-evidence.md): demo videos and fail-then-pass tests posted on pull requests, with evidence-kit
 - [Open an issue](docs/issues.md): how ideas and bugs become issues, with mockups of every screen they change

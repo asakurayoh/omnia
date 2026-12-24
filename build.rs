@@ -20,8 +20,23 @@ fn main() {
     println!("cargo::rerun-if-changed=src/support/typography.rs");
 
     let pages = help_pages();
-    let out = Path::new(&env::var("OUT_DIR").unwrap()).join("help.rs");
-    fs::write(out, generate(&pages)).unwrap();
+    let out = env::var("OUT_DIR").unwrap();
+    fs::write(Path::new(&out).join("help.rs"), generate(&pages)).unwrap();
+    fs::write(Path::new(&out).join("migrations.rs"), migration_names()).unwrap();
+}
+
+/// The names of the application's migrations: the framework doesn't give them, and the diagnostics page compares them
+/// with those that the database has run.
+fn migration_names() -> String {
+    let mut names: Vec<String> = fs::read_dir("database/migrations")
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "rs"))
+        .map(|path| path.file_stem().unwrap().to_str().unwrap().to_owned())
+        .collect();
+    names.sort();
+
+    format!("/// The application's migrations.\nconst MIGRATIONS: &[&str] = &{names:?};\n")
 }
 
 /// A help page as written in one language.

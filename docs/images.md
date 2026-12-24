@@ -171,9 +171,10 @@ only in its form for now.
 ## Tests
 
 **A test that saves, deletes or seeds images starts with `let _disk = storage::fake("local")?;`.** Tests roll their
-database back, not their files: without the fake, the seeder writes in the checkout's real `images/`, and the dev
-toolbar's shortcuts empty it. `tests/item_images.rs` covers the files, the routes, the refusals and the command,
-`tests/entity_images.rs` what is particular to entities, and `resources/js/lib/images.test.ts`, what the browser checks.
+database back, not their files: without the fake, the seeder writes in the `storage/` that every test shares, in
+`tests/fixtures/app/` (see [tests](installation.md#everyday-commands)), and the dev toolbar's shortcuts empty it.
+`tests/item_images.rs` covers the files, the routes, the refusals and the command, `tests/entity_images.rs` what is
+particular to entities, and `resources/js/lib/images.test.ts`, what the browser checks.
 
 No crate here writes AVIF, so its tests read the small files of `tests/fixtures/images/`, made with `avifenc` (libavif),
 and `heif-enc` (libheif) for the HEIC.

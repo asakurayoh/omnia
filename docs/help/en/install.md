@@ -91,8 +91,9 @@ sudo chmod 600 /opt/omnia/.env
    attempts apply to everyone at once. If the proxy runs on another machine, also set `SERVER_HOST=0.0.0.0`. With nginx,
    add `client_max_body_size 12m;` to Omnia’s `server` block: by default, it refuses forms over 1 MB, and the images of
    the items and the entities can weigh 10 MB.
-3. Start the web server: `sudo -u omnia ./omnia`. Open Omnia’s address: the setup page shows. Stop the server with
-   Ctrl+C.
+3. Start the web server: `sudo -u omnia ./omnia`. Open Omnia’s address: the setup page shows. If the
+   **Diagnostics** page shows instead, fix what it lists, start the server again if you changed `.env`, then select
+   **Check again** (see [Omnia isn’t ready yet](troubleshooting.md#omnia-isnt-ready-yet)). Stop the server with Ctrl+C.
 
 ## 5. Run it as services
 

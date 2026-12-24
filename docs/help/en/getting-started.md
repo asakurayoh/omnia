@@ -29,7 +29,8 @@ It prints a token like `4Q7P-K2ZD-9XWM`. Keep it at hand.
 
 ## 2. Create the administrator
 
-1. Open Omnia’s address in your browser. Every page leads to the setup page.
+1. Open Omnia’s address in your browser. Every page leads to the setup page. If the **Diagnostics** page
+   shows instead, see [Omnia isn’t ready yet](troubleshooting.md#omnia-isnt-ready-yet).
 2. Pick the language of the application: **English** or **Français**. The page switches at once.
 3. Enter the setup token, then select **Continue**. Case, spaces and dashes don’t matter.
 4. Enter your name and your email address, then select **Finish setup**. This address is the one you will sign in

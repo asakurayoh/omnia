@@ -20,3 +20,5 @@
 /.worktrees
 Thumbs.db
 .evidence/
+/tests/fixtures/app/public/build/assets
+/tests/fixtures/app/storage
