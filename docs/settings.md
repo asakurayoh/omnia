@@ -94,6 +94,14 @@ Only the unknown client answer has been confirmed against Google itself. The oth
 checks the client, the redirect URI and the code, are what its OAuth error codes imply; if saving a real client fails
 unexpectedly, check this table first.
 
+Asking Google takes up to 10 seconds, during which the settings aren't locked: another administrator can change them.
+`configure` then locks the row and reads it again before it saves:
+
+- When the form left the secret empty and the saved one was erased or replaced in the meantime, nothing is saved, and
+  `errors.required` shows under `client_secret`: Google never checked the new ID with that secret. Entering the secret
+  and saving again works.
+- A save that comes with its own secret goes through, whatever changed.
+
 Tests fake Google with `client::fake()` (see `tests/admin_settings.rs`): a `400` with `{"error": "invalid_grant"}`
 lets credentials through. A bare `client::fake()` answers an empty `200`, which counts as an unexpected answer.
 

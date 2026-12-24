@@ -22,7 +22,7 @@ const CLIENT_ID_SUFFIX: &str = ".apps.googleusercontent.com";
 pub enum Rejected {
     /// A secret or a domain without a client ID.
     MissingClientId,
-    /// A client ID without a secret, given or saved.
+    /// A client ID without a secret, given or saved, or whose saved secret changed during the check.
     MissingSecret,
     /// The Workspace domain is not a bare domain like `example.com`.
     InvalidDomain,
@@ -67,14 +67,14 @@ struct TokenError {
 }
 
 /// Check the Google OAuth client, then save it if Google accepts it; nothing is saved otherwise. A `None` or empty
-/// secret keeps the saved one; an empty client ID turns Google off without asking Google, unless a secret or a domain
-/// came with it.
+/// secret keeps the saved one, unless it was erased or replaced while Google was asked: Google never checked that pair.
+/// An empty client ID turns Google off without asking Google, unless a secret or a domain came with it.
 pub async fn configure(
     client_id: &str,
     client_secret: Option<&str>,
     domain: Option<&str>,
 ) -> laravel::Result<Result<(), Rejected>> {
-    let mut settings = Setting::current().await?;
+    let settings = Setting::current().await?;
     let client_secret = client_secret.filter(|secret| !secret.is_empty());
 
     if client_id.is_empty() {
@@ -88,7 +88,7 @@ pub async fn configure(
     }
 
     let Some(checked_secret) = client_secret
-        .or(settings.google_client_secret.as_deref().map(String::as_str))
+        .or(google_secret(&settings))
         .filter(|secret| !secret.is_empty())
     else {
         return Ok(Err(Rejected::MissingSecret));
@@ -102,14 +102,28 @@ pub async fn configure(
         return Ok(Err(rejected));
     }
 
-    // One write, so that the activity log shows one change...
-    let mut update = settings.update().google_client_id(client_id).google_domain(domain);
-    if let Some(secret) = client_secret {
-        update = update.google_client_secret(secret);
-    }
-    update.await?;
+    // Only now: a lock held while Google answers would block every other change of the settings...
+    db::transaction(async |_| {
+        let mut settings = Setting::row().lock_for_update().first_or_fail().await?;
 
-    Ok(Ok(()))
+        if client_secret.is_none() && google_secret(&settings) != Some(checked_secret) {
+            return Ok(Err(Rejected::MissingSecret));
+        }
+
+        // One write, so that the activity log shows one change...
+        let mut update = settings.update().google_client_id(client_id).google_domain(domain);
+        if let Some(secret) = client_secret {
+            update = update.google_client_secret(secret);
+        }
+        update.await?;
+
+        Ok(Ok(()))
+    })
+    .await
+}
+
+fn google_secret(settings: &Setting) -> Option<&str> {
+    settings.google_client_secret.as_deref().map(String::as_str)
 }
 
 /// Turn Google sign-in off, erasing the client ID, its secret and the domain. The secret is never decrypted, so this

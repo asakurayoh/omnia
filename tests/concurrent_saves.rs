@@ -1,22 +1,31 @@
-//! Saves made at the same time, whose locks keep the links and the titles of entities right. The transaction that wraps
-//! any other test would hide them, so each of these has a database of its own, where its writes are committed.
+//! Saves made at the same time, whose locks keep the links and the titles of entities, and the Google client, right.
+//! The transaction that wraps any other test would hide them, so each of these has a database of its own, where its
+//! writes are committed.
 
 use std::collections::HashMap;
 use std::io::Cursor;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
 use app::actions::{activity_log, entities, entity_types};
 use app::models::{
-    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind, PropertyRules, TextFormat,
+    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind, PropertyRules, Setting, TextFormat,
 };
-use app::testing::{image_files, isbn_agency, isbn_file, isbn_file_date};
+use app::testing::{
+    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, with_google,
+};
 use image::{ImageFormat, RgbImage};
+use laravel::db;
+use laravel::http::client::{self, Request};
 use laravel::model::{create, update};
 use laravel::storage;
-use laravel::task::sleep;
+use laravel::task::{sleep, timeout};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use spatie_activitylog::Activity;
 use tokio::join;
 
 /// Enough for the two saves to meet in every order.
@@ -325,6 +334,134 @@ async fn a_copy_never_lacks_the_files_of_an_image_removed_at_the_same_time(app: 
         }
     }
     assert!(copies > 0, "every copy was refused");
+
+    Ok(())
+}
+
+fn google_off() -> Application {
+    app::testing::committing("google_off")
+}
+
+fn google_check() -> Application {
+    app::testing::committing("google_check")
+}
+
+const OTHER_CLIENT: &str = "456-def.apps.googleusercontent.com";
+
+/// The saved client ID, secret and domain.
+async fn google_client() -> laravel::Result<[Option<String>; 3]> {
+    let settings = Setting::current().await?;
+
+    Ok([
+        settings.google_client_id,
+        settings.google_client_secret.map(|secret| secret.to_string()),
+        settings.google_domain,
+    ])
+}
+
+async fn wait_for(flag: &AtomicBool) -> laravel::Result<()> {
+    timeout(10.seconds(), async {
+        while !flag.load(Ordering::Relaxed) {
+            sleep(1.milliseconds()).await;
+        }
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Save [`OTHER_CLIENT`] with `secret`, while `change` is committed between Google's answer and the save.
+async fn configure_during(
+    secret: Option<&str>,
+    change: impl AsyncFnOnce() -> laravel::Result<()>,
+) -> laravel::Result<Result<(), Rejected>> {
+    let (is_locked, is_asked) = (AtomicBool::new(false), Arc::new(AtomicBool::new(false)));
+    let asked = Arc::clone(&is_asked);
+    let _google = client::fake().with(GOOGLE_TOKEN_URL, move |_: &Request| {
+        asked.store(true, Ordering::Relaxed);
+        client::response().status(400).json(json!({ "error": "invalid_grant" }))
+    });
+
+    let (saved, changed) = join!(
+        async {
+            wait_for(&is_locked).await?;
+            as_console(google_credentials::configure(OTHER_CLIENT, secret, None)).await
+        },
+        db::transaction(async |_| {
+            // The save waits for this lock: one that locked the row before asking Google would never ask.
+            Setting::row().lock_for_update().first_or_fail().await?;
+            is_locked.store(true, Ordering::Relaxed);
+            wait_for(&is_asked).await?;
+
+            change().await
+        }),
+    );
+    changed?;
+
+    saved
+}
+
+async fn replace_secret() -> laravel::Result<()> {
+    update!(Setting::row() { google_client_secret: "replaced" }).await?;
+
+    Ok(())
+}
+
+#[laravel::test(app = google_off)]
+async fn turning_google_off_during_a_save_leaves_nothing_of_the_client(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let _google = google_accepts();
+
+    for round in 0..ROUNDS {
+        as_console(with_google(Some("example.com"))).await?;
+
+        let (saved, turned_off) = join!(
+            async {
+                // A query later each time, so that it falls at every step of turning Google off.
+                for _ in 0..round % 10 {
+                    Setting::current().await?;
+                }
+                as_console(google_credentials::configure(OTHER_CLIENT, None, Some("example.com"))).await
+            },
+            as_console(google_credentials::forget()),
+        );
+        turned_off?;
+
+        assert!(matches!(saved?, Ok(()) | Err(Rejected::MissingSecret)));
+        assert_eq!(google_client().await?, [None, None, None]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = google_check)]
+async fn only_the_client_google_checked_is_saved(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+
+    as_console(with_google(None)).await?;
+    let erased = configure_during(None, async || as_console(google_credentials::forget()).await).await?;
+    assert_eq!(erased, Err(Rejected::MissingSecret));
+    assert_eq!(google_client().await?, [None, None, None]);
+
+    as_console(with_google(None)).await?;
+    let entries = Activity::query().count().await?;
+    let replaced = configure_during(None, replace_secret).await?;
+    assert_eq!(replaced, Err(Rejected::MissingSecret));
+    let kept = ["123-abc.apps.googleusercontent.com", "replaced"].map(|value| Some(value.to_owned()));
+    assert_eq!(google_client().await?[..2], kept);
+    assert_eq!(
+        Activity::query().count().await?,
+        entries,
+        "a refused save is not logged"
+    );
+
+    // The secret as it was when the save began, so that leaving it out as unchanged would keep the other one.
+    as_console(with_google(None)).await?;
+    let entries = Activity::query().count().await?;
+    assert_eq!(configure_during(Some("secret"), replace_secret).await?, Ok(()));
+    let given = [OTHER_CLIENT, "secret"].map(|value| Some(value.to_owned()));
+    assert_eq!(google_client().await?[..2], given);
+    assert_eq!(Activity::query().count().await?, entries + 1);
 
     Ok(())
 }
