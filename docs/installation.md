@@ -161,6 +161,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds and deletes its build cache, and prunes leftovers |
 | `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start, the next one after `ddev worktree slim`, and pull request evidence |
 | `.ddev/evidence-test.sh`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
+| `.ddev/measure-speed.mjs` | Measures the pages of a large collection (see [Measuring the speed](items.md#measuring-the-speed)) |
 | `.ddev/mockup-frame/` | Frames issue mockups in a browser window or a phone (see [Open an issue](issues.md#add-mockups)) |
 | `.ddev/upload-mockups.py` | Uploads the images an issue's body points at to GitHub and prints the body with their addresses (see [Open an issue](issues.md#add-mockups)) |
 
