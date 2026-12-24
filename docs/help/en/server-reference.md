@@ -67,7 +67,7 @@ file.
 | `LOG_CHANNEL` | No | Where the logs go: `stderr` by default; `stderr,daily` also writes a file a day in `storage/logs/` |
 | `LOG_LEVEL` | No | The least important messages logged: `info` by default, `debug` for more, `warn` or `error` for less. `error` leaves out the refused sign-ins |
 | `FILESYSTEM_DISK` | No | Where the images of the items and the entities go: `local` by default, in `storage/app/private/`, which only Omnia serves, an item’s to its owner and an entity’s to signed-in users. Leave it unset: `public` would open them to anyone with their address |
-| `SESSION_DRIVER` | Yes | `database`, so that signing someone out everywhere ends their sessions on every device. Unset, the sessions live in the browsers’ cookies |
+| `SESSION_DRIVER` | Yes | `database`, so that signing out ends the session on the server. Unset, the sessions live in the browsers’ cookies, and a copy of a cookie keeps working after its owner signs out |
 | `CACHE_STORE` | Yes | `database`, so that the sign-in codes and the limits on attempts survive a restart. Unset, they live in the web server’s memory |
 | `SERVER_HOST`, `SERVER_PORT` | No | Where the web server listens; `127.0.0.1` and `8000` by default |
 | `TRUSTED_PROXIES` | Behind a proxy | The addresses or networks of the reverse proxy or load balancer, separated by commas, like `10.0.0.0/8`, or `*` |

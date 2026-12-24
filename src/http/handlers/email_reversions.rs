@@ -30,8 +30,11 @@ pub async fn store(
         return Ok(back_to_link(&request));
     }
 
+    // Before the change, which ends this browser's session too...
+    let signed_in = auth.id().await?;
+
     match email_changes::revert(&change, &token).await? {
-        Ok(user) => sign_in_again(&auth, &inertia, &user, "profile.email_reverted").await,
+        Ok(user) => sign_in_again(&auth, &inertia, signed_in, &user, "profile.email_reverted").await,
         Err(_) => Ok(back_to_link(&request)),
     }
 }

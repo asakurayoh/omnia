@@ -71,8 +71,8 @@ Gardez `APP_KEY` en lieu sûr et ne la changez jamais : elle chiffre les session
 paramètres.
 
 `SESSION_DRIVER` et `CACHE_STORE` gardent les sessions et le cache dans la base de données. Sans elles, les sessions
-vivent dans les témoins des navigateurs, où déconnecter une personne partout ne peut pas atteindre ses autres
-appareils. Et le cache, qui contient les codes de connexion et les limites de tentatives, vit dans la mémoire du
+vivent dans les témoins des navigateurs, où la copie d’un témoin fonctionne encore après la déconnexion de son
+propriétaire. Et le cache, qui contient les codes de connexion et les limites de tentatives, vit dans la mémoire du
 serveur Web et se perd à chaque redémarrage.
 
 Ajoutez les variables de courriel de [Configurer l’envoi de courriels](email.md). Chaque variable est décrite dans la

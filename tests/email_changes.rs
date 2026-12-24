@@ -1,20 +1,23 @@
 use app::actions::email_changes::{self, Rejected};
 use app::mail::{ConfirmEmailChange, EmailChangeRequested};
 use app::models::User;
-use app::testing::{last_login_code, login_form, request_change, revert_link};
+use app::testing::{activities, copy_sessions, request_change, restore_sessions, revert_link, sign_in};
 use laravel::auth::RememberToken;
 use laravel::auth::social::Provider;
 use laravel::cache;
 use laravel::db::{self, values};
-use laravel::mail::{self, MailFake};
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::str::Ulid;
-use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
 const OLD: &str = "ada@example.com";
 const NEW: &str = "lovelace@example.com";
+
+fn cookie_sessions() -> Application {
+    app::testing::with_sessions_in("cookie")
+}
 
 async fn ada() -> laravel::Result<User> {
     create!(User::factory() {
@@ -31,17 +34,6 @@ fn link_parts(path: &str) -> (Ulid, String) {
     let segments: Vec<&str> = path.split('?').next().expect("a path").split('/').collect();
 
     (segments[2].parse().expect("a change ID"), segments[3].to_owned())
-}
-
-/// Sign in as `email` with a one-time code, and return the response that carries the signed-in session.
-async fn sign_in(app: &Application, mail: &MailFake, email: &str) -> TestResponse {
-    let requested = app.post("/login/code").form(&login_form(app, email).await).await;
-    let code = last_login_code(mail);
-
-    app.post("/login")
-        .with_cookies_from(&requested)
-        .form([("code", code.as_str())])
-        .await
 }
 
 #[laravel::test]
@@ -512,6 +504,156 @@ async fn links_stop_working_with_age_even_with_a_valid_signature(app: Applicatio
             .unwrap_err(),
         Rejected::Invalid
     );
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::database_sessions)]
+async fn a_session_saved_after_a_reversion_is_refused(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    request_change(&app, &mail, &user, NEW).await;
+    let intruder = sign_in(&app, &mail, OLD).await;
+    copy_sessions().await?;
+
+    app.post(revert_link(&mail)).await;
+    restore_sessions().await?;
+
+    app.assert_database_has("sessions", json!({ "user_id": user.id })).await;
+    app.get("/")
+        .with_cookies_from(&intruder)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::database_sessions)]
+async fn a_session_saved_after_a_confirmation_is_refused(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let link = request_change(&app, &mail, &user, NEW).await;
+    let signed_in = sign_in(&app, &mail, OLD).await;
+    copy_sessions().await?;
+
+    app.post(&link).await;
+    restore_sessions().await?;
+
+    app.assert_database_has("sessions", json!({ "user_id": user.id })).await;
+    app.get("/")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_remember_me_cookie_from_before_signs_nobody_in(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let confirm = request_change(&app, &mail, &user, NEW).await;
+    let revert = revert_link(&mail);
+
+    for (link, email) in [(&confirm, OLD), (&revert, NEW)] {
+        let remembered = sign_in(&app, &mail, email)
+            .await
+            .cookie("remember_web")
+            .expect("a \"remember me\" cookie");
+        let mut user = User::find_or_fail(user.id).await?;
+        let token = user.remember_token.clone();
+
+        app.post(link).await;
+        user.refresh().await?;
+        update!(user { remember_token: token }).await?;
+
+        app.get("/")
+            .cookie("remember_web", &remembered)
+            .await
+            .assert_redirect_to("/login");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = cookie_sessions)]
+async fn sessions_kept_in_cookies_end_too(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    request_change(&app, &mail, &user, NEW).await;
+    let signed_in = sign_in(&app, &mail, OLD).await;
+
+    app.post(revert_link(&mail)).await;
+
+    app.get("/")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::database_sessions)]
+async fn the_user_signs_in_again_at_once_and_stays_signed_in(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let link = request_change(&app, &mail, &user, NEW).await;
+    app.post(&link).await;
+
+    let signed_in = sign_in(&app, &mail, NEW).await;
+
+    app.get("/profile")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_authenticated_as(&user);
+    app.get("/profile")
+        .cookie("remember_web", signed_in.cookie("remember_web").expect("a cookie"))
+        .await
+        .assert_ok()
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn using_a_link_clears_the_history_of_the_users_browser_only(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    create!(User::factory() { email: "grace@example.com" }).await?;
+    let mail = mail::fake();
+    let confirm = request_change(&app, &mail, &user, NEW).await;
+    let revert = revert_link(&mail);
+
+    for (link, email, cleared) in [(&confirm, OLD, true), (&revert, "grace@example.com", false)] {
+        let signed_in = sign_in(&app, &mail, email).await;
+        let used = app.post(link).with_cookies_from(&signed_in).await;
+        let next = app.get("/help").with_cookies_from(&used).await;
+
+        assert_eq!(next.assert_inertia().page().clear_history, cleared, "{email}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn no_page_or_activity_shows_the_new_password_hash(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory().admin() { email: OLD }).await?;
+    let mail = mail::fake();
+    let link = request_change(&app, &mail, &user, NEW).await;
+    app.post(&link).await;
+
+    let user = User::find_or_fail(user.id).await?;
+    // The start of every hash made here, without the slashes that JSON may escape...
+    let hash = &user.password.as_ref().expect("a hash").as_str()[..7];
+
+    for page in ["/", "/profile", "/activity-log"] {
+        let shown = app.get(page).acting_as(&user).await;
+        shown.assert_ok();
+        assert!(!shown.text().contains(hash), "{page}");
+    }
+    for activity in activities().await? {
+        assert!(!serde_json::to_string(&activity)?.contains(hash));
+    }
 
     Ok(())
 }
