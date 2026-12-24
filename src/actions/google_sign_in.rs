@@ -4,6 +4,7 @@ use std::net::IpAddr;
 
 use laravel::auth::social::{self, Provider};
 use laravel::config::social::Credentials;
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 
@@ -91,25 +92,38 @@ async fn find_user(profile: &social::User) -> laravel::Result<Option<User>> {
         return Ok(None);
     };
 
-    let Some(mut user) = User::find_by_email(&email).await? else {
-        return Ok(None);
-    };
+    // Under the lock that an email change also takes: a user whose address just changed isn't found anymore...
+    db::transaction(async |_| {
+        let Some(mut user) = User::query()
+            .filter(User::email.eq(&email))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            return Ok(None);
+        };
 
-    // Already linked to another Google account: someone else's, even with the same address...
-    if user.provider_id.is_some() {
-        return Ok(None);
-    }
+        // Already linked: by the same sign-in sent twice, or to another Google account, someone else's even with the
+        // same address...
+        if user.provider_id.is_some() {
+            let is_same = user.provider.as_ref() == Some(&profile.provider)
+                && user.provider_id.as_deref() == Some(profile.id.as_str());
 
-    // Nobody is signed in yet: the link is the user's own doing. A copy names them, since the update borrows the
-    // user...
-    activity_log::as_user(&user.clone(), async {
-        update!(user {
-            provider: &profile.provider,
-            provider_id: &profile.id
+            return Ok(is_same.then_some(user));
+        }
+
+        // Nobody is signed in yet: the link is the user's own doing. A copy names them, since the update borrows the
+        // user...
+        activity_log::as_user(&user.clone(), async {
+            update!(user {
+                provider: &profile.provider,
+                provider_id: &profile.id
+            })
+            .await
         })
-        .await
-    })
-    .await?;
+        .await?;
 
-    Ok(Some(user))
+        Ok(Some(user))
+    })
+    .await
 }

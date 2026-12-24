@@ -3,7 +3,8 @@ use laravel::str::Ulid;
 use laravel::time::Timestamp;
 
 /// A request to change a user's email. Each link's token is stored hashed, and emptied once the link no longer
-/// works: used, cancelled, or replaced. The user's next request deletes it once both links expired.
+/// works: used, cancelled, or replaced. The scheduler deletes the row daily, once both links expired
+/// (`email_changes::prune`).
 #[model]
 pub struct EmailChange {
     pub id: Ulid,
