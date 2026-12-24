@@ -393,12 +393,28 @@ With 100,000 items, 90,000 of them of one user, and 20,000 entities, on a develo
 
 | Page | Time |
 | --- | --- |
-| A page of the collection | 20 ms |
-| A search for a text found in one title | 14 ms |
-| A search for one letter, found in nearly every title | 270 to 700 ms |
+| A page of the collection | 30 ms |
+| The items of an entity | 53 ms |
+| A search for a text found in one title | 15 ms |
+| A search for one letter, found in two titles | 1,060 ms |
 | A page of entities, with their counts | 27 ms |
+| The item types | 102 ms |
 
 `src/config/database.rs` turns off PostgreSQL's JIT compilation, which took longer than the queries themselves.
+
+### Measuring the speed
+
+Before and after a change to the lists, the searches or the counts, measure on the same computer, with nothing else
+running:
+
+```sh
+ddev exec node .ddev/measure-speed.mjs
+```
+
+It prints the median and the slowest time of 21 requests to each page, and of adding an item and renaming an entity. Add
+another number of requests to the command to change it. The first run builds the release, which takes a few minutes; the
+next ones take about 40 seconds, plus the build when the code changed. Two runs of the same code differ by about 10%.
+The script fills a database of its own, `speed`, and deletes it at the end: the checkout's data stays as it is.
 
 ## Activity log
 

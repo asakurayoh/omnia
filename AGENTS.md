@@ -24,7 +24,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `measure-speed.mjs`, which times the pages of a large collection (see `docs/items.md#measuring-the-speed`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
 
 ## Commands
 
