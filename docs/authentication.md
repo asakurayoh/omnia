@@ -130,6 +130,12 @@ It never creates users. Everything else goes back to `/login` with a message:
 | A Workspace domain is set and the account isn't one of its accounts (Google's `hd` claim) | `errors.google_domain` |
 | The user cancelled at Google | none |
 
+The link is made in a transaction that finds the user by email and locks their row (`lock_for_update`), the lock an
+[email change](profile.md#using-a-link) also takes. Without it, a Google account could be linked just after the owner of
+the account undid an email change, and keep signing in as them, since a linked account no longer needs a matching email.
+A sign-in that waited for the lock no longer finds a user by the address that was just replaced, by either link of an
+email change or by `user:email`, and is refused with `errors.google_unknown`.
+
 Tests use `social::fake()`; it also covers the client passed with `.client(...)`.
 
 ## Activity

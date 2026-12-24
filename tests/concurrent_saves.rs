@@ -1,6 +1,6 @@
-//! Saves made at the same time, whose locks keep the links and the titles of entities, and the Google client, right.
-//! The transaction that wraps any other test would hide them, so each of these has a database of its own, where its
-//! writes are committed.
+//! Saves made at the same time, whose locks keep the links and the titles of entities, the Google client, and the Google
+//! accounts linked to users, right. The transaction that wraps any other test would hide them, so each of these has a
+//! database of its own, where its writes are committed.
 
 use std::collections::HashMap;
 use std::io::Cursor;
@@ -13,13 +13,17 @@ use app::actions::isbn_table::{self, Updated};
 use app::actions::{activity_log, entities, entity_types};
 use app::models::{
     Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind, PropertyRules, Setting, TextFormat,
+    User,
 };
 use app::testing::{
-    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, with_google,
+    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, request_change, revert_link,
+    with_google,
 };
 use image::{ImageFormat, RgbImage};
+use laravel::auth::social::{self, Provider};
 use laravel::db;
 use laravel::http::client::{self, Request};
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::storage;
 use laravel::task::{sleep, timeout};
@@ -462,6 +466,77 @@ async fn only_the_client_google_checked_is_saved(app: Application) -> laravel::R
     let given = [OTHER_CLIENT, "secret"].map(|value| Some(value.to_owned()));
     assert_eq!(google_client().await?[..2], given);
     assert_eq!(Activity::query().count().await?, entries + 1);
+
+    Ok(())
+}
+
+fn google_links() -> Application {
+    app::testing::committing("google_links")
+}
+
+fn google_twice() -> Application {
+    app::testing::committing("google_twice")
+}
+
+#[laravel::test(app = google_links)]
+async fn no_google_account_is_linked_through_an_address_undone_at_the_same_time(
+    app: Application,
+) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    with_google(None).await?;
+    let mail = mail::fake();
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-intruder").verified_email("intruder@example.com"),
+    );
+
+    for round in 0..ROUNDS {
+        let old = format!("ada{round}@example.com");
+        let user = create!(User::factory() { email: &old }).await?;
+        let confirm = request_change(&app, &mail, &user, "intruder@example.com").await;
+        let revert = revert_link(&mail);
+        app.post(&confirm).await;
+
+        let (signed_in, reverted) = join!(
+            async {
+                // The shorter of the two: later each time, so that it falls at every step of the reversion.
+                sleep(round.milliseconds()).await;
+                app.get("/auth/google/callback").await
+            },
+            app.post(&revert),
+        );
+
+        reverted.assert_session_has("status", "profile.email_reverted");
+        if signed_in.session("status").is_some() {
+            signed_in.assert_session_has("status", "errors.google_unknown");
+        } else {
+            signed_in.assert_authenticated_as(&user);
+        }
+        let user = User::find_or_fail(user.id).await?;
+        assert_eq!((user.email, user.provider_id), (old, None), "round {round}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = google_twice)]
+async fn a_google_sign_in_sent_twice_at_the_same_time_works_twice(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    with_google(None).await?;
+
+    for round in 0..ROUNDS {
+        let email = format!("ada{round}@example.com");
+        let user = create!(User::factory() { email: &email }).await?;
+        let _social = social::fake().with(
+            Provider::GOOGLE,
+            social::User::fake(format!("google-{round}")).verified_email(&email),
+        );
+
+        let (first, second) = join!(app.get("/auth/google/callback"), app.get("/auth/google/callback"));
+
+        first.assert_authenticated_as(&user);
+        second.assert_authenticated_as(&user);
+    }
 
     Ok(())
 }
