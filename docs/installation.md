@@ -101,6 +101,7 @@ checkout:
 
 ```sh
 ddev worktree add feature      # .worktrees/feature on branch feature (created if missing), at https://omnia-feature.ddev.site
+ddev worktree slim feature     # deletes its build caches and keeps the rest, to free disk space while it waits
 ddev worktree remove feature   # deletes its DDEV project, database and build caches, then the worktree
 ddev worktree prune            # lists the leftovers of worktrees that are gone, then deletes them once you confirm
 ```
@@ -110,6 +111,12 @@ ddev worktree prune            # lists the leftovers of worktrees that are gone,
 start, a worktree copies the main checkout's Cargo build cache, so dependencies don't compile again. The worktree's
 database starts empty and is migrated automatically. Then work in the worktree's folder: `ddev` commands there act on
 its own project.
+
+`ddev worktree slim` is for a worktree that waits, for example for the review of its pull request. Its app keeps
+running and its database stays. Before you work there again (a code change, a `git pull`, the tests, a `ddev laravel`
+command), run `ddev restart` in it: that copies the main checkout's build cache again, so only the app compiles. If
+something compiled before the restart, the restart copies nothing and every dependency compiles: run
+`ddev worktree slim`, then `ddev restart`. The command refuses a worktree that is compiling.
 
 `ddev worktree remove` refuses a worktree with uncommitted changes. If Git already removed the worktree, it still
 deletes the project, database and build caches; a folder left behind is yours to delete.
@@ -151,8 +158,8 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
 | `.ddev/commands/` | The `ddev cargo`, `ddev laravel` and `ddev worktree` commands |
-| `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds its build cache on its first start, and prunes leftovers |
-| `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start and pull request evidence |
+| `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds and deletes its build cache, and prunes leftovers |
+| `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start, the next one after `ddev worktree slim`, and pull request evidence |
 | `.ddev/evidence-test.sh`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
 | `.ddev/mockup-frame/` | Frames issue mockups in a browser window or a phone (see [Open an issue](issues.md#add-mockups)) |
 | `.ddev/upload-mockups.py` | Uploads the images an issue's body points at to GitHub and prints the body with their addresses (see [Open an issue](issues.md#add-mockups)) |
@@ -171,6 +178,7 @@ in the container, which take precedence over `.env`.
 
 ## Disk space
 
+- `ddev worktree slim` deletes the build caches of a worktree that you keep (see [Git worktrees](#git-worktrees)).
 - `ddev worktree remove` deletes a worktree's database and build caches (`~/.cache/omnia/build/omnia-<worktree>` and
   its `.evidence` copy).
 - `ddev worktree prune` finds what worktrees removed another way left behind: build caches whose project DDEV no

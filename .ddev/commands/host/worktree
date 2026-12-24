@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 
-## Description: Add or remove a Git worktree in .worktrees/ with its own DDEV project, or prune the leftovers of worktrees that are gone
-## Usage: worktree add|remove <name> or worktree prune
-## Example: "ddev worktree add feature" (on branch feature, created if missing), "ddev worktree remove feature" or "ddev worktree prune"
+## Description: Add or remove a Git worktree in .worktrees/ with its own DDEV project, slim one down to free its build caches, or prune the leftovers of worktrees that are gone
+## Usage: worktree add|remove|slim <name> or worktree prune
+## Example: "ddev worktree add feature" (on branch feature, created if missing), "ddev worktree slim feature", "ddev worktree remove feature" or "ddev worktree prune"
 
 case "${1:-}" in
-    add | remove | prune) exec "$DDEV_APPROOT/.ddev/worktree-project.sh" "$@" ;;
+    add | remove | slim | prune) exec "$DDEV_APPROOT/.ddev/worktree-project.sh" "$@" ;;
     *)
-        echo 'Usage: ddev worktree add|remove <name> or ddev worktree prune' >&2
+        echo 'Usage: ddev worktree add|remove|slim <name> or ddev worktree prune' >&2
         exit 1
         ;;
 esac

@@ -37,8 +37,8 @@ hooks:
     pre-start:
         # Docker would create the mounted cache folder as root if it were missing.
         - exec-host: mkdir -p "$HOME/.cache/omnia"
-        # The first start of a worktree named by `.ddev/worktree-project.sh prepare` copies the main checkout's build
-        # cache, so that dependencies don't compile again.
+        # The first start of a worktree named by `.ddev/worktree-project.sh prepare`, and the next one after
+        # `ddev worktree slim`, copies the main checkout's build cache, so that dependencies don't compile again.
         - exec-host: .ddev/worktree-project.sh seed
         - exec-host: >-
               [ -f .env ] || { sed "s|^APP_KEY=.*|APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env.example > .env

@@ -3,10 +3,13 @@
 # docs/installation.md). Runs on the host, never through `ddev`: in a worktree that has no project yet, ddev commands
 # act on the main checkout's.
 #   add|remove <name>        A worktree in .worktrees/ (what `ddev worktree` runs)
+#   slim <name>              Deletes a worktree's build caches and keeps the rest; its next start copies the main
+#                            checkout's again
 #   prune                    Lists the leftovers of worktrees that are gone, then deletes them once confirmed
 #   prepare|delete [<path>]  For a worktree that another tool creates: prepare before any ddev command runs in it,
 #                            delete before removing it (default: the current folder)
-#   seed [<path>]            A worktree's first start copies the main checkout's build cache (a pre-start hook)
+#   seed [<path>]            A worktree's first start, and the next one after slim, copies the main checkout's build cache
+#                            (a pre-start hook)
 
 set -euo pipefail
 
@@ -17,7 +20,7 @@ main_project=$(basename "$main_root" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z
 builds=$HOME/.cache/omnia/build
 
 usage() {
-    echo 'Usage: .ddev/worktree-project.sh add|remove <name>, prune, or prepare|delete|seed [<worktree path>]' >&2
+    echo 'Usage: .ddev/worktree-project.sh add|remove|slim <name>, prune, or prepare|delete|seed [<worktree path>]' >&2
     exit 1
 }
 
@@ -104,6 +107,10 @@ delete_project() {
 # Deletes a project by name, with its containers, volumes, images and build caches.
 drop() {
     ddev delete --omit-snapshot --yes "$1" </dev/null
+    drop_builds "$1"
+}
+
+drop_builds() {
     rm -rf "${builds:?}/$1" "${builds:?}/$1.evidence"
 }
 
@@ -148,6 +155,20 @@ remove() {
         git -C "$main_root" worktree prune
         [[ ! -e "$dir" ]] || echo "$dir is no longer a Git worktree: delete it by hand"
     fi
+}
+
+# The running app keeps working: its binary is in the worktree's target/, not in the build cache.
+slim() {
+    valid_name "$1"
+    local dir=$main_root/.worktrees/$1 project container
+    is_worktree "$dir" || fail "No such worktree: $dir"
+    project=$(project_of "$dir")
+    container=ddev-$project-web
+    if [[ -n "$(docker ps --quiet --filter "name=^$container$")" ]] && docker exec "$container" pgrep -x 'cargo|rustc' >/dev/null; then
+        fail "$project is compiling: try again once it is done"
+    fi
+    drop_builds "$project"
+    echo "Deleted the build caches of $project: run ddev restart in $dir before working there again"
 }
 
 seed() {
@@ -210,7 +231,7 @@ prune() {
 }
 
 case "${1:-}" in
-    add | remove)
+    add | remove | slim)
         [[ $# -eq 2 ]] || usage
         "$1" "$2"
         ;;

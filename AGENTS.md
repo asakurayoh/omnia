@@ -33,6 +33,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Start this checkout (main or worktree): `ddev start`, then `ddev describe` for its addresses and `ddev logs -f` for its output
 - Git worktrees live in `.worktrees/`: create one with `ddev worktree add <name>` and remove it with `ddev worktree remove <name>` (drops its project, database and build caches), from any checkout; never use `git worktree add` or `remove` alone, because DDEV takes an unprepared worktree for the main project (a tool that makes its own worktrees runs `.ddev/worktree-project.sh prepare` and `delete` around them; evidence-kit's throwaway worktrees in `.evidence/worktrees/` are the exception)
 - In a worktree that another tool created and prepared (see `docs/installation.md#worktrees-created-by-another-tool`), DDEV isn't started: run `ddev start` there when the task needs the app, the database or the tests
+- Free the build caches of a worktree that waits (e.g. its pull request is in review): `ddev worktree slim <name>`; its app keeps running. Run `ddev restart` in it before working there again (code, `git pull`, tests, commands)
 - Clean up the leftovers of worktrees that are gone: `ddev worktree prune` (it asks before deleting)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
 - Run frontend unit tests (Vitest): `ddev npm test`
