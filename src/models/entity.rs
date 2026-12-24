@@ -265,17 +265,6 @@ impl Entity {
         records::ENTITIES.property_uses().await
     }
 
-    /// How many entities of the type have a value for each property, by property id; only properties with values are
-    /// there.
-    pub async fn counts_by_property(entity_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ENTITIES.counts_by_property(entity_type).await
-    }
-
-    /// How many entities link to several others through each property, the same way.
-    pub async fn counts_with_several(entity_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ENTITIES.counts_with_several(entity_type).await
-    }
-
     /// How many entities of each type name each of `entities`, by entity id then by type id: linked through a property,
     /// or associated with another entity as its value. One that only names itself isn't there.
     pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {

@@ -628,6 +628,21 @@ async fn a_new_order_of_properties_is_logged_once(app: Application) -> laravel::
     assert_eq!(logged[0].subject_type.as_deref(), Some("item_type"));
     assert_eq!(logged[0].properties["name"], json!("Livres"));
 
+    let publisher = json!({ "label": "Publisher", "slug": "publisher", "kind": "text" });
+    app.put(format!("/item-types/{}/properties", item_type.id))
+        .acting_as(&admin)
+        .json(json!({ "properties": [publisher, field(&author)] }))
+        .await
+        .assert_redirect_to("/item-types");
+
+    let logged = &entries_but_users().await?[before + 1..];
+    let events: Vec<_> = logged.iter().map(|entry| entry.event.as_deref()).collect();
+    assert!(events.contains(&Some("deleted")) && events.contains(&Some("created")));
+    assert!(
+        !events.contains(&Some("properties_reordered")),
+        "a property added and another removed change no order"
+    );
+
     Ok(())
 }
 

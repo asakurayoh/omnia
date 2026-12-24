@@ -1,5 +1,5 @@
 use laravel::db::Builder;
-use laravel::model::{HasMany, model, update};
+use laravel::model::{HasMany, create, model, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
@@ -8,7 +8,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions, Model, ModelR
 use crate::models::link::names_entity_type;
 use crate::models::records::{self, Records};
 use crate::models::{
-    Item, ItemType, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules, TypeProperty,
+    Item, ItemType, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules, SharedProperty,
+    TypeProperty,
 };
 
 /// One field of the items of a type, like the author of a book.
@@ -138,6 +139,39 @@ impl TypeProperty for ItemTypeProperty {
 
     fn lost_values(&self) -> u64 {
         self.items.count()
+    }
+
+    async fn add(owner: Ulid, id: Ulid, mut fields: PropertyFields, position: i32) -> laravel::Result<()> {
+        SharedProperty::share(&mut fields).await?;
+        create!(Self {
+            id,
+            item_type_id: owner,
+            shared_property_id: fields.shared_property_id,
+            filterable: fields.is_filterable(),
+            label: fields.label,
+            slug: fields.slug,
+            kind: fields.kind,
+            required: fields.required,
+            entity_type_id: fields.entity_type_id,
+            multiple: fields.multiple,
+            link_value: fields.link_value,
+            rules: fields.rules,
+            default_filter: fields.default_filter,
+            position,
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    async fn change(&mut self, mut fields: PropertyFields, position: i32) -> laravel::Result<()> {
+        SharedProperty::share(&mut fields).await?;
+
+        self.save_fields(&fields, fields.required, position).await
+    }
+
+    async fn remove(self) -> laravel::Result<()> {
+        self.delete().await
     }
 }
 

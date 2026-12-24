@@ -25,7 +25,7 @@ shared:
 
 | Module | What both kinds of types use |
 | --- | --- |
-| `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `PropertyChanges::between`, which compares the properties of a type with the ones a form sends and refuses duplicate slugs, foreign ids and rules that make no sense |
+| `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `save_all`, behind the `save_properties` of both: it compares the properties of a type with the ones a form sends, refuses duplicate slugs, foreign ids, rules that make no sense and [what the values prevent](item-types.md#when-items-use-a-property), then writes them. Each property model writes its own columns, in its `TypeProperty::add` and `change` |
 | `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts. Whether a property has one is its [`filterable`](item-types.md#filterable) |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
 | `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |

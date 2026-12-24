@@ -8,8 +8,8 @@ use serde_json::json;
 use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
-    FieldChoices, Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields, LogName, PropertyFields,
-    SharedProperty, is_reordered, named, named_fields,
+    FieldChoices, Gender, HeaderFields, Item, ItemType, LayoutFields, LogName, PropertyFields, SharedProperty, named,
+    named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -70,11 +70,8 @@ pub async fn replace_properties(
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
         lock(item_type).await?;
 
-        let before = property_order(item_type).await?;
-        item_type.save_properties(properties, [], delete_values).await?;
-        let after = property_order(item_type).await?;
-
-        if is_reordered(&before, &after) {
+        let saved = item_type.save_properties(properties, [], delete_values).await?;
+        if saved.reordered {
             Entry::new(LogName::ItemTypes, "properties_reordered")
                 .about(item_type)
                 .with(json!({ "name": item_type.plural }))
@@ -136,18 +133,6 @@ pub async fn delete(mut item_type: ItemType) -> laravel::Result<()> {
         Ok(())
     })
     .await
-}
-
-/// The ids of the type's properties, in their order.
-async fn property_order(item_type: &ItemType) -> laravel::Result<Vec<Ulid>> {
-    Ok(item_type
-        .properties()
-        .order_by(ItemTypeProperty::position)
-        .get()
-        .await?
-        .into_iter()
-        .map(|property| property.id)
-        .collect())
 }
 
 /// Read the type again and keep its other changes, and the saves of its items, waiting until the end of the transaction.

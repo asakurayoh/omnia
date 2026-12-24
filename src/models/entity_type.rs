@@ -4,19 +4,18 @@ use laravel::auth::policy;
 use laravel::db::Builder;
 use laravel::model::{Faker, HasMany, IntoCreate, IntoEager, create, factory, model, update};
 use laravel::prelude::*;
-use laravel::str::{self, Ulid};
+use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::item_type::names_by;
-use crate::models::link;
-use crate::models::property::{check_entity_types, path_in_list};
 use crate::models::{
     Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header, IsbnRanges,
-    LinkedEntities, LogName, PropertyChanges, PropertyFields, PropertyValues, User, named, permissions, shown_values,
+    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions, shown_values,
 };
+use crate::models::{link, property};
 
 /// A kind of entity, the people, companies or places that items refer to, like authors or publishers, defined by an
 /// administrator with its own properties.
@@ -146,69 +145,21 @@ impl EntityType {
     /// the layout drops the properties deleted; both drop the fields that the entities no longer have. A new property
     /// isn't placed. Run it in a transaction, as `actions::entity_types` does: a field that fails returns the validation
     /// error after earlier fields were written. New properties take their ids from `new_ids`, in their order, then
-    /// fresh ones. Returns what the titles of the entities need.
+    /// fresh ones.
     pub async fn save_properties(
         &mut self,
-        mut fields: Vec<PropertyFields>,
+        fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[Ulid],
-    ) -> laravel::Result<TitleChanges> {
+    ) -> laravel::Result<SavedProperties> {
         if let Some(index) = fields.iter().position(PropertyFields::is_shared) {
             invalid!(format!("properties.{index}.shared_property_id") => "errors.invalid");
         }
-        check_entity_types(&mut fields, path_in_list).await?;
-        let used = Entity::counts_by_property(self.id).await?.into_keys().collect();
-        let mut changes = PropertyChanges::between(self.properties().get().await?, fields, &used)?;
-        changes.check_values(&used, &Entity::counts_with_several(self.id).await?)?;
-        changes.delete_link_values(delete_values).await?;
-        let formats = changes.change_formats();
+        let existing = self.properties().order_by(EntityTypeProperty::position).get().await?;
+        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
+        saved.header = self.forget_properties_gone().await?;
 
-        // One by one rather than in one query, so that the activity log records each deletion...
-        for property in changes.removed {
-            property.delete().await?;
-        }
-
-        let mut new_ids = new_ids.into_iter();
-        for (position, (field, property)) in (0..).zip(changes.saved) {
-            match property {
-                Some(mut property) => {
-                    update!(property {
-                        filterable: field.is_filterable(),
-                        label: field.label,
-                        slug: field.slug,
-                        kind: field.kind,
-                        required: field.required,
-                        linked_entity_type_id: field.entity_type_id,
-                        multiple: field.multiple,
-                        link_value: field.link_value,
-                        rules: field.rules,
-                        default_filter: field.default_filter,
-                        position,
-                    })
-                    .await?;
-                }
-                None => {
-                    create!(self.properties() {
-                        id: new_ids.next().unwrap_or_else(str::ulid),
-                        filterable: field.is_filterable(),
-                        label: field.label,
-                        slug: field.slug,
-                        kind: field.kind,
-                        required: field.required,
-                        linked_entity_type_id: field.entity_type_id,
-                        multiple: field.multiple,
-                        link_value: field.link_value,
-                        rules: field.rules,
-                        default_filter: field.default_filter,
-                        position,
-                    })
-                    .await?;
-                }
-            }
-        }
-        let header = self.forget_properties_gone().await?;
-
-        Ok(TitleChanges { header, formats })
+        Ok(saved)
     }
 
     /// The title that the type's header gives to an entity with these `values`, which link to `linked`, in the formats
@@ -237,14 +188,6 @@ impl EntityType {
 
         Ok(header_changed)
     }
-}
-
-/// What a save of the properties changes that titles depend on.
-pub struct TitleChanges {
-    /// The header of the type, so the titles of its entities.
-    pub header: bool,
-    /// The format of a text, so also the titles that show it as a field.
-    pub formats: bool,
 }
 
 #[factory(EntityType)]

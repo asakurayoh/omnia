@@ -1,5 +1,5 @@
 use laravel::db::Builder;
-use laravel::model::{HasMany, model};
+use laravel::model::{HasMany, create, model, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
@@ -7,7 +7,9 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::link::names_entity_type;
 use crate::models::records::{self, Records};
-use crate::models::{Entity, LinkValue, LogName, NumberFilter, PropertyKind, PropertyRules, TypeProperty};
+use crate::models::{
+    Entity, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules, TypeProperty,
+};
 
 /// One field of the entities of a type, like the country of a publisher.
 #[model]
@@ -117,6 +119,48 @@ impl TypeProperty for EntityTypeProperty {
 
     fn lost_values(&self) -> u64 {
         self.entities.count()
+    }
+
+    async fn add(owner: Ulid, id: Ulid, fields: PropertyFields, position: i32) -> laravel::Result<()> {
+        create!(Self {
+            id,
+            entity_type_id: owner,
+            filterable: fields.is_filterable(),
+            label: fields.label,
+            slug: fields.slug,
+            kind: fields.kind,
+            required: fields.required,
+            linked_entity_type_id: fields.entity_type_id,
+            multiple: fields.multiple,
+            link_value: fields.link_value,
+            rules: fields.rules,
+            default_filter: fields.default_filter,
+            position,
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    async fn change(&mut self, fields: PropertyFields, position: i32) -> laravel::Result<()> {
+        update!(self {
+            filterable: fields.is_filterable(),
+            label: fields.label,
+            slug: fields.slug,
+            kind: fields.kind,
+            required: fields.required,
+            linked_entity_type_id: fields.entity_type_id,
+            multiple: fields.multiple,
+            link_value: fields.link_value,
+            rules: fields.rules,
+            default_filter: fields.default_filter,
+            position,
+        })
+        .await
+    }
+
+    async fn remove(self) -> laravel::Result<()> {
+        self.delete().await
     }
 }
 

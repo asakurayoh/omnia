@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::prelude::*;
-use laravel::str::Ulid;
+use laravel::str::{self, Ulid};
 use laravel::validation::{Field, InvalidInput, RuleError, Sometimes, ValidationRule, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -99,7 +99,7 @@ impl PropertyKind {
 pub(super) const TEXT_LENGTH: u32 = 255;
 
 /// A property of a type, whatever the type defines.
-pub trait TypeProperty {
+pub trait TypeProperty: Sized {
     fn id(&self) -> Ulid;
     fn label(&self) -> &str;
     fn slug(&self) -> &str;
@@ -130,6 +130,20 @@ pub trait TypeProperty {
 
     /// How many lose such a value, once `load_lost_values` has counted them.
     fn lost_values(&self) -> u64;
+
+    /// Add one to the type `owner`, with the `fields` once checked.
+    fn add(
+        owner: Ulid,
+        id: Ulid,
+        fields: PropertyFields,
+        position: i32,
+    ) -> impl Future<Output = laravel::Result<()>> + Send;
+
+    /// Change it to the `fields`, once checked.
+    fn change(&mut self, fields: PropertyFields, position: i32) -> impl Future<Output = laravel::Result<()>> + Send;
+
+    /// Delete it.
+    fn remove(self) -> impl Future<Output = laravel::Result<()>> + Send;
 
     /// Whether it links to entities of the type it belongs to, whose titles would then need themselves.
     fn links_to_own_type(&self) -> bool {
@@ -341,7 +355,7 @@ impl PropertyFields {
 }
 
 /// Where the errors of a property are in the list that a type's form sends.
-pub(super) fn path_in_list(index: usize) -> String {
+fn path_in_list(index: usize) -> String {
     format!("properties.{index}")
 }
 
@@ -369,23 +383,67 @@ fn is_slug(value: &str) -> bool {
     })
 }
 
+/// What a save of the properties of a type changed besides them.
+pub struct SavedProperties {
+    /// The order of those it already had.
+    pub reordered: bool,
+    /// The format of a text, so the titles that show it.
+    pub formats: bool,
+    /// The header of the type, so the titles that it makes.
+    pub header: bool,
+}
+
+/// Make the `existing` properties of the type `owner`, in their order, match `fields`. `ItemType::save_properties` says
+/// what the values prevent. The caller then updates the header and the layout, and sets `SavedProperties::header`.
+pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
+    owner: Ulid,
+    existing: Vec<P>,
+    mut fields: Vec<PropertyFields>,
+    new_ids: impl IntoIterator<Item = Ulid>,
+    delete_values: &[Ulid],
+) -> laravel::Result<SavedProperties> {
+    check_entity_types(&mut fields, path_in_list).await?;
+    let before: Vec<Ulid> = existing.iter().map(TypeProperty::id).collect();
+    let after: Vec<Ulid> = fields.iter().filter_map(|field| field.id).collect();
+    let used = P::records().counts_by_property(owner).await?.into_keys().collect();
+    let mut changes = PropertyChanges::between(existing, fields, &used)?;
+    changes.check_values(&used, &P::records().counts_with_several(owner).await?)?;
+    changes.delete_link_values(delete_values).await?;
+    let formats = changes.change_formats();
+
+    // One by one rather than in one query, so that the activity log records each deletion...
+    for property in changes.removed {
+        property.remove().await?;
+    }
+
+    let mut new_ids = new_ids.into_iter();
+    for (position, (field, property)) in (0..).zip(changes.saved) {
+        match property {
+            Some(mut property) => property.change(field, position).await?,
+            None => P::add(owner, new_ids.next().unwrap_or_else(str::ulid), field, position).await?,
+        }
+    }
+
+    Ok(SavedProperties {
+        reordered: !before.iter().filter(|id| after.contains(id)).eq(&after),
+        formats,
+        header: false,
+    })
+}
+
 /// What saving a list of properties does to those a type has.
-pub struct PropertyChanges<P> {
+struct PropertyChanges<P> {
     /// The properties left out of the list, to delete.
-    pub removed: Vec<P>,
+    removed: Vec<P>,
     /// The list in its order, each with the property it changes, or none for a new one.
-    pub saved: Vec<(PropertyFields, Option<P>)>,
+    saved: Vec<(PropertyFields, Option<P>)>,
 }
 
 impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     /// Compare `fields` with the type's `existing` properties. Two properties can't share a slug, a field can't name
     /// the property of another type, the rules must make sense, and the properties in `used`, those with a value
-    /// somewhere, can't be deleted. What of them can't change is up to each kind of type.
-    pub fn between(
-        mut existing: Vec<P>,
-        mut fields: Vec<PropertyFields>,
-        used: &HashSet<Ulid>,
-    ) -> laravel::Result<Self> {
+    /// somewhere, can't be deleted.
+    fn between(mut existing: Vec<P>, mut fields: Vec<PropertyFields>, used: &HashSet<Ulid>) -> laravel::Result<Self> {
         check_rules(&mut fields, path_in_list)?;
 
         let mut slugs = HashSet::new();
@@ -421,7 +479,7 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
 
     /// Refuse the changes that the saved values prevent: see [`TypeProperty::refused_change`]. `used` and
     /// `with_several` have the properties with a value, and those with several entities, somewhere.
-    pub fn check_values(&self, used: &HashSet<Ulid>, with_several: &HashMap<Ulid, u64>) -> laravel::Result<()> {
+    fn check_values(&self, used: &HashSet<Ulid>, with_several: &HashMap<Ulid, u64>) -> laravel::Result<()> {
         for (index, (field, property)) in self.saved.iter().enumerate() {
             let Some(property) = property else { continue };
             let (used, several) = (used.contains(&property.id()), with_several.contains_key(&property.id()));
@@ -440,7 +498,7 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     /// Delete the values associated with the entities of each property whose change no longer fits them. When items or
     /// entities have some, it's refused unless `accepted` has the property's id, with their number as the error on
     /// `link_values.<property id>`, so that the page asks before sending it again.
-    pub async fn delete_link_values(&mut self, accepted: &[Ulid]) -> laravel::Result<()> {
+    async fn delete_link_values(&mut self, accepted: &[Ulid]) -> laravel::Result<()> {
         let mut losing = Vec::new();
         let mut refused = InvalidInput::new();
         for (field, property) in &mut self.saved {
@@ -468,7 +526,7 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     }
 
     /// Whether the texts of a property will be shown in another format.
-    pub fn change_formats(&self) -> bool {
+    fn change_formats(&self) -> bool {
         let format = |rules: Option<&PropertyRules>| rules.and_then(|rules| rules.format);
 
         self.saved.iter().any(|(field, property)| {
@@ -511,10 +569,7 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
 /// Each property that links to entities needs a type that exists, which can't be deleted until the end of the
 /// transaction, and so does a value that is an entity. The others have neither a type nor several values, and only a
 /// property that takes several has a value associated with each. `path` gives where the errors of each are.
-pub(super) async fn check_entity_types(
-    fields: &mut [PropertyFields],
-    path: impl Fn(usize) -> String,
-) -> laravel::Result<()> {
+async fn check_entity_types(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     for field in fields.iter_mut() {
         if field.kind != PropertyKind::Entity {
             field.entity_type_id = None;
@@ -567,14 +622,6 @@ pub(super) async fn check_entity_types(
     }
 
     Ok(())
-}
-
-/// Whether the properties in both lists changed order, whatever was added or removed around them.
-pub fn is_reordered(before: &[Ulid], after: &[Ulid]) -> bool {
-    let kept = before.iter().filter(|id| after.contains(id));
-    let still_there = after.iter().filter(|id| before.contains(id));
-
-    !kept.eq(still_there)
 }
 
 #[cfg(test)]

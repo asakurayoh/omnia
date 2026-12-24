@@ -198,7 +198,7 @@ each entity](#a-value-for-each-entity), hold only what is set, so a property wit
 | `text` without a format, `long_text` | `min_length`, `max_length`: how many characters | **Minimum length**, **Maximum length** |
 | `number` | `min`, `max`: both are accepted values | **Minimum**, **Maximum** |
 
-`PropertyChanges::between` drops the rules that the kind doesn't have, then refuses, under `properties.{i}.rules.` or
+`ItemType::save_properties` drops the rules that the kind doesn't have, then refuses, under `properties.{i}.rules.` or
 `properties.{i}.link_value.rules.`:
 
 | Refused | Error on | Key |
@@ -392,8 +392,8 @@ A new common setting goes wherever `rules` is:
 
 - a column of `shared_properties` and `item_type_properties`, with a field and a `log_only` entry in `SharedProperty`
   and `ItemTypeProperty`;
-- a field of `PropertyFields`, and its line in `PropertyFields::copy`, `ItemTypeProperty::save_fields` and the `create!`
-  of `ItemType::save_properties`;
+- a field of `PropertyFields`, and its line in `PropertyFields::copy`, `ItemTypeProperty::save_fields` and
+  `ItemTypeProperty::add`;
 - on the page, the `Property` type, `sharedPartOf` (`resources/js/lib/shared-properties.ts`), the property dialog, its
   `commonUnchanged` included, and the `fieldLabels` of the activity log.
 

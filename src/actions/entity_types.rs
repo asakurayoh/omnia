@@ -13,7 +13,7 @@ use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
     Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields, ItemType,
-    ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, is_reordered, named, named_fields,
+    ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, named, named_fields,
 };
 use crate::support::messages::naming;
 
@@ -129,28 +129,24 @@ pub async fn replace_properties(
         // Before the entity types, like a save of an item type, so that the two don't block each other.
         ItemType::hold_linking_to(entity_type.id).await?;
         lock_with_others(entity_type).await?;
-        let before = property_order(entity_type).await?;
         let choices = FieldChoices::of([entity_type.id]).await?;
-        let changes = entity_type.save_properties(properties, [], delete_values).await?;
+        let saved = entity_type.save_properties(properties, [], delete_values).await?;
         let mut retitled = forget_fields_gone(entity_type, &choices, remove_fields).await?;
-        let after = property_order(entity_type).await?;
 
         let titles = Titles::read().await?;
         if let Some(property) = titles.loop_through(entity_type.id) {
-            let index = after.iter().position(|id| *id == property.id).unwrap_or_default();
-            invalid!(
-                format!("properties.{index}.entity_type_id") => naming("errors.header_loop", [property.label.as_str()])
-            );
+            let message = naming("errors.header_loop", [property.label.as_str()]);
+            invalid!(format!("properties.{}.entity_type_id", property.position) => message);
         }
-        if changes.header || changes.formats {
+        if saved.header || saved.formats {
             retitled.insert(entity_type.id);
         }
-        if changes.formats {
+        if saved.formats {
             retitled.extend(titles.showing(entity_type.id));
         }
         titles.refresh_types(&retitled).await?;
 
-        if is_reordered(&before, &after) {
+        if saved.reordered {
             Entry::new(LogName::EntityTypes, "properties_reordered")
                 .about(entity_type)
                 .with(json!({ "name": entity_type.plural }))
@@ -296,18 +292,6 @@ async fn lock_with_others(entity_type: &mut EntityType) -> laravel::Result<()> {
     EntityType::lock_all().await?;
 
     lock(entity_type).await
-}
-
-/// The ids of the type's properties, in their order.
-async fn property_order(entity_type: &EntityType) -> laravel::Result<Vec<Ulid>> {
-    Ok(entity_type
-        .properties()
-        .order_by(EntityTypeProperty::position)
-        .get()
-        .await?
-        .into_iter()
-        .map(|property| property.id)
-        .collect())
 }
 
 /// Put the types in the order of `ids`; types left out keep their position. The activity log gets one line, since
