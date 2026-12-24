@@ -12,8 +12,8 @@ use spatie_activitylog::without_logging;
 use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
-    Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields, ItemType,
-    ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, named, named_fields,
+    AcceptedDeletion, Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields,
+    ItemType, ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, named, named_fields,
 };
 use crate::support::messages::naming;
 
@@ -68,13 +68,13 @@ pub async fn create(
 }
 
 /// Rename the type, and allow its entities an image or not; `None` leaves that as it is. No longer allowing it deletes
-/// their images, which the type's entry counts. When there are some, it's refused unless `delete_images`, with their
+/// their images, which the type's entry counts. When there are more than `delete_images`, it's refused, with their
 /// number as the error on `images`, so that the page asks before sending it again.
 pub async fn update(
     entity_type: &mut EntityType,
     names: Names,
     allows_image: Option<bool>,
-    delete_images: bool,
+    delete_images: u64,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // No entity gets an image from here on.
@@ -85,8 +85,9 @@ pub async fn update(
         } else {
             Entity::hold_images_of(entity_type.id).await?
         };
-        if !images.is_empty() && !delete_images {
-            invalid!("images" => images.len().to_string());
+        let count = images.len() as u64;
+        if count > delete_images {
+            invalid!("images" => count.to_string());
         }
 
         let old = entity_type.clone();
@@ -103,9 +104,9 @@ pub async fn update(
         .await?;
 
         let mut logged = Map::new();
-        if !images.is_empty() {
+        if count > 0 {
             Entity::remove_images_of(entity_type.id).await?;
-            logged.insert("images".into(), images.len().into());
+            logged.insert("images".into(), count.into());
         }
         activity_log::record_event(entity_type, "updated", Some(&old), logged).await?;
 
@@ -116,13 +117,13 @@ pub async fn update(
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
-/// that deletes values associated with entities needs the property's id in `delete_values`. A property that another type
+/// that deletes the values of more entities than `delete_values` accepts is refused. A property that another type
 /// shows, in its header or on its cards, and that is deleted or no longer fits there, leaves them too, which needs the
 /// property's id in `remove_fields`. The entities get the titles that all this makes.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
     properties: Vec<PropertyFields>,
-    delete_values: &[Ulid],
+    delete_values: &[AcceptedDeletion],
     remove_fields: &[Ulid],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {

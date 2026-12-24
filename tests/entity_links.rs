@@ -835,6 +835,7 @@ async fn the_values_of_entities_limit_what_their_property_becomes(app: Applicati
 
         Ok(save_properties(&app, &admin, &publishers, form).await)
     };
+    let accepting = |count: u64| json!([{ "property": country.id, "count": count }]);
 
     app.get("/entity-types")
         .acting_as(&admin)
@@ -845,19 +846,30 @@ async fn the_values_of_entities_limit_what_their_property_becomes(app: Applicati
     save(json!({ "entity_type_id": publishers.id }), json!([]))
         .await?
         .assert_invalid_messages(&[("properties.1.entity_type_id", "errors.property_in_use")]);
-    save(json!({ "multiple": false }), json!([country.id]))
+    save(json!({ "multiple": false }), accepting(1))
         .await?
         .assert_invalid_messages(&[("properties.1.multiple", "errors.property_has_several")]);
     save(json!({ "link_value": null }), json!([]))
         .await?
         .assert_invalid_messages(&[(&format!("link_values.{}", country.id), "1")]);
 
-    save(json!({ "link_value": null }), json!([country.id]))
+    entity(
+        &publishers,
+        json!({ "name": "Leméac", "country": [{ "entity": canada.id, "value": 1957 }] }),
+    )
+    .await?;
+    save(json!({ "link_value": null }), accepting(1))
+        .await?
+        .assert_invalid_messages(&[(&format!("link_values.{}", country.id), "2")]);
+    let unchanged = Entity::find_or_fail(gallimard.id).await?;
+    assert_eq!(unchanged.values[&country.id][0]["value"], 1911);
+
+    save(json!({ "link_value": null }), accepting(2))
         .await?
         .assert_redirect_to("/entity-types");
     let saved = Entity::find_or_fail(gallimard.id).await?;
     assert_eq!(saved.values[&country.id], json!([france.id, canada.id]));
-    assert_eq!(last_activity().await?.properties["values_deleted"], 1);
+    assert_eq!(last_activity().await?.properties["values_deleted"], 2);
 
     Ok(())
 }

@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 
 use crate::actions::entity_types;
-use crate::models::{EntityType, EntityTypePolicy, PropertyFields};
+use crate::models::{AcceptedDeletion, EntityType, EntityTypePolicy, PropertyFields};
 use crate::support::toast;
 
 /// The whole list of a type's properties, in their new order.
@@ -14,10 +14,10 @@ pub struct UpdateEntityTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
-    /// The properties, by id, whose change may delete the values that entities associate with those they link to.
+    /// How many entities may lose the values that they associate with those they link to, by property.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
-    delete_values: Vec<Ulid>,
+    delete_values: Vec<AcceptedDeletion>,
     /// The properties, by id, that may leave the headers and the cards of the other types that show them.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]

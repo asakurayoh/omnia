@@ -104,9 +104,9 @@ pub struct UpdateEntityType {
     slug: String,
     /// Left out, it stays as it is.
     allows_image: Option<bool>,
-    /// Turn the image off even when entities have one, which deletes them.
+    /// How many images turning the option off may delete.
     #[serde(default)]
-    delete_images: bool,
+    delete_images: u64,
 }
 
 pub async fn update(mut entity_type: EntityType, Valid(form): Valid<UpdateEntityType>) -> laravel::Result<Redirect> {

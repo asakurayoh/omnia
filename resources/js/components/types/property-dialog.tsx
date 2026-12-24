@@ -251,11 +251,11 @@ function PropertyForm({
           )
         : [];
 
-    const saveShared = (deleteValues = false) => {
+    const saveShared = (accepted = 0) => {
         const path = '/item-types/shared-properties';
         router.visit(sharedId ? `${path}/${sharedId}` : path, {
             method: sharedId ? 'put' : 'post',
-            data: { property: sharedPartOf(submitted), ...(deleteValues ? { delete_values: true } : {}) },
+            data: { property: sharedPartOf(submitted), ...(accepted > 0 ? { delete_values: accepted } : {}) },
             preserveScroll: true,
             preserveState: true,
             onStart: () => setSaving(true),
@@ -507,7 +507,7 @@ function PropertyForm({
                     }
                     type={{ singular: t('shared_properties.item'), plural: t('shared_properties.items') }}
                     onClose={() => setLosing(null)}
-                    onConfirm={() => saveShared(true)}
+                    onConfirm={() => saveShared(losing ?? 0)}
                 />
             )}
         </>

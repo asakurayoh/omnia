@@ -378,7 +378,18 @@ async fn no_longer_allowing_an_image_deletes_them_once_confirmed(app: Applicatio
     assert_eq!(image_files().await?.len(), 12);
     assert_eq!(activities().await?.len(), entries);
 
-    off["delete_images"] = json!(true);
+    // An entity got an image after one deletion was accepted.
+    off["delete_images"] = json!(1);
+    app.put(&path)
+        .acting_as(&admin)
+        .json(&off)
+        .await
+        .assert_invalid_messages(&[("images", "2")]);
+    assert!(EntityType::find_or_fail(authors.0.id).await?.allows_image);
+    assert_eq!(image_files().await?.len(), 12);
+    assert_eq!(activities().await?.len(), entries);
+
+    off["delete_images"] = json!(2);
     app.put(&path)
         .acting_as(&admin)
         .json(&off)
@@ -405,6 +416,31 @@ async fn no_longer_allowing_an_image_deletes_them_once_confirmed(app: Applicatio
             "old": { "plural": "Authors", "allows_image": true },
             "attributes": { "plural": "Writers", "allows_image": false },
         })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn fewer_images_than_accepted_are_deleted_without_asking_again(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let admin = User::factory().admin().create().await?;
+    let authors = entity_type("Authors", true).await?;
+    add(&app, &admin, &authors, "Frank Herbert").await?;
+    let mut off = definition(&authors.0, json!({ "allows_image": false }));
+    off["delete_images"] = json!(3);
+
+    app.put(format!("/entity-types/{}", authors.0.id))
+        .acting_as(&admin)
+        .json(off)
+        .await
+        .assert_redirect_to("/entity-types");
+
+    assert!(image_files().await?.is_empty());
+    assert_eq!(
+        last_activity().await?.properties["images"],
+        1,
+        "the number really deleted"
     );
 
     Ok(())

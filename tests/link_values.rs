@@ -75,6 +75,11 @@ async fn rows(item: &Item, property: &ItemTypeProperty) -> laravel::Result<Value
     Ok(Item::find_or_fail(item.id).await?.values[&property.id].clone())
 }
 
+/// `delete_values` when `count` items may lose the values of the property.
+fn accepting(property: &ItemTypeProperty, count: u64) -> Value {
+    json!([{ "property": property.id, "count": count }])
+}
+
 /// The Actors property as the Properties dialog sends it, with `changes`.
 fn fields(property: &ItemTypeProperty, changes: Value) -> Value {
     let mut fields = serde_json::to_value(property).expect("a property serializes");
@@ -535,15 +540,21 @@ async fn deleting_the_values_needs_a_confirmation(app: Application) -> laravel::
     save(json!({ "link_value": link_value(PropertyKind::Number) }), json!([]))
         .await
         .assert_invalid_messages(&[(&refusal, "2")]);
-    save(off.clone(), json!([keanu.id]))
+    save(off.clone(), accepting(&property, 1))
+        .await
+        .assert_invalid_messages(&[(&refusal, "2")]);
+    save(off.clone(), json!([{ "property": keanu.id, "count": 2 }]))
         .await
         .assert_invalid_messages(&[(&refusal, "2")]);
     assert_eq!(rows(&others, &property).await?[0]["value"], "Neo");
 
     // An item with several rows keeps the property from taking a single entity, whatever is confirmed.
-    save(json!({ "multiple": false, "link_value": null }), json!([property.id]))
-        .await
-        .assert_invalid_messages(&[("properties.0.multiple", "errors.property_has_several")]);
+    save(
+        json!({ "multiple": false, "link_value": null }),
+        accepting(&property, 2),
+    )
+    .await
+    .assert_invalid_messages(&[("properties.0.multiple", "errors.property_has_several")]);
 
     // Another label deletes nothing.
     let mut renamed = link_value(PropertyKind::Text);
@@ -554,7 +565,9 @@ async fn deleting_the_values_needs_a_confirmation(app: Application) -> laravel::
     assert_eq!(rows(&others, &property).await?[0]["value"], "Neo");
 
     let entries = activities().await?.len();
-    save(off, json!([property.id])).await.assert_redirect_to("/item-types");
+    save(off, accepting(&property, 2))
+        .await
+        .assert_redirect_to("/item-types");
     assert_eq!(rows(&several, &property).await?, json!([keanu.id, laurence.id]));
     assert_eq!(rows(&without, &property).await?, json!([laurence.id, keanu.id]));
     assert_eq!(rows(&others, &property).await?, json!([keanu.id]));
@@ -562,6 +575,54 @@ async fn deleting_the_values_needs_a_confirmation(app: Application) -> laravel::
     let entry = last_activity().await?;
     assert_eq!(entry.properties["values_deleted"], 2);
     assert_eq!(entry.attribute_changes["attributes"]["link_value"], Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_property_with_more_values_than_accepted_is_refused(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let actors = entity_type("Actors").await?;
+    let (films, cast) = films(&actors, Some(link_value(PropertyKind::Text))).await?;
+    let crew = create!(films.properties() {
+        label: "Crew",
+        slug: "crew",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(actors.id),
+        multiple: true,
+        link_value: Some(link_value(PropertyKind::Text)),
+        position: 1,
+    })
+    .await?;
+    let keanu = entity(&actors, "Keanu Reeves").await?;
+    let matrix = film(&admin, &cast, json!([{ "entity": keanu.id, "value": "Neo" }])).await?;
+    let mut john_wick = film(&admin, &cast, json!([{ "entity": keanu.id, "value": "John" }])).await?;
+    let mut values = john_wick.values.clone();
+    values.insert(crew.id, json!([{ "entity": keanu.id, "value": "Producer" }]));
+    update!(john_wick { values }).await?;
+    let save = |of_cast: u64, of_crew: u64| {
+        let off = json!({ "link_value": null });
+        app.put(format!("/item-types/{}/properties", films.id))
+            .acting_as(&admin)
+            .json(json!({
+                "properties": [fields(&cast, off.clone()), fields(&crew, off)],
+                "delete_values": [
+                    { "property": cast.id, "count": of_cast },
+                    { "property": crew.id, "count": of_crew },
+                ],
+            }))
+    };
+
+    let refused = save(1, 1).await;
+    refused.assert_invalid_messages(&[(&format!("link_values.{}", cast.id), "2")]);
+    refused.assert_valid(&[&format!("link_values.{}", crew.id)]);
+    assert_eq!(rows(&matrix, &cast).await?[0]["value"], "Neo");
+    assert_eq!(rows(&john_wick, &crew).await?[0]["value"], "Producer");
+
+    save(2, 1).await.assert_redirect_to("/item-types");
+    assert_eq!(rows(&matrix, &cast).await?, json!([keanu.id]));
+    assert_eq!(rows(&john_wick, &crew).await?, json!([keanu.id]));
 
     Ok(())
 }
@@ -585,7 +646,7 @@ async fn a_property_limited_to_one_entity_loses_its_value_once_confirmed(app: Ap
         .assert_invalid_messages(&[(&format!("link_values.{}", property.id), "1")]);
     assert_eq!(rows(&film, &property).await?[0]["value"], "Neo");
 
-    limit(json!([property.id])).await.assert_redirect_to("/item-types");
+    limit(accepting(&property, 1)).await.assert_redirect_to("/item-types");
     assert_eq!(rows(&film, &property).await?, json!([keanu.id]));
 
     Ok(())
@@ -625,10 +686,12 @@ async fn another_kind_or_entity_type_deletes_the_values(app: Application) -> lar
     save(of_actors.clone(), json!([]))
         .await
         .assert_invalid_messages(&[(&format!("link_values.{}", property.id), "1")]);
-    save(of_actors, json!([property.id]))
+    // More than there are: some values went since.
+    save(of_actors, accepting(&property, 3))
         .await
         .assert_redirect_to("/item-types");
     assert_eq!(rows(&matrix, &property).await?, json!([keanu.id]));
+    assert_eq!(last_activity().await?.properties["values_deleted"], 1);
 
     // Without any value left, nothing is asked, and the entry has no number.
     save(link_value(PropertyKind::Number), json!([]))
