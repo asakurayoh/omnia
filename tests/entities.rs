@@ -232,6 +232,31 @@ async fn any_user_adds_an_entity_and_lands_on_its_page(app: Application) -> lara
 }
 
 #[laravel::test]
+async fn the_page_learns_which_entity_was_just_added(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (authors, properties) = authors().await?;
+    let name = properties[0].id.to_string();
+
+    let response = app
+        .post("/entities")
+        .acting_as(&user)
+        .json(json!({ "entity_type_id": authors.id, "values": { &name: "Frank Herbert" } }))
+        .header("Accept", "text/html")
+        .follow_redirects()
+        .await;
+    let added = Entity::query().first_or_fail().await?;
+    response
+        .assert_inertia()
+        .flash("added.id", added.id)
+        .flash("added.entity_type_id", authors.id)
+        .flash(&format!("added.values.{name}"), "Frank Herbert")
+        .flash("added.image", Value::Null)
+        .missing_flash("added.entity_type");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn values_are_checked_against_their_property(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let (authors, properties) = authors().await?;

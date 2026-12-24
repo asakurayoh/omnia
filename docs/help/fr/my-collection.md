@@ -60,6 +60,19 @@ n’utilise l’entité, la page indique « Aucun item correspondant » : sélec
 Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de la page de son type, ou de
 **Tout** si vous l’avez ajouté de là.
 
+### Ajouter plusieurs items de suite
+
+Pour garder le formulaire ouvert pour l’item suivant, sélectionnez plutôt la flèche à côté de **Ajouter**, puis :
+
+- **Ajouter et en créer un autre** (ou **une autre**, selon le type) : l’item est ajouté, et le formulaire s’ouvre de
+  nouveau, vide.
+- **Ajouter et copier** : l’item est ajouté, et le formulaire s’ouvre de nouveau avec les mêmes valeurs et la même
+  image, comme la [copie](#copier-un-item) de l’item que vous venez d’ajouter. Le texte du premier champ est
+  sélectionné : tapez pour le remplacer. C’est pratique pour les tomes d’une série.
+
+Pour terminer, sélectionnez **Ajouter** pour le dernier item, ou **Annuler** s’il n’y a plus rien à ajouter : les items
+déjà ajoutés restent dans votre collection.
+
 ## Remplir les champs
 
 Chaque champ dépend du type de sa propriété :
@@ -256,7 +269,8 @@ de nouveau.
    son titre. Les valeurs et l’image y sont déjà.
 2. Changez ce qui diffère. Vous pouvez aussi remplacer ou retirer l’[image](#ajouter-une-image), puis retrouver celle de
    l’original avec **Remettre l’image précédente**.
-3. Sélectionnez **Ajouter**.
+3. Sélectionnez **Ajouter**, ou la flèche à côté pour [en ajouter plusieurs de
+   suite](#ajouter-plusieurs-items-de-suite).
 
 Rien n’est ajouté avant : **Annuler** laisse votre collection comme elle était. L’original ne change jamais, et la copie
 a sa propre image : supprimer un des deux items laisse celle de l’autre en place.

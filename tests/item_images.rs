@@ -303,6 +303,28 @@ async fn a_transparent_avif_stays_transparent(_app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn the_page_learns_the_image_of_the_item_just_added(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let (books, [title, ..]) = books().await?;
+
+    app.post("/items")
+        .acting_as(&user)
+        .form([
+            ("item_type_id", books.id.to_string()),
+            ("values", json!({ title.id.to_string(): "Dune" }).to_string()),
+        ])
+        .attach("image", Attachment::fake_image("cover.png", 300, 400))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .has_flash("added.image.id")
+        .flash("added.image.height", 400);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn values_are_saved_the_same_with_and_without_an_image(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let user = User::factory().create().await?;

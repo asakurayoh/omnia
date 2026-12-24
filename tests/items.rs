@@ -211,6 +211,30 @@ async fn adding_opens_the_first_page_and_editing_and_deleting_stay_on_theirs(app
 }
 
 #[laravel::test]
+async fn the_page_learns_which_item_was_just_added(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, properties) = books().await?;
+    let title = properties[0].id.to_string();
+
+    let response = app
+        .post("/items")
+        .acting_as(&user)
+        .json(json!({ "item_type_id": books.id, "values": { &title: "Dune" } }))
+        .follow_redirects()
+        .await;
+    let added = Item::query().first_or_fail().await?;
+    response
+        .assert_inertia()
+        .flash("added.id", added.id)
+        .flash("added.item_type_id", books.id)
+        .flash(&format!("added.values.{title}"), "Dune")
+        .flash("added.image", Value::Null)
+        .missing_flash("added.item_type");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn deleting_the_only_item_of_the_last_page_leads_to_the_page_before(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let (books, _) = books().await?;
