@@ -17,6 +17,7 @@
 //! Google account. It signs them out and unlinks Google the same way, and voids all their links.
 
 use laravel::db::{self, col};
+use laravel::hash::PasswordHash;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -206,6 +207,7 @@ pub async fn replace(current: &str, new: &str) -> laravel::Result<Result<User, U
     let Some(unlocked) = User::find_by_email(current).await? else {
         return Ok(Err(Unchanged::UnknownUser));
     };
+    let password = unknown_password().await?;
 
     db::transaction(async |_| {
         let Some(user) = lock(unlocked.id).await?.filter(|user| user.email == current) else {
@@ -217,7 +219,7 @@ pub async fn replace(current: &str, new: &str) -> laravel::Result<Result<User, U
         }
 
         let google_unlinked = user.provider_id.is_some();
-        let Ok(user) = apply(user, new).await? else {
+        let Ok(user) = apply(user, new, &password).await? else {
             return Ok(Err(Unchanged::Taken));
         };
 
@@ -255,6 +257,7 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
     let Some(unlocked) = EmailChange::find(*change).await? else {
         return Ok(Err(Rejected::Invalid));
     };
+    let password = unknown_password().await?;
 
     db::transaction(async |_| {
         lock(unlocked.user_id).await?;
@@ -270,7 +273,7 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
             Link::Revert => &change.old_email,
         };
         let (old_email, google_unlinked) = (user.email.clone(), user.provider_id.is_some());
-        let applied = apply(user, email).await?;
+        let applied = apply(user, email, &password).await?;
         let Ok(user) = &applied else {
             return Ok(applied);
         };
@@ -332,9 +335,14 @@ async fn find(change: &Ulid, token: &str, link: Link) -> laravel::Result<Result<
         .ok_or(Rejected::Invalid))
 }
 
+/// The hash of a random text kept nowhere. Hashing is slow on purpose: make it before locking the user's row.
+async fn unknown_password() -> laravel::Result<PasswordHash> {
+    hash::make(str::random(TOKEN_LENGTH)).await
+}
+
 /// Give `user` the address `email`, which a link or the console vouches for, unlink their Google account and end all
-/// their sessions.
-async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Rejected>> {
+/// their sessions, with a new `password` that nobody knows.
+async fn apply(mut user: User, email: &str, password: &PasswordHash) -> laravel::Result<Result<User, Rejected>> {
     // A savepoint, so that an address another user took at the last moment only undoes this...
     let applied = db::transaction(async move |_| {
         // The caller's own entry records this change, Google unlinking included...
@@ -342,6 +350,9 @@ async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Reje
             update!(user {
                 email: email,
                 email_verified_at: laravel::now(),
+                // No session or "remember me" cookie from before matches it, even one that a sign-in under way saves
+                // after this...
+                password: password.clone(),
                 provider: None,
                 provider_id: None,
                 remember_token: None,
@@ -350,7 +361,7 @@ async fn apply(mut user: User, email: &str) -> laravel::Result<Result<User, Reje
         })
         .await?;
 
-        // Only the database session driver keeps sessions where they can be ended...
+        // They no longer work, whatever the session driver: the database one can also delete them...
         db::table("sessions")
             .filter(col("user_id").eq(user.id))
             .delete()

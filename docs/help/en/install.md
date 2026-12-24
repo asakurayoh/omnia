@@ -68,8 +68,8 @@ CACHE_STORE=database
 Keep `APP_KEY` safe and never change it: it encrypts the sessions and the secrets saved in the settings.
 
 `SESSION_DRIVER` and `CACHE_STORE` keep the sessions and the cache in the database. Without them, the sessions live in
-the browsers’ cookies, where signing someone out everywhere can’t reach their other devices. And the cache, which holds
-the sign-in codes and the limits on attempts, lives in the web server’s memory, lost at every restart.
+the browsers’ cookies, where a copy of a cookie keeps working after its owner signs out. And the cache, which holds the
+sign-in codes and the limits on attempts, lives in the web server’s memory, lost at every restart.
 
 Add the email variables from [Set up email delivery](email.md). Every variable is described in the
 [Server reference](server-reference.md#environment-variables).

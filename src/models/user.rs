@@ -27,7 +27,8 @@ pub struct User {
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
-    /// Always empty: users sign in with Google or a one-time code, but `Authenticatable` needs the column.
+    /// Nobody signs in with it: users have Google or a one-time code. Each session and "remember me" cookie only works
+    /// while this stays the same, so changing it ends them all (`actions::email_changes`). Empty until then.
     #[serde(skip)]
     pub password: Option<PasswordHash>,
     pub provider: Option<Provider>,

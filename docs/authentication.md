@@ -4,8 +4,9 @@ Omnia has no passwords and no self sign-up. People sign in with Google or with a
 users who already exist can sign in. The first user, an administrator, is created by [setup](setup.md); there is no
 way to add other users yet.
 
-The `users.password` column exists only because the framework's `Authenticatable` derive requires one. It is always
-`NULL`, and no route reads or writes it.
+The `users.password` column, which the framework's `Authenticatable` derive requires, signs nobody in: no route accepts
+a password. It is `NULL` until an email change sets it to the hash of a random text, which [ends every
+session](profile.md#how-the-sessions-end) of the user.
 
 ## Who may see what
 

@@ -60,11 +60,8 @@ Both links work the same way, on one page (`Auth/EmailLink`, with `purpose` set 
    - sets the email, and `email_verified_at` to now, since the link proves the address;
    - unlinks Google (`provider` and `provider_id`), which may belong to whoever controlled the other address. The next
      Google sign-in links the account whose verified address is the new one (see [Google](authentication.md#google));
-   - ends every session of the user: their rows in the `sessions` table and their "remember me" token. This browser
-     is signed out too if it was theirs; another user signed in on it stays signed in. Sessions on other devices only
-     end with the `database` session driver (`SESSION_DRIVER`), which `.env.example` and the
-     [install guide](help/en/install.md#3-configure-it) set: other drivers, like the framework's default `cookie`, keep
-     no rows to delete.
+   - ends every session of the user, with a [new password hash](#how-the-sessions-end). This browser is signed out too
+     if it was theirs; another user signed in on it stays signed in.
 
    It then redirects to `/login?email=<address>` with the `profile.email_changed` or `profile.email_reverted` status.
 
@@ -81,6 +78,21 @@ each link works once. Under the lock, a request also checks that the user hasn't
 sends nothing. An address another user took at the last moment is caught by the unique index and treated as taken. The
 page explains a failed link instead of showing a bare `403`: `problem: "invalid"` for a link tampered with, expired,
 cancelled, replaced or already used, and `problem: "taken"` when another user has the address.
+
+### How the sessions end
+
+Nobody has a password, but the framework signs a fingerprint of `users.password` into each session and "remember me"
+cookie, and compares it with the database on every request. `apply`, in `src/actions/email_changes.rs`, which the links
+and `user:email` share, sets that column to the hash of a random text kept nowhere. Every session and cookie from before
+is then refused at its next request, with any session driver (`SESSION_DRIVER`).
+
+That includes a sign-in under way during the change: it read the user before, so the session it saves afterwards holds
+the former fingerprint. Deleting the user's rows in `sessions` and emptying their "remember me" token, which `apply`
+also does, would miss it.
+
+- The hash is made before the transaction, because hashing is slow on purpose and would hold the lock on the user's row.
+- `email_confirmations::store` and `email_reversions::store` read who is signed in before the change: afterwards, the
+  browser's own session is refused too, and they couldn't tell whether to clear Inertia's history.
 
 ## The theme
 
@@ -126,11 +138,12 @@ address, the new one is not a valid email, or another user has it. Otherwise it 
 confirmation (default no; declining exits with status `1`), unless `--force` is given. When the account already has the
 new address, it says so and exits with status `0`.
 
-`email_changes::replace` then does what a confirmation link does, under the same lock (see
-[Using a link](#using-a-link)): it sets the email and `email_verified_at`, unlinks Google and ends every session of the
-user. It also voids all their links, the **It wasn't me** ones included, since the lost inbox may hold one. Without the
-Google unlinking, the lost Google account would still sign in: Google sign-in matches the linked account before the
-email. Codes already sent to the old address stop working by themselves, since no user has that address anymore.
+`email_changes::replace` then does what a confirmation link does, under the same lock (see [Using a
+link](#using-a-link)): it sets the email and `email_verified_at`, unlinks Google and [ends every
+session](#how-the-sessions-end) of the user. It also voids all their links, the **It wasn't me** ones included, since
+the lost inbox may hold one. Without the Google unlinking, the lost Google account would still sign in: Google sign-in
+matches the linked account before the email. Codes already sent to the old address stop working by themselves, since no
+user has that address anymore.
 
 The `email_replaced` entry in the activity log is by **[Console]**, not by the user, who proved nothing.
 

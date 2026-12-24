@@ -30,8 +30,11 @@ pub async fn store(
         return Ok(back_to_link(&request));
     }
 
+    // Before the change, which ends this browser's session too...
+    let signed_in = auth.id().await?;
+
     match email_changes::confirm(&change, &token).await? {
-        Ok(user) => sign_in_again(&auth, &inertia, &user, "profile.email_changed").await,
+        Ok(user) => sign_in_again(&auth, &inertia, signed_in, &user, "profile.email_changed").await,
         Err(_) => Ok(back_to_link(&request)),
     }
 }
@@ -54,16 +57,18 @@ pub(super) fn back_to_link(request: &Request) -> Redirect {
     Redirect::to(request.full_url())
 }
 
-/// Once a link changed the email of `user`: sign this browser out if it was theirs (the action ended their other
-/// sessions), and offer to sign in with the address the link set.
+/// Once a link changed the email of `user`: sign this browser out if it was theirs (the action ended all their
+/// sessions), and offer to sign in with the address the link set. `signed_in` is the ID of who was signed in on it, read
+/// before the change.
 pub(super) async fn sign_in_again(
     auth: &Auth<User>,
     inertia: &Inertia,
+    signed_in: Option<u64>,
     user: &User,
     status: &str,
 ) -> laravel::Result<Redirect> {
     // Another user signed in on this browser stays signed in...
-    if auth.id().await? == Some(user.id) {
+    if signed_in == Some(user.id) {
         auth.logout_current_device().await?;
         inertia.clear_history();
     }

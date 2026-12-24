@@ -35,8 +35,8 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   hides the code form (see [the login page](authentication.md#the-login-page)) and emails can't be changed.
 - **Sessions and cache.** `.env.example` and the install guide set `SESSION_DRIVER=database` and
   `CACHE_STORE=database`. Unset, the framework falls back to `cookie` sessions and the per-process `memory` cache:
-  ending a user's sessions (see [profile](profile.md)) misses their other devices, and the login codes and rate limits
-  are lost on every restart.
+  a copy of a session's cookie keeps working after its user signs out, and the login codes and rate limits are lost on
+  every restart. An email change ends every session [with any driver](profile.md#how-the-sessions-end).
 - **Proxies.** `TRUSTED_PROXIES` lists the proxies in front of Omnia. Without it, every client seems to come from the
   proxy, and the per-address limits on setup tokens and code requests apply to everyone at once.
 - **`APP_KEY`** encrypts sessions **and** the secrets saved in the `settings` table (see [settings](settings.md)). Keep

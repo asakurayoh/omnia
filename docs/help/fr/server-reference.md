@@ -69,7 +69,7 @@ l’emporte sur le fichier.
 | `LOG_CHANNEL` | Non | Où vont les journaux : `stderr` par défaut; `stderr,daily` écrit aussi un fichier par jour dans `storage/logs/` |
 | `LOG_LEVEL` | Non | Les messages les moins importants consignés : `info` par défaut, `debug` pour en voir plus, `warn` ou `error` pour en voir moins. `error` laisse de côté les connexions refusées |
 | `FILESYSTEM_DISK` | Non | Où vont les images des items et des entités : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, celle d’un item à son propriétaire, celle d’une entité aux utilisateurs connectés. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
-| `SESSION_DRIVER` | Oui | `database`, pour que déconnecter une personne partout ferme ses sessions sur tous ses appareils. Sans elle, les sessions vivent dans les témoins des navigateurs |
+| `SESSION_DRIVER` | Oui | `database`, pour que se déconnecter ferme la session sur le serveur. Sans elle, les sessions vivent dans les témoins des navigateurs, et la copie d’un témoin fonctionne encore après la déconnexion de son propriétaire |
 | `CACHE_STORE` | Oui | `database`, pour que les codes de connexion et les limites de tentatives survivent à un redémarrage. Sans elle, ils vivent dans la mémoire du serveur Web |
 | `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |
 | `TRUSTED_PROXIES` | Derrière un proxy | Les adresses ou réseaux du proxy inverse ou de l’équilibreur de charge, séparés par des virgules, comme `10.0.0.0/8`, ou `*` |

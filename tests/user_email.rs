@@ -1,5 +1,5 @@
 use app::models::User;
-use app::testing::{request_change, revert_link};
+use app::testing::{copy_sessions, request_change, restore_sessions, revert_link, sign_in};
 use laravel::auth::RememberToken;
 use laravel::auth::social::Provider;
 use laravel::db::{self, values};
@@ -166,6 +166,27 @@ async fn the_user_email_command_says_when_the_account_already_uses_the_email(app
 
     app.assert_database_has("users", json!({ "id": user.id, "provider_id": "google-ada" }))
         .await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app::testing::database_sessions)]
+async fn a_session_saved_after_the_user_email_command_is_refused(app: Application) -> laravel::Result<()> {
+    let user = ada().await?;
+    let mail = mail::fake();
+    let signed_in = sign_in(&app, &mail, OLD).await;
+    copy_sessions().await?;
+
+    app.command(&format!("user:email --force {OLD} {NEW}"))
+        .await
+        .assert_successful();
+    restore_sessions().await?;
+
+    app.assert_database_has("sessions", json!({ "user_id": user.id })).await;
+    app.get("/")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login");
 
     Ok(())
 }

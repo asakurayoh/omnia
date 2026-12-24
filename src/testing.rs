@@ -1,6 +1,6 @@
 use laravel::Application;
 use laravel::crypt::{Cipher, Encrypter};
-use laravel::db::values;
+use laravel::db::{self, values};
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail::MailFake;
@@ -68,6 +68,16 @@ fn database_url() -> Url {
         .expect("DATABASE_URL is set")
         .parse()
         .expect("DATABASE_URL is an address")
+}
+
+/// An application that keeps its sessions in the database, as on a server.
+pub fn database_sessions() -> Application {
+    with_sessions_in("database")
+}
+
+/// An application that keeps its sessions with `driver`, instead of in memory.
+pub fn with_sessions_in(driver: &str) -> Application {
+    configure().with_env("SESSION_DRIVER", driver).create()
 }
 
 /// An application whose database server doesn't answer, at an address whose parts no page may show.
@@ -144,6 +154,38 @@ pub fn last_login_code(mail: &MailFake) -> String {
     let queued = mail.queued::<LoginCode>();
 
     queued.last().expect("a queued code").mailable().code.clone()
+}
+
+/// Sign in as `email` with a one-time code, and return the response that carries the signed-in session.
+pub async fn sign_in(app: &Application, mail: &MailFake, email: &str) -> TestResponse {
+    let requested = app.post("/login/code").form(&login_form(app, email).await).await;
+    let code = last_login_code(mail);
+
+    app.post("/login")
+        .with_cookies_from(&requested)
+        .form([("code", code.as_str())])
+        .await
+}
+
+/// Keep a copy of the signed-in rows of `sessions`, for [`restore_sessions`].
+pub async fn copy_sessions() -> laravel::Result<()> {
+    db::query!(
+        "CREATE TEMPORARY TABLE copied_sessions ON COMMIT DROP AS SELECT * FROM sessions WHERE user_id IS NOT NULL"
+    )
+    .statement()
+    .await?;
+
+    Ok(())
+}
+
+/// Put back the deleted rows of `sessions` that [`copy_sessions`] kept, as a sign-in under way would save its own after
+/// the deletion.
+pub async fn restore_sessions() -> laravel::Result<()> {
+    db::query!("INSERT INTO sessions SELECT * FROM copied_sessions")
+        .statement()
+        .await?;
+
+    Ok(())
 }
 
 /// A test application as in the local environment, with the dev toolbar: `APP_ENV` must stay `testing` in tests.
