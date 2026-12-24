@@ -67,6 +67,7 @@ export function FormDialogBody({ children }: { children: ReactNode }) {
 export function FormDialogFooter({ steps, children }: { steps?: boolean; children: ReactNode }) {
     return (
         <div
+            data-slot="form-dialog-footer"
             className={cn(
                 'border-t px-3 py-2.5 sm:px-5',
                 steps

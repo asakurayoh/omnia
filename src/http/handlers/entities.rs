@@ -94,6 +94,8 @@ pub async fn store(input: ValidRequest<StoreEntity>) -> laravel::Result<Response
     if request.wants_json() {
         return Ok(Json(entity).into_response());
     }
+    // The page can open its form again on a copy of it.
+    inertia::flash("added", entity.without_relations())?;
 
     let path = format!("/entities/{}", entity.entity_type.slug);
     Ok(Redirect::to(match entity.page().await? {

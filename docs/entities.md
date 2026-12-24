@@ -60,7 +60,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   through `title_key` first (see [speed](items.md#speed)).
 - **Adding** takes `entity_type_id` and `values`, and redirects to the page of the list that holds the new entity
   (`Entity::page`), without the filters. An unknown type is refused on `entity_type_id` (`errors.invalid`). A request
-  that asks for JSON, as the **+** of a form does, gets the entity instead of the redirect.
+  that asks for JSON, as the **+** of a form does, gets the entity instead of the redirect. The redirect flashes the
+  entity as `added`, for its form to [open again](items.md#adding-several-in-a-row).
 - **Editing** takes `values`, and replaces them all.
 - **Both** also take `accept_format`, the values to [save despite their format](items.md#saving-despite-the-format), and
   `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file for a type that

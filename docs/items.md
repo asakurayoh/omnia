@@ -75,6 +75,10 @@ deleting redirect back to the page the user was on (`Redirect::back`); when dele
 disappear, the list then leads to its last one. The filters stay, so an edited item that no longer matches them leaves
 the list.
 
+Adding also flashes the new item to the page (`inertia::flash("added", …)`), in the same shape as the items of a list.
+The page can't otherwise tell which one was just added, and its form can [open again on a copy of
+it](#adding-several-in-a-row).
+
 The handlers stay lean; `src/actions/items.rs` loads the type with its properties, checks the values, makes the files of
 the image and writes, in one transaction. An edit or a deletion locks the item's row first.
 
@@ -93,6 +97,24 @@ no route for it, since nothing is created before **Add**, which sends the usual 
 - **The activity log** has an addition like any other: nothing says it is a copy.
 
 [Entities](entities.md) are copied the same way.
+
+## Adding several in a row
+
+In the form of a new item, a copy included, **Add** is a split button (`AddButton`, in
+`resources/js/components/items/add-button.tsx`). The button saves and closes the form; its menu has two other ways to
+add, which save the same way, then change the target of `ValuesDialog` (`onAddNext`) instead of closing it:
+
+- **Add and create another** opens an empty form of the same type.
+- **Add and copy** opens a [copy](#copying-an-item) of the item just added, its `original` being the one that the server
+  flashed.
+
+`follows`, in the new target, is the id of the item just added: it makes it another form, whose first field takes the
+focus, with its text selected. An error leaves the form as it was typed. The choice isn't remembered: **Add**, and Enter
+in a field, always close the form.
+
+The form of an entity has the menu on the page of its type, and goes on with the way chosen after **Add anyway** (see
+[duplicates](entities.md#duplicates)). A form that edits doesn't have it, nor one opened from another form (`inPlace`),
+which it goes back to.
 
 ## Filters
 

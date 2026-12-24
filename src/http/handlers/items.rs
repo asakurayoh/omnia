@@ -1,4 +1,5 @@
 use laravel::http::UploadedFile;
+use laravel::inertia;
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::url;
@@ -45,6 +46,8 @@ pub async fn store(
         form.copy_image_from,
     )
     .await?;
+    // The page can open its form again on a copy of it.
+    inertia::flash("added", item.without_relations())?;
 
     let type_page = format!("/collection/{}", item.item_type.slug);
     let from_type_page = request

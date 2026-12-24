@@ -199,6 +199,7 @@ export default function Entities({
                     target={editing}
                     onOpenChange={(open) => !open && setEditing(null)}
                     onSaved={() => setEditing(null)}
+                    onAddNext={setEditing}
                 />
             </EntityLinksContext>
             <DeleteDialog

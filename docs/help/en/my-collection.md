@@ -54,6 +54,18 @@ anymore, the page says “No matching item”: select **Show the whole collectio
 A message confirms it, like “Book **Dune** added.”, and the item shows at the top of the page of its type, or of **All**
 if you added it from there.
 
+### Add several in a row
+
+To keep the form open for the next item, select the arrow beside **Add** instead, then:
+
+- **Add and create another**: the item is added, and the form opens again, empty.
+- **Add and copy**: the item is added, and the form opens again with the same values and the same image, like the
+  [copy](#copy-an-item) of the item just added. The text of the first field is selected: type to replace it. It’s handy
+  for the volumes of a series.
+
+When you’re done, select **Add** for the last item, or **Cancel** if there is nothing more to add: the items already
+added stay in your collection.
+
 ## Fill in the fields
 
 Each field depends on the type of its property:
@@ -233,7 +245,7 @@ again.
    values and the image are already filled in.
 2. Change what differs. You can also replace or remove the [image](#add-an-image), then get the original’s back with
    **Restore the previous image**.
-3. Select **Add**.
+3. Select **Add**, or the arrow beside it to [add several in a row](#add-several-in-a-row).
 
 Nothing is added before that: **Cancel** leaves your collection as it was. The original never changes, and the copy has
 its own image: deleting one item leaves the other’s in place.

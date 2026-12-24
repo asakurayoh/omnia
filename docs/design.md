@@ -215,6 +215,10 @@ An edit dialog changes something in one go, like the Google settings dialog.
 
 - The primary action comes first, then **Cancel**, aligned left.
 - On a phone they stack at full width, primary on top. `FormDialogFooter` lays them out.
+- When there are other ways to do the primary action, like **Add and copy**, an arrow joined to its button opens them in
+  a menu, each with a muted line that explains it (`AddButton`, in `resources/js/components/items/add-button.tsx`). The
+  button itself always does the usual action: the last choice isn't remembered. The menu opens above the button and
+  stays within the dialog. Join controls with `ButtonGroup` (`resources/js/components/ui/button-group.tsx`).
 - The primary action stays disabled until something differs from what the dialog opened on: `form.isDirty` with
   `useForm`, the `isDirty` slot prop with `<Form>`. Changing a value back disables it again. The exception is a
   dialog that opens on a generated default, like **Header** when the stored header has no template: saving the
@@ -382,6 +386,8 @@ grouped by day, newest first, on every screen size (`Days` and `Entry`, in `reso
   (`src/support/toast.rs`). The toast shows the name in bold. When only the page can name what was saved, like an item,
   whose title comes from `renderHeader`, the page shows the toast itself in the visit's `onSuccess`
   (`toast.success` from `@ui-sdk/react/toast`), the name in bold too.
+- **A toast never covers the buttons of a dialog.** It shows at the bottom right or, on a phone, at the bottom; while a
+  dialog with a `FormDialogFooter` is open on a phone, at the top (`resources/js/components/ui/sonner.tsx`).
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.

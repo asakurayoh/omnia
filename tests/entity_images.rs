@@ -556,6 +556,28 @@ async fn the_images_regenerate_command_covers_entities(app: Application) -> lara
 }
 
 #[laravel::test]
+async fn the_page_learns_the_image_of_the_entity_just_added(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let (authors, name) = entity_type("Authors", true).await?;
+
+    app.post("/entities")
+        .acting_as(&user)
+        .form([
+            ("entity_type_id", authors.id.to_string()),
+            ("values", json!({ name.id.to_string(): "Frank Herbert" }).to_string()),
+        ])
+        .attach("image", portrait())
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .has_flash("added.image.id")
+        .flash("added.image.height", 400);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_copy_asks_about_its_title_then_gets_its_own_image(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let user = User::factory().create().await?;

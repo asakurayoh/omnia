@@ -47,6 +47,9 @@ They work like those of your collection: see [Filter a list](my-collection.md#fi
 A message confirms it, like “Author **Frank Herbert** added.”, and the list opens on the page that holds the new entity.
 Everyone sees it.
 
+To add several in a row, select the arrow beside **Add**, then **Add and create another** or **Add and copy**. They work
+as for items: see [Add several in a row](my-collection.md#add-several-in-a-row).
+
 Some fields link the entity to others, like the country of a publisher: see [Choose an author, a publisher or another
 entity](my-collection.md#choose-an-author-a-publisher-or-another-entity).
 

@@ -51,6 +51,10 @@ chaque sorte de propriété.
 Un message le confirme, comme « Auteur **Frank Herbert** ajouté. », et la liste s’ouvre à la page où se trouve la
 nouvelle entité. Tout le monde la voit.
 
+Pour en ajouter plusieurs de suite, sélectionnez la flèche à côté de **Ajouter**, puis **Ajouter et en créer un autre**
+(ou **une autre**, selon le type) ou **Ajouter et copier**. Le fonctionnement est le même que pour les items : voir
+[Ajouter plusieurs items de suite](my-collection.md#ajouter-plusieurs-items-de-suite).
+
 Certains champs lient l’entité à d’autres, comme le pays d’un éditeur : voir [Choisir un auteur, un éditeur ou une autre
 entité](my-collection.md#choisir-un-auteur-un-éditeur-ou-une-autre-entité).
 

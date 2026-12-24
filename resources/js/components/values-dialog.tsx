@@ -1,9 +1,11 @@
+import type { Page } from '@inertiajs/core';
 import { toast } from '@ui-sdk/react/toast';
-import { type ComponentProps, createContext, type FormEvent, useContext, useState } from 'react';
+import { type ComponentProps, createContext, type FormEvent, useContext, useEffect, useRef, useState } from 'react';
 
 import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ImageField } from '@/components/image-field';
+import { type AddingNext, AddButton } from '@/components/items/add-button';
 import { AddressField } from '@/components/items/address-field';
 import { EntityRows } from '@/components/items/entity-rows';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
@@ -46,6 +48,8 @@ export type ValuesDialogTarget = {
     original?: Item | Entity;
     /** What the form of a new one starts with, by property id. */
     startingValues?: Record<string, ItemValue>;
+    /** The id of the one just added, when the form opens again right after it: its first field then takes the focus. */
+    follows?: string;
 };
 
 /** Where a form is sent, and the field that names its type. */
@@ -67,6 +71,7 @@ export function ValuesDialog({
     target,
     onOpenChange,
     onSaved,
+    onAddNext,
     inPlace,
     finalFocus,
 }: {
@@ -75,6 +80,8 @@ export function ValuesDialog({
     onOpenChange: (open: boolean) => void;
     /** With what was added, when it's `inPlace`. */
     onSaved: (added?: Entity) => void;
+    /** With what the form opens on again, once it added one. Without it, the form offers no other way to add. */
+    onAddNext?: (target: ValuesDialogTarget) => void;
     /** Adds an entity over another form, which keeps everything typed in it: the page isn't reloaded. */
     inPlace?: boolean;
     /** Where the focus goes once it closes, when it isn't what opened it. */
@@ -85,6 +92,14 @@ export function ValuesDialog({
     const shown = useRetained(target);
     const Form = inPlace ? InPlaceForm : VisitForm;
     const level = useFormLevel() + 1;
+    const latestTarget = useRef(target);
+    useEffect(() => {
+        latestTarget.current = target;
+    }, [target]);
+    /** A form closed while it was being saved stays closed. */
+    const addNext = (next: ValuesDialogTarget) => {
+        if (latestTarget.current === target) onAddNext?.(next);
+    };
 
     const title = ({ type, record }: ValuesDialogTarget) =>
         record
@@ -99,8 +114,8 @@ export function ValuesDialog({
     };
 
     /** Another one starts another form, even while the one before is still closing. */
-    const keyOf = ({ type, record, original }: ValuesDialogTarget) =>
-        original ? `copy-${original.id}` : (record?.id ?? type.id);
+    const keyOf = ({ type, record, original, follows }: ValuesDialogTarget) =>
+        original ? `copy-${original.id}` : (record?.id ?? follows ?? type.id);
 
     return (
         // In place, rendered at the end of the body, so its form isn't nested in the other one.
@@ -113,7 +128,13 @@ export function ValuesDialog({
                         description={description(shown)}
                         finalFocus={finalFocus}
                     >
-                        <Form key={keyOf(shown)} family={family} {...shown} onSaved={onSaved} />
+                        <Form
+                            key={keyOf(shown)}
+                            family={family}
+                            {...shown}
+                            onSaved={onSaved}
+                            onAddNext={onAddNext && addNext}
+                        />
                     </FormDialogContent>
                 </FormLevelContext>
             )}
@@ -136,7 +157,11 @@ type FormData = {
     remove_image: boolean;
 };
 
-type FormProps = ValuesDialogTarget & { family: Family; onSaved: (added?: Entity) => void };
+type FormProps = ValuesDialogTarget & {
+    family: Family;
+    onSaved: (added?: Entity) => void;
+    onAddNext?: (target: ValuesDialogTarget) => void;
+};
 
 const startOf = ({ type, record, original, startingValues }: ValuesDialogTarget): FormData => {
     const values = draftOf(type.properties, (record ?? original)?.values ?? startingValues ?? {});
@@ -151,18 +176,23 @@ const startOf = ({ type, record, original, startingValues }: ValuesDialogTarget)
 
 /** Sends the form as a visit: the page comes back with what was saved. */
 function VisitForm(props: FormProps) {
-    const { family, record, onSaved } = props;
+    const { family, type, record, onSaved, onAddNext } = props;
     const { path } = families[family];
     const form = useForm(startOf(props));
 
-    const send: Send = (fields, { onSuccess, onError }) => {
+    const send: Send = (fields, { next, onSuccess, onError }) => {
         form.transform(() => fields as unknown as typeof form.data);
         const options = {
             // A new one can be on another page than this one, shown from its top.
             preserveScroll: record ? true : ('errors' as const),
-            onSuccess: () => {
+            onSuccess: ({ flash }: Page) => {
                 onSuccess();
-                onSaved();
+                const added = flash.added as Item | Entity | undefined;
+                if (next && added) {
+                    onAddNext?.({ type, follows: added.id, original: next === 'copy' ? added : undefined });
+                } else {
+                    onSaved();
+                }
             },
             onError,
         };
@@ -195,7 +225,12 @@ function InPlaceForm(props: FormProps) {
 
 type Send = (
     fields: Record<string, unknown>,
-    options: { onSuccess: () => void; onError: (errors: Record<string, string>) => void },
+    options: {
+        /** What the form opens on again once it's sent, instead of closing. */
+        next?: AddingNext;
+        onSuccess: () => void;
+        onError: (errors: Record<string, string>) => void;
+    },
 ) => void;
 
 type ValuesFormHandle = Pick<
@@ -203,11 +238,23 @@ type ValuesFormHandle = Pick<
     'data' | 'setData' | 'errors' | 'clearErrors' | 'setError' | 'isDirty' | 'processing'
 >;
 
+/** Its text is selected, so that typing replaces it. */
+function focusFirstField(fields: HTMLElement) {
+    // The unchecked choices of a yes/no can't be reached with Tab.
+    const first = [...fields.querySelectorAll<HTMLElement>('input, textarea, button, [tabindex]')].find(
+        (element) => element.tabIndex >= 0,
+    );
+    first?.focus();
+    if (first instanceof HTMLInputElement || first instanceof HTMLTextAreaElement) first.select();
+}
+
 function ValuesForm({
     family,
     type,
     record,
     original,
+    follows,
+    onAddNext,
     form,
     send,
 }: FormProps & { form: ValuesFormHandle; send: Send }) {
@@ -216,6 +263,10 @@ function ValuesForm({
     const { shake, ...shaking } = useShake();
     const level = useFormLevel();
     const [isReadingImage, setIsReadingImage] = useState(false);
+    const formElement = useRef<HTMLFormElement>(null);
+    const fields = useRef<HTMLDivElement>(null);
+    /** How it's being saved, which “Add anyway” goes on with. */
+    const next = useRef<AddingNext>(undefined);
     const { properties } = type;
     const { path, typeField } = families[family];
     // An item can always have one, an entity only when its type allows it.
@@ -275,17 +326,27 @@ function ValuesForm({
         };
     };
 
+    useEffect(() => {
+        if (follows) focusFirstField(fields.current!);
+    }, [follows]);
+
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         // In place, the form sits inside the other one in the React tree, where the submit event would bubble up to.
         event.stopPropagation();
-        if (isReadingImage) return;
+        saveIfValid();
+    };
 
-        const fields = event.currentTarget.elements;
+    /** Saves what was typed, unless it has an error; `adding` is what the form opens on again, instead of closing. */
+    const saveIfValid = (adding?: AddingNext) => {
+        if (isReadingImage) return;
+        next.current = adding;
+
+        const { elements } = formElement.current!;
         const errors = draftErrors(
             properties,
             form.data.values,
-            (name) => isUnreadable(fields, name),
+            (name) => isUnreadable(elements, name),
             form.data.accepted,
         );
         if (Object.keys(errors).length > 0) {
@@ -316,6 +377,7 @@ function ValuesForm({
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
             },
             {
+                next: next.current,
                 onSuccess: () => toastItem(record ? 'saved' : 'added', type, named(properties, values), t),
                 onError: (errors) => {
                     // It opens its own dialog: nothing in the form is wrong.
@@ -329,7 +391,7 @@ function ValuesForm({
     };
 
     return (
-        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+        <form ref={formElement} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
             <FormDialogBody>
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                     {hasImage && (
@@ -354,7 +416,7 @@ function ValuesForm({
                             />
                         </div>
                     )}
-                    <FieldGroup>
+                    <FieldGroup ref={fields}>
                         {properties.map((property) => {
                             // Two forms over each other can be of the same type.
                             const fieldId = `value-${level}-${property.id}`;
@@ -451,14 +513,23 @@ function ValuesForm({
                 </div>
             </FormDialogBody>
             <FormDialogFooter>
-                <Button
-                    type="submit"
-                    disabled={form.processing || isReadingImage || (!!record && !form.isDirty)}
-                    className={shaking.className}
-                    onAnimationEnd={shaking.onAnimationEnd}
-                >
-                    {t(record ? 'common.save' : 'common.add')}
-                </Button>
+                {onAddNext && !record ? (
+                    <AddButton
+                        type={type}
+                        withImage={hasImage}
+                        disabled={form.processing || isReadingImage}
+                        onAddNext={saveIfValid}
+                        {...shaking}
+                    />
+                ) : (
+                    <Button
+                        type="submit"
+                        disabled={form.processing || isReadingImage || (!!record && !form.isDirty)}
+                        {...shaking}
+                    >
+                        {t(record ? 'common.save' : 'common.add')}
+                    </Button>
+                )}
                 <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
             </FormDialogFooter>
             <DuplicateDialog
