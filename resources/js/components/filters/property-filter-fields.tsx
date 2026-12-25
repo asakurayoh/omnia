@@ -43,6 +43,7 @@ function PropertyFilter({ property, draft, onChange }: Props) {
     }
 
     const isInvalid =
+        kind === 'number' &&
         typeof draft === 'object' &&
         'mode' in draft &&
         (draft.mode === 'exactly' ? [draft.exactly] : [draft.from, draft.to]).some(isRefusedNumber);
@@ -82,10 +83,10 @@ function ValueFields({
             );
         }
 
-        return 'mode' in draft ? (
-            <RangeFields id={id} label={label} value={draft} onChange={onChange} />
-        ) : (
+        return kind === 'date' ? (
             <PeriodFields id={id} label={label} value={draft} onChange={onChange} precision={rules?.precision} />
+        ) : (
+            <RangeFields id={id} label={label} value={draft} onChange={onChange} />
         );
     }
 

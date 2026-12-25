@@ -136,21 +136,27 @@ describe('draftsFor', () => {
 describe('the filter of a date', () => {
     const bought = property('bought', 'date');
 
-    it('holds a period, whose ends can each be empty', () => {
-        expect(draftsOf([bought], {})).toEqual({ 'id-bought': { from: '', to: '' } });
-        expect(draftsOf([bought], { bought: { from: '1965-03' } })).toEqual({
-            'id-bought': { from: '1965-03', to: '' },
+    it('holds one date, or a period whose ends can each be empty', () => {
+        expect(draftsOf([bought], {})).toEqual({ 'id-bought': range() });
+        expect(draftsOf([{ ...bought, default_filter: 'between' }], {})).toEqual({
+            'id-bought': range({ mode: 'between' }),
         });
-        // Not a period, so nothing the server kept.
-        expect(draftsOf([bought], { bought: '1965' })).toEqual({ 'id-bought': { from: '', to: '' } });
+        expect(draftsOf([bought], { bought: '1965-08' })).toEqual({ 'id-bought': range({ exactly: '1965-08' }) });
+        expect(draftsOf([bought], { bought: { from: '1965-03' } })).toEqual({
+            'id-bought': range({ mode: 'between', from: '1965-03' }),
+        });
     });
 
-    it('leaves its empty ends out of the address', () => {
-        expect(filtersOf([bought], { 'id-bought': { from: '1965-03', to: '1990' } })).toEqual({
+    it('is in the address as it is stored, without its empty ends', () => {
+        const between = (ends: Partial<RangeDraft>) => ({ 'id-bought': range({ mode: 'between', ...ends }) });
+
+        expect(filtersOf([bought], { 'id-bought': range({ exactly: '0476-09' }) })).toEqual({ bought: '0476-09' });
+        expect(filtersOf([bought], { 'id-bought': range() })).toEqual({});
+        expect(filtersOf([bought], between({ from: '1965-03', to: '1990' }))).toEqual({
             bought: { from: '1965-03', to: '1990' },
         });
-        expect(filtersOf([bought], { 'id-bought': { from: '', to: '1990' } })).toEqual({ bought: { to: '1990' } });
-        expect(filtersOf([bought], { 'id-bought': { from: '', to: '' } })).toEqual({});
+        expect(filtersOf([bought], between({ to: '1990' }))).toEqual({ bought: { to: '1990' } });
+        expect(filtersOf([bought], between({}))).toEqual({});
     });
 });
 
@@ -173,7 +179,7 @@ describe('the filter of an empty or a filled value', () => {
     it('comes after the other ways to filter, but for a yes/no and a link, which have a single select', () => {
         expect(modesOf('text')).toEqual(['contains', 'empty', 'filled']);
         expect(modesOf('number')).toEqual(['exactly', 'between', 'empty', 'filled']);
-        expect(modesOf('date')).toEqual(['between', 'empty', 'filled']);
+        expect(modesOf('date')).toEqual(['exactly', 'between', 'empty', 'filled']);
         expect(modesOf('entity')).toEqual(['is', 'empty', 'filled']);
         expect([...modesOf('boolean'), ...modesOf('url')]).toEqual([]);
     });
@@ -183,7 +189,7 @@ describe('the filter of an empty or a filled value', () => {
         expect(modeOf('text', 'dune')).toBe('contains');
         expect(modeOf('entity', '')).toBe('is');
         expect(modeOf('number', range({ mode: 'between' }))).toBe('between');
-        expect(modeOf('date', { from: '', to: '' })).toBe('between');
+        expect(modeOf('date', range())).toBe('exactly');
     });
 
     it('takes the place of the value, and gives it back empty', () => {
@@ -192,7 +198,7 @@ describe('the filter of an empty or a filled value', () => {
         expect(draftIn(year, { is: 'empty' }, 'exactly')).toEqual(range());
         expect(draftIn(year, range({ exactly: '2018' }), 'between')).toEqual(range({ mode: 'between', from: '2018' }));
         expect(draftIn(property('title', 'text'), { is: 'filled' }, 'contains')).toBe('');
-        expect(draftIn(property('bought', 'date'), { is: 'filled' }, 'between')).toEqual({ from: '', to: '' });
+        expect(draftIn(property('bought', 'date'), { is: 'filled' }, 'between')).toEqual(range({ mode: 'between' }));
     });
 });
 

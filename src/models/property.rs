@@ -345,7 +345,7 @@ pub struct PropertyFields {
     /// Whether the lists have a filter for it: `check_rules` fills it in when it's left out.
     #[validate(invalid = "errors.invalid")]
     pub filterable: Sometimes<bool>,
-    /// How the filter of a number starts. That of another kind is ignored.
+    /// How the filter of a number or a date starts. That of another kind is ignored.
     #[serde(default)]
     #[validate(invalid = "errors.invalid")]
     pub default_filter: NumberFilter,
@@ -623,7 +623,7 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
 
     for (index, field) in fields.iter_mut().enumerate() {
         field.filterable = Sometimes::Present(field.is_filterable());
-        if field.kind != PropertyKind::Number {
+        if !matches!(field.kind, PropertyKind::Number | PropertyKind::Date) {
             field.default_filter = NumberFilter::default();
         }
         field.sortable &= field.kind.fits_sort() && !field.multiple;

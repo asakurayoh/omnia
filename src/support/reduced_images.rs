@@ -1,4 +1,4 @@
-//! Answering with the reduced image of an item or an entity.
+//! Answering with the reduced image of an item, an entity or a user.
 
 use laravel::prelude::*;
 use laravel::storage;

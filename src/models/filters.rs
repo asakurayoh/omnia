@@ -2,15 +2,20 @@
 //! them. Items and entities keep their values the same way, so the conditions are the same for both.
 
 use laravel::db::{self, Condition, col};
+use laravel::model::Column;
 use laravel::prelude::*;
 use laravel::str::Ulid;
+use laravel::time::Timestamp;
+use laravel::time::civil::Date;
+use laravel::time::tz::TimeZone;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
+use crate::models::activity_filters::limits;
 use crate::models::rules::searched_number;
 use crate::models::{Entity, LinkedEntities, LinkedEntity, PartialDate, PropertyKind, TypeProperty};
 
-/// How the filter of a number starts, before the user changes it.
+/// How the filter of a number or a date starts, before the user changes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum NumberFilter {
@@ -22,12 +27,57 @@ pub enum NumberFilter {
 }
 
 /// The filters of an address, by the slug of their property, like `?filters[year]=1965`,
-/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[bought][from]=2025-03`, `?filters[read]=yes`,
-/// `?filters[author]=<id>`, or `?filters[year][is]=empty` for any of them.
+/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[bought]=2025`, `?filters[bought][from]=2025-03`,
+/// `?filters[read]=yes`, `?filters[author]=<id>`, or `?filters[year][is]=empty` for any of them.
 #[laravel::query]
 pub struct SentFilters {
     #[default]
     filters: Map<String, Value>,
+}
+
+impl From<Map<String, Value>> for SentFilters {
+    fn from(filters: Map<String, Value>) -> Self {
+        Self { filters }
+    }
+}
+
+/// The dates of the items that an AI assistant looks for: the pages have no such filters.
+#[derive(Debug, Default)]
+pub struct DateFilters {
+    pub added: Days,
+    pub edited: Days,
+}
+
+/// From a day to another one, both included and either of which can be missing, in UTC, the application's time zone.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Days {
+    from: Option<Date>,
+    to: Option<Date>,
+}
+
+impl Days {
+    /// Whether the calendar and the database hold both days: another one would be left out of the search.
+    pub fn is_usable(&self) -> bool {
+        [self.from, self.to]
+            .into_iter()
+            .flatten()
+            .all(|day| limits(day, &TimeZone::UTC).is_some())
+    }
+
+    pub(super) fn condition<M>(&self, column: Column<M, Timestamp>) -> Option<Condition> {
+        let start = self
+            .from
+            .and_then(|day| limits(day, &TimeZone::UTC))
+            .map(|(start, _)| start);
+        let end = self.to.and_then(|day| limits(day, &TimeZone::UTC)).map(|(_, end)| end);
+        let (from, to) = (start.map(|start| column.ge(start)), end.map(|end| column.lt(end)));
+
+        match (from, to) {
+            (Some(from), Some(to)) => Some(from & to),
+            (from, to) => from.or(to),
+        }
+    }
 }
 
 /// The filters that a list applies: an item or an entity must match them all.
@@ -58,6 +108,8 @@ enum Wanted {
         to: Option<i64>,
     },
     Boolean(bool),
+    /// A date, or a more precise one within it.
+    Within(PartialDate),
     /// From the first day of a date to the last one of another, both included.
     During {
         from: Option<PartialDate>,
@@ -104,6 +156,7 @@ impl Wanted {
                 "no" => Some(Self::Boolean(false)),
                 _ => None,
             },
+            (PropertyKind::Date, Value::String(_)) => date(Some(sent)).map(Self::Within),
             (PropertyKind::Date, Value::Object(limits)) => {
                 let (from, to) = (date(limits.get("from")), date(limits.get("to")));
 
@@ -137,6 +190,7 @@ impl Wanted {
             Self::Containing(text) => json!(text),
             Self::Exactly(number) => json!(number.to_string()),
             Self::Between { from, to } => ends(*from, *to),
+            Self::Within(date) => json!(date.to_string()),
             Self::During { from, to } => ends(*from, *to),
             Self::Boolean(yes) => json!(if *yes { "yes" } else { "no" }),
             Self::LinkedTo(entity) => json!(entity.to_string()),
@@ -269,6 +323,12 @@ impl PropertyFilter {
             }
             Wanted::Exactly(number) => between(&property, Some(*number), Some(*number)).into(),
             Wanted::Between { from, to } => between(&property, *from, *to).into(),
+            // A stored date starts with the less precise ones that it's in.
+            Wanted::Within(date) => {
+                let date = date.to_string();
+
+                db::raw!(r#"starts_with("values" ->> {property}::text, {date}::text)"#).into()
+            }
             Wanted::During { from, to } => overlapping(&property, *from, *to).into(),
             Wanted::Boolean(yes) => db::raw!(r#"("values" -> {property}::text) = to_jsonb({yes}::boolean)"#).into(),
             // The two shapes of a link, which the index on `values` finds: a plain id, and an object with or without

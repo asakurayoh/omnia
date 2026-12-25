@@ -7,14 +7,15 @@
 //! - Its reversion link puts back the address it changed from, for 3 days. Reverting voids that link and the newer
 //!   ones, but keeps the older ones: someone who took over the account and changed the email again can't void the
 //!   link its owner received.
-//! - Confirming or reverting signs the user out everywhere and unlinks their Google account, which may belong to
-//!   whoever controlled the other address.
+//! - Confirming or reverting signs the user out everywhere, disconnects their AI assistants and unlinks their Google
+//!   account, which may belong to whoever controlled the other address.
 //!
 //! Every write happens in a transaction that locks the user's row, so that two requests never interleave, and numbers
 //! each request of a user in order (`sequence`), which the reversions follow.
 //!
 //! The `user:email` command changes an email at once instead, without links, for an owner who lost their inbox or
-//! Google account. It signs them out and unlinks Google the same way, and voids all their links.
+//! Google account. It signs them out, disconnects their assistants and unlinks Google the same way, and voids all their
+//! links.
 
 use laravel::db::{self, col};
 use laravel::hash::PasswordHash;
@@ -29,6 +30,7 @@ use serde_json::json;
 use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log::Entry;
+use crate::actions::assistants;
 use crate::http::handlers::{email_confirmations, email_reversions};
 use crate::mail::{CONFIRM_EMAIL_CHANGE_MINUTES, ConfirmEmailChange, EmailChangeRequested, REVERT_EMAIL_CHANGE_DAYS};
 use crate::models::{EmailChange, LogName, Setting, User};
@@ -81,7 +83,7 @@ pub async fn request(user: &User, email: &str) -> laravel::Result<Result<(), Ref
 
     let created = db::transaction(async |_| {
         // A request already under way when a reversion ended the sessions of its user must not go through...
-        let Some(current) = lock(user.id)
+        let Some(current) = User::lock(user.id)
             .await?
             .filter(|current| current.updated_at == user.updated_at)
         else {
@@ -152,7 +154,7 @@ pub async fn pending(user: &User) -> laravel::Result<Option<String>> {
 
 pub async fn cancel(user: &User) -> laravel::Result<()> {
     db::transaction(async |_| {
-        lock(user.id).await?;
+        User::lock(user.id).await?;
         let Some(new_email) = pending(user).await? else {
             return Ok(());
         };
@@ -210,7 +212,7 @@ pub async fn replace(current: &str, new: &str) -> laravel::Result<Result<User, U
     let password = unknown_password().await?;
 
     db::transaction(async |_| {
-        let Some(user) = lock(unlocked.id).await?.filter(|user| user.email == current) else {
+        let Some(user) = User::lock(unlocked.id).await?.filter(|user| user.email == current) else {
             return Ok(Err(Unchanged::UnknownUser));
         };
 
@@ -260,7 +262,7 @@ async fn use_link(change: &Ulid, token: &str, link: Link) -> laravel::Result<Res
     let password = unknown_password().await?;
 
     db::transaction(async |_| {
-        lock(unlocked.user_id).await?;
+        User::lock(unlocked.user_id).await?;
 
         // Read again under the lock, which another use of a link may have been holding...
         let (user, change) = match find(change, token, link).await? {
@@ -341,7 +343,7 @@ async fn unknown_password() -> laravel::Result<PasswordHash> {
 }
 
 /// Give `user` the address `email`, which a link or the console vouches for, unlink their Google account and end all
-/// their sessions, with a new `password` that nobody knows.
+/// their sessions, with a new `password` that nobody knows, and the access of their AI assistants.
 async fn apply(mut user: User, email: &str, password: &PasswordHash) -> laravel::Result<Result<User, Rejected>> {
     // A savepoint, so that an address another user took at the last moment only undoes this...
     let applied = db::transaction(async move |_| {
@@ -366,6 +368,7 @@ async fn apply(mut user: User, email: &str, password: &PasswordHash) -> laravel:
             .filter(col("user_id").eq(user.id))
             .delete()
             .await?;
+        assistants::end_all(user.id).await?;
 
         Ok(user)
     })
@@ -414,11 +417,6 @@ async fn void_confirmations(user: u64) -> laravel::Result<()> {
     .await?;
 
     Ok(())
-}
-
-/// The row of `user`, locked until the transaction ends.
-async fn lock(user: u64) -> laravel::Result<Option<User>> {
-    User::query().filter(User::id.eq(user)).lock_for_update().first().await
 }
 
 /// The link emailed to the new address, which confirms the change.

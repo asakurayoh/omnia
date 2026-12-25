@@ -11,11 +11,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands (`setup:token`, `google:configure`, `google:disable`, `user:email`, `images:regenerate`, `isbn:update`) and the task schedule (`#[schedule::tasks]` in `mod.rs`).
+- `src/http/guards.rs` — The guard that signs in an AI assistant by its access token.
+- `src/mcp/` — The MCP server for AI assistants: its tools, what they read, and the text of a review (see `docs/mcp.md`).
 - `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
 - `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`, French `typography`, shared with `build.rs`).
 - `src/diagnostics.rs` — The diagnostics page of a broken installation, with its texts; its checks are in `src/actions/diagnostics.rs` (see `docs/setup.md#diagnostics`).
 - `src/offline.rs` — The page without a connection, with its texts, and the service worker that keeps it on the device (see `docs/deployment.md#installing-omnia`).
-- `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
+- `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's email previews; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
 - `resources/logo/icon.svg` — The source of the logo and of the PNG icons in `public/`; the browser tab's icons come from `public/favicon.svg` (see `docs/design.md#the-logo`).
@@ -26,8 +28,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `resources/js/pages/` — Inertia React page components; one with the application's header sets `Page.layout = appLayout` (`helpLayout` for the help, which visitors also read) and never wraps itself in `AppLayout` (see `docs/design.md#the-header`).
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
-- `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run both reviewers, and the evidence-kit plugin with its marketplace).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel` and `worktree` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `measure-speed.mjs`, which times the pages of a large collection (see `docs/items.md#measuring-the-speed`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
+- `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run `ddev check` and both reviewers, and the evidence-kit plugin with its marketplace).
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel`, `check` and `worktree` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `measure-speed.mjs`, which times the pages of a large collection (see `docs/items.md#measuring-the-speed`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
 
 ## Commands
 
@@ -38,6 +40,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - In a worktree that another tool created and prepared (see `docs/installation.md#worktrees-created-by-another-tool`), DDEV isn't started: run `ddev start` there when the task needs the app, the database or the tests
 - Free the build caches of a worktree that waits (e.g. its pull request is in review): `ddev worktree slim <name>`; its app keeps running. Run `ddev restart` in it before working there again (code, `git pull`, tests, commands)
 - Clean up the leftovers of worktrees that are gone: `ddev worktree prune` (it asks before deleting)
+- Run every check that a commit must pass: `ddev check` (format, lint and tests of Rust and of the frontend; it changes no file and prints the output of failed checks only)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
 - Run frontend unit tests (Vitest): `ddev npm test`
 - Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel migrate`)
@@ -59,8 +62,13 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate or ask, call, and respond or print. Put multi-step domain operations, transactions and external API calls in `src/actions/`, guards shared by several routes in middleware, and never write the same logic twice. Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
-- Before every commit, run the `pre-commit-reviewer` agent (with the planned commit message) and the `docs-reviewer` agent in parallel on the pending changes, fix what they report, and run them again until both pass; they only report.
-- Every email the application sends has a preview in `PREVIEWS` (`src/mail.rs`), so the dev toolbar's inbox shows it (see `docs/dev-toolbar.md#email-inbox`).
+- Before every commit, in this order:
+  1. Run `ddev check` and fix what fails, until it passes: the reviewers run no check.
+  2. Run the `pre-commit-reviewer` agent (with the planned commit message) and the `docs-reviewer` agent in parallel on the pending changes. They only report. In Claude Code, the main conversation starts them in the background, which gives the IDs to continue them; a subagent starts them in the foreground, because it may never receive the report of a background agent.
+  3. Fix what they report, then send the fixes to the same two agents (`SendMessage` in Claude Code), until both pass: they check their findings and what changed since, not the whole change again. When an agent can't be continued (a subagent's reviewers never can), start a new one with its findings and the list of what changed since. When the fixes rewrite much of the change, start again at step 1 with new agents.
+  4. If anything changed since `ddev check` last passed, run it again, and send the two agents any fix that it needs. Commit once all three pass on the same changes.
+- Before opening a pull request that touches authentication, permissions, deletions, concurrent writes or migrations, look for bugs too, which the two reviewers don't do: run `/code-review high` (Claude Code's own review; another agent uses its equivalent) once on the branch, and fix the confirmed findings.
+- Every email the application sends has a preview in `PREVIEWS` (`src/mail.rs`), so the dev toolbar shows it (see `docs/dev-toolbar.md#email-previews`).
 - Follow the interface rules in `docs/design.md` for every page and dialog; when a new rule is decided, add it there. Build forms with `useForm` from `@/hooks/use-form` and `Form` from `@/components/form`, never Inertia's own, so a field's error clears as soon as it changes.
 - Record every change to users, settings, item types, entity types, items and entities, and every security event, in the activity log, but for setup, demo data, the dev toolbar's shortcuts, refused sign-ins and the order each user chooses for a list (see `docs/activity-log.md#what-is-recorded`): models through `ActivityModel`, anything else through `actions::activity_log::Entry`, and console commands and scheduled tasks run their writes in `activity_log::as_author(Author::Console, …)` (see `docs/activity-log.md#recording-something-new`).
 - Keep the help in step with the interface: a change users can see (a page, button, label, setting, permission, flow or limit) updates the help page that covers it in both languages, or adds one when none does (see `docs/help-pages.md`).

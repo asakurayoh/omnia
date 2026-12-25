@@ -182,6 +182,7 @@ property, and an item must match them all:
 | `text`, `long_text` | `filters[title]=dune` | A text that contains it, ignoring case and accents; when the property has a [format](item-types.md#formats), its digits too, with or without the spaces and hyphens |
 | `number` | `filters[year]=1965` | That number |
 | `number` | `filters[year][from]=1960`, `filters[year][to]=1969`, or both | A number from one to the other, both included |
+| `date` | `filters[bought]=1965-08` | That date, or a more precise one within it, like August 1, 1965; not `1965` alone |
 | `date` | `filters[bought][from]=1965-03`, `filters[bought][to]=1990`, or both | A date with at least one day in the period, from the first day of one to the last day of the other: `1965` matches both of these |
 | `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither: `filters[read][is]=empty` finds it |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
@@ -214,8 +215,8 @@ gives it the [order](#the-order-on-the-page), the fields and the active filters,
   the field under it is disabled and says **No value** or **Any value**.
 - `RangeFields` are the fields of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
   start as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
-- `PeriodFields` are those of a property of kind `date`: always a period, with the [field of a
-  date](#the-field-of-a-date) for each end.
+- `PeriodFields` are those of a property of kind `date`, which works and starts like a number, with the [field of a
+  date](#the-field-of-a-date) for the date, or for each end of the period.
 - `FilterSelect` has every choice of a yes/no, **Not set** included, and of a link, **Empty** or **Filled**.
 
 Without any item of the type, the page shows neither the filters nor the order. Without any filterable property, it
@@ -341,18 +342,21 @@ the address as plain text, like “Publisher’s page (https://www.example.com/d
 popover that chooses it, `DatePanel`. A form, the row of a linked entity and a filter use the same one, by the [design
 rules](design.md#fields).
 
-- **What it shows** depends on the precision: **Year** has the list of years, **Month** adds the 12 months, and **Day**
-  a list of months and a calendar. Buttons change the precision, unless the property fixes it. Without a fixed one, an
-  empty field opens on **Day**, and a filled one on the precision of its date.
-- **The date changes as soon as its parts make one:** going from **Day** to **Year** keeps the year. Choosing the last
-  part, the day for **Day**, also closes the popover. A month without the day chosen, like February after January 31,
-  waits for another day (`withParts`).
-- **The list of years** (`YearCombobox`) goes from ten years ahead back to 1500 (`offeredYears`). A year out of it, like
-  476, can be typed.
+- **What it shows** depends on the precision: **Year** has 12 years, **Month** the 12 months, and **Day** a calendar.
+  Three buttons choose the precision, unless the property [fixes it](item-types.md#rules). Without a fixed one, an empty
+  field opens on **Day**, and a filled one on the precision of its date.
+- **The month and the year above are buttons.** Each shows the 12 months, or the 12 years, in place of what is under it,
+  then comes back to it. The arrows beside them go to the month, the year or the 12 years before and after.
+- **The date changes only once its last part is chosen,** which also closes the popover. Going to another month, year or
+  precision only changes what shows.
+- **Any year can be typed** above the 12 years (`YearPicker`), like 476. They follow what is typed from its third digit,
+  since the numeric keyboard of some phones has no Enter key.
+- **The focus starts on the year,** so it can be typed or changed at once. On a touch screen, it starts on the popover
+  instead: a field would open the keyboard over it (`hasFinePointer`).
 - **The calendar** (`resources/js/components/ui/calendar.tsx`) is shadcn's, on React DayPicker, without its month and
-  its arrows, which the two lists replace. Don't run `shadcn add calendar`: it adds them back.
+  its arrows, which the buttons above replace. Don't run `shadcn add calendar`: it adds them back.
 
-The reading, the words and the steps of the choice are in `resources/js/lib/dates.ts`, with their Vitest tests.
+The reading, the words and the years shown are in `resources/js/lib/dates.ts`, with their Vitest tests.
 
 ### Rules of a property
 
