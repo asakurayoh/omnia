@@ -4,6 +4,7 @@ pub mod assistant_clients;
 pub mod assistant_reviews;
 pub mod assistants;
 pub mod dev;
+pub mod dev_logs;
 pub mod diagnostics;
 pub mod email_changes;
 pub mod entities;

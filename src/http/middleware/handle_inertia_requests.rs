@@ -95,7 +95,8 @@ async fn collection_menu(user: &User) -> laravel::Result<Vec<Value>> {
 
 /// What the dev toolbar needs, only where it's enabled: elsewhere its routes don't exist, and it stays hidden.
 async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> laravel::Result<Option<Value>> {
-    if !DevToolbar::enabled(&laravel::config()) {
+    let config = laravel::config();
+    if !DevToolbar::enabled(&config) {
         return Ok(None);
     }
 
@@ -111,6 +112,7 @@ async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> 
     Ok(Some(json!({
         "installed": installed,
         "google": settings.has_google(),
+        "mailpitUrl": DevToolbar::mailpit_url(&config),
         "loginEmail": session.and_then(|session| session.get::<String>(login_codes::EMAIL)),
         "choice": session.and_then(|session| session.get::<String>(CHOICE)),
         "users": users

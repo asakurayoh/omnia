@@ -33,6 +33,8 @@ export type DevToolbarUser = Pick<User, 'id' | 'name' | 'email'>;
 export type DevToolbar = {
     installed: boolean;
     google: boolean;
+    /** Where to read the emails sent; `null` when they don’t go to Mailpit. */
+    mailpitUrl: string | null;
     loginEmail: string | null;
     /** `null` until the session makes a choice. */
     choice: DevToolbarChoice | null;
