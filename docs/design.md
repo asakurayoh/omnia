@@ -169,12 +169,12 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
 - **A date is a `DateField`** (`resources/js/components/dates/date-field.tsx`), never the browser's own date field,
-  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**. Its
-  popover opens over the page and pushes nothing, and closes once the last part of the date is chosen. No list opens
-  over that popover: the month and the year above the days are buttons, which show the 12 months or 12 years in their
-  place. An **×** in the field empties it, like the one of an entity, only when there is a date. On a touch screen,
-  opening the popover focuses none of its fields, which would open the keyboard over it. The dates of the activity log's
-  filter, which are always whole days, stay native fields.
+  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**, **a
+  year** or **a month** by the precision of its property. Its popover opens over the page and pushes nothing, and closes
+  once the last part of the date is chosen. No list opens over that popover: the month and the year above the days are
+  buttons, which show the 12 months or 12 years in their place. An **×** in the field empties it, like the one of an
+  entity, only when there is a date. On a touch screen, opening the popover focuses none of its fields, which would open
+  the keyboard over it. The dates of the activity log's filter, which are always whole days, stay native fields.
 - **A choice whose options need a description is a list of radio buttons,** one under the other (`RadioGroup`, in
   `resources/js/components/ui/radio-group.tsx`), not a `SegmentedControl`, like the picture on the profile. Each has its
   name in medium weight and its description in muted text under it. The radio button lines up with the name, at the top,

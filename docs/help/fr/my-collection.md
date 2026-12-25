@@ -93,7 +93,8 @@ Une propriété peut aussi demander une certaine longueur, ou un nombre entre de
 
 Vous n’avez pas besoin de la date complète : une année suffit, ou un mois et son année.
 
-1. Sélectionnez le champ, qui indique **Choisir une date** ou montre la date choisie.
+1. Sélectionnez le champ, qui montre la date choisie ou indique **Choisir une date**, ou bien **Choisir une année** ou
+   **Choisir un mois** quand la propriété demande seulement l’année ou le mois.
 2. Sélectionnez **Année**, **Mois** ou **Jour**, selon ce que vous savez de la date. Ces boutons n’y sont pas quand la
    propriété demande toujours la même précision.
 3. Pour **Année**, sélectionnez l’année. Pour **Mois** ou **Jour**, sélectionnez l’année en haut pour en choisir une

@@ -86,7 +86,8 @@ or a barcode can be written with or without spaces and hyphens: Omnia shows it i
 
 You don’t need the whole date: a year is enough, or a month and its year.
 
-1. Select the field, which says **Choose a date** or shows the date chosen.
+1. Select the field, which shows the date chosen or says **Choose a date**, or **Choose a year** or **Choose a month**
+   when the property asks for one.
 2. Select **Year**, **Month** or **Day**, for what you know of the date. These buttons aren’t there when the property
    always asks for the same one.
 3. For **Year**, select the year. For **Month** or **Day**, select the year at the top to choose another one, and for

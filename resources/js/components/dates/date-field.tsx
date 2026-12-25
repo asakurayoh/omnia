@@ -54,7 +54,7 @@ export function DateField({ id, label, value, onChange, precision, invalid = fal
                     aria-invalid={invalid}
                 >
                     <span id={`${id}-date`} className={cn('truncate', value && 'pr-6')}>
-                        {value ? showDate(value, t.locale) : t('dates.choose')}
+                        {value ? showDate(value, t.locale) : t(`dates.choose_${precision ?? 'day'}`)}
                     </span>
                     <ChevronDownIcon className="text-foreground opacity-50" />
                 </PopoverTrigger>
