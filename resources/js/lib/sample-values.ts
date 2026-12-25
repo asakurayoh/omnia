@@ -1,19 +1,26 @@
 import type { ShownGallery } from '@/lib/galleries';
 import { linkSegments } from '@/lib/entity-links';
 import { fieldChoices } from '@/lib/entity-fields';
-import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
-import type { CardFields } from '@/lib/item-layout';
+import { showsItemTypes, sidesOf, typeSuffix } from '@/lib/item-links';
+import type { CardValues, Segment, ShownEntity, TitleValues } from '@/lib/item-header';
+import type { CardFields, LayoutProperty } from '@/lib/item-layout';
 import { cutDate } from '@/lib/dates';
 import { type Formats, formatValue } from '@/lib/formats';
 import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
-/** The example values of a preview, by kind of property. A gallery has the same everywhere: `galleryExample`. */
-export type Examples = Record<Exclude<PropertyKind, 'gallery'>, (string | boolean | WebAddress)[]>;
+/**
+ * The example values of a preview, by kind of property. A gallery has the same everywhere, `galleryExample`, and so do
+ * the links to items, `linkedItemExamples`.
+ */
+export type Examples = Record<Exclude<PropertyKind, 'gallery' | 'item'>, (string | boolean | WebAddress)[]>;
 
 /** Six images of various proportions, as grey tiles like the image of an item: enough for the one that counts the others. */
 const galleryExample: ShownGallery = {
     images: [3 / 4, 4 / 3, 1, 3 / 4, 4 / 3, 1].map((ratio) => ({ src: '', width: ratio * 1000, height: 1000 })),
 };
+
+/** What Dune links to, on each side of a property, from the demo data. */
+const linkedItemExamples = ['Dune Messiah', 'Children of Dune'];
 
 /**
  * The examples of an item, for the previews of the header and of the card layout, from the demo data's Dune
@@ -79,7 +86,8 @@ const formatExample = '9782070368228';
 
 /**
  * Fixed example values, by property key: the nth property of a kind gets the nth example of that kind, and a text with
- * a format an example of it. A date is as precise as its property asks. A gallery has none: no title shows it.
+ * a format an example of it. A date is as precise as its property asks. A gallery and links to items have none: no
+ * title shows them.
  */
 export function sampleValues(
     properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
@@ -90,7 +98,7 @@ export function sampleValues(
     const values: Record<string, string | boolean | WebAddress> = {};
 
     for (const property of properties) {
-        if (property.kind === 'gallery') continue;
+        if (property.kind === 'gallery' || property.kind === 'item') continue;
         if (property.rules?.format) {
             values[property.key] = formatValue(property, formatExample, formats);
             continue;
@@ -151,13 +159,15 @@ function linkValueExample({ kind, rules }: LinkValue): ItemValue {
 
 /**
  * The example values as the rest of a card shows them: each entity by the `fields` of its property, or by its name,
- * then an example of what is associated with it, in parentheses. `titleValues` come from `sampleTitleValues`.
+ * then an example of what is associated with it, in parentheses. `titleValues` come from `sampleTitleValues`. A linked
+ * item is of the type `singular`, when its property can link to several.
  */
 export function withCardValues(
-    properties: { key: string; kind: PropertyKind; link_value?: LinkValue | null }[],
+    properties: Pick<LayoutProperty, 'key' | 'kind' | 'link_value' | 'linked_item_types' | 'other_label'>[],
     titleValues: TitleValues,
     formats: Formats,
     fields: CardFields = {},
+    singular = '',
 ): CardValues {
     const entities = properties.flatMap(({ key, link_value: linkValue }) => {
         const shown = titleValues[key];
@@ -175,5 +185,22 @@ export function withCardValues(
         .filter(({ kind }) => kind === 'gallery')
         .map(({ key }): [string, ShownGallery] => [key, galleryExample]);
 
-    return { ...titleValues, ...Object.fromEntries(entities), ...Object.fromEntries(galleries) };
+    const items = properties
+        .filter(({ kind }) => kind === 'item')
+        .flatMap((property) =>
+            (property.other_label ? sidesOf(property.key) : [property.key]).map((key, side): [string, Segment[]] => [
+                key,
+                [
+                    { text: linkedItemExamples[side], secondary: false },
+                    ...(showsItemTypes(property) && singular ? [typeSuffix(singular)] : []),
+                ],
+            ]),
+        );
+
+    return {
+        ...titleValues,
+        ...Object.fromEntries(entities),
+        ...Object.fromEntries(galleries),
+        ...Object.fromEntries(items),
+    };
 }

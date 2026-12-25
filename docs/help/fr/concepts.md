@@ -24,7 +24,7 @@ Chaque type d’item a aussi un **slug** : un nom court en lettres minuscules, c
 
 Les **propriétés** d’un type d’item sont les champs qui décrivent un item de ce type. Des livres peuvent avoir un
 auteur, un nombre de pages et le fait d’avoir été lus; des disques, un artiste et une vitesse. Chaque propriété a un
-libellé, un slug et un type (texte, texte long, nombre, oui/non, date, lien, galerie ou entité), et peut être
+libellé, un slug et un type (texte, texte long, nombre, oui/non, date, lien, galerie, entité ou item), et peut être
 obligatoire.
 
 Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
@@ -46,6 +46,13 @@ type : son titre, son auteur, le fait de l’avoir lu ou non. Les propriétés o
 autres peuvent rester vides. Votre **collection**, c’est l’ensemble de vos items, et les autres utilisateurs ne la
 voient pas. Vous ajoutez, modifiez et supprimez vos items sous **Ma collection**, comme l’explique
 [Gérer sa collection](my-collection.md).
+
+### Lier des items entre eux
+
+Un item peut mener à d’autres items de votre collection, comme un livre à sa suite ou un film au livre dont il est tiré.
+Il faut pour cela une propriété de type **Item**, qu’un administrateur ajoute au type d’item. Le lien peut s’afficher
+sur un seul des deux items, ou sur les deux : « Le Messie de Dune » est la suite de « Dune », et « Dune » est suivi du
+« Messie de Dune ».
 
 ## Types d’entités et entités
 

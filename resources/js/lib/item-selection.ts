@@ -13,6 +13,8 @@ export type SelectedItem = {
     title: string | null;
     /** The entities it links to, by property id. */
     links: Record<string, StoredLink[]>;
+    /** The items that lose a link when it's deleted, by id. */
+    linked_by: string[];
 };
 
 const prefix = 'omnia.selection.';
@@ -66,9 +68,12 @@ export function withMatches(ids: string[], matches: string[]): string[] | null {
     return all.length > mostSelected ? null : all;
 }
 
-/** The properties that several items can get the same value of: not a gallery, whose images are each item's own. */
+/**
+ * The properties that several items can get the same value of: not a gallery, whose images are each item's own, nor the
+ * links to other items.
+ */
 export function bulkEditable(properties: Property[]): Property[] {
-    return properties.filter(({ kind }) => kind !== 'gallery');
+    return properties.filter(({ kind }) => kind !== 'gallery' && kind !== 'item');
 }
 
 /**

@@ -20,6 +20,7 @@ import { useWayBack } from '@/hooks/use-way-back';
 import { appLayout } from '@/layouts/page-layouts';
 import { entityPages, type LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
+import { labelsById, type LinkedItems } from '@/lib/item-links';
 import { savedImage } from '@/lib/images';
 import type { EntityType, Item, ItemType } from '@/types';
 
@@ -31,11 +32,13 @@ type Props = {
     entityTypes: EntityType[];
     /** The entities of `item`, by id. */
     linkedEntities: LinkedEntities;
+    /** The items that `item` links to, by id. */
+    linkedItems: LinkedItems;
 };
 
-export default function Show({ item, itemType, entityTypes, linkedEntities }: Props) {
+export default function Show({ item, itemType, entityTypes, linkedEntities, linkedItems }: Props) {
     const t = useTranslation();
-    const links = useEntityLinks(entityTypes, linkedEntities);
+    const links = useEntityLinks(entityTypes, linkedEntities, linkedItems);
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<ItemTarget | null>(null);
     const [history, setHistory] = useState<HistoryTarget | null>(null);
@@ -48,7 +51,7 @@ export default function Show({ item, itemType, entityTypes, linkedEntities }: Pr
     const name = itemTitle(itemType, titleValues, t);
 
     useDeletedRecords([item.id], () => router.visit(back.href, { replace: true }));
-    useDeletedRecords(Object.keys(linkedEntities), () => router.reload());
+    useDeletedRecords([...Object.keys(linkedItems), ...Object.keys(linkedEntities)], () => router.reload());
 
     return (
         <>
@@ -85,7 +88,7 @@ export default function Show({ item, itemType, entityTypes, linkedEntities }: Pr
                     <ItemProperties
                         large
                         areas={itemType.layout}
-                        labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
+                        labels={labelsById(itemType.properties)}
                         values={links.detailed(itemType.properties, item.values, itemType.layout?.fields, path)}
                         className="border-t pt-6"
                     />

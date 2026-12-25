@@ -60,10 +60,11 @@ Each entry has:
   item or entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
   `removed`) and how many images each gallery gained and lost (`galleries`), never the images themselves, the titles of
   the `entities` it links to, as they were, and the label and kind of the values associated with them (`link_values`),
-  and the ids of those that hold a date (`dates`). The `merged` entry has [properties of its
-  own](entities.md#activity-log) instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about
-  their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its
-  Google account was unlinked (`google_unlinked`).
+  the ids of those that hold a date (`dates`), and the [links to other items](items.md#activity-log) that changed, with
+  their titles (`links` and `items`). The `merged` entry has [properties of its own](entities.md#activity-log) instead.
+  Sign-in and sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email` and the
+  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -92,6 +93,8 @@ Some things are never recorded:
 - **The [views](items.md#views) that a user saves, renames or deletes:** nobody else sees them, and they change no item.
 - **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
   entered stays the same.
+- **The links that items lose when a [type is deleted](item-types.md#deleting-a-type):** its entry gives the number of
+  its items, not of those that linked to them.
 - **Positions** in the changes: a new order gets its own entry instead.
 - **A new order of the images of a gallery,** and an image sent for one until its form is saved.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
@@ -182,12 +185,14 @@ components of `resources/js/components/activity-log/`:
   all of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities`
   marks those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web
   address shows whole, after its text, and is never a link. A date shows whole too, in words. A gallery only counts its
-  images (`GalleryChange`): “2 images added, 1 removed”.
+  images (`GalleryChange`): “2 images added, 1 removed”. The links to other items compare like a list of entities, by
+  the titles they had.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
 - **Muted lines** give the rest: the IP address, “Header changed” or “Sort title changed”, the number of items deleted
   with a type, the numbers of items and entities changed by a merge, or what a property that [links to
-  entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules) was, once added or
-  deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then too, and so does a
+  entities](item-types.md#properties-that-link-to-entities) or [to items](item-types.md#properties-that-link-to-items),
+  or that has [rules](item-types.md#rules), was, once added or deleted. A number whose [default
+  filter](item-types.md#default-filter) is **Between** says so then too, and so does a
   [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable), or not,
   unlike others of its kind. A property that is no longer shared names the types that kept it.
 
@@ -209,9 +214,9 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `galleries` and `merged`
-  (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A property that the dialog
-  must show has to be added there; one that identifies someone never is;
+- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `galleries`, `links`, `items` and
+  `merged` (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A property that the
+  dialog must show has to be added there; one that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the
   `view activity log` permission. Otherwise the key itself is missing. An item's history never has it, since only its
   owner changes it.

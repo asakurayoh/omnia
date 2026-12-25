@@ -24,6 +24,7 @@ pub mod google_settings;
 pub mod help_pages;
 pub mod item_histories;
 pub mod item_images;
+pub mod item_options;
 pub mod item_selections;
 pub mod item_type_headers;
 pub mod item_type_layouts;

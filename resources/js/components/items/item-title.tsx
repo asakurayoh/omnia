@@ -35,6 +35,13 @@ export function countText({ singular, plural }: Pick<TypeName, 'singular' | 'plu
     return t('filters.results', { count, name: lowercaseName((isOne(count, t) ? singular : plural).trim()) });
 }
 
+/** How many other items lose a link when an item is deleted, or `several`; nothing when none does. */
+export function losingLinksText(count: number, t: Translate, several = false): string | undefined {
+    if (count === 0) return undefined;
+
+    return t(`item_links.losing_${several ? 'several_' : ''}${isOne(count, t) ? 'one' : 'other'}`, { count });
+}
+
 /** The end of the key of a text about `countText`, which agrees with it in gender and in number. */
 export function countForm({ gender }: Pick<TypeName, 'gender'>, count: number, t: Translate) {
     return `${gender}_${isOne(count, t) ? 'one' : 'other'}` as const;

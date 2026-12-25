@@ -2,6 +2,7 @@
 //! type.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::iter;
 
 use laravel::db;
 use laravel::str::Ulid;
@@ -24,7 +25,8 @@ pub struct SentValues {
     pub accepted: HashSet<String>,
     /// The id of the user who sends them, the only one whose images just sent a gallery can take; none without them.
     pub sender: Option<u64>,
-    /// The item or the entity, by id, whose galleries they copy images of: one that the user can see, of the same type.
+    /// The item or the entity, by id, whose galleries they copy images of, and whose links to items they can have: one
+    /// that the user can see, of the same type.
     pub copied_from: Option<Ulid>,
 }
 
@@ -68,17 +70,21 @@ impl From<&'static str> for ValueError {
 }
 
 /// The values a form sent, keyed by property id, checked against the type's `properties`: each must be one of them and
-/// pass `check`, which gives the value to store, and the required ones must have a value. Empty values are dropped.
+/// pass `check`, which gives the value to store, and the required ones must have a value. Empty values are dropped. The
+/// links to items aren't values: `actions::item_links` has already taken them out, and `errors` starts with theirs.
 /// Errors are keyed `values.<property id>`, or `values.<property id>.<row>` in a list, so they show under their field.
 pub fn resolve_values<P: TypeProperty>(
     properties: &[P],
     mut fields: HashMap<String, Value>,
+    mut errors: InvalidInput,
     check: impl Fn(&P, Value) -> Result<Value, ValueError>,
 ) -> laravel::Result<PropertyValues> {
-    let mut errors = InvalidInput::new();
     let mut values = PropertyValues::new();
 
-    for property in properties {
+    for property in properties
+        .iter()
+        .filter(|property| property.kind() != PropertyKind::Item)
+    {
         let field = format!("values.{}", property.id());
         match fields.remove(&property.id().to_string()) {
             Some(value) if !is_empty(&value) => match check(property, value) {
@@ -207,7 +213,15 @@ pub(super) fn log_type(
     if let Some(properties) = properties {
         let labels: Map<String, Value> = properties
             .iter()
-            .map(|property| (property.id().to_string(), property.label().into()))
+            .flat_map(|property| {
+                let own = (property.id().to_string(), property.label().into());
+                // As `LinkField` writes it.
+                let other = property
+                    .other_label()
+                    .map(|label| (format!("{}.other", property.id()), label.into()));
+
+                iter::once(own).chain(other)
+            })
             .collect();
         activity.properties.insert("labels".into(), labels.into());
 

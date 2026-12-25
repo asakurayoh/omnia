@@ -18,6 +18,7 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | **Link** | A web address, with an optional text to show in its place | A publisher’s website, a page about the item | No |
 | **Gallery** | Several images, in an order | Photos, a back cover, signs of wear | No |
 | **Entity** | A link to one or several shared entities | The authors of a book, the country of a publisher | Yes, unless it links to entities of the same type |
+| **Item** | A link to one or several other items of the same user; for item types only | The book that another one follows, another edition | No |
 
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
 **Header** of its type.
@@ -35,6 +36,9 @@ A **Gallery** adds to the image that an item or an entity can already have, and 
 several, each with its own name, like **Photos** and **Damage**. On an item’s card, it only goes in the area across the
 card (see [Add several images](my-collection.md#add-several-images)).
 
+An **Item** links items to each other (see [Links between items](#links-between-items)). It shows their titles on the
+card, each a link to the item’s page.
+
 ## Other fields of a property
 
 | Field | What it does |
@@ -42,18 +46,20 @@ card (see [Add several images](my-collection.md#add-several-images)).
 | **Label** | The name of the property, as users see it |
 | **Slug** | Identifies the property: lowercase letters and digits, in words joined by single hyphens, like `first-edition`. Unique within its type; two types may both have an `author` property. It follows the label until you change it |
 | **Entity type** | For an **Entity** only: which entities it links to, like **Authors**. A property of an entity type can link to entities of the same type. Until an administrator creates an entity type, **Entity** can’t be chosen |
+| **Item types** | For an **Item** only: which items it links to, those of one type, of several, or of **All item types**, even those added later. It can be the type of the property itself |
 | **Validation/Format** | For a **Text** only: what users can write (see [Formats](#formats)) |
 | **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
 | **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
 | **Precision** | For a **Date** only: what users choose (see [Precision of a date](#precision-of-a-date)) |
 | **Maximum number of images** | For a **Gallery** only: how many images it takes, from 1 to 50; 10 at first. Lowering it deletes nothing: a gallery that has more keeps its images, and takes no other until it has fewer |
-| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text**, a **Link** and a **Gallery**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** or a **Gallery** only finds the empty ones or the filled ones. With a filter, the names of an **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of the page of an item type. Without a filter, the property stays in the forms and on the cards, and its values are kept |
+| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text**, a **Link** and a **Gallery**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** or a **Gallery** only finds the empty ones or the filled ones. An **Item** has no filter, so it doesn’t have this field. With a filter, the names of an **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of the page of an item type. Without a filter, the property stays in the forms and on the cards, and its values are kept |
 | **Default filter** | For a **Number** that is **Filterable** only: how its filter starts, in [the lists](my-collection.md#filter-a-list). **Exactly** looks for one value, like a number of players; **Between** looks from one to another, like years. Users can switch to the other one |
-| **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link**, a **Gallery** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts as in its own list sorted by **Title**. The **Sort title** of a type doesn’t need this box |
-| **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
+| **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link**, a **Gallery**, an **Item** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts as in its own list sorted by **Title**. The **Sort title** of a type doesn’t need this box |
+| **Several values** | For an **Entity** or an **Item** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one. A **Two-way** property always takes several |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether something is said about each of the entities (see [A value for each entity](#a-value-for-each-entity)) |
-| **Required** | Whether the property must have a value: its field then has a `*` in the forms. A required **Yes/No** must be **Yes** or **No**, and a required **Gallery** needs at least one image |
+| **Required** | Whether the property must have a value: its field then has a `*` in the forms. A required **Yes/No** must be **Yes** or **No**, and a required **Gallery** needs at least one image. A **Two-way** property is never required |
 | **Share with other item types** | For the property of an item type only: whether other item types can use it too. The names of a shared **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of **All** |
+| **Two-way**, **Label the other way** | For a shared **Item** only: whether each link shows on both items, and what the other one says (see [Links between items](#links-between-items)) |
 
 The formats, lengths and limits are optional, and so is the precision of a date, which has [its own
 rules](#precision-of-a-date). You can change a format, a length or a limit at any time, even once items or entities have
@@ -111,6 +117,32 @@ property of an entity type, the value shows in the entity’s form and, if it ha
 
 A property has one such value at most. To change or remove it once it’s filled in, see the help page **Manage item
 types** or **Manage entity types**, depending on what you manage.
+
+## Links between items
+
+An **Item** property links an item to others of the same collection, like a book to its sequel. Users only find their
+own items in it, and see only their own links.
+
+At first, a link goes one way: with **Sequel to**, “Dune Messiah” says “Sequel to: Dune”, and “Dune” says nothing. To
+show it on both, check **Share with other item types**, then **Two-way**. Adding or removing the link on one item then
+does the same on the other.
+
+**Label the other way** is what the other item says:
+
+| Label | Label the other way | Dune Messiah says | Dune says |
+| --- | --- | --- | --- |
+| Sequel to | Prequel to | Sequel to: Dune | Prequel to: Dune Messiah |
+| Other editions | Empty | Other editions: Dune | Other editions: Dune Messiah |
+
+With a second label, users have two fields, one for each way, since a book can be the sequel to one and the prequel to
+another. They stay together in the form and on the card.
+
+- **To choose both items’ types,** name them all in **Item types**: each field only finds the items of these types.
+- **Both types should use the property.** A link to an item whose type doesn’t is kept, and shows on it once its type
+  uses the property.
+- **Once items are linked,** some of this can no longer change (see the help page **Manage item types**).
+
+When a property names several types, or all of them, each linked item says its own after its title: “Dune · Film”.
 
 ## In the form
 

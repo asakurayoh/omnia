@@ -12,9 +12,8 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::filters::{containing, indexed, narrowed};
+use crate::models::filters::{indexed, titled};
 use crate::models::gallery::values_for_page;
-use crate::models::rules::searched_number;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     EntityType, EntityTypeProperty, Formats, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, Merge,
@@ -22,8 +21,8 @@ use crate::models::{
     shown_values, values,
 };
 
-/// The most entities offered at once for a property.
-const OPTIONS: u64 = 20;
+/// The most entities, or items, offered at once for a property.
+pub(super) const OPTIONS: u64 = 20;
 
 /// One person, company or place that items refer to, like the author Frank Herbert, with a value for some of its type's
 /// properties. Entities belong to nobody: every user sees the same ones.
@@ -105,22 +104,9 @@ impl Entity {
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
     /// the digits of a number, in the order of their sort titles; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
-        // A title shows an ISBN with hyphens, but a card copies its digits only.
-        let number = searched_number(search).map(|number| containing(&number));
-        let search = search.trim();
-        let pattern = containing(search);
-        let matches = (!search.is_empty()).then(|| {
-            let matches = db::raw!(
-                "(title COLLATE ignore_case_accents LIKE {pattern} \
-                 OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
-            );
-
-            narrowed("title_key", search, matches)
-        });
-
         let options = Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
-            .filter(matches)
+            .filter(titled(search))
             .filter(!Self::id.is_in(except));
 
         SortOrder::title().sort(options).limit(OPTIONS).get().await

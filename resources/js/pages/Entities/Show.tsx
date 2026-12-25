@@ -25,6 +25,7 @@ import { useWayBack } from '@/hooks/use-way-back';
 import { appLayout } from '@/layouts/page-layouts';
 import { entityPages, type LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
+import type { LinkedItems } from '@/lib/item-links';
 import { savedImage } from '@/lib/images';
 import { cn } from '@/lib/utils';
 import type { Entity, EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
@@ -39,6 +40,8 @@ type Props = EntityUses & {
     itemTypes: ItemType[];
     /** Those that `entity`, `items` and `entities` link to, by id. */
     linkedEntities: LinkedEntities;
+    /** The items that `items` link to, by id. */
+    linkedItems: LinkedItems;
     /** A page of the user's own items that use the entity, by title, while their list is the open one. */
     items: Paginator<Item> | null;
     /** A page of the entities that link to it, by type then by title, the same way. */
@@ -53,6 +56,7 @@ export default function Show({
     entityTypes,
     itemTypes,
     linkedEntities,
+    linkedItems,
     items,
     entities,
     ownItemCounts,
@@ -62,7 +66,7 @@ export default function Show({
     const t = useTranslation();
     const { auth } = usePage<SharedProps>().props;
     const canDelete = auth.user?.permissions.includes('manage entity types') ?? false;
-    const links = useEntityLinks(entityTypes, linkedEntities);
+    const links = useEntityLinks(entityTypes, linkedEntities, linkedItems);
     const [editing, setEditing] = useState<(ValuesDialogTarget & { family: 'items' | 'entities' }) | null>(null);
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [deletingItem, setDeletingItem] = useState<ItemTarget | null>(null);
@@ -77,9 +81,11 @@ export default function Show({
     useDeletedRecords([entity.id], () => router.visit(back.href, { replace: true }));
     useDeletedRecords(
         // What uses the entity links to it: once it's deleted, only the way back is left.
-        [...(items?.data ?? entities?.data ?? []).map(({ id }) => id), ...Object.keys(linkedEntities)].filter(
-            (id) => id !== entity.id,
-        ),
+        [
+            ...(items?.data ?? entities?.data ?? []).map(({ id }) => id),
+            ...Object.keys(linkedItems),
+            ...Object.keys(linkedEntities),
+        ].filter((id) => id !== entity.id),
         () => router.reload(),
     );
 

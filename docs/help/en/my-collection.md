@@ -84,6 +84,7 @@ Each field depends on the type of its property:
 | **Link** | **Address**, and **Text to show** | An `http` or `https` address of up to 2,048 characters, and an optional text of up to 255 (see [Add a web address](#add-a-web-address)) |
 | **Gallery** | The images, then an **Add** box | Several images, up to the number beside the name of the property (see [Add several images](#add-several-images)) |
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
+| **Item** | A list to choose from | One of your other items, or several when the property allows it (see [Link an item to others](#link-an-item-to-others)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
 A property can also ask for a certain length, or for a number within limits, like a year between 1450 and 2100. An ISBN
@@ -207,6 +208,24 @@ item’s form keeps what you filled in.
 The form of the new entity can have a **+** too, like that of a publisher for its country. The next form doesn’t: to add
 what it needs, go through the **Entities** page first.
 
+## Link an item to others
+
+When the item type has a property for it, like **Sequel to**, you can link an item to others of your collection.
+
+1. In the item’s form, select the field, then type part of the title of the other item. Only your own items show, those
+   that the property accepts. When it accepts several types, each one says its own, like “Dune · Film”.
+2. Select the item. When the property takes several, it goes on a row under the search, and you can choose another one.
+   The × of a row removes it.
+3. Select **Add** or **Save**.
+
+There is no **+** button: add the other item to your collection first.
+
+Some links show on both items. The form can then have two fields, one after the other, like **Sequel to** and **Prequel
+to**: fill in the one that says what this item is. Linking “Dune Messiah” as the sequel to “Dune” also makes “Dune” the
+prequel to “Dune Messiah”, and removing the link on one removes it on the other.
+
+If the forms of both items are open at the same time, the last one you save decides whether they are linked.
+
 ## Read your collection
 
 Items show one card each, starting with the last one added, unless you [sort the list](#sort-a-list) another way. A card
@@ -247,6 +266,9 @@ last card, move between pages. The page is in the address, so you can reload or 
 
 To find some of the items of a type, [filter its list](#filter-a-list). To find those of an author, whatever their type,
 see [their items](#see-the-items-of-an-author-or-another-entity).
+
+The titles of the items [linked to this one](#link-an-item-to-others) are links with a dotted underline: select one to
+open its [page](#open-the-page-of-an-item).
 
 ### Follow an author or another entity
 
@@ -309,8 +331,8 @@ time.
 ## Filter a list
 
 The page of an item type has a filter for each property that the administrators chose to filter by: usually every one
-but the **Long text**, **Link** and **Gallery** ones. Without any filter, the page has no **Filters**. **All** never has
-any, since the types don’t have the same properties.
+but the **Long text**, **Link** and **Gallery** ones. An **Item** property never has a filter. Without any filter, the
+page has no **Filters**. **All** never has any, since the types don’t have the same properties.
 
 1. Open [the page of a type](#see-the-items-of-one-type), like **Books**. On a computer, the filters are at the right of
    the list. On a phone or a tablet, select **Filters**, under the title: they open in a panel.
@@ -394,13 +416,14 @@ To add an item that looks like one you have, like the next volume of a series, c
 again.
 
 1. On the item’s card, select **Copy**. The form of a new item opens, with “Copied from Dune.” under its title. The
-   values, the image and those of the galleries are already filled in.
+   values, the image, those of the galleries and the links to other items are already filled in.
 2. Change what differs. You can also replace or remove the [image](#add-an-image), then get the original’s back with
    **Restore the previous image**.
 3. Select **Add**, or the arrow beside it to [add several in a row](#add-several-in-a-row).
 
 Nothing is added before that: **Cancel** leaves your collection as it was. The original never changes, and the copy has
-its own images: deleting one item leaves the other’s in place.
+its own images: deleting one item leaves the other’s in place. When a link shows on both items, the linked items show
+the copy too.
 
 The values are checked like those of any new item. One that is no longer accepted has to be
 [corrected](#correct-a-value-that-is-refused), and **Save despite this error** has to be checked again. If the original
@@ -420,6 +443,8 @@ The changes are grouped by day, newest first:
 - An image shows as **Added**, **Replaced** or **Removed**, without the image itself.
 - A gallery shows how many images it gained and lost, like “2 images added, 1 removed”. A new order alone isn’t in the
   history.
+- A link to another item shows by the title of that item. When it shows on both items, it’s in the history of both, even
+  if you changed it on one only. Deleting an item also shows in the history of each item that loses its link to it.
 
 When there are many changes, select **Show more**, at the bottom, for the older ones. The history can’t bring back an
 old value: to use it again, [edit the item](#edit-an-item).
@@ -433,8 +458,9 @@ an administrator makes to the item type doesn’t show in it.
 1. On the item’s card or on [its page](#open-the-page-of-an-item), select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection, with its images. This can’t be undone. You stay on the same page, or go to the
-last one of the list if that was its only item. From the item’s page, you go back to the list.
+The item is removed from your collection, with its images. This can’t be undone. The items [linked to
+it](#link-an-item-to-others) lose their link, even a required one: the confirmation says how many. You stay on the same
+page, or go to the last one of the list if that was its only item. From the item’s page, you go back to the list.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.
 
@@ -460,7 +486,8 @@ out or close the tab.
 ### Edit a property of the items selected
 
 1. Select **Edit a property**.
-2. Choose the **Property**. A **Gallery** isn’t in the list: change the images of each item in its own form.
+2. Choose the **Property**. A **Gallery** or an **Item** isn’t in the list: change the images and the links of each item
+   in its own form.
 3. Choose the **Action**:
    - **Add**, for a property that takes several entities, like the authors of a book: adds the ones you choose after
      those that each item has. An item that already has them doesn’t change. When the property [associates a value with
@@ -481,7 +508,8 @@ The items stay selected, so you can edit another property.
 1. Select **Delete**. Omnia names the items that go.
 2. Select the button that says how many, like **Delete 3 books**.
 
-The items are removed from your collection, with their images, and the selection ends. This can’t be undone.
+The items are removed from your collection, with their images, and the selection ends. This can’t be undone. The other
+items [linked to them](#link-an-item-to-others) lose their link: Omnia says how many before you confirm.
 
 ### When nothing changes
 

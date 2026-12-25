@@ -1,5 +1,6 @@
 import { DateField } from '@/components/dates/date-field';
 import { EntityCombobox } from '@/components/items/entity-combobox';
+import { ItemCombobox } from '@/components/items/item-combobox';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,6 +11,8 @@ type Choice = 'unset' | 'yes' | 'no';
 
 type Props = {
     property: Pick<Property, 'required' | 'entity_type_id' | 'rules'> & {
+        /** Those of a property that links to items, which a value associated with an entity never does. */
+        links?: Pick<Property, 'id' | 'linked_item_types'>;
         kind: Exclude<PropertyKind, 'url' | 'gallery'>;
     };
     id: string;
@@ -46,6 +49,20 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     required={property.required}
                     invalid={invalid}
                 />
+            );
+        case 'item':
+            return (
+                property.links && (
+                    <ItemCombobox
+                        property={property.links}
+                        id={id}
+                        label={label}
+                        value={value}
+                        onChange={onChange}
+                        required={property.required}
+                        invalid={invalid}
+                    />
+                )
             );
         case 'date':
             return (

@@ -18,9 +18,12 @@ import type { Formats } from '@/lib/formats';
 import type { CardFields } from '@/lib/item-layout';
 import type { StoredValues } from '@/lib/item-values';
 import { uncopiedHyphen } from '@/lib/property-rules';
-import type { Entity, EntityType, Property } from '@/types';
+import type { LinkedItems } from '@/lib/item-links';
+import type { Entity, EntityType, LinkedItem, Property } from '@/types';
 
-/** The entities that the items or the entities of a page name, by the ids of their types. */
+const noItems: LinkedItems = {};
+
+/** The entities that the items or the entities of a page name, by the ids of their types, and the items they link to. */
 export type EntityLinks = {
     typeOf: (entityType: string | null | undefined) => EntityType | undefined;
     /** The title of an entity the page knows, or “Untitled author”. */
@@ -34,16 +37,25 @@ export type EntityLinks = {
     detailed: (properties: Property[], values: StoredValues, fields?: CardFields, path?: string) => CardValues;
     /** The heading of an entity; `others` are entities it links to that the page may not know. */
     headingOf: (entity: Entity, others?: LinkedEntities) => Heading;
+    /** An item that another one links to. */
+    itemOf: (id: string) => LinkedItem | undefined;
+    /** Keeps an item chosen in a field, as `remember` does. */
+    rememberItem: (id: string, item: LinkedItem) => void;
     /** Keeps an entity chosen in a field, or just added, which the page has only once something saved links to it. */
     remember: (entity: Entity, title?: string | null) => void;
 };
 
-/** `entityTypes` have their properties; `linked` are the entities in use. */
-export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities): EntityLinks {
+/** `entityTypes` have their properties; `linked` are the entities in use, and `linkedItems` the items. */
+export function useEntityLinks(
+    entityTypes: EntityType[],
+    linked: LinkedEntities,
+    linkedItems: LinkedItems = noItems,
+): EntityLinks {
     const t = useTranslation();
     const formats = useFormats();
     const types = new Map(entityTypes.map((type) => [type.id, type]));
     const [chosen, setChosen] = useState<LinkedEntities>({});
+    const [chosenItems, setChosenItems] = useState<LinkedItems>({});
 
     const typeOf: EntityLinks['typeOf'] = (entityType) => types.get(entityType ?? '');
     const nameOf: NameOf = (id, entityType) =>
@@ -61,6 +73,7 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
                 hyphen,
             ),
         });
+    const itemOf: EntityLinks['itemOf'] = (id) => linkedItems[id] ?? chosenItems[id];
     const headingOf: EntityLinks['headingOf'] = (entity, others) => {
         const type = types.get(entity.entity_type_id);
 
@@ -76,7 +89,9 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
         nameOf,
         named: (properties, values) => withTitles(properties, values, entityWith(), formats),
         detailed: (properties, values, fields, path) =>
-            withDetails(properties, values, entityWith(uncopiedHyphen), formats, fields, path),
+            withDetails(properties, values, entityWith(uncopiedHyphen), formats, fields, path, { of: itemOf, t }),
+        itemOf,
+        rememberItem: (id, item) => setChosenItems((known) => ({ ...known, [id]: item })),
         headingOf,
         remember,
     };
@@ -88,6 +103,8 @@ const noLinks = (formats: Formats): EntityLinks => ({
     nameOf: (id) => id,
     named: (properties, values) => shownTexts(properties, values, formats),
     detailed: (properties, values) => withDetails(properties, values, (id) => ({ name: id, values: {} }), formats),
+    itemOf: () => undefined,
+    rememberItem: () => {},
     headingOf: () => ({ title: null, subtitle: '' }),
     remember: () => {},
 });

@@ -12,7 +12,7 @@ use crate::actions::entities;
 use crate::actions::images::ImageChange;
 use crate::models::{
     Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, ItemType, List, ListOrder, ListPreference, ListViews,
-    PropertyFilters, SentFilters, SentOrder, User,
+    PropertyFilters, SentFilters, SentOrder, ShownLinks, User,
 };
 use crate::support::{forms, pagination, way_back};
 
@@ -115,6 +115,8 @@ pub async fn show(
         (&shown, &entity_types),
     )
     .await?;
+    let links = ShownLinks::of(items.as_ref().map_or(&[], |items| items.items())).await?;
+    let items = items.map(|items| items.map(|item| links.show(item)));
     let item_counts = if user.can(EntityTypePolicy::manage, ()).await? {
         Item::counts_by_entity(&ids, None).await?
     } else {
@@ -129,6 +131,7 @@ pub async fn show(
             entityTypes => entity_types,
             itemTypes => item_types,
             linkedEntities => linked_entities,
+            linkedItems => links.items,
             items,
             entities,
             ownItemCounts => own_item_counts,

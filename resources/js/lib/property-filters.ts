@@ -31,17 +31,24 @@ export const maxSearchLength = 255;
 
 /** Whether a property of this kind has a filter until its administrator says otherwise, as on the server. */
 export function filterableByDefault(kind: PropertyKind): boolean {
-    return kind !== 'long_text' && kind !== 'url' && kind !== 'gallery';
+    return canBeFilterable(kind) && kind !== 'long_text' && kind !== 'url' && kind !== 'gallery';
+}
+
+/** Whether the lists can have a filter for a property of this kind at all, as on the server. */
+export function canBeFilterable(kind: PropertyKind): boolean {
+    return kind !== 'item';
 }
 
 /** Whether the lists have a filter for a property. */
 export function isFilterable({ kind, filterable }: Pick<Property, 'kind' | 'filterable'>): boolean {
-    return filterable ?? filterableByDefault(kind);
+    return canBeFilterable(kind) && (filterable ?? filterableByDefault(kind));
 }
 
 /** Whether the lists can be sorted by a property once its administrator says so, as on the server. */
 export function canBeSortable({ kind, multiple }: Pick<Property, 'kind' | 'multiple'>): boolean {
-    return kind !== 'long_text' && kind !== 'url' && kind !== 'gallery' && !(kind === 'entity' && multiple);
+    const never: PropertyKind[] = ['long_text', 'url', 'gallery', 'item'];
+
+    return !never.includes(kind) && !(kind === 'entity' && multiple);
 }
 
 /** Whether the lists can be sorted by it. */
@@ -126,6 +133,8 @@ export function modesOf(kind: PropertyKind): FilterMode[] {
         boolean: [],
         url: [],
         gallery: [],
+        // It has no filter.
+        item: [],
     };
 
     return byValue[kind].length > 0 ? [...byValue[kind], 'empty', 'filled'] : [];

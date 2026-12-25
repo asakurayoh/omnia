@@ -12,7 +12,7 @@ import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
 import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
 import { ItemList } from '@/components/items/item-list';
-import { addText, countForm, countText, emptyTitle, itemTitle } from '@/components/items/item-title';
+import { addText, countForm, countText, emptyTitle, itemTitle, losingLinksText } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
 import { SelectionBar, SelectionBox } from '@/components/items/selection-panel';
 import { Pagination } from '@/components/pagination';
@@ -26,6 +26,7 @@ import { entityPages, type LinkedEntities } from '@/lib/entity-links';
 import { isGallery } from '@/lib/galleries';
 import { useTranslation } from '@/lib/i18n';
 import { type EntityRef, untitled } from '@/lib/item-header';
+import { type LinkedItems, losingLinks } from '@/lib/item-links';
 import { bulkEditable, commonProperties, type SelectedItem } from '@/lib/item-selection';
 import { entityListHref } from '@/lib/property-filters';
 import type {
@@ -54,6 +55,8 @@ type Props = {
     items: Paginator<Item>;
     /** The entities of `items`, and `entity`, by id. */
     linkedEntities: LinkedEntities;
+    /** The items that `items` link to, by id. */
+    linkedItems: LinkedItems;
     /** Those that `items` match, on the page of a type. */
     filters: AppliedFilters;
     sort: ListSort;
@@ -68,12 +71,13 @@ export default function Collection({
     entityTypes,
     items,
     linkedEntities,
+    linkedItems,
     filters,
     sort,
     views,
 }: Props) {
     const t = useTranslation();
-    const links = useEntityLinks(entityTypes, linkedEntities);
+    const links = useEntityLinks(entityTypes, linkedEntities, linkedItems);
     const nameOf = (item: Item, itemType: ItemType) =>
         itemTitle(itemType, links.named(itemType.properties, item.values), t);
     const { auth } = usePage<SharedProps>().props;
@@ -101,10 +105,14 @@ export default function Collection({
                 item_type_id: itemType.id,
                 title: nameOf(item, itemType),
                 links: Object.fromEntries(links),
+                linked_by: item.linked_by,
             },
         ];
     });
-    useDeletedRecords([...items.data.map(({ id }) => id), ...Object.keys(linkedEntities)], () => router.reload());
+    useDeletedRecords(
+        [...items.data.map(({ id }) => id), ...Object.keys(linkedItems), ...Object.keys(linkedEntities)],
+        () => router.reload(),
+    );
     const selection = useItemSelection(itemTypeId, shownItems, items.total);
     const [bulkEditing, setBulkEditing] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState<SelectedItem[] | null>(null);
@@ -321,6 +329,7 @@ export default function Collection({
                                 names: t.list(selected.map(selectedName)),
                             })}
                         </span>
+                        <span className="block">{losingLinksText(losingLinks(selected), t, selected.length > 1)}</span>
                         <span className="block">{t('selection.delete_final')}</span>
                     </>
                 )}

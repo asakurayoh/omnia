@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
-import { type Translate, useTranslation } from '@/lib/i18n';
+import { isOne, type Translate, useTranslation } from '@/lib/i18n';
 import { fieldChoices } from '@/lib/entity-fields';
 import {
     entriesOf,
@@ -33,6 +33,7 @@ import {
     withOwnType,
 } from '@/lib/item-header';
 import { fitsArea } from '@/lib/item-layout';
+import { typesLeftOut } from '@/lib/item-links';
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { addableShared, draftOfShared, sharedPartOf } from '@/lib/shared-properties';
@@ -165,6 +166,22 @@ export function PropertyList({
         }
         if (used && before.entity_type_id !== property.entity_type_id) {
             return { title: t('properties.entity_type_used_title', { name: property.label }), description: used };
+        }
+        if (used && !!before.two_way !== !!property.two_way) {
+            return { title: t('properties.two_way_used_title', { name: property.label }), description: used };
+        }
+        if (used && !!before.other_label !== !!property.other_label) {
+            return { title: t('properties.other_label_used_title', { name: property.label }), description: used };
+        }
+        const linkedTypes = links?.linkedTypeCounts?.[property.id ?? ''] ?? {};
+        const leftOut = typesLeftOut(before?.linked_item_types, property.linked_item_types, Object.keys(linkedTypes));
+        if (leftOut.length > 0) {
+            const count = leftOut.reduce((sum, type) => sum + linkedTypes[type], 0);
+
+            return {
+                title: t('properties.linked_types_used_title', { name: property.label }),
+                description: t(`properties.linked_types_used_${isOne(count, t) ? 'one' : 'other'}`, { count }),
+            };
         }
         const several = before && !property.multiple && severalIn(property);
         if (several) {

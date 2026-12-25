@@ -23,11 +23,12 @@ are for, see [Item types, properties and items](concepts.md).
 3. Select **Properties →**. If the slug is already used, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
-   it takes **Several values**, each with a value of its own or not, like the role of each actor in a film. A **Text**
-   can ask for an ISBN or a barcode, a **Number** can have limits, and a **Date** can always be a year, a month or a
-   day. The fields are described in [Property types](property-kinds.md). Drag the properties by their grip to order
-   them. **Add a shared property** shows when there is one to add: see [Share a property between item
-   types](#share-a-property-between-item-types).
+   it takes **Several values**, each with a value of its own or not, like the role of each actor in a film. An **Item**,
+   like the book that another one follows, asks for its **Item types**: choose **All item types** to link to the type
+   you are creating, or add the property once it’s created. A **Text** can ask for an ISBN or a barcode, a **Number**
+   can have limits, and a **Date** can always be a year, a month or a day. The fields are described in [Property
+   types](property-kinds.md). Drag the properties by their grip to order them. **Add a shared property** shows when
+   there is one to add: see [Share a property between item types](#share-a-property-between-item-types).
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -37,11 +38,11 @@ are for, see [Item types, properties and items](concepts.md).
    them there, the cards show only their header.
 9. Select **Create**.
 
-If you go back to **Properties** and remove a property, or change its type to **Long text**, **Yes/No**, **Link** or
-**Gallery**, the header drops it; when no template is left, the suggested header comes back. The header also drops the
-[fields chosen for an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity
-type**, and so does the card layout. The card layout keeps its properties where you put them, even renamed: a property
-you remove leaves the card, and a property you add goes to **Available properties**.
+If you go back to **Properties** and remove a property, or change its type to **Long text**, **Yes/No**, **Link**,
+**Gallery** or **Item**, the header drops it; when no template is left, the suggested header comes back. The header also
+drops the [fields chosen for an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same
+**Entity type**, and so does the card layout. The card layout keeps its properties where you put them, even renamed: a
+property you remove leaves the card, and a property you add goes to **Available properties**.
 
 ## Set up the header
 
@@ -155,8 +156,9 @@ you stay on the header.
 
 ### When no property can be the title
 
-If the type has only **Long text**, **Yes/No**, **Link** and **Gallery** properties, the step has no template and items
-show “Untitled book”. Add a **Text**, **Number**, **Date** or **Entity** property to the type to give its items a title.
+If the type has only **Long text**, **Yes/No**, **Link**, **Gallery** and **Item** properties, the step has no template
+and items show “Untitled book”. Add a **Text**, **Number**, **Date** or **Entity** property to the type to give its
+items a title.
 
 ## Set up the card layout
 
@@ -277,8 +279,8 @@ The card’s **Configure** menu opens the rest, each in its own dialog:
 
 ### Delete a property used in the header
 
-When you delete a property that the header uses, or change its type to **Long text**, **Yes/No**, **Link** or
-**Gallery**, which can’t be in a title or a subtitle:
+When you delete a property that the header uses, or change its type to **Long text**, **Yes/No**, **Link**, **Gallery**
+or **Item**, which can’t be in a title or a subtitle:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.
@@ -317,14 +319,28 @@ You can delete a **Gallery** even while items have images in it. When you save t
 images go: select **Save and delete** to delete them, for every user, or **Cancel** to go back to the properties.
 Deleted images can’t be recovered. The **Type** of a **Gallery** can’t change as long as an item has an image in it.
 
+### Change a property that links items
+
+Once items are linked through an **Item** property, the rules above apply, and some of its other fields can’t change
+either, since the links depend on them. A small dialog says why:
+
+- **Two-way** can’t be checked nor unchecked.
+- **Label the other way** can’t be added nor removed. You can change its text.
+- **Item types** keeps the types of the items that others are linked to. You can add types at any time.
+- A **Two-way** property can’t stop being shared.
+
+To change one of these, users have to remove the links first. See [Links between
+items](property-kinds.md#links-between-items) for what these fields do.
+
 ## Share a property between item types
 
 When several types need the same property, like a year for books, records and films, define it once and share it. A
 change of its label or its limits then applies to every type that uses it.
 
-These are the same for every type: the label, the slug, the type, the entity type, **Several values**, the value of each
-entity, the format, lengths, limits and precision, **Filterable**, the default filter, and **Sortable**. Each type keeps
-its own **Required**, the order of its properties, its header, its sort title and its card.
+These are the same for every type: the label, the slug, the type, the entity type or the item types, **Two-way** and the
+label the other way, **Several values**, the value of each entity, the format, lengths, limits and precision,
+**Filterable**, the default filter, and **Sortable**. Each type keeps its own **Required**, the order of its properties,
+its header, its sort title and its card.
 
 ### Create a shared property
 
@@ -390,5 +406,10 @@ under it in the menu of a phone or a tablet, follow it.
 ## Delete an item type
 
 Select the card’s delete button (the bin), then **Delete**. Its properties are deleted too, and so are its items, in
-every user’s collection: when the type has items, the confirmation says how many, like “Its properties and its 12
-books will be deleted too.” This can’t be undone.
+every user’s collection: when the type has items, the confirmation says how many, like “Its properties and its 12 books
+will be deleted too.” This can’t be undone.
+
+The [links to these items](property-kinds.md#links-between-items) are removed from the items of other types, and the
+confirmation says how many lose one. Omnia refuses to delete the type when a property of another type, or a shared one
+that no type uses, links to its items alone, since it would link to nothing: add another type to its **Item types**, or
+delete it first. A shared property that only this type uses, and that links to its items alone, is deleted with it.

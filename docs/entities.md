@@ -109,8 +109,9 @@ changes.
   entity types](entity-types.md#locks) keep a title from the old header out.
 - **A migration that adds a column to the types fills them,** and takes the fill out of the migration that had it:
   `Titles` reads the types with every column that the models have today, so an earlier migration can't. The last one is
-  `2026_12_25_000003_add_has_page_to_entity_types`. `tests/sort_titles.rs` migrates a database with data from before the
-  titles were stored, `tests/fixtures/before-sort-lists.sql`, and fails when the fill is in the wrong one.
+  `2026_12_25_000005_create_item_links_table`, whose columns are those of the types' properties. `tests/sort_titles.rs`
+  migrates a database with data from before the titles were stored, `tests/fixtures/before-sort-lists.sql`, and fails
+  when the fill is in the wrong one.
 
 These copies sort the lists, search and compare titles, and name the item or the entity in the [activity
 log](activity-log.md). The lists and the cards never show them: they read the entities each time (see [the items'
@@ -279,6 +280,7 @@ a title. With none, there is nothing.
 | `entities` | A page of 30 of the entities, by type in the administrators' order, then by title (`Entity::naming`), or `null` the same way |
 | `ownItemCounts`, `itemCounts`, `entityCounts` | Those of [the page of a type](#routes), for this entity alone. `entityCounts` is for everyone here, since everyone sees these entities |
 | `linkedEntities` | Those that the entity, the items and the entities shown link to (`Entity::linked_to_all`, one query) |
+| `linkedItems` | The items that the items shown [link to](items.md#links-to-other-items), as on [My collection](items.md#routes) |
 | `entity`, `entityType`, `entityTypes`, `itemTypes` | The entity, and the types with their properties |
 
 - **A `?page=` past the last one** redirects to the last one, as on the other lists.

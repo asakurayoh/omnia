@@ -5,6 +5,7 @@ import {
     HashIcon,
     ImagesIcon,
     InfoIcon,
+    LibraryIcon,
     LinkIcon,
     type LucideIcon,
     ToggleRightIcon,
@@ -18,6 +19,7 @@ import { modeLabels } from '@/components/filters/filter-field';
 import { numberFilters } from '@/components/filters/range-fields';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { precisionRefusal, precisionTitle } from '@/components/types/precision-refusal';
+import { ItemTypesField } from '@/components/types/item-types-field';
 import { RulesFields } from '@/components/types/rules-fields';
 import { SharedPropertyNote } from '@/components/types/shared-property-note';
 import { useTypeFamily } from '@/components/types/type-family';
@@ -36,13 +38,13 @@ import { useShake } from '@/hooks/use-shake';
 import { fieldChoices } from '@/lib/entity-fields';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
-import { canBeSortable, filterableByDefault, isFilterable, isSortable } from '@/lib/property-filters';
+import { canBeFilterable, canBeSortable, filterableByDefault, isFilterable, isSortable } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { isPrecisionField, type PrecisionField, sharedErrors, type SharedRefusal } from '@/lib/property-errors';
 import { propertiesUsing, sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
-import type { LinkValue, LinkValueKind, NumberFilter, PropertyDraft, PropertyKind } from '@/types';
+import type { LinkedItemTypes, LinkValue, LinkValueKind, NumberFilter, PropertyDraft, PropertyKind } from '@/types';
 
 type KindOption<T extends PropertyKind = PropertyKind> = {
     kind: T;
@@ -65,12 +67,13 @@ export const propertyKinds: KindOption[] = [
     { kind: 'url', icon: GlobeIcon, label: 'properties.kind_url', hint: 'properties.kind_url_hint' },
     { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
     { kind: 'gallery', icon: ImagesIcon, label: 'properties.kind_gallery', hint: 'properties.kind_gallery_hint' },
+    { kind: 'item', icon: LibraryIcon, label: 'properties.kind_item', hint: 'properties.kind_item_hint' },
 ];
 
-/** What can be associated with an entity: anything but a long text, a web address or a gallery. */
+/** What can be associated with an entity: anything but a long text, a web address, a gallery or an item. */
 const linkValueKinds = propertyKinds.filter(
     (option): option is KindOption<LinkValueKind> =>
-        option.kind !== 'long_text' && option.kind !== 'url' && option.kind !== 'gallery',
+        option.kind !== 'long_text' && option.kind !== 'url' && option.kind !== 'gallery' && option.kind !== 'item',
 );
 
 /** The kind's option, its icon and its label. */
@@ -128,6 +131,8 @@ type Errors = Partial<
         | 'label'
         | 'slug'
         | 'entity_type_id'
+        | 'linked_item_types'
+        | 'other_label'
         | 'link_value.label'
         | 'link_value.entity_type_id'
         | `${RulesPath}.${LimitName}`,
@@ -148,6 +153,9 @@ const noLinkValue: LinkValue = { label: '', kind: 'text', entity_type_id: null, 
 const refusalTitles: Record<Exclude<SharedRefusal['field'], PrecisionField>, TranslationKey> = {
     kind: 'properties.kind_used_title',
     entity_type_id: 'properties.entity_type_used_title',
+    two_way: 'properties.two_way_used_title',
+    other_label: 'properties.other_label_used_title',
+    linked_item_types: 'properties.linked_types_used_title',
     multiple: 'properties.multiple_used_title',
 };
 
@@ -176,6 +184,9 @@ function PropertyForm({
     const [share, setShare] = useState(property?.share ?? false);
     const [entityType, setEntityType] = useState(property?.entity_type_id ?? null);
     const [multiple, setMultiple] = useState(property?.multiple ?? false);
+    const [itemTypes, setItemTypes] = useState<LinkedItemTypes>(property?.linked_item_types ?? []);
+    const [twoWay, setTwoWay] = useState(property?.two_way ?? false);
+    const [otherLabel, setOtherLabel] = useState(property?.other_label ?? '');
     const [associates, setAssociates] = useState(!!property?.link_value);
     const [linkValue, setLinkValue] = useState(property?.link_value ?? noLinkValue);
     const [rules, setRules] = useState(rulesDraftOf(property?.rules));
@@ -201,6 +212,8 @@ function PropertyForm({
             label,
             slug: slugText,
             entity_type_id: entityType,
+            linked_item_types: itemTypes,
+            other_label: [otherLabel, label],
             rules,
             link_value: { ...linkValue, rules: linkRules },
         },
@@ -208,9 +221,15 @@ function PropertyForm({
         clearErrors,
     );
     const isEntity = kind === 'entity';
+    const isItem = kind === 'item';
+    // Kept while it isn't shared, like what other kinds have.
+    const isTwoWay = isItem && twoWay && (isShared || share);
     const linkFields = {
         entity_type_id: isEntity ? entityType : null,
-        multiple: isEntity && multiple,
+        multiple: isTwoWay || ((isEntity || isItem) && multiple),
+        linked_item_types: isItem ? itemTypes : null,
+        two_way: isTwoWay,
+        other_label: (isTwoWay && otherLabel.trim()) || null,
         link_value:
             isEntity && multiple && associates
                 ? {
@@ -231,22 +250,27 @@ function PropertyForm({
         slugText === property.slug &&
         kind === property.kind &&
         sameRules(rulesOf(kind, rules), property.rules) &&
-        filterable === isFilterable(property) &&
+        (filterable && canBeFilterable(kind)) === isFilterable(property) &&
         default_filter === (property.default_filter ?? 'exactly') &&
         (canSort && sortable) === isSortable(property) &&
         linkFields.entity_type_id === (property.entity_type_id ?? null) &&
         linkFields.multiple === (property.multiple ?? false) &&
+        sameItemTypes(linkFields.linked_item_types, property.linked_item_types) &&
+        linkFields.two_way === (property.two_way ?? false) &&
+        linkFields.other_label === (property.other_label ?? null) &&
         sameLinkValue(linkFields.link_value, property.link_value);
-    const unchanged = commonUnchanged && required === property.required && share === (property.share ?? false);
+    // The first of a series is the sequel to nothing.
+    const isRequired = required && !isTwoWay;
+    const unchanged = commonUnchanged && isRequired === property.required && share === (property.share ?? false);
     const submitted = {
         id: property?.id,
         key: property?.key ?? newKey,
         label: label.trim(),
         slug: slugText,
         kind,
-        required,
+        required: isRequired,
         rules: rulesOf(kind, rules),
-        filterable,
+        filterable: filterable && canBeFilterable(kind),
         default_filter,
         sortable: canSort && sortable,
         ...linkFields,
@@ -309,6 +333,8 @@ function PropertyForm({
         }
 
         if (isEntity && !entityType) found.entity_type_id = 'errors.required';
+        if (isItem && itemTypes.length === 0) found.linked_item_types = 'errors.required';
+        if (linkFields.other_label === label.trim()) found.other_label = 'errors.other_label_same';
         const associated = linkFields.link_value;
         if (associated && !associated.label) found['link_value.label'] = 'errors.required';
         if (associated?.kind === 'entity' && !associated.entity_type_id) {
@@ -350,6 +376,16 @@ function PropertyForm({
 
         onSubmit(submitted);
     };
+
+    const twoWayFields = (
+        <TwoWayFields
+            checked={twoWay}
+            onCheckedChange={setTwoWay}
+            otherLabel={otherLabel}
+            onOtherLabelChange={setOtherLabel}
+            error={errors.other_label}
+        />
+    );
 
     return (
         <>
@@ -401,7 +437,7 @@ function PropertyForm({
                         <KindField
                             id="property-kind"
                             label={t('properties.kind')}
-                            kinds={propertyKinds}
+                            kinds={propertyKinds.filter((option) => option.kind !== 'item' || sharing)}
                             value={kind}
                             onChange={(chosen) => {
                                 setKind(chosen);
@@ -446,18 +482,38 @@ function PropertyForm({
                                 )}
                             </>
                         )}
-                        <Field orientation="horizontal">
-                            <Checkbox
-                                id="property-filterable"
-                                checked={filterable}
-                                onCheckedChange={(checked) => {
-                                    setFilterable(checked === true);
-                                    setFilterableEdited(true);
-                                }}
+                        {isItem && (
+                            <ItemTypesField
+                                id="property-item-types"
+                                value={itemTypes}
+                                onChange={setItemTypes}
+                                error={errors.linked_item_types}
                             />
-                            <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
-                            <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
-                        </Field>
+                        )}
+                        {isItem && !isTwoWay && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-multiple"
+                                    checked={multiple}
+                                    onCheckedChange={(checked) => setMultiple(checked === true)}
+                                />
+                                <FieldLabel htmlFor="property-multiple">{t('properties.multiple')}</FieldLabel>
+                            </Field>
+                        )}
+                        {canBeFilterable(kind) && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-filterable"
+                                    checked={filterable}
+                                    onCheckedChange={(checked) => {
+                                        setFilterable(checked === true);
+                                        setFilterableEdited(true);
+                                    }}
+                                />
+                                <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
+                            </Field>
+                        )}
                         {kind === 'number' && filterable && (
                             <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />
                         )}
@@ -472,7 +528,7 @@ function PropertyForm({
                                 <FieldHelp label={t('common.help')}>{t('properties.sortable_description')}</FieldHelp>
                             </Field>
                         )}
-                        {typeName !== undefined && (
+                        {typeName !== undefined && !isTwoWay && (
                             <Field orientation="horizontal">
                                 <Checkbox
                                     id="property-required"
@@ -495,6 +551,10 @@ function PropertyForm({
                                 </FieldHelp>
                             </Field>
                         )}
+                        {isItem && !isShared && share && (
+                            <div className="ml-2 flex flex-col gap-4 border-l pl-4">{twoWayFields}</div>
+                        )}
+                        {isItem && isShared && twoWayFields}
                         {property && sharedId && (
                             <SharedPropertyNote
                                 property={{ id: sharedId, label: property.label }}
@@ -545,6 +605,59 @@ function PropertyForm({
                     onClose={() => setLosing(null)}
                     onConfirm={() => saveShared(losing ?? 0)}
                 />
+            )}
+        </>
+    );
+}
+
+function sameItemTypes(a: LinkedItemTypes | null | undefined, b: LinkedItemTypes | null | undefined): boolean {
+    if (!Array.isArray(a) || !Array.isArray(b)) return (a ?? null) === (b ?? null);
+
+    return a.length === b.length && a.every((type) => b.includes(type));
+}
+
+/** Whether the links of a shared property show on both items, and what the other one says. */
+function TwoWayFields({
+    checked,
+    onCheckedChange,
+    otherLabel,
+    onOtherLabelChange,
+    error,
+}: {
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    otherLabel: string;
+    onOtherLabelChange: (label: string) => void;
+    error: string | undefined;
+}) {
+    const t = useTranslation();
+
+    return (
+        <>
+            <Field orientation="horizontal">
+                <Checkbox
+                    id="property-two-way"
+                    checked={checked}
+                    onCheckedChange={(checked) => onCheckedChange(checked === true)}
+                />
+                <FieldLabel htmlFor="property-two-way">{t('properties.two_way')}</FieldLabel>
+                <FieldHelp label={t('common.help')}>{t('properties.two_way_description')}</FieldHelp>
+            </Field>
+            {checked && (
+                <Field data-invalid={!!error}>
+                    <div className="flex items-center gap-1.5">
+                        <FieldLabel htmlFor="property-other-label">{t('properties.other_label')}</FieldLabel>
+                        <FieldHelp label={t('common.help')}>{t('properties.other_label_description')}</FieldHelp>
+                    </div>
+                    <Input
+                        id="property-other-label"
+                        value={otherLabel}
+                        onChange={(event) => onOtherLabelChange(event.target.value)}
+                        autoComplete="off"
+                        aria-invalid={!!error}
+                    />
+                    <FieldError>{t.message(error)}</FieldError>
+                </Field>
             )}
         </>
     );

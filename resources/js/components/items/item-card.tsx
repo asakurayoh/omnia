@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
+import { labelsById } from '@/lib/item-links';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { cn } from '@/lib/utils';
 import type { TypeHeader, ItemAreas, ItemType } from '@/types';
@@ -57,7 +58,7 @@ export function ItemCard({
                     singular={itemType.singular}
                     header={itemType.header}
                     areas={itemType.layout}
-                    labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
+                    labels={labelsById(itemType.properties)}
                     titleValues={titleValues}
                     values={values}
                     image={image}

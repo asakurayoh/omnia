@@ -1,10 +1,11 @@
 import { router } from '@inertiajs/react';
 
 import { DeleteDialog } from '@/components/delete-dialog';
-import { itemTitle, toastItem } from '@/components/items/item-title';
+import { itemTitle, losingLinksText, toastItem } from '@/components/items/item-title';
 import { rememberDeleted } from '@/hooks/use-deleted-records';
 import type { EntityLinks } from '@/hooks/use-entity-links';
 import { useTranslation } from '@/lib/i18n';
+import { losingLinks } from '@/lib/item-links';
 import type { Item, ItemType } from '@/types';
 
 /** An item with its type, to delete it. */
@@ -39,7 +40,9 @@ export function DeleteItemDialog({
         <DeleteDialog
             target={target}
             title={(target) => t('items.delete_title', { name: itemTitle(target.itemType, titleValues(target), t) })}
-            description={() => t('items.delete_description')}
+            description={({ item }) =>
+                [t('items.delete_description'), losingLinksText(losingLinks([item]), t)].filter(Boolean).join(' ')
+            }
             onOpenChange={(open) => !open && onClose()}
             onConfirm={remove}
         />

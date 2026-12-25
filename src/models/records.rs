@@ -8,7 +8,7 @@ use laravel::str::Ulid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{DatePrecision, Image, Merge, PropertyValues, StoredTitles, TypeProperty, values};
+use crate::models::{DatePrecision, Image, ItemLink, Merge, PropertyValues, StoredTitles, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -18,6 +18,8 @@ pub struct Records {
     type_key: &'static str,
     properties: &'static str,
     linked_type_key: &'static str,
+    /// Whether they also have links to each other in `item_links`, which count as values.
+    has_item_links: bool,
 }
 
 pub(super) static ITEMS: Records = Records {
@@ -25,6 +27,7 @@ pub(super) static ITEMS: Records = Records {
     type_key: "item_type_id",
     properties: "item_type_properties",
     linked_type_key: "entity_type_id",
+    has_item_links: true,
 };
 
 pub(super) static ENTITIES: Records = Records {
@@ -32,6 +35,7 @@ pub(super) static ENTITIES: Records = Records {
     type_key: "entity_type_id",
     properties: "entity_type_properties",
     linked_type_key: "linked_entity_type_id",
+    has_item_links: false,
 };
 
 /// An item or an entity with the titles it has now.
@@ -52,7 +56,7 @@ const BATCH: usize = 500;
 pub struct PropertyUses {
     /// Those with a value for it.
     pub values: HashMap<Ulid, u64>,
-    /// Those that link to several entities through it.
+    /// Those that link to several entities, or to several items, through it.
     pub several: HashMap<Ulid, u64>,
     /// Those that associate a value with one of its entities.
     pub link_values: HashMap<Ulid, u64>,
@@ -132,6 +136,11 @@ impl Records {
         }
 
         uses.dates = self.date_uses(None).await?;
+        if self.has_item_links {
+            let links = ItemLink::uses(None).await?;
+            uses.values.extend(links.items);
+            uses.several.extend(links.several);
+        }
 
         Ok(uses)
     }
@@ -195,12 +204,31 @@ impl Records {
 
     /// How many of the type have a value for each property, by property id; only properties with values are there.
     pub async fn counts_by_property(&self, of_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        self.counts("TRUE", of_type).await
+        let mut counts = self.counts("TRUE", of_type).await?;
+        if self.has_item_links {
+            counts.extend(ItemLink::uses(Some(of_type)).await?.items);
+        }
+
+        Ok(counts)
     }
 
-    /// How many link to several entities through each property, the same way.
+    /// The types of the items that they link to, as [`ItemLink::linked_types`] gives them.
+    pub(super) async fn linked_types(&self) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
+        if self.has_item_links {
+            ItemLink::linked_types().await
+        } else {
+            Ok(HashMap::new())
+        }
+    }
+
+    /// How many link to several entities or items through each property, the same way.
     pub async fn counts_with_several(&self, of_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        self.counts(&has_several("value"), of_type).await
+        let mut counts = self.counts(&has_several("value"), of_type).await?;
+        if self.has_item_links {
+            counts.extend(ItemLink::uses(Some(of_type)).await?.several);
+        }
+
+        Ok(counts)
     }
 
     /// How many of the type have, for each property, a `value` for which `condition` holds.

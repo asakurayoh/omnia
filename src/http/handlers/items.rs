@@ -10,7 +10,8 @@ use serde_json::Value;
 use crate::actions::images::ImageChange;
 use crate::actions::items;
 use crate::models::{
-    Entity, EntityType, Item, ItemPolicy, ItemType, ItemTypeProperty, List, ListPreference, User, entity_ids,
+    Entity, EntityType, Item, ItemPolicy, ItemType, ItemTypeProperty, List, ListPreference, ShownLinks, User,
+    entity_ids,
 };
 use crate::support::{forms, pagination, way_back};
 
@@ -34,6 +35,9 @@ pub struct StoreItem {
     /// One of the user's items, whose images the galleries can have copies of.
     #[validate(invalid = "errors.invalid")]
     copy_galleries_from: Option<Ulid>,
+    /// One of the user's items, whose links the new one can have, even to an item of a type that isn't offered.
+    #[validate(invalid = "errors.invalid")]
+    copy_links_from: Option<Ulid>,
 }
 
 /// Redirects to the list the form was opened from, that of its type or of every item, on the page that holds the new
@@ -49,13 +53,14 @@ pub async fn store(
         form.item_type_id,
         forms::values(form.values, form.accept_format)?
             .by(&user)
-            .copied_from(form.copy_galleries_from),
+            .copied_from(form.copy_galleries_from.or(form.copy_links_from)),
         image,
         form.copy_image_from,
     )
     .await?;
     // The page can open its form again on a copy of it.
-    inertia::flash("added", item.without_relations())?;
+    let links = ShownLinks::of(slice::from_ref(&item)).await?;
+    inertia::flash("added", links.show(item.without_relations()))?;
 
     let type_page = item.item_type.page();
     let from_type_page = request
@@ -72,19 +77,22 @@ pub async fn store(
     Ok(pagination::to_page(path, item.page(from_type_page, &order).await?))
 }
 
-/// The page of an item, for its owner, with its type and the entities that it links to. Its form needs every entity type.
+/// The page of an item, for its owner, with its type and the entities and the items that it links to. Its form needs
+/// every entity type.
 pub async fn show(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Page> {
     user.authorize(ItemPolicy::manage, &item).await?;
     let item_type = ItemType::find_with_properties(item.item_type_id).await?;
     let linked_entities = Entity::linked_to(slice::from_ref(&item), slice::from_ref(&item_type)).await?;
+    let links = ShownLinks::of(slice::from_ref(&item)).await?;
 
     Ok(inertia::render(
         "Items/Show",
         props! {
-            item,
+            item => links.show(item),
             itemType => item_type,
             entityTypes => EntityType::ordered().await?,
             linkedEntities => linked_entities,
+            linkedItems => links.items,
         },
     ))
 }

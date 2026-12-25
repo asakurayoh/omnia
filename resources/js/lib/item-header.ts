@@ -54,9 +54,10 @@ export type CardValues = Record<string, Values[string] | Segment[] | ShownGaller
 
 /**
  * A piece of a title, a subtitle or the entities of a card; a secondary one shows smaller and paler (`HeaderText`).
- * `entity` is there for the one that names an entity, which a page can make a link.
+ * `entity` is there for the one that names an entity, which a page can make a link, and `item` for the title of a
+ * linked item, by its id, which leads to its page.
  */
-export type Segment = { text: string; secondary: boolean; entity?: EntityRef };
+export type Segment = { text: string; secondary: boolean; entity?: EntityRef; item?: string };
 
 export type Rendered = { template: number; title: Segment[]; subtitle: Segment[] };
 
@@ -151,7 +152,9 @@ function merged(segments: Segment[]): Segment[] {
     return segments.reduce<Segment[]>((kept, segment) => {
         const last = kept.at(-1);
         if (segment.text === '') return kept;
-        if (last?.secondary !== segment.secondary || last.entity !== segment.entity) return [...kept, segment];
+        if (last?.secondary !== segment.secondary || last.entity !== segment.entity || last.item !== segment.item) {
+            return [...kept, segment];
+        }
 
         return [...kept.slice(0, -1), { ...last, text: last.text + segment.text }];
     }, []);

@@ -9,13 +9,13 @@ export const secondaryText = 'text-muted-foreground text-[0.85em] font-normal';
 
 /**
  * A title, a subtitle or the entities of a card, their secondary segments smaller and paler. The entities are links
- * where `EntityHrefContext` says what they lead to.
+ * where `EntityHrefContext` says what they lead to, and the titles of linked items lead to their pages.
  */
 export function HeaderText({ segments }: { segments: Segment[] }) {
     const hrefOf = useContext(EntityHrefContext);
 
-    return segments.map(({ text, secondary, entity }, index) => {
-        const href = entity && hrefOf(entity);
+    return segments.map(({ text, secondary, entity, item }, index) => {
+        const href = item ? `/items/${item}` : entity && hrefOf(entity);
         const shown = <UncopiedHyphens text={text} />;
         const content = href ? <EntityLink href={href}>{shown}</EntityLink> : shown;
 

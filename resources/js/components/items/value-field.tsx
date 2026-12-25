@@ -186,7 +186,7 @@ export function ValueField({
             ) : (
                 <PropertyControl
                     // Restated, so that TypeScript knows it isn't a web address.
-                    property={{ ...property, kind: property.kind }}
+                    property={{ ...property, kind: property.kind, links: property }}
                     id={id}
                     name={property.id}
                     value={isWebAddress(value) || isGalleryDraft(value) ? null : value}

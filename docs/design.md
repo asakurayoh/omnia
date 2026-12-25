@@ -181,9 +181,12 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   - what a row associates with its choice, like an actor's role, is a second field, in a column with a small muted
     header. On a phone, it goes under the first with its label above it, and a line separates the rows. The label is
     never a placeholder, and the field's accessible name says both, like “Role of Keanu Reeves”;
+  - several types that administrators defined, like the **Item types** of a property, show as chips in the field itself,
+    each with its × (`ComboboxChipList`): they are few and have nothing else to fill in. A first choice for all of them,
+    like **All item types**, replaces the others;
   - typing always searches, however few choices there are: a field that looks searchable never ignores what is typed;
   - it says when it is loading, when nothing matches and when the list can't be loaded;
-  - what tells two choices apart, like a nationality, follows the name in muted text;
+  - what tells two choices apart, like a nationality, or the type of an item, follows the name in muted text;
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
@@ -293,12 +296,14 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 
 ## Links to entities
 
-The name of an entity that is a link, to its page or to what uses it, is an `EntityLink`
+The name of an entity that is a link, to its page or to what uses it, and the title of a [linked
+item](items.md#links-to-other-items), which leads to its page, are an `EntityLink`
 (`resources/js/components/entities/entity-link.tsx`), on every page.
 
 - **It's discreet,** since a card has many: a thin, dotted, pale grey underline, solid and dark grey on hover and on
   keyboard focus. The text keeps its color.
-- **It covers the name alone,** not the commas nor the secondary values around it.
+- **It covers the name alone,** not the commas nor the secondary values around it, like the type of an item: “Dune ·
+  Book”.
 - **In the table of the entities of a type,** the titles and the numbers that lead to an entity have a solid underline
   instead, in the same pale grey, which turns the color of the text on hover and on keyboard focus (`solid`).
 

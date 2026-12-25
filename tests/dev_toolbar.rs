@@ -258,7 +258,7 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         Item::of(demo, None, None, &PropertyFilters::default(), &SortOrder::newest())
             .await?
             .total(),
-        9
+        11
     );
     let images = Item::query()
         .filter(Item::image.is_not_null())

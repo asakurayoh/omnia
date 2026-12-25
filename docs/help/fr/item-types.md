@@ -24,8 +24,10 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Une **Entité**, comme l’auteur d’un livre, demande aussi
    son **Type d’entité** et si elle accepte **Plusieurs valeurs**, chacune accompagnée ou non d’une valeur, comme le
-   rôle de chaque acteur dans un film. Un **Texte** peut demander un ISBN ou un code-barres, un **Nombre** peut avoir
-   des limites, et une **Date** peut toujours être une année, un mois ou un jour. Les champs sont décrits dans [Types de
+   rôle de chaque acteur dans un film. Un **Item**, comme le livre dont un autre est la suite, demande ses **Types
+   d’items** : choisissez **Tous les types d’items** pour mener au type que vous créez, ou ajoutez la propriété une fois
+   qu’il est créé. Un **Texte** peut demander un ISBN ou un code-barres, un **Nombre** peut avoir des limites, et une
+   **Date** peut toujours être une année, un mois ou un jour. Les champs sont décrits dans [Types de
    propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner. **Ajouter une propriété
    partagée** apparaît quand il y en a une à ajouter : voir [Partager une propriété entre des types
    d’items](#partager-une-propriété-entre-des-types-ditems).
@@ -39,10 +41,11 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 9. Sélectionnez **Créer**.
 
 Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long**, **Oui/Non**,
-**Lien** ou **Galerie**, l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire
-aussi les [champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même
-**Type d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées,
-même renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
+**Lien**, **Galerie** ou **Item**, l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient.
+L’en-tête retire aussi les [champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne
+mène plus au même **Type d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les
+avez placées, même renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés
+disponibles**.
 
 ## Configurer l’en-tête
 
@@ -162,9 +165,9 @@ tant que vous restez sur l’en-tête.
 
 ### Quand aucune propriété ne peut servir de titre
 
-Si le type n’a que des propriétés **Texte long**, **Oui/Non**, **Lien** et **Galerie**, l’étape n’a aucun gabarit, et
-les items affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre**, **Date** ou **Entité** au type
-pour donner un titre à ses items.
+Si le type n’a que des propriétés **Texte long**, **Oui/Non**, **Lien**, **Galerie** et **Item**, l’étape n’a aucun
+gabarit, et les items affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre**, **Date** ou
+**Entité** au type pour donner un titre à ses items.
 
 ## Configurer la disposition de la carte
 
@@ -303,7 +306,7 @@ Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dial
 ### Supprimer une propriété utilisée dans l’en-tête
 
 Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**,
-**Lien** ou **Galerie**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+**Lien**, **Galerie** ou **Item**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme
   les gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
@@ -345,16 +348,30 @@ Omnia indique combien d’images partent : sélectionnez **Enregistrer et suppri
 monde, ou **Annuler** pour revenir aux propriétés. Les images supprimées ne peuvent pas être récupérées. Le **Type**
 d’une **Galerie** ne peut pas changer tant qu’un item y a une image.
 
+### Modifier une propriété qui lie des items
+
+Une fois que des items sont liés par une propriété **Item**, les règles ci-dessus s’appliquent, et certains de ses
+autres champs ne peuvent plus changer non plus, car les liens en dépendent. Une petite boîte de dialogue dit pourquoi :
+
+- **Bidirectionnelle** ne peut être ni coché ni décoché.
+- **Libellé dans l’autre sens** ne peut être ni ajouté ni retiré. Vous pouvez en changer le texte.
+- **Types d’items** garde les types des items auxquels d’autres sont liés. Vous pouvez ajouter des types en tout temps.
+- Une propriété **Bidirectionnelle** ne peut pas cesser d’être partagée.
+
+Pour changer un de ces choix, les utilisateurs doivent d’abord retirer les liens. Voir [Liens entre des
+items](property-kinds.md#liens-entre-des-items) pour savoir à quoi servent ces champs.
+
 ## Partager une propriété entre des types d’items
 
 Quand plusieurs types ont besoin de la même propriété, comme l’année des livres, des disques et des films,
 définissez-la une seule fois et partagez-la. Un changement à son libellé ou à ses limites s’applique alors à tous les
 types qui l’utilisent.
 
-Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité, **Plusieurs valeurs**, la
-valeur de chaque entité, le format, les longueurs, les limites et la précision, le choix **Filtrable**, le filtre par
-défaut, ainsi que le choix **Triable**. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés,
-son en-tête, son titre de tri et sa carte.
+Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité ou les types d’items, le
+choix **Bidirectionnelle** et le libellé dans l’autre sens, **Plusieurs valeurs**, la valeur de chaque entité, le
+format, les longueurs, les limites et la précision, le choix **Filtrable**, le filtre par défaut, ainsi que le choix
+**Triable**. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés, son en-tête, son titre de
+tri et sa carte.
 
 ### Créer une propriété partagée
 
@@ -428,3 +445,9 @@ Sélectionnez le bouton de suppression de la carte (la corbeille), puis **Suppri
 supprimées, tout comme ses items, dans la collection de chaque utilisateur : quand le type a des items, la
 confirmation indique combien, comme « Ses propriétés seront aussi supprimées, ainsi que ses 12 livres. » C’est
 irréversible.
+
+Les [liens vers ces items](property-kinds.md#liens-entre-des-items) sont retirés des items des autres types, et la
+confirmation indique combien en perdent un. Omnia refuse de supprimer le type quand une propriété d’un autre type, ou
+une propriété partagée qu’aucun type n’utilise, ne mène qu’à ses items, car elle ne mènerait plus à rien : ajoutez un
+autre type à ses **Types d’items**, ou supprimez-la d’abord. Une propriété partagée que seul ce type utilise, et qui ne
+mène qu’à ses items, est supprimée avec lui.
