@@ -7,6 +7,7 @@ pub mod help;
 pub mod http;
 pub mod mail;
 pub mod models;
+pub mod offline;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;

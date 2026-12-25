@@ -6,21 +6,22 @@ order: 4
 # Changer son nom, son courriel ou son thème
 
 Votre profil contient votre nom, l’adresse courriel avec laquelle vous vous connectez et le thème dans lequel vous voyez
-Omnia. Dans le menu sous vos initiales, en haut à droite, **Profil** ouvre votre nom et votre courriel, et la ligne
+Omnia. Sélectionnez l’icône d’utilisateur, en haut à droite : **Profil** ouvre votre nom et votre courriel, et la ligne
 **Thème** règle le thème.
 
 ## Choisir un thème clair ou sombre
 
-Dans le menu sous vos initiales, la ligne **Thème** montre trois icônes. Sélectionnez-en une :
+Sélectionnez l’icône d’utilisateur, en haut à droite. La ligne **Thème** montre trois icônes. Sélectionnez-en une :
 
 - **Système** (un écran) suit votre appareil : Omnia passe au sombre quand votre ordinateur ou votre téléphone le fait.
   C’est le thème de départ de chaque compte.
 - **Clair** (un soleil) reste clair, même quand votre appareil est en mode sombre.
 - **Sombre** (une lune) reste sombre, même quand votre appareil est en mode clair.
 
-La page change aussitôt et le menu reste ouvert, pour que vous puissiez en essayer un autre. Au clavier, les flèches
-vers le bas et vers le haut atteignent les icônes, les flèches gauche et droite passent de l’une à l’autre, et Entrée
-en sélectionne une.
+La page change aussitôt et le menu ou le panneau reste ouvert, pour que vous puissiez en essayer un autre. Au clavier,
+dans une fenêtre large, les flèches vers le bas et vers le haut atteignent les icônes, les flèches gauche et droite
+passent de l’une à l’autre, et Entrée en sélectionne une. Dans une fenêtre étroite, la touche Tab atteint les icônes, et
+les flèches gauche et droite en sélectionnent une.
 
 Le thème appartient à votre compte, pas à votre navigateur : connecté sur un autre ordinateur ou un autre téléphone,
 Omnia affiche le thème que vous avez choisi. Les pages que vous voyez avant de vous connecter, comme la page de

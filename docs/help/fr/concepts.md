@@ -72,6 +72,6 @@ Les entités peuvent mener à d’autres entités de la même façon, comme un �
 
 Les administrateurs créent les types d’items et les types d’entités, avec leurs propriétés, sous **Types d’items** et
 **Types d’entités**, dans l’en-tête de l’application (sur un téléphone ou une tablette, sous son bouton de menu, à
-gauche); leurs pages d’aide **Gérer les types d’items** et **Gérer les types d’entités** expliquent comment. Le compte
+droite); leurs pages d’aide **Gérer les types d’items** et **Gérer les types d’entités** expliquent comment. Le compte
 créé à la configuration d’Omnia est un administrateur qui a toutes les permissions : il gère les types d’items, les
 types d’entités et les paramètres, et consulte le journal d’activité.

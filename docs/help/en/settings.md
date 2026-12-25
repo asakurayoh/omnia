@@ -6,7 +6,7 @@ permission: manage settings
 
 # Settings
 
-**Settings**, in the application’s header (on a phone or a tablet, under its menu button, at the left), holds the
+**Settings**, in the application’s header (on a phone or a tablet, under its menu button, at the right), holds the
 settings that apply to all of Omnia. Only administrators see it. They are saved in Omnia’s database, so they survive
 updates.
 

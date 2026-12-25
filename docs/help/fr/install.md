@@ -12,7 +12,8 @@ sa page de configuration attend l’administrateur.
 ## Ce qu’il vous faut
 
 - Un serveur Linux avec systemd, un nom de domaine et un accès en HTTPS assuré par un proxy inverse, comme Caddy ou
-  nginx, ou par l’équilibreur de charge de votre hébergeur.
+  nginx, ou par l’équilibreur de charge de votre hébergeur. Les navigateurs exigent aussi HTTPS pour [installer Omnia
+  sur un appareil](install-on-device.md).
 - PostgreSQL 18 ou plus récent, avec une base de données vide qui appartient à l’utilisateur d’Omnia, et l’extension
   `pg_trgm` disponible. Elle vient avec PostgreSQL, parfois dans un paquet à part nommé `postgresql-contrib` ; Omnia
   l’active lui-même.
@@ -196,4 +197,7 @@ Ouvrez l’adresse d’Omnia : la page de configuration s’affiche. Pour créer
    commande échoue, faute d’accès à `www.isbn-international.org`, continuez : Omnia réessaie chaque semaine.
 7. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
    images ont besoin.
-8. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+8. Si votre fichier `.env` contient une ligne `APP_NAME`, supprimez-la : Omnia ne s’en sert plus pour son nom. Si
+   `MAIL_FROM_NAME` l’utilise, comme `"${APP_NAME}"`, supprimez aussi cette ligne. Retirer `APP_NAME` déconnecte tout le
+   monde une fois, et annule les codes de connexion déjà envoyés.
+9. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

@@ -32,8 +32,8 @@ Après 5 codes erronés en une heure, le code cesse de fonctionner : demandez-en
 
 ## Se déconnecter
 
-Omnia se souvient de vous dans ce navigateur jusqu’à ce que vous vous déconnectiez. Pour vous déconnecter, ouvrez le
-menu sous vos initiales, en haut à droite, et sélectionnez **Se déconnecter**.
+Omnia se souvient de vous dans ce navigateur jusqu’à ce que vous vous déconnectiez. Pour vous déconnecter,
+sélectionnez l’icône d’utilisateur, en haut à droite, puis **Se déconnecter**.
 
 ## Quand cela ne fonctionne pas
 

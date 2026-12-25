@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <mask id="ring">
+    <rect width="512" height="512" fill="#fff"/>
+    <ellipse cx="272" cy="244" rx="88" ry="137" transform="rotate(-6 272 244)" fill="#000"/>
+  </mask>
+  <mask id="shadow">
+    <ellipse cx="272" cy="244" rx="94" ry="143" transform="rotate(-6 272 244)" fill="#fff"/>
+    <ellipse cx="292" cy="231" rx="88" ry="137" transform="rotate(-6 292 231)" fill="#000"/>
+  </mask>
+  <rect width="512" height="512" fill="#18181b"/>
+  <g transform="rotate(14 256 256)">
+    <rect width="512" height="512" fill="#a1a1aa" mask="url(#shadow)"/>
+    <ellipse cx="256" cy="256" rx="144" ry="180" fill="#fafafa" mask="url(#ring)"/>
+  </g>
+</svg>

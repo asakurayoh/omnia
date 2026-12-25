@@ -1,7 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CircleHelpIcon, LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
-import { type Key, type ReactElement, useEffect, useId, useRef } from 'react';
+import { CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { type ComponentProps, type Key, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
+import { Wordmark } from '@/components/logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,23 +16,16 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Separator } from '@/components/ui/separator';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
-import { useTranslation } from '@/lib/i18n';
+import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import type { SharedProps } from '@/types';
-
-function initials(name: string): string {
-    return name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join('');
-}
+import type { SharedProps, User } from '@/types';
 
 /** The avatar menu's Theme row: icon-only radio items, so the arrow keys reach them, that keep the menu open. */
 function ThemeChoices({ theme }: { theme: Theme }) {
@@ -58,7 +52,7 @@ function ThemeChoices({ theme }: { theme: Theme }) {
     );
 }
 
-type HeaderLink = { href: string; label: string; current: boolean; count?: number };
+type HeaderLink = { href: string; label: string; current: boolean; count?: number; method?: 'post' };
 
 function HeaderButton({ link: { href, label, current } }: { link: HeaderLink }) {
     return (
@@ -109,9 +103,9 @@ function CollectionTabs({ links }: { links: HeaderLink[] }) {
     );
 }
 
-/** A link of the phone menu, which closes it. */
-function SheetLink({
-    link: { href, label, current, count },
+/** A row of a panel, which closes it. */
+function PanelLink({
+    link: { href, label, current, count, method },
     onOpen,
     indented,
 }: {
@@ -123,10 +117,18 @@ function SheetLink({
         <Button
             variant="ghost"
             className={cn(
-                'aria-[current=page]:bg-muted h-auto min-h-11 justify-start px-4 text-left text-base wrap-anywhere whitespace-normal aria-[current=page]:font-semibold',
+                'aria-[current=page]:bg-muted h-auto min-h-10 shrink-0 justify-start px-4 py-1.5 text-left text-base wrap-anywhere whitespace-normal aria-[current=page]:font-semibold',
                 indented && 'pl-8',
             )}
-            render={<Link href={href} aria-current={current ? 'page' : undefined} onClick={onOpen} />}
+            render={
+                <Link
+                    href={href}
+                    method={method}
+                    as={method && 'button'}
+                    aria-current={current ? 'page' : undefined}
+                    onClick={onOpen}
+                />
+            }
         >
             {label}
             {count !== undefined && (
@@ -139,31 +141,60 @@ function SheetLink({
     );
 }
 
-/** A heading of the phone menu, with its links under it. */
-function SheetGroup({ label, links, onOpen }: { label: string; links: HeaderLink[]; onOpen: () => void }) {
-    const labelId = useId();
-
+function PanelSeparator() {
     return (
-        <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
-            <span id={labelId} className="text-muted-foreground px-4 pt-3 pb-1 text-sm font-medium">
-                {label}
-            </span>
-            {links.map((link) => (
-                <SheetLink key={link.href} link={link} onOpen={onOpen} indented />
-            ))}
+        <div className="px-4 py-2">
+            <Separator />
         </div>
     );
 }
 
-/** The menu that holds the header's links below `lg`. */
+/**
+ * A panel that a button of the header opens from the right below `lg`: the menu or the account. Its rows scroll under
+ * its own header, as high as the application's.
+ */
+function HeaderPanel({
+    trigger,
+    title,
+    description,
+    closeLabel,
+    open,
+    onOpenChange,
+    children,
+}: {
+    trigger: ReactElement;
+    title: string;
+    description?: string;
+    closeLabel: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    children: ReactNode;
+}) {
+    return (
+        <Sheet side="right" open={open} onOpenChange={onOpenChange}>
+            {trigger}
+            <SheetContent
+                closeLabel={closeLabel}
+                className="gap-0"
+                closeClassName="top-5 right-6 before:absolute before:-inset-3.5"
+            >
+                <SheetHeader className="h-14 shrink-0 justify-center gap-0 border-b py-0 pr-14 pl-6">
+                    <SheetTitle className="truncate">{title}</SheetTitle>
+                    {description && <SheetDescription className="truncate">{description}</SheetDescription>}
+                </SheetHeader>
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-2 pb-4">{children}</div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+/** The header's links below `lg`. */
 function PhoneMenu({
-    appName,
     collection,
     collectionPages,
     links,
     pageKey,
 }: {
-    appName: string;
     collection: HeaderLink;
     collectionPages: HeaderLink[];
     links: HeaderLink[];
@@ -172,43 +203,159 @@ function PhoneMenu({
     const t = useTranslation();
     const [open, setOpen] = useMenuOpen(pageKey);
     const close = () => setOpen(false);
+    // The page of every item takes the name of the collection, whose types are under it.
+    const [everyItem = collection, ...types] = collectionPages;
 
     return (
-        <Sheet side="left" open={open} onOpenChange={setOpen}>
-            <SheetTrigger
-                render={<Button variant="ghost" size="icon" className="-ml-2.5 lg:hidden" />}
-                aria-label={t('nav.menu')}
-            >
-                <MenuIcon />
-            </SheetTrigger>
-            <SheetContent closeLabel={t('nav.close_menu')}>
-                <SheetHeader className="h-14 justify-center border-b px-6">
-                    <SheetTitle>{appName}</SheetTitle>
-                </SheetHeader>
-                <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
-                    {collectionPages.length > 0 ? (
-                        <SheetGroup label={collection.label} links={collectionPages} onOpen={close} />
-                    ) : (
-                        <SheetLink link={collection} onOpen={close} />
-                    )}
-                    {links.length > 0 && collectionPages.length > 0 && (
-                        <div className="px-4 py-2">
-                            <Separator />
-                        </div>
-                    )}
-                    {links.map((link) => (
-                        <SheetLink key={link.href} link={link} onOpen={close} />
+        <HeaderPanel
+            trigger={
+                <SheetTrigger
+                    render={<Button variant="ghost" size="icon" className="size-11" />}
+                    aria-label={t('nav.menu')}
+                >
+                    <MenuIcon />
+                </SheetTrigger>
+            }
+            title={t('nav.menu')}
+            closeLabel={t('nav.close_menu')}
+            open={open}
+            onOpenChange={setOpen}
+        >
+            <nav className="flex flex-col">
+                <PanelLink link={{ ...everyItem, label: collection.label }} onOpen={close} />
+                {types.length > 0 && (
+                    <div role="group" aria-label={collection.label} className="flex flex-col">
+                        {types.map((link) => (
+                            <PanelLink key={link.href} link={link} onOpen={close} indented />
+                        ))}
+                    </div>
+                )}
+                {links.length > 0 && types.length > 0 && <PanelSeparator />}
+                {links.map((link) => (
+                    <PanelLink key={link.href} link={link} onOpen={close} />
+                ))}
+            </nav>
+        </HeaderPanel>
+    );
+}
+
+type AccountLink = { href: string; label: TranslationKey; icon: LucideIcon; method?: 'post' };
+
+/** What the avatar opens, in a menu from `lg` up and in a panel below: these, the theme, then logging out. */
+const accountPages: AccountLink[] = [
+    { href: '/profile', label: 'nav.profile', icon: UserIcon },
+    { href: '/help', label: 'nav.help', icon: CircleHelpIcon },
+];
+const logOut: AccountLink = { href: '/logout', label: 'nav.logout', icon: LogOutIcon, method: 'post' };
+
+function AccountButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
+    const t = useTranslation();
+
+    return (
+        <Button variant="ghost" size="icon" aria-label={t('nav.account')} {...props} className="rounded-full">
+            <Avatar>
+                <AvatarFallback>
+                    <UserIcon />
+                </AvatarFallback>
+            </Avatar>
+        </Button>
+    );
+}
+
+function AccountMenuLink({ link: { href, label, icon: Icon, method } }: { link: AccountLink }) {
+    const t = useTranslation();
+
+    return (
+        <DropdownMenuItem
+            render={<Link href={href} method={method} as={method && 'button'} />}
+            className={method && 'w-full'}
+        >
+            <Icon />
+            {t(label)}
+        </DropdownMenuItem>
+    );
+}
+
+function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
+    const [open, setOpen] = useMenuOpen(pageKey);
+
+    return (
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+            <DropdownMenuTrigger render={<AccountButton />} />
+            <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="flex flex-col">
+                    <span className="truncate">{user.name}</span>
+                    <span className="text-muted-foreground truncate text-xs font-normal">{user.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                    {accountPages.map((link) => (
+                        <AccountMenuLink key={link.href} link={link} />
                     ))}
-                </nav>
-            </SheetContent>
-        </Sheet>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <ThemeChoices theme={user.theme} />
+                <DropdownMenuSeparator />
+                <AccountMenuLink link={logOut} />
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
+    const { url } = usePage();
+    const t = useTranslation();
+    const [open, setOpen] = useMenuOpen(pageKey);
+    const themeLabelId = useId();
+    const row = ({ href, label, method }: AccountLink) => (
+        <PanelLink
+            key={href}
+            link={{ href, label: t(label), current: isCurrentPage(url, href), method }}
+            onOpen={() => setOpen(false)}
+        />
+    );
+
+    return (
+        <HeaderPanel
+            trigger={<SheetTrigger render={<AccountButton />} />}
+            title={user.name}
+            description={user.email}
+            closeLabel={t('nav.close_account')}
+            open={open}
+            onOpenChange={setOpen}
+        >
+            {accountPages.map(row)}
+            <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 px-4">
+                <span id={themeLabelId} className="font-medium">
+                    {t('theme.label')}
+                </span>
+                <SegmentedControl
+                    value={user.theme}
+                    onValueChange={(value) => saveTheme(value as Theme)}
+                    aria-labelledby={themeLabelId}
+                >
+                    {themes.map(({ theme, icon: Icon, label }) => (
+                        <SegmentedControlItem
+                            key={theme}
+                            value={theme}
+                            aria-label={t(label)}
+                            className="h-7 min-w-8 px-2"
+                        >
+                            <Icon />
+                        </SegmentedControlItem>
+                    ))}
+                </SegmentedControl>
+            </div>
+            <PanelSeparator />
+            {row(logOut)}
+        </HeaderPanel>
     );
 }
 
 /** `children` is the page, as Inertia renders it. */
 export default function AppLayout({ children }: { children: ReactElement }) {
     const {
-        props: { appName, auth, collectionMenu, hasEntityTypes },
+        props: { auth, collectionMenu, hasEntityTypes },
         url,
     } = usePage<SharedProps>();
     const t = useTranslation();
@@ -222,72 +369,41 @@ export default function AppLayout({ children }: { children: ReactElement }) {
     );
     const onCollection = isCollectionPage(url);
     const collectionPages = collectionLinks(collectionMenu, t('nav.all_items')).map(marked);
-    const [avatarMenuOpen, setAvatarMenuOpen] = useMenuOpen(children.key);
-    // Unmounted from `lg` up, rather than closed, an open menu disappears without an animation when the window widens.
+    // Unmounted from `lg` up, rather than closed, an open panel disappears without an animation when the window widens.
     const isWide = useMediaQuery('(width >= 64rem)');
 
     return (
         <div className="flex min-h-svh flex-col">
             <header className="border-b">
-                <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
-                    {!isWide && (
-                        <PhoneMenu
-                            appName={appName}
-                            collection={collection}
-                            collectionPages={collectionPages}
-                            links={links}
-                            pageKey={children.key}
-                        />
-                    )}
-                    <Link href="/" className="min-w-0 truncate font-semibold">
-                        {appName}
-                    </Link>
-                    <nav className="hidden flex-1 items-center gap-1 lg:flex">
-                        <HeaderButton link={{ ...collection, current: onCollection }} />
-                        {links.map((link) => (
-                            <HeaderButton key={link.href} link={link} />
-                        ))}
-                    </nav>
-                    {user && (
-                        <DropdownMenu open={avatarMenuOpen} onOpenChange={setAvatarMenuOpen}>
-                            <DropdownMenuTrigger
-                                render={<Button variant="ghost" size="icon" className="ml-auto rounded-full" />}
-                            >
-                                <Avatar>
-                                    <AvatarFallback>{initials(user.name)}</AvatarFallback>
-                                </Avatar>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuLabel className="flex flex-col">
-                                    <span className="truncate">{user.name}</span>
-                                    <span className="text-muted-foreground truncate text-xs font-normal">
-                                        {user.email}
-                                    </span>
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuGroup>
-                                    <DropdownMenuItem render={<Link href="/profile" />}>
-                                        <UserIcon />
-                                        {t('nav.profile')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem render={<Link href="/help" />}>
-                                        <CircleHelpIcon />
-                                        {t('nav.help')}
-                                    </DropdownMenuItem>
-                                </DropdownMenuGroup>
-                                <DropdownMenuSeparator />
-                                <ThemeChoices theme={user.theme} />
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    render={<Link href="/logout" method="post" as="button" />}
-                                    className="w-full"
-                                >
-                                    <LogOutIcon />
-                                    {t('nav.logout')}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
+                <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-6">
+                    {/* The links share the baseline of “mnia”, which is below the center of the header. */}
+                    <div className="flex h-8 items-baseline gap-6">
+                        <Link href="/">
+                            <Wordmark />
+                        </Link>
+                        <nav className="hidden items-center gap-1 lg:flex">
+                            <HeaderButton link={{ ...collection, current: onCollection }} />
+                            {links.map((link) => (
+                                <HeaderButton key={link.href} link={link} />
+                            ))}
+                        </nav>
+                    </div>
+                    <div className="ml-auto flex items-center gap-1">
+                        {!isWide && (
+                            <PhoneMenu
+                                collection={collection}
+                                collectionPages={collectionPages}
+                                links={links}
+                                pageKey={children.key}
+                            />
+                        )}
+                        {user &&
+                            (isWide ? (
+                                <AccountMenu user={user} pageKey={children.key} />
+                            ) : (
+                                <AccountPanel user={user} pageKey={children.key} />
+                            ))}
+                    </div>
                 </div>
             </header>
             {onCollection && collectionPages.length > 0 && <CollectionTabs links={collectionPages} />}

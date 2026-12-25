@@ -62,6 +62,7 @@ export default function VerifyCode({ email, expiresInMinutes, resendIn, honeypot
 
     return (
         <AuthLayout
+            logo
             title={t('code.title')}
             description={
                 <>

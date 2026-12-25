@@ -6,11 +6,10 @@ order: 5
 # Manage your collection
 
 Your collection is all your items: the books, records or anything else you collect, each described by the properties of
-its item type. Open it from **My collection**, in the application’s header (on a phone or a tablet, in the menu opened
-by the button at the left: select **All** under **My collection**, or **My collection** itself while there is no item
-type); it’s also the page you land on when you sign in. Other users don’t see your collection and can’t change it;
-administrators who read the activity log see what you add, edit and delete. To learn what item types and properties are,
-see [Item types, properties and items](concepts.md).
+its item type. Open it from **My collection**, in the application’s header (on a phone or a tablet, under its menu
+button, at the right); it’s also the page you land on when you sign in. Other users don’t see your collection and can’t
+change it; administrators who read the activity log see what you add, edit and delete. To learn what item types and
+properties are, see [Item types, properties and items](concepts.md).
 
 ## Before your first item
 
@@ -23,10 +22,10 @@ Each item type has its own page, with only your items of that type. The number b
 
 - On a computer, open **My collection**, then select a tab under the header, like **Books**. When there are too many
   tabs for the width, scroll them sideways.
-- On a phone or a tablet, select the menu button, at the left of the header, then the type under **My collection**.
+- On a phone or a tablet, select the menu button, at the right of the header, then the type under **My collection**.
 
-**All** goes back to every item. While you have none of a type, its page says so, like “No books yet”, with the button
-to add one.
+**All**, or **My collection** in the menu of a phone or a tablet, goes back to every item. While you have none of a
+type, its page says so, like “No books yet”, with the button to add one.
 
 ## See the items of an author or another entity
 

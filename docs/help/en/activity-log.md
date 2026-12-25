@@ -8,7 +8,7 @@ permission: view activity log
 
 The activity log shows who did what in Omnia: sign-ins, users and their email addresses, settings, item types, items,
 entity types and entities. Open it from **Activity**, in the application’s header (on a phone or a tablet, under its
-menu button, at the left).
+menu button, at the right).
 
 Entries are kept for a year. Those about an item or an entity stay as long as it exists, then follow the same rule once
 it’s deleted.

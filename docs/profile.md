@@ -1,6 +1,6 @@
 # Profile
 
-Every signed-in user edits their own name and email at `/profile`, and chooses their [theme](#the-theme) in the avatar
+Every signed-in user edits their own name and email at `/profile`, and chooses their [theme](#the-theme) in the account
 menu. The name changes at once. A new email only replaces the old one once a link sent to the new address is used; the
 user then signs in again with it, with Google or a [one-time code](authentication.md#one-time-codes). The old address
 gets a warning with an **It wasn't me** link that puts it back, for 3 days. When the owner lost their inbox or Google
@@ -98,7 +98,7 @@ also does, would miss it.
 
 Each user's light or dark theme is the `theme` column of `users` (the `Theme` enum next to `User`: `system`, the
 default, `light` or `dark`), so it follows them on every device. `HandleInertiaRequests` shares it as
-`auth.user.theme`, and the avatar menu's **Theme** row changes it with `PUT /profile/theme`. The route takes no user:
+`auth.user.theme`, and the account menu's **Theme** row changes it with `PUT /profile/theme`. The route takes no user:
 it only changes the signed-in user's theme, refuses any other value with `errors.invalid`, and answers
 `Redirect::back()` without a toast, so the menu stays open on the same page. The change is a `users` / `updated`
 entry in the activity log.

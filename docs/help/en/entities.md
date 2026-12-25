@@ -12,7 +12,7 @@ they differ from items, see [Item types, properties and items](concepts.md#entit
 ## Open a list of entities
 
 1. Select **Entities**, in the application’s header, after **My collection** (on a phone or a tablet, under its menu
-   button, at the left). The page shows one card per entity type, with how many entities it has, like “9 authors”,
+   button, at the right). The page shows one card per entity type, with how many entities it has, like “9 authors”,
    whoever added them.
 2. Select a card to open the page of that type.
 

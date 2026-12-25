@@ -7,7 +7,7 @@ permission: manage item types
 # Manage item types
 
 Item types are managed from **Item types**, in the application’s header (on a phone or a tablet, under its menu button,
-at the left). Each type shows as a card with its name and its number of properties. To learn what types and properties
+at the right). Each type shows as a card with its name and its number of properties. To learn what types and properties
 are for, see [Item types, properties and items](concepts.md).
 
 ## Create an item type
@@ -337,8 +337,8 @@ longer changes the others.
 
 ## Reorder the item types
 
-Drag a card by its grip to move it. The new order is saved at once. The tabs of **My collection**, and its group in the
-menu on a phone or a tablet, follow it.
+Drag a card by its grip to move it. The new order is saved at once. The tabs of **My collection**, and the item types
+under it in the menu of a phone or a tablet, follow it.
 
 ## Delete an item type
 

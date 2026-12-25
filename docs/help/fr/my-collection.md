@@ -7,11 +7,10 @@ order: 5
 
 Votre collection, c’est l’ensemble de vos items : les livres, les disques ou tout ce que vous collectionnez, chacun
 décrit par les propriétés de son type d’item. Ouvrez-la depuis **Ma collection**, dans l’en-tête de l’application (sur
-un téléphone ou une tablette, dans le menu qu’ouvre le bouton à gauche : sélectionnez **Tout** sous **Ma collection**,
-ou **Ma collection** même tant qu’il n’y a aucun type d’item); c’est aussi la page où vous arrivez à la connexion. Les
-autres utilisateurs ne voient pas votre collection et ne peuvent pas la modifier; les administrateurs qui consultent le
-journal d’activité voient ce que vous ajoutez, modifiez et supprimez. Pour savoir ce que sont les types d’items et les
-propriétés, voir [Types d’items, propriétés et items](concepts.md).
+un téléphone ou une tablette, sous son bouton de menu, à droite); c’est aussi la page où vous arrivez à la connexion.
+Les autres utilisateurs ne voient pas votre collection et ne peuvent pas la modifier; les administrateurs qui consultent
+le journal d’activité voient ce que vous ajoutez, modifiez et supprimez. Pour savoir ce que sont les types d’items et
+les propriétés, voir [Types d’items, propriétés et items](concepts.md).
 
 ## Avant votre premier item
 
@@ -25,11 +24,12 @@ vous en avez.
 
 - Sur un ordinateur, ouvrez **Ma collection**, puis sélectionnez un onglet sous l’en-tête, comme **Livres**. Quand il y
   a trop d’onglets pour la largeur, faites-les défiler de côté.
-- Sur un téléphone ou une tablette, sélectionnez le bouton de menu, à gauche de l’en-tête, puis le type sous **Ma
+- Sur un téléphone ou une tablette, sélectionnez le bouton de menu, à droite de l’en-tête, puis le type sous **Ma
   collection**.
 
-**Tout** revient à l’ensemble de vos items. Tant que vous n’avez aucun item d’un type, sa page l’indique, comme « Aucun
-livre pour l’instant », avec le bouton pour en ajouter un.
+**Tout**, ou **Ma collection** dans le menu d’un téléphone ou d’une tablette, revient à l’ensemble de vos items. Tant
+que vous n’avez aucun item d’un type, sa page l’indique, comme « Aucun livre pour l’instant », avec le bouton pour en
+ajouter un.
 
 ## Voir les items d’un auteur ou d’une autre entité
 

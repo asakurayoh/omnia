@@ -21,19 +21,17 @@ use crate::support::mailpit::MailpitTransport;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
-/// The application's name when `APP_NAME` isn't set, instead of the framework's "Laravel".
-const DEFAULT_NAME: &str = "Omnia";
+/// The application's name, whatever `APP_NAME` says. The configuration has it too, for the framework's mail views.
+pub const NAME: &str = "Omnia";
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_config(|config, env| {
-            // The session cookie and the cache prefix keep the framework's "laravel" default: renaming the cookie
-            // would sign every user out.
-            if env.get::<String>("APP_NAME").is_none() {
-                config.app.name = DEFAULT_NAME.to_owned();
-                if env.get::<String>("MAIL_FROM_NAME").is_none() {
-                    config.mail.from = config.mail.from.clone().with_name(DEFAULT_NAME);
-                }
+            // The session cookie and the cache prefix don't follow: they keep the framework's "laravel", or an
+            // APP_NAME left in .env, since renaming the cookie would sign every user out.
+            config.app.name = NAME.to_owned();
+            if env.get::<String>("MAIL_FROM_NAME").is_none_or(|name| name.is_empty()) {
+                config.mail.from = config.mail.from.clone().with_name(NAME);
             }
             config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
             // Never turn away a person who autofills the form and submits at once, or comes back to a tab left open.
@@ -67,7 +65,10 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, config| {
-            routing.web(routes::web::routes).health("/up");
+            routing
+                .web(routes::web::routes)
+                .routes(routes::installation::routes)
+                .health("/up");
 
             if DevToolbar::enabled(config) {
                 routing.web(routes::dev::routes);

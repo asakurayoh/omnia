@@ -28,28 +28,27 @@ pub struct LoginCodeText {
 
 impl LoginCode {
     pub fn new(code: &str, locale: Locale) -> Self {
-        let app = &laravel::config().app.name;
         let minutes = LOGIN_CODE_MINUTES;
 
         let (subject, text) = match locale {
             Locale::Fr => (
-                format!("Votre code de connexion à {app}"),
+                "Votre code de connexion à Omnia".into(),
                 LoginCodeText {
                     heading: "Votre code de connexion",
                     intro: french("Saisissez ce code pour vous connecter :"),
                     expires: format!("Il expire dans {minutes} minutes et ne peut servir qu’une fois."),
                     ignore: "Si vous n’avez pas demandé ce code, ignorez ce courriel.",
-                    footer: format!("© {app}. Tous droits réservés."),
+                    footer: "© Omnia. Tous droits réservés.".into(),
                 },
             ),
             Locale::En => (
-                format!("Your {app} sign-in code"),
+                "Your Omnia sign-in code".into(),
                 LoginCodeText {
                     heading: "Your sign-in code",
                     intro: "Enter this code to sign in:".into(),
                     expires: format!("It expires in {minutes} minutes and works only once."),
                     ignore: "If you didn’t ask for this code, ignore this email.",
-                    footer: format!("© {app}. All rights reserved."),
+                    footer: "© Omnia. All rights reserved.".into(),
                 },
             ),
         };
@@ -86,17 +85,14 @@ pub struct ConfirmEmailChangeText {
 
 impl ConfirmEmailChange {
     pub fn new(url: &str, locale: Locale) -> Self {
-        let app = &laravel::config().app.name;
         let minutes = CONFIRM_EMAIL_CHANGE_MINUTES;
 
         let (subject, text) = match locale {
             Locale::Fr => (
-                format!("Confirmez votre nouveau courriel pour {app}"),
+                "Confirmez votre nouveau courriel pour Omnia".into(),
                 ConfirmEmailChangeText {
                     heading: "Confirmez votre nouveau courriel",
-                    intro: french(&format!(
-                        "Pour que votre compte {app} utilise désormais cette adresse, confirmez-la :"
-                    )),
+                    intro: french("Pour que votre compte Omnia utilise désormais cette adresse, confirmez-la :"),
                     button: "Confirmer mon courriel",
                     expires: format!(
                         "Ce lien expire dans {minutes} minutes et ne peut servir qu’une fois. Vous devrez ensuite vous reconnecter."
@@ -104,20 +100,20 @@ impl ConfirmEmailChange {
                     ignore: french(
                         "Si vous n’avez pas demandé ce changement, ignorez ce courriel : votre compte ne changera pas.",
                     ),
-                    footer: format!("© {app}. Tous droits réservés."),
+                    footer: "© Omnia. Tous droits réservés.".into(),
                 },
             ),
             Locale::En => (
-                format!("Confirm your new {app} email"),
+                "Confirm your new Omnia email".into(),
                 ConfirmEmailChangeText {
                     heading: "Confirm your new email",
-                    intro: format!("To make your {app} account use this address from now on, confirm it:"),
+                    intro: "To make your Omnia account use this address from now on, confirm it:".into(),
                     button: "Confirm my email",
                     expires: format!(
                         "This link expires in {minutes} minutes and works only once. You will then sign in again."
                     ),
                     ignore: "If you didn’t ask for this change, ignore this email: your account won’t change.".into(),
-                    footer: format!("© {app}. All rights reserved."),
+                    footer: "© Omnia. All rights reserved.".into(),
                 },
             ),
         };
@@ -155,17 +151,14 @@ pub struct EmailChangeRequestedText {
 
 impl EmailChangeRequested {
     pub fn new(email: &str, url: &str, locale: Locale) -> Self {
-        let app = &laravel::config().app.name;
         let days = REVERT_EMAIL_CHANGE_DAYS;
 
         let (subject, text) = match locale {
             Locale::Fr => (
-                format!("Demande de changement du courriel de votre compte {app}"),
+                "Demande de changement du courriel de votre compte Omnia".into(),
                 EmailChangeRequestedText {
                     heading: "Changement de courriel demandé",
-                    intro: french(&format!(
-                        "Quelqu’un tente de changer le courriel de votre compte {app} pour l’adresse suivante :"
-                    )),
+                    intro: french("Quelqu’un tente de changer le courriel de votre compte Omnia pour l’adresse suivante :"),
                     if_you: "Si c’est vous, ignorez ce courriel.",
                     if_not_you: french(
                         "Sinon, utilisez ce lien : votre adresse sera rétablie et toutes les sessions de votre compte seront fermées.",
@@ -174,21 +167,21 @@ impl EmailChangeRequested {
                     expires: format!(
                         "Ce lien fonctionne pendant {days} jours, même si le changement a déjà été confirmé. Ce courriel vous est envoyé pour votre sécurité."
                     ),
-                    footer: format!("© {app}. Tous droits réservés."),
+                    footer: "© Omnia. Tous droits réservés.".into(),
                 },
             ),
             Locale::En => (
-                format!("Request to change your {app} account email"),
+                "Request to change your Omnia account email".into(),
                 EmailChangeRequestedText {
                     heading: "Email change requested",
-                    intro: format!("Someone is trying to change the email of your {app} account to this address:"),
+                    intro: "Someone is trying to change the email of your Omnia account to this address:".into(),
                     if_you: "If it’s you, ignore this email.",
                     if_not_you: "If it isn’t, use this link: your address will be put back and every session of your account will be ended.".into(),
                     button: "It wasn’t me",
                     expires: format!(
                         "This link works for {days} days, even if the change was already confirmed. This email is sent for your security."
                     ),
-                    footer: format!("© {app}. All rights reserved."),
+                    footer: "© Omnia. All rights reserved.".into(),
                 },
             ),
         };

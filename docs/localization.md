@@ -15,14 +15,15 @@ or `fr`). Read it with `Setting::current()`, which creates the row with its defa
 ## Translating pages
 
 All interface text lives in `resources/js/lib/i18n.ts`: one dictionary per language, with the English one defining the
-keys. TypeScript fails the build if the French dictionary misses a key. There are two exceptions: the
-[diagnostics page](#the-diagnostics-page), whose texts are in Rust, and the help. Each help page is a
+keys. TypeScript fails the build if the French dictionary misses a key. There are three exceptions: the
+[diagnostics page](#the-diagnostics-page) and the [page without a connection](#the-page-without-a-connection), whose
+texts are in Rust, and the help. Each help page is a
 Markdown file per language in `docs/help/`, shown in the application's language (see [help pages](help-pages.md)).
 
 ```tsx
 const t = useTranslation();
 
-t('login.title', { app: name });                             // placeholders: {app}
+t('common.page', { page, total });                           // placeholders: {page}, {total}
 t.rich('setup.token_help', { command: <code>…</code> });     // placeholders that are elements
 ```
 
@@ -97,6 +98,12 @@ The [diagnostics page](setup.md#diagnostics) must show without the settings nor 
 in Rust, in both languages, in `src/diagnostics.rs`. Its language is the one its toggle chose (`?lang=en` or
 `?lang=fr`), else the browser's.
 
+## The page without a connection
+
+The page that shows [without a connection](deployment.md#without-a-connection) loads nothing, so its texts are in Rust,
+in both languages, in `src/offline.rs`. It is in the application's language: a change of language replaces the page that
+the devices keep.
+
 ## French typography
 
 French text follows the Quebec rules of the [OQLF][oqlf-spacing]: a space before `:` and inside `« »`, none before `;`,
@@ -107,9 +114,9 @@ French text follows the Quebec rules of the [OQLF][oqlf-spacing]: a space before
   value such as a user's name stays as it is.
 - **Help:** `build.rs` applies it to the text of the French pages, never to code (see
   [help pages](help-pages.md#how-it-is-built)).
-- **Emails:** pass each French text that contains a `:` or `« »` through `support::typography::french`, as
-  `src/mail.rs` does. It applies to the whole text, values included, such as the application's name. Only the HTML
-  body keeps the non-breaking spaces: the plain-text body the framework generates from it has ordinary ones.
+- **Emails:** pass each French text that contains a `:` or `« »` through `support::typography::french`, as `src/mail.rs`
+  does. It applies to the whole text, values included, such as the name of an account. Only the HTML body keeps the
+  non-breaking spaces: the plain-text body the framework generates from it has ordinary ones.
 - **Diagnostics page:** `Language::say` applies it to the French sentences; `Language::pick`, for short labels, doesn't.
 
 The rule lives in `src/support/typography.rs`, which `build.rs` includes too, and in `frenchTypography` in `i18n.ts`.

@@ -12,7 +12,7 @@ page waits for the administrator.
 ## What you need
 
 - A Linux server with systemd, a domain name, and HTTPS through a reverse proxy, such as Caddy or nginx, or through
-  your host’s load balancer.
+  your host’s load balancer. Browsers also need HTTPS to [install Omnia on a device](install-on-device.md).
 - PostgreSQL 18 or later, with an empty database that belongs to Omnia’s user, and the `pg_trgm` extension available.
   It comes with PostgreSQL, sometimes in a separate package named `postgresql-contrib`; Omnia turns it on itself.
 - An account at [Resend](https://resend.com) to send emails, with your domain verified (see
@@ -187,4 +187,7 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
    access to `www.isbn-international.org`, go on: Omnia tries again every week.
 7. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
    images need.
-8. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+8. If your `.env` file has an `APP_NAME` line, delete it: Omnia no longer uses it for its name. If `MAIL_FROM_NAME` uses
+   it, like `"${APP_NAME}"`, delete that line too. Removing `APP_NAME` signs everyone out once, and drops the sign-in
+   codes already sent.
+9. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

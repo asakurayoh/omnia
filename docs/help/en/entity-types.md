@@ -7,7 +7,7 @@ permission: manage entity types
 # Manage entity types
 
 Entity types describe the people, companies or places your items refer to, like authors or publishers. Manage them from
-**Entity types**, in the application’s header (on a phone or a tablet, under its menu button, at the left). Each type
+**Entity types**, in the application’s header (on a phone or a tablet, under its menu button, at the right). Each type
 shows as a card with its name and its number of properties. To learn what types and properties are for, see [Item types,
 properties and items](concepts.md#entity-types-and-entities).
 

@@ -13,7 +13,7 @@ voir [Types d’items, propriétés et items](concepts.md#types-dentités-et-ent
 ## Ouvrir une liste d’entités
 
 1. Sélectionnez **Entités**, dans l’en-tête de l’application, après **Ma collection** (sur un téléphone ou une tablette,
-   sous son bouton de menu, à gauche). La page présente une carte par type d’entité, avec son nombre d’entités, comme
+   sous son bouton de menu, à droite). La page présente une carte par type d’entité, avec son nombre d’entités, comme
    « 9 auteurs », peu importe qui les a ajoutées.
 2. Sélectionnez une carte pour ouvrir la page de ce type.
 

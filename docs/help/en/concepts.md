@@ -66,6 +66,6 @@ Entities can link to other entities the same way, like a publisher to its countr
 ## Who defines what
 
 Administrators create item types and entity types, with their properties, under **Item types** and **Entity types**, in
-the application’s header (on a phone or a tablet, under its menu button, at the left); their help pages **Manage item
+the application’s header (on a phone or a tablet, under its menu button, at the right); their help pages **Manage item
 types** and **Manage entity types** explain how. The account created when Omnia is set up is an administrator with every
 permission: it manages item types, entity types and settings, and reads the activity log.

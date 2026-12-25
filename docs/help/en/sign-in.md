@@ -30,8 +30,8 @@ After 5 wrong codes in an hour, the code stops working: ask for a new one.
 
 ## Sign out
 
-Omnia remembers you on this browser until you sign out. To sign out, open the menu under your initials, at the top
-right, and select **Log out**.
+Omnia remembers you on this browser until you sign out. To sign out, select the user icon, at the top right, then
+**Log out**.
 
 ## When it doesn’t work
 
