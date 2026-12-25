@@ -1,6 +1,9 @@
 import { move } from '@dnd-kit/helpers';
+import type { DragDropEventHandlers } from '@dnd-kit/react';
 
 type MoveEvent = Parameters<typeof move>[1];
+
+type DropEvent = Parameters<DragDropEventHandlers['onDragEnd']>[0];
 
 type Point = { x: number; y: number };
 
@@ -46,6 +49,14 @@ function toEnd<G extends string>(keys: Record<G, string[]>, moved: string, list:
 
 function byKeys<T>(keys: string[], items: T[], key: (item: T) => string): T[] {
     return keys.flatMap((moved) => items.filter((item) => key(item) === moved));
+}
+
+/** A drop as `keepsDrop` reads it. */
+export function dropOf({
+    canceled,
+    operation: { activatorEvent, position },
+}: DropEvent): Parameters<typeof keepsDrop>[0] {
+    return { canceled, keyboard: activatorEvent instanceof window.KeyboardEvent, point: position.current };
 }
 
 /**

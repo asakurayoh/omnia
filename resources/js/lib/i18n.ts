@@ -77,6 +77,10 @@ const en = {
     'errors.header_loop':
         '{names} can’t be in the title: the title of the entities it links to would in turn need this one.',
     'errors.header_own_type': '{names} can’t be in the header: it links to entities of the same type.',
+    'errors.sort_title_property_twice': 'A property can be in the sort title only once.',
+    'errors.sort_title_loop':
+        '{names} can’t be in the sort title: the sort title of the entities it links to would in turn need this one.',
+    'errors.sort_title_own_type': '{names} can’t be in the sort title: it links to entities of the same type.',
     'errors.layout_property_twice': 'A property can be placed only once on the card.',
     'errors.header_title_emptied':
         'This change would leave a header template without a title. Add another property to its title in Header first.',
@@ -491,7 +495,7 @@ const en = {
     'shared_properties.note_other': 'Shared by {names}. Its label, type and rules change for all {count}.',
     'shared_properties.note_required': 'Required applies to {name} only.',
     'shared_properties.display_notice':
-        'What the headers and the cards of {names} show of it no longer fits. Saving removes it.',
+        'What the headers, the sort titles and the cards of {names} have of it no longer fits. Saving removes it.',
     'shared_properties.stop': 'Stop sharing',
     'shared_properties.stop_title': 'Stop sharing {name}?',
     'shared_properties.stop_one': '{names} will have its own {name} property, with the values of its items.',
@@ -554,14 +558,18 @@ const en = {
     'types.properties': 'Properties',
     'types.definition': 'Definition',
     'types.header': 'Header',
+    'types.sort_title': 'Sort title',
     'types.layout': 'Layout',
     'types.configure': 'Configure',
     'types.definition_of': 'Definition of {name}',
     'types.properties_of': 'Properties of {name}',
     'types.header_of': 'Header of {name}',
+    'types.sort_title_of': 'Sort title of {name}',
+    'types.sort_title_description': 'What the lists of {names} are sorted by when Title is chosen. No card shows it.',
     'types.layout_of': 'Layout of {name}',
     'types.properties_saved': 'Properties of {name} saved.',
     'types.header_saved': 'Header of {name} saved.',
+    'types.sort_title_saved': 'Sort title of {name} saved.',
     'types.layout_saved': 'Layout of {name} saved.',
     'types.delete_description': 'Its properties will be deleted too. This can’t be undone.',
     'types.delete_description_one_masculine':
@@ -672,11 +680,23 @@ const en = {
     'properties.header_notice_other':
         '{name} is used in templates {templates} of the header. Saving also removes it from there.',
     'properties.header_fields_notice': 'The fields chosen for {name} in the header no longer fit. Saving removes them.',
+    'properties.sort_title_notice': '{name} is in the sort title. Saving removes it.',
     'properties.layout_fields_notice': 'The fields chosen for {name} on the card no longer fit. Saving removes them.',
     'properties.header_merge_one':
         'Template {templates} then becomes identical to an earlier one and is merged into it.',
     'properties.header_merge_other':
         'Templates {templates} then become identical to earlier ones and are merged into them.',
+    'sort_title.default': 'Title, then subtitle',
+    'sort_title.custom': 'Custom',
+    'sort_title.default_note': '{name} are sorted by the title that their header gives them, then by their subtitle.',
+    'sort_title.order': 'Order',
+    'sort_title.order_description':
+        'The first line sorts the {names}, and each of the next ones decides between those that are still equal. A line counts only when all its properties have a value.',
+    'sort_title.line': 'Line {n}',
+    'sort_title.move_line': 'Move line {n}',
+    'sort_title.delete_line': 'Delete line {n}',
+    'sort_title.add_line': 'Add a line',
+    'sort_title.add_property': 'Add a property to line {n}',
     'header.preview': 'Preview',
     'header.using_template': 'Using template {n}',
     'header.no_usable_template': 'No usable template',
@@ -883,6 +903,7 @@ const en = {
     'activity.google_secret_changed': 'Google client secret changed',
     'activity.ip': 'IP address: {ip}',
     'activity.header_changed': 'Header changed',
+    'activity.sort_title_changed': 'Sort title changed',
     'activity.layout_changed': 'Layout changed',
     'activity.images_deleted_one': '{count} image deleted',
     'activity.images_deleted_other': '{count} images deleted',
@@ -1011,6 +1032,11 @@ const fr: Record<TranslationKey, string> = {
         'La propriété {names} ne peut pas figurer dans le titre : le titre des entités auxquelles elle mène aurait à son tour besoin de celui-ci.',
     'errors.header_own_type':
         'La propriété {names} ne peut pas figurer dans l’en-tête : elle mène à des entités du même type.',
+    'errors.sort_title_property_twice': 'Une propriété ne peut figurer qu’une fois dans le titre de tri.',
+    'errors.sort_title_loop':
+        'La propriété {names} ne peut pas figurer dans le titre de tri : celui des entités auxquelles elle mène aurait à son tour besoin de celui-ci.',
+    'errors.sort_title_own_type':
+        'La propriété {names} ne peut pas figurer dans le titre de tri : elle mène à des entités du même type.',
     'errors.layout_property_twice': 'Une propriété ne peut figurer qu’une fois sur la carte.',
     'errors.header_title_emptied':
         'Ce changement laisserait un gabarit d’en-tête sans titre. Ajoutez d’abord une autre propriété à son titre dans En-tête.',
@@ -1434,7 +1460,7 @@ const fr: Record<TranslationKey, string> = {
         'Partagée par {names}. Son libellé, son type et ses règles changent pour les {count}.',
     'shared_properties.note_required': 'Obligatoire s’applique à {name} seulement.',
     'shared_properties.display_notice':
-        'Ce que les en-têtes et les cartes de {names} en affichent ne convient plus. Enregistrer le retire.',
+        'Ce que les en-têtes, les titres de tri et les cartes de {names} en contiennent ne convient plus. Enregistrer le retire.',
     'shared_properties.stop': 'Ne plus partager',
     'shared_properties.stop_title': 'Ne plus partager {name}?',
     'shared_properties.stop_one': '{names} aura sa propre propriété {name}, avec les valeurs de ses items.',
@@ -1497,14 +1523,19 @@ const fr: Record<TranslationKey, string> = {
     'types.properties': 'Propriétés',
     'types.definition': 'Définition',
     'types.header': 'En-tête',
+    'types.sort_title': 'Titre de tri',
     'types.layout': 'Disposition',
     'types.configure': 'Configurer',
     'types.definition_of': 'Définition de {name}',
     'types.properties_of': 'Propriétés de {name}',
     'types.header_of': 'En-tête de {name}',
+    'types.sort_title_of': 'Titre de tri de {name}',
+    'types.sort_title_description':
+        'Ce qui trie les listes du type {name} quand Titre est choisi. Aucune carte ne l’affiche.',
     'types.layout_of': 'Disposition de {name}',
     'types.properties_saved': 'Propriétés de {name} enregistrées.',
     'types.header_saved': 'En-tête de {name} enregistré.',
+    'types.sort_title_saved': 'Titre de tri de {name} enregistré.',
     'types.layout_saved': 'Disposition de {name} enregistrée.',
     'types.delete_description': 'Ses propriétés seront aussi supprimées. Cette action est irréversible.',
     'types.delete_description_one_masculine':
@@ -1617,12 +1648,24 @@ const fr: Record<TranslationKey, string> = {
         'La propriété {name} figure dans les gabarits {templates} de l’en-tête. L’enregistrement l’en retire aussi.',
     'properties.header_fields_notice':
         'Les champs choisis pour la propriété {name} dans l’en-tête ne conviennent plus. L’enregistrement les retire.',
+    'properties.sort_title_notice': 'La propriété {name} figure dans le titre de tri. L’enregistrement l’en retire.',
     'properties.layout_fields_notice':
         'Les champs choisis pour la propriété {name} sur la carte ne conviennent plus. L’enregistrement les retire.',
     'properties.header_merge_one':
         'Le gabarit {templates} devient alors identique à un gabarit précédent et y est fusionné.',
     'properties.header_merge_other':
         'Les gabarits {templates} deviennent alors identiques à des gabarits précédents et y sont fusionnés.',
+    'sort_title.default': 'Titre, puis sous-titre',
+    'sort_title.custom': 'Personnalisé',
+    'sort_title.default_note': 'Les listes sont triées par le titre que donne l’en-tête, puis par le sous-titre.',
+    'sort_title.order': 'Ordre',
+    'sort_title.order_description':
+        'La première ligne trie les listes, et chacune des suivantes départage ce qui est encore égal. Une ligne ne compte que si toutes ses propriétés ont une valeur.',
+    'sort_title.line': 'Ligne {n}',
+    'sort_title.move_line': 'Déplacer la ligne {n}',
+    'sort_title.delete_line': 'Supprimer la ligne {n}',
+    'sort_title.add_line': 'Ajouter une ligne',
+    'sort_title.add_property': 'Ajouter une propriété à la ligne {n}',
     'header.preview': 'Aperçu',
     'header.using_template': 'Gabarit {n} utilisé',
     'header.no_usable_template': 'Aucun gabarit utilisable',
@@ -1833,6 +1876,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.google_secret_changed': 'Code secret du client Google modifié',
     'activity.ip': 'Adresse IP : {ip}',
     'activity.header_changed': 'En-tête modifié',
+    'activity.sort_title_changed': 'Titre de tri modifié',
     'activity.layout_changed': 'Disposition modifiée',
     'activity.images_deleted_one': '{count} image supprimée',
     'activity.images_deleted_other': '{count} images supprimées',

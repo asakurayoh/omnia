@@ -149,8 +149,8 @@ Some fields link the item to [entities](entities.md), like the authors of a book
 them from a list rather than type them. It works the same way in the form of an entity, like a publisher and its
 country.
 
-1. Select the field: its list opens, in alphabetical order. A detail in grey, like “American”, tells two people with the
-   same name apart.
+1. Select the field: its list opens, in the same order as a list sorted by **Title**, usually alphabetical. A detail in
+   grey, like “American”, tells two people with the same name apart.
 2. To search, type part of the name. Capitals and accents make no difference: “elisa” finds “Élisabeth Vonarburg”. A
    name with an ISBN is also found by its digits alone. The list shows 20 at most: when yours isn’t there, type more of
    its name.
@@ -262,15 +262,16 @@ The list changes at once, and goes back to its first page.
 | Sort by | Orders |
 | --- | --- |
 | **Date added** | **Newest** or **Oldest** first |
-| **Title** | **A to Z** or **Z to A**. Items with the same title follow their subtitle |
-| A **Text** or an **Entity** | **A to Z** or **Z to A**. An entity counts by its name |
+| **Title** | **A to Z** or **Z to A**. Items with the same title follow their subtitle. The administrators can choose another order for a type, like the series, then the volume |
+| A **Text** or an **Entity** | **A to Z** or **Z to A**. An entity counts as in its own list sorted by **Title** |
 | A **Number** | **0 to 9** or **9 to 0** |
 | A **Date** | **Newest** or **Oldest** first |
 | A **Yes/No** | **Yes** or **No** first |
 
 **Date added** and **Title** are always there. The page of a type also has the properties that the administrators chose
 to sort by, like **Year**. **All** doesn’t, since the types don’t have the same properties. Capital letters and accents
-don’t matter, and what has no value always comes last.
+don’t matter, numbers inside a text are in order, like “Dune, Tome 9” then “Dune, Tome 11”, and what has no value always
+comes last.
 
 Omnia remembers your choice for each list, on all your devices. It’s yours alone: other users keep their own order. The
 order is also in the address: whoever opens that address sees the list in that order, and keeps their own for the next

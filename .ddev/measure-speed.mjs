@@ -23,19 +23,19 @@ const FILL = `
     CREATE TEMP VIEW authors AS SELECT id FROM entity_types WHERE slug = 'authors';
     CREATE TEMP VIEW books AS SELECT id FROM item_types WHERE slug = 'books';
     INSERT INTO users (name, email, created_at, updated_at) VALUES ('Other', 'other@example.com', now(), now());
-    INSERT INTO entities (id, entity_type_id, "values", title, created_at, updated_at)
+    INSERT INTO entities (id, entity_type_id, "values", title, sort_title, created_at, updated_at)
     SELECT ${id('entity', 'n')}, (SELECT id FROM authors),
-           jsonb_build_object(${author('name')}, name, ${author('birth-year')}, 1900 + n % 100), name, now(), now()
+           jsonb_build_object(${author('name')}, name, ${author('birth-year')}, 1900 + n % 100), name, name, now(), now()
     FROM (SELECT n, CASE n WHEN 12345 THEN 'Zoltan Quixley' ELSE 'Author ' || md5(n::text) END AS name
           FROM generate_series(1, 20000) AS n) AS named;
-    INSERT INTO items (id, user_id, item_type_id, "values", title, subtitle, created_at, updated_at)
+    INSERT INTO items (id, user_id, item_type_id, "values", title, sort_title, created_at, updated_at)
     SELECT ${id('item', 'n')}, CASE WHEN n % 10 = 0 THEN (SELECT max(id) FROM users) ELSE 1 END, (SELECT id FROM books),
            jsonb_build_object(
                ${book('title')}, title,
                ${book('year')}, 1900 + n % 120,
                ${book('author')}, jsonb_build_array(${id('entity', '(n % 20000 + 1)')})
            ),
-           title, 'Author ' || md5((n % 20000 + 1)::text) || ' (' || 1900 + n % 120 || ')',
+           title, title || E'\\t' || 'Author ' || md5((n % 20000 + 1)::text) || ' (' || 1900 + n % 120 || ')',
            now() - n * interval '1 minute', now()
     FROM (SELECT n, CASE n WHEN 54321 THEN 'Zanzibar Nights' ELSE 'Book ' || md5(n::text) END AS title
           FROM generate_series(1, 100000) AS n) AS titled;
@@ -141,7 +141,7 @@ try {
         'The items of a type, by title': '/collection/books?sort=title',
         'The items of a type, by title from Z': '/collection/books?sort=title&direction=desc',
         'The items of a type, by year': '/collection/books?sort=year',
-        // The slowest order: the title of the entity of each item.
+        // The slowest order: the sort title of the entity of each item.
         'The items of a type, by publisher': '/collection/books?sort=publisher',
         'The items of an entity': `/?entity=${entity}`,
         'A search for a text found in one item': '/collection/books?filters[title]=zanzibar',

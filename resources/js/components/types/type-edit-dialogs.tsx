@@ -1,10 +1,19 @@
 import { type FormEvent, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
-import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
+import {
+    HeaderEditor,
+    type HeaderDraft,
+    headerErrors,
+    headerFields,
+    keyed,
+    withoutEmptyTemplates,
+} from '@/components/types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { RemoveFieldsDialog } from '@/components/types/remove-fields-dialog';
+import { SortTitleEditor, type SortTitleDraft } from '@/components/types/sort-title-editor';
 import { StopImagesDialog } from '@/components/types/stop-images-dialog';
 import { TypeNameFields } from '@/components/types/type-name-fields';
 import { LayoutEditor } from '@/components/types/layout-editor';
@@ -21,6 +30,8 @@ import { defaultTemplates, withOwnType } from '@/lib/item-header';
 import { layoutFields } from '@/lib/item-layout';
 import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
 import { withShared } from '@/lib/shared-properties';
+import { defaultLines, filledLines, newLine, sortTitleFields } from '@/lib/sort-title';
+import { lowercaseName } from '@/lib/text';
 import type { Property } from '@/types';
 
 type DialogProps = {
@@ -301,7 +312,10 @@ function HeaderForm({ type, onSaved }: { type: ManagedType; onSaved: () => void 
     const submit = (event: FormEvent) => {
         event.preventDefault();
 
-        const errors = headerErrors(form.data.header, properties);
+        // At once: the errors set next would clear with a change of the templates that they count.
+        const header = withoutEmptyTemplates(form.data.header);
+        flushSync(() => form.setData('header', header));
+        const errors = headerErrors(header, properties);
         if (Object.keys(errors).length > 0) {
             form.setError(errors as typeof form.errors);
             shake();
@@ -326,6 +340,86 @@ function HeaderForm({ type, onSaved }: { type: ManagedType; onSaved: () => void 
                 <Button
                     type="submit"
                     disabled={form.processing || !(form.isDirty || openedOnDefault)}
+                    className={shaking.className}
+                    onAnimationEnd={shaking.onAnimationEnd}
+                >
+                    {t('common.save')}
+                </Button>
+                <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
+            </FormDialogFooter>
+        </form>
+    );
+}
+
+/** What the lists of a type are sorted by in the order of titles, which the wizard leaves to the title and the subtitle. */
+export function EditSortTitleDialog({ type, onOpenChange, onSaved }: DialogProps) {
+    const t = useTranslation();
+    const shown = useRetained(type);
+
+    return (
+        <Dialog open={!!type} onOpenChange={onOpenChange}>
+            {shown && (
+                <FormDialogContent
+                    title={t('types.sort_title_of', { name: shown.plural })}
+                    description={t('types.sort_title_description', {
+                        name: shown.plural,
+                        names: lowercaseName(shown.plural),
+                    })}
+                >
+                    <SortTitleForm key={shown.id} type={shown} onSaved={onSaved} />
+                </FormDialogContent>
+            )}
+        </Dialog>
+    );
+}
+
+function SortTitleForm({ type, onSaved }: { type: ManagedType; onSaved: () => void }) {
+    const t = useTranslation();
+    const { path } = useTypeFamily();
+    const { shake, ...shaking } = useShake();
+    const properties = withOwnType(propertyDrafts(type.properties), type.id);
+    const saved = type.sort_title ?? [];
+    const form = useForm<{ sort_title: SortTitleDraft }>(() => ({
+        sort_title: {
+            mode: saved.length > 0 ? 'custom' : 'default',
+            lines: (saved.length > 0 ? saved : defaultLines(type.header.templates, properties)).map(newLine),
+        },
+    }));
+    const { mode, lines } = form.data.sort_title;
+    // What saving stores: no line is the title, then the subtitle.
+    const kept = mode === 'custom' ? filledLines(lines) : [];
+    const isDirty = !same(
+        kept.map(({ properties }) => properties),
+        saved,
+    );
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        // The errors count the lines that are sent.
+        if (mode === 'custom') form.setData('sort_title', { mode, lines: kept });
+        form.transform(() => ({ sort_title: sortTitleFields(kept, properties) }));
+        form.put(`${path}/${type.id}/sort-title`, { onSuccess: onSaved, onError: () => shake() });
+    };
+
+    return (
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <FormDialogBody>
+                <SortTitleEditor
+                    value={form.data.sort_title}
+                    onChange={(value) => {
+                        form.setData('sort_title', value);
+                        clearErrorsUnder(form, 'sort_title');
+                    }}
+                    properties={properties}
+                    plural={type.plural}
+                    errors={form.errors}
+                />
+            </FormDialogBody>
+            <FormDialogFooter>
+                <Button
+                    type="submit"
+                    disabled={form.processing || !isDirty}
                     className={shaking.className}
                     onAnimationEnd={shaking.onAnimationEnd}
                 >

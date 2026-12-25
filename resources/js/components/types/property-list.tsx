@@ -35,6 +35,7 @@ import {
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { addableShared, draftOfShared, sharedPartOf } from '@/lib/shared-properties';
+import { propertiesLeavingSortTitle } from '@/lib/sort-title';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { HeaderTemplate, Property, PropertyDraft, SharedProperty } from '@/types';
@@ -212,6 +213,10 @@ export function PropertyList({
         ({ id }) => !removed.has(id) && fieldsOf(templates, id) > fieldsOf(fitting, id),
     );
     notices.push(...emptied.map(({ label }) => t('properties.header_fields_notice', { name: label })));
+
+    const unsorted = propertiesLeavingSortTitle(saved?.sort_title ?? [], withOwnType(properties, saved?.id));
+    const leavingOrder = (saved?.properties ?? []).filter(({ id }) => unsorted.has(id));
+    notices.push(...leavingOrder.map(({ label }) => t('properties.sort_title_notice', { name: label })));
 
     // What the card shows of them goes too.
     const cardFields = saved?.layout?.fields ?? {};

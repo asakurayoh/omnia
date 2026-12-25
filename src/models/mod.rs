@@ -26,6 +26,7 @@ mod saved_view;
 mod setting;
 mod shared_property;
 mod sort_order;
+mod sort_title;
 mod titles;
 mod user;
 mod values;
@@ -64,7 +65,8 @@ pub use saved_view::{ListViews, SavedView};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
 pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};
-pub use titles::Titles;
+pub use sort_title::{SortTitle, SortTitles};
+pub use titles::{StoredTitles, Titles};
 pub use user::{Theme, User, UserFactory};
 pub use values::{
     PropertyValues, SentValues, ValueError, as_stored_now, entity_ids, is_empty, resolve_values, shown_values,

@@ -56,6 +56,7 @@ const author: EntityType = {
             { title: [entry('name')], subtitle: [] },
         ],
     },
+    sort_title: null,
     layout: null,
     allows_image: false,
 };

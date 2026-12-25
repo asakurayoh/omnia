@@ -190,6 +190,9 @@ export type HeaderTemplate = { title: HeaderEntry[]; subtitle: HeaderEntry[] };
  */
 export type TypeHeader = { subtitle_position: 'below' | 'above'; templates: HeaderTemplate[] };
 
+/** What the lists of a type are sorted by in the order of titles: lines of properties, or the header's title without. */
+export type SortTitle = string[][] | null;
+
 /** The areas of an item's card, with their properties: `left` and `right` side by side, then `wide` across the card. */
 export type ItemAreas = { left: string[]; right: string[]; wide: string[] };
 
@@ -207,6 +210,7 @@ export type ItemType = TypeName & {
     id: string;
     properties: Property[];
     header: TypeHeader;
+    sort_title: SortTitle;
     layout: ItemLayout | null;
     /** How many items of every user have this type; only the Item types page sends it. */
     items_count?: number;
@@ -219,6 +223,7 @@ export type EntityType = TypeName & {
     id: string;
     properties: Property[];
     header: TypeHeader;
+    sort_title: SortTitle;
     layout: EntityLayout | null;
     /** Whether its entities can have an image. */
     allows_image: boolean;

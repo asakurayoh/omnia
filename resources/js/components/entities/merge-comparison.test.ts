@@ -27,6 +27,7 @@ const authors = (...titles: string[][]): EntityType => ({
         subtitle_position: 'below',
         templates: titles.map((title) => ({ title: title.map(entry), subtitle: [entry('nationality')] })),
     },
+    sort_title: [],
     layout: null,
     allows_image: false,
 });

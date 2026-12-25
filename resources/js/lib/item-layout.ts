@@ -1,5 +1,6 @@
 import type { FieldChoices } from '@/lib/entity-fields';
 import { type CardValues, hasValue, keepFields } from '@/lib/item-header';
+import { slugsByKey } from '@/lib/slug';
 import type { EntityField, ItemAreas, ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types';
 
 /**
@@ -117,7 +118,7 @@ export function cardAreas(areas: ItemAreas | null, values: CardValues): ItemArea
  * property that isn't on the card.
  */
 export function layoutFields({ areas, fields }: Layout, properties: { key: string; slug: string }[]): Layout {
-    const slugs = new Map(properties.map(({ key, slug }) => [key, slug]));
+    const slugs = slugsByKey(properties);
     const placed = placedProperties(areas);
 
     return {

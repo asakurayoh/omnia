@@ -13,7 +13,7 @@ use spatie_permission::HasRoles;
 
 use crate::models::{
     AcceptedDeletion, EntityField, FieldChoices, HeadedType, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName,
-    PropertyFields, SavedProperties, SharedProperty, User, named, permissions,
+    PropertyFields, SavedProperties, SharedProperty, SortTitle, User, named, permissions,
 };
 use crate::models::{link, property};
 use crate::support::messages::naming;
@@ -36,6 +36,8 @@ pub struct ItemType {
     pub slug: String,
     pub position: i32,
     pub header: Header,
+    /// What the lists sort by in the order of titles, instead of the title then the subtitle of the header.
+    pub sort_title: Option<SortTitle>,
     pub layout: Option<ItemTypeLayout>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -145,12 +147,13 @@ impl ItemType {
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
     /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. The
     /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
-    /// the fields of a property that links to another entity type, or to none; the layout drops these fields too, and
-    /// the properties deleted; a new property is in no area. Run it in a transaction, as `actions::item_types` does: a
-    /// field that fails returns the validation error after earlier fields were written. New properties take their ids
-    /// from `new_ids`, in their order, then fresh ones. A change that no longer fits the values associated with the
-    /// entities of a property deletes them, once `delete_values` accepts as many. A property that is shared takes
-    /// everything but whether it's required from the shared one, and a field with `share` makes one of it.
+    /// the fields of a property that links to another entity type, or to none; the sort title drops those that no
+    /// longer fit it, and the layout these fields too, and the properties deleted; a new property is in no area. Run it
+    /// in a transaction, as `actions::item_types` does: a field that fails returns the validation error after earlier
+    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones. A change
+    /// that no longer fits the values associated with the entities of a property deletes them, once `delete_values`
+    /// accepts as many. A property that is shared takes everything but whether it's required from the shared one, and a
+    /// field with `share` makes one of it.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
@@ -161,7 +164,7 @@ impl ItemType {
         SharedProperty::fill(&mut fields, &existing).await?;
         self.check_shared_slugs(&fields)?;
         let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
-        saved.header = self.forget_properties_gone().await?;
+        saved.titles = self.forget_properties_gone().await?;
 
         Ok(saved)
     }
@@ -179,24 +182,34 @@ impl ItemType {
         Ok(())
     }
 
-    /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
-    /// they link to. One update for both, so that a save that changes both is one entry of the activity log. Returns
-    /// whether the header changed.
+    /// Take out of the header, the sort title and the layout what no longer fits the type's properties, or those of the
+    /// entity types they link to. One update for all, so that a save that changes several is one entry of the activity
+    /// log. Returns whether the header or the sort title changed.
     pub async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
         let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
         let mut header = self.header.clone();
         let header_changed = header.keep_only(&properties, &choices)?;
+        let sort_title = self
+            .sort_title
+            .clone()
+            .and_then(|sort_title| sort_title.keeping(&properties));
+        let titles_changed = header_changed || sort_title != self.sort_title;
         let layout = self
             .layout
             .clone()
             .and_then(|layout| layout.keeping(&properties, &choices));
-        if header_changed || layout != self.layout {
-            update!(self { header, layout }).await?;
+        if titles_changed || layout != self.layout {
+            update!(self {
+                header,
+                sort_title,
+                layout
+            })
+            .await?;
         }
 
-        Ok(header_changed)
+        Ok(titles_changed)
     }
 }
 
@@ -226,6 +239,10 @@ impl HeadedType for ItemType {
         &self.header
     }
 
+    fn sort_title(&self) -> Option<&SortTitle> {
+        self.sort_title.as_ref()
+    }
+
     fn own_properties(&self) -> &[ItemTypeProperty] {
         &self.properties
     }
@@ -250,9 +267,15 @@ impl ItemTypeFactory {
 
 impl ActivityModel for ItemType {
     fn get_activitylog_options(&self) -> LogOptions {
-        LogName::ItemTypes
-            .options()
-            .log_only(["singular", "plural", "gender", "slug", "header", "layout"])
+        LogName::ItemTypes.options().log_only([
+            "singular",
+            "plural",
+            "gender",
+            "slug",
+            "header",
+            "sort_title",
+            "layout",
+        ])
     }
 
     // The log shows the name the type had then, even once it's renamed or deleted, and the number of items deleted

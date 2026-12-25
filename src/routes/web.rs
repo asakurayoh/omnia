@@ -4,10 +4,11 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     activity_log, bulk_items, collection, collection_types, diagnostics, email_confirmations, email_reversions,
     entities, entity_histories, entity_images, entity_lists, entity_merges, entity_options, entity_type_headers,
-    entity_type_layouts, entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions,
-    google_settings, help_pages, item_histories, item_images, item_selections, item_type_headers, item_type_layouts,
-    item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes,
-    saved_views, sessions, settings, setup, setup_tokens, shared_properties, shared_property_sharing, sort_orders,
+    entity_type_layouts, entity_type_order, entity_type_properties, entity_type_sort_titles, entity_types,
+    general_settings, google_sessions, google_settings, help_pages, item_histories, item_images, item_selections,
+    item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_type_sort_titles, item_types,
+    items, login_codes, pending_emails, profile, profile_themes, saved_views, sessions, settings, setup, setup_tokens,
+    shared_properties, shared_property_sharing, sort_orders,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -87,6 +88,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/item-types/{item_type}", item_types::destroy);
             route.put("/item-types/{item_type}/properties", item_type_properties::update);
             route.put("/item-types/{item_type}/header", item_type_headers::update);
+            route.put("/item-types/{item_type}/sort-title", item_type_sort_titles::update);
             route.put("/item-types/{item_type}/layout", item_type_layouts::update);
             route.get("/entity-types", entity_types::index);
             route.post("/entity-types", entity_types::store).precognitive();
@@ -95,6 +97,10 @@ pub fn routes(route: &mut Router) {
             route.delete("/entity-types/{entity_type}", entity_types::destroy);
             route.put("/entity-types/{entity_type}/properties", entity_type_properties::update);
             route.put("/entity-types/{entity_type}/header", entity_type_headers::update);
+            route.put(
+                "/entity-types/{entity_type}/sort-title",
+                entity_type_sort_titles::update,
+            );
             route.put("/entity-types/{entity_type}/layout", entity_type_layouts::update);
             route.put("/sort-order", sort_orders::update);
             route.post("/saved-views", saved_views::store);

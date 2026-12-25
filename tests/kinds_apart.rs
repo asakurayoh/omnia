@@ -73,7 +73,7 @@ async fn an_address_refuses_the_id_of_the_other_kind(app: Application) -> larave
     let entity = create!(Entity::factory() { entity_type_id: entity_films.id }).await?;
 
     for (types, id) in [("/item-types", entity_films.id), ("/entity-types", films.id)] {
-        for part in ["", "/properties", "/header", "/layout"] {
+        for part in ["", "/properties", "/header", "/sort-title", "/layout"] {
             app.put(format!("{types}/{id}{part}"))
                 .acting_as(&admin)
                 .json(json!({}))

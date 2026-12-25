@@ -49,6 +49,10 @@ fn loops() -> Application {
     app::testing::committing("loops")
 }
 
+fn sort_loops() -> Application {
+    app::testing::committing("sort_loops")
+}
+
 fn mutual() -> Application {
     app::testing::committing("mutual")
 }
@@ -124,6 +128,11 @@ async fn save_title(entity_type: &EntityType, slugs: &[&str]) -> laravel::Result
     let mut entity_type = entity_type.clone();
 
     as_console(entity_types::replace_header(&mut entity_type, header(slugs)?)).await
+}
+
+/// The lines of a type sorted by its link alone.
+fn by_link() -> Vec<Vec<String>> {
+    vec![vec!["linked".to_owned()]]
 }
 
 fn fields<const N: usize>(values: [(&EntityTypeProperty, Value); N]) -> HashMap<String, Value> {
@@ -372,6 +381,29 @@ async fn two_headers_saved_at_the_same_time_never_loop(app: Application) -> lara
     Ok(())
 }
 
+#[laravel::test(app = sort_loops)]
+async fn two_sort_titles_saved_at_the_same_time_never_loop(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (mut countries, mut cities) = (entity_type("countries").await?, entity_type("cities").await?);
+    link(&countries, &cities).await?;
+    link(&cities, &countries).await?;
+
+    for _ in 0..ROUNDS {
+        for entity_type in [&mut countries, &mut cities] {
+            as_console(entity_types::replace_sort_title(entity_type, vec![])).await?;
+        }
+
+        let (country, city) = join!(
+            as_console(entity_types::replace_sort_title(&mut countries, by_link())),
+            as_console(entity_types::replace_sort_title(&mut cities, by_link())),
+        );
+
+        assert_refused(country, city, &["errors.sort_title_loop"]);
+    }
+
+    Ok(())
+}
+
 #[laravel::test(app = mutual)]
 async fn entities_that_link_to_each_other_are_saved_at_the_same_time(app: Application) -> laravel::Result<()> {
     app.command("migrate:fresh --force").await.assert_successful();
@@ -437,7 +469,10 @@ async fn entities_that_show_each_other_in_their_subtitles_are_saved_at_the_same_
         second?;
 
         for (id, shown) in [(person.id, place_named), (place.id, person_named)] {
-            assert_eq!(Entity::find_or_fail(id).await?.subtitle, Some(shown));
+            let entity = Entity::find_or_fail(id).await?;
+            let title = entity.title.expect("a title");
+            // The title, then the subtitle.
+            assert_eq!(entity.sort_title, Some(format!("{title}\t{shown}")));
         }
     }
 
@@ -462,6 +497,7 @@ async fn an_item_never_keeps_the_former_name_of_an_entity(app: Application) -> l
     })
     .await?;
     as_console(item_types::replace_header(&mut books, header(&["linked"])?)).await?;
+    as_console(item_types::replace_sort_title(&mut books, by_link())).await?;
     let written = |id| HashMap::from([(author.id.to_string(), json!([id]))]);
 
     for _ in 0..ROUNDS {
@@ -489,7 +525,9 @@ async fn an_item_never_keeps_the_former_name_of_an_entity(app: Application) -> l
         name_saved?;
 
         for id in [added?.id, item.id] {
-            assert_eq!(Item::find_or_fail(id).await?.title.as_deref(), Some("After"));
+            let item = Item::find_or_fail(id).await?;
+            assert_eq!(item.title.as_deref(), Some("After"));
+            assert_eq!(item.sort_title.as_deref(), Some("After\t"));
         }
     }
 
@@ -517,6 +555,7 @@ async fn changes_of_several_items_never_block_each_other_nor_a_single_save(app: 
         })
         .await?;
         as_console(item_types::replace_header(&mut item_type, header(&["linked"])?)).await?;
+        as_console(item_types::replace_sort_title(&mut item_type, by_link())).await?;
         types.push((item_type, written_by));
     }
     let values = |of: usize| HashMap::from([(types[of].1.id.to_string(), json!([author.id]))]);
@@ -583,8 +622,43 @@ async fn changes_of_several_items_never_block_each_other_nor_a_single_save(app: 
         );
         replaced?;
         renamed?;
-        assert_eq!(Item::find_or_fail(kept.id).await?.title.as_deref(), Some("After"));
+        assert_eq!(
+            Item::find_or_fail(kept.id).await?.sort_title.as_deref(),
+            Some("After\t")
+        );
+
+        // Nor when the order of the types changes at the same time.
+        let (mut item_type, mut authors) = (types[1].0.clone(), authors.clone());
+        let lines = |slug: &str| {
+            if round % 2 == 0 {
+                vec![vec![slug.to_owned()]]
+            } else {
+                vec![]
+            }
+        };
+        let (replaced, renamed, of_items, of_authors) = timeout(
+            30.seconds(),
+            Box::pin(async {
+                join!(
+                    edit_many(1, vec![kept.id], PropertyAction::Replace),
+                    edit(&author, [(&name, json!("Last"))]),
+                    as_console(item_types::replace_sort_title(&mut item_type, lines("linked"))),
+                    as_console(entity_types::replace_sort_title(&mut authors, lines("name"))),
+                )
+            }),
+        )
+        .await
+        .expect("no change waits forever for another");
+        replaced?;
+        renamed?;
+        of_items?;
+        of_authors?;
+        assert_eq!(
+            Item::find_or_fail(kept.id).await?.sort_title.as_deref(),
+            Some(if round % 2 == 0 { "Last\t" } else { "Last" })
+        );
         as_console(items::delete(kept)).await?;
+        as_console(item_types::replace_sort_title(&mut item_type, by_link())).await?;
     }
 
     Ok(())

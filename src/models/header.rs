@@ -10,7 +10,8 @@ use serde_json::Value;
 use crate::models::entity_field::{check_affixes, join, value_text};
 use crate::models::values::is_empty;
 use crate::models::{
-    EntityField, FieldChoices, Formats, Link, LinkedEntities, NamedProperty, PropertyValues, TypeProperty, shown_values,
+    EntityField, FieldChoices, Formats, Link, LinkedEntities, NamedProperty, PropertyValues, SortTitle, TypeProperty,
+    shown_values,
 };
 use crate::support::messages::naming;
 
@@ -67,6 +68,7 @@ pub trait HeadedType {
 
     fn id(&self) -> Ulid;
     fn header(&self) -> &Header;
+    fn sort_title(&self) -> Option<&SortTitle>;
 
     /// Its properties, which are loaded.
     fn own_properties(&self) -> &[Self::Property];
@@ -276,15 +278,19 @@ pub struct EntryFields {
 }
 
 impl HeaderFields {
-    /// The header with its slugs replaced by the ids of the type's `properties`. A type with a property that fits a
-    /// header needs a template, and each template a title. Every property must fit a header and appear once per
-    /// template, and its fields must be in `choices`, for the entity type it links to.
-    pub fn resolve(self, properties: &[NamedProperty<'_>], choices: &FieldChoices) -> laravel::Result<Header> {
+    /// The header with its slugs replaced by the ids of the type's `properties`, without the templates that have no
+    /// property: the errors count the others, as the page does, which leaves them out before sending. A type with a
+    /// property that fits a header needs a template, and each template a title. Every property must fit a header and
+    /// appear once per template, and its fields must be in `choices`, for the entity type it links to.
+    pub fn resolve(mut self, properties: &[NamedProperty<'_>], choices: &FieldChoices) -> laravel::Result<Header> {
         let fit_for_header: Vec<&NamedProperty<'_>> = properties
             .iter()
             .filter(|property| property.kind.fits_header())
             .collect();
         let can_have_title = fit_for_header.iter().any(|property| !property.links_to_own_type);
+
+        self.templates
+            .retain(|template| !template.title.is_empty() || !template.subtitle.is_empty());
 
         let mut errors = InvalidInput::new();
         if self.templates.is_empty() && can_have_title {

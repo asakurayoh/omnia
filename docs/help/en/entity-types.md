@@ -71,8 +71,9 @@ With his nationality empty, he would use template 2. When no template can be use
   **Display**, **Secondary** makes the value smaller and paler, with its prefix and suffix, in the list of entities and
   in the **Preview**; in a subtitle, already pale, it only gets smaller. **Normal** is the default.
 - **Generate fallbacks** adds, after a template, copies of it without one or more of its optional properties. **Add a
-  template** adds an empty one. A template’s buttons duplicate it or delete it. A type holds up to 100 templates. Drag
-  the templates by their grip: Omnia tries them from top to bottom.
+  template** adds an empty one, which is removed when you save if it still has no property. A template’s buttons
+  duplicate it or delete it. A type holds up to 100 templates. Drag the templates by their grip: Omnia tries them from
+  top to bottom.
 - **Subtitle position** puts every subtitle below the title, the default, or above it.
 - **Preview** shows an entity with example values. Check a property under **Simulate empty** to see which template takes
   over without it.
@@ -83,6 +84,33 @@ When the last template has an optional property, a warning says that some entiti
 its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
 **Yes/No** and **Link** properties, no property can be the title: add a **Text**, **Number** or **Date** property, or an
 **Entity** that links to another type.
+
+## Choose what the lists sort by
+
+By default, the entities of a type follow their title, then their subtitle, in their list and when someone chooses one
+in a form. To sort them another way, like authors by last name while the cards show “Frank Herbert”, choose a sort
+title. It only sorts: no card shows it.
+
+1. On the type’s card, select **Configure**, then **Sort title**.
+2. Under **Sort by**, select **Custom**. The first time, the list has the properties of the title and the subtitle of
+   the header’s first template, each on its own line, except those that a sort title can’t have.
+3. Select the **+** of a line to add a property to it, or **Add a line**. A property can be there only once, and a sort
+   title holds up to 100 lines. The × of a property removes it from its line, and the bin deletes the whole line.
+4. Drag the lines by their grip to reorder them, and the properties within a line or to another one. With the keyboard,
+   move to the grip with Tab, press Space or Enter to pick it up, move it with the arrow keys, then press Space or Enter
+   to drop it, or Escape to cancel.
+5. Select **Save**. The lines without a property are removed, and the entities move at once.
+
+The first line sorts the entities, and each of the next ones decides between those that are still equal. A line counts
+only when all its properties have a value; otherwise, it’s skipped. When no line is complete, the entity follows its
+title, then its subtitle. To go back to that order for all of them, select **Title, then subtitle**, then **Save**.
+
+You can use the **Text**, **Number**, **Date** and **Yes/No** properties, even those that aren’t **Sortable**, and an
+**Entity** without **Several values**, which counts by the sort title of its own type.
+
+What links to these entities follows too: books sorted by their author use the sort title of the authors. As with a
+title, a sort title can’t depend on itself: a property that links to entities of its own type isn’t offered, and one
+that would make two sort titles need each other is refused, with a message that names it.
 
 ## Link entities to other entities
 
@@ -139,8 +167,8 @@ When there are some, Omnia first says how many: select **Turn off and delete** t
 form. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. Deleted images
 can’t be recovered.
 
-The card’s **Configure** menu opens **Properties**, **Header** and **Layout**, each in its own dialog. Nothing changes
-until you select **Save**, which stays disabled until you change something.
+The card’s **Configure** menu opens **Properties**, **Header**, **Sort title** and **Layout**, each in its own dialog.
+Nothing changes until you select **Save**, which stays disabled until you change something.
 
 A property that entities have a value for can’t be deleted, nor change **Type** or **Entity type**: a small dialog says
 how many use it. You can still rename it. **Several values** can’t be unchecked either while an entity has more than
@@ -167,8 +195,12 @@ them too, or **Cancel** to go back to the properties.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 
-Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows the
-new alphabetical order. The items and the other entities that show them follow too.
+A property leaves the sort title when you delete it, change its type to **Long text** or **Link**, check **Several
+values** or link it to its own entity type. The dialog warns you before you save.
+
+Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows
+their new titles, unless a [sort title](#choose-what-the-lists-sort-by) orders it another way. The items and the other
+entities that show them follow too.
 
 ## Reorder the entity types
 

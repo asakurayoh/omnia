@@ -211,6 +211,35 @@ async fn the_header_names_fitting_properties_of_its_type_only(app: Application) 
 }
 
 #[laravel::test]
+async fn templates_without_any_property_are_left_out(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let books = books().await?;
+    let empty = json!({ "title": [], "subtitle": [] });
+    let save = |templates: Value| {
+        app.put(format!("/item-types/{}/header", books.id))
+            .acting_as(&admin)
+            .json(header(templates))
+    };
+
+    save(json!([empty, { "title": zone(&["titre"]) }, empty]))
+        .await
+        .assert_redirect_to("/item-types");
+    let kept = templates(&books, &[(&["titre"], &[])]).await?;
+    assert_eq!(reloaded(&books).await?.templates, kept);
+
+    // The errors count the others, as the page sends them.
+    save(json!([empty, { "title": zone(&["titre"]) }, { "subtitle": zone(&["auteur"]) }]))
+        .await
+        .assert_invalid_messages(&[("header.templates.1.title", "errors.header_title_required")]);
+    save(json!([empty]))
+        .await
+        .assert_invalid_messages(&[("header.templates", "errors.header_templates_required")]);
+    assert_eq!(reloaded(&books).await?.templates, kept);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_property_appears_once_per_template(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let books = books().await?;

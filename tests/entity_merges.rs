@@ -436,7 +436,7 @@ async fn the_titles_that_showed_the_entity_deleted_show_the_one_kept(app: Applic
 }
 
 #[laravel::test]
-async fn the_headings_stored_no_longer_show_the_entity_deleted(app: Application) -> laravel::Result<()> {
+async fn the_titles_stored_no_longer_have_the_entity_deleted(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let (countries, name, _) = entity_type("Countries", None).await?;
     let neighbour = create!(countries.properties() {
@@ -466,7 +466,7 @@ async fn the_headings_stored_no_longer_show_the_entity_deleted(app: Application)
     let kept = create!(Entity::factory() {
         entity_type_id: countries.id,
         title: Some("United States"),
-        subtitle: Some("USA"),
+        sort_title: Some("USA"),
         values: PropertyValues::from([(name, json!("United States")), (neighbour.id, json!([deleted.id]))]),
     })
     .await?;
@@ -478,7 +478,7 @@ async fn the_headings_stored_no_longer_show_the_entity_deleted(app: Application)
     let item = create!(Item::factory() {
         item_type_id: item_type.id,
         title: Some("USA"),
-        subtitle: Some("USA"),
+        sort_title: Some("USA"),
         values: PropertyValues::from([(link.id, json!([deleted.id]))]),
     })
     .await?;
@@ -487,10 +487,12 @@ async fn the_headings_stored_no_longer_show_the_entity_deleted(app: Application)
 
     let kept = Entity::find_or_fail(kept.id).await?;
     assert_eq!(kept.title.as_deref(), Some("United States"));
-    assert_eq!(kept.subtitle, None);
+    assert_eq!(kept.sort_title.as_deref(), Some("United States"));
     let item = Item::find_or_fail(item.id).await?;
     assert_eq!(item.title.as_deref(), Some("United States"));
-    assert_eq!(item.subtitle.as_deref(), Some("United States"));
+    let sort_title = item.sort_title.expect("a sort title");
+    assert_eq!(sort_title.matches("United States").count(), 2);
+    assert!(!sort_title.contains("USA"));
 
     Ok(())
 }

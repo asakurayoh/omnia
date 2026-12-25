@@ -75,8 +75,9 @@ titre ».
   son suffixe, dans la liste des entités et dans l’**Aperçu**; dans un sous-titre, déjà pâle, elle devient seulement
   plus petite. **Normal** est le choix par défaut.
 - **Générer les replis** ajoute, après un gabarit, des copies de celui-ci sans une ou plusieurs de ses propriétés
-  facultatives. **Ajouter un gabarit** en ajoute un vide. Les boutons d’un gabarit le dupliquent ou le suppriment. Un
-  type compte au plus 100 gabarits. Glissez les gabarits par leur poignée : Omnia les essaie de haut en bas.
+  facultatives. **Ajouter un gabarit** en ajoute un vide, retiré à l’enregistrement s’il n’a toujours aucune propriété.
+  Les boutons d’un gabarit le dupliquent ou le suppriment. Un type compte au plus 100 gabarits. Glissez les gabarits par
+  leur poignée : Omnia les essaie de haut en bas.
 - **Position du sous-titre** place tous les sous-titres sous le titre, par défaut, ou au-dessus.
 - **Aperçu** montre une entité avec des valeurs d’exemple. Cochez une propriété sous **Simuler vide** pour voir quel
   gabarit prend le relais sans elle.
@@ -87,6 +88,37 @@ Quand le dernier gabarit a une propriété facultative, un avertissement indique
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
 obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, aucune ne peut servir de
 titre : ajoutez une propriété **Texte**, **Nombre** ou **Date**, ou une **Entité** qui mène à un autre type.
+
+## Choisir ce qui trie les listes
+
+Par défaut, les entités d’un type suivent leur titre, puis leur sous-titre, dans leur liste et quand quelqu’un en
+choisit une dans un formulaire. Pour les trier autrement, comme des auteurs par nom de famille alors que les cartes
+affichent « Frank Herbert », choisissez un titre de tri. Il sert seulement à trier : aucune carte ne l’affiche.
+
+1. Sur la carte du type, sélectionnez **Configurer**, puis **Titre de tri**.
+2. Sous **Trier par**, sélectionnez **Personnalisé**. La première fois, la liste contient les propriétés du titre et du
+   sous-titre du premier gabarit de l’en-tête, chacune sur sa ligne, sauf celles qui ne peuvent pas faire partie d’un
+   titre de tri.
+3. Sélectionnez le **+** d’une ligne pour y ajouter une propriété, ou **Ajouter une ligne**. Une propriété ne peut y
+   figurer qu’une fois, et un titre de tri compte au plus 100 lignes. Le × d’une propriété la retire de sa ligne, et la
+   corbeille supprime toute la ligne.
+4. Glissez les lignes par leur poignée pour les réordonner, et les propriétés dans leur ligne ou vers une autre. Au
+   clavier, allez à la poignée avec Tab, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis
+   appuyez sur Espace ou Entrée pour la déposer, ou sur Échap pour annuler.
+5. Sélectionnez **Enregistrer**. Les lignes sans propriété sont retirées, et les entités changent aussitôt de place.
+
+La première ligne trie les entités, et chacune des suivantes départage celles qui sont encore égales. Une ligne ne
+compte que si toutes ses propriétés ont une valeur; sinon, elle est ignorée. Quand aucune ligne n’est complète, l’entité
+suit son titre, puis son sous-titre. Pour revenir à cet ordre pour toutes, sélectionnez **Titre, puis sous-titre**, puis
+**Enregistrer**.
+
+Vous pouvez utiliser les propriétés **Texte**, **Nombre**, **Date** et **Oui/Non**, même celles qui ne sont pas
+**Triables**, ainsi qu’une **Entité** sans **Plusieurs valeurs**, qui compte par le titre de tri de son propre type.
+
+Ce qui mène à ces entités suit aussi : des livres triés par leur auteur utilisent le titre de tri des auteurs. Comme un
+titre, un titre de tri ne peut pas dépendre de lui-même : une propriété qui mène à des entités de son propre type n’est
+pas proposée, et celle à cause de laquelle deux titres de tri auraient besoin l’un de l’autre est refusée, avec un
+message qui la nomme.
 
 ## Lier des entités à d’autres entités
 
@@ -148,9 +180,9 @@ du type. S’il y en a, Omnia indique d’abord combien : sélectionnez **Désac
 **Annuler** pour revenir au formulaire. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia
 redemande une confirmation avec le nouveau. Les images supprimées ne peuvent pas être récupérées.
 
-Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête** et **Disposition**, chacun dans sa boîte de
-dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant
-que vous n’avez rien changé.
+Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête**, **Titre de tri** et **Disposition**, chacun dans
+sa boîte de dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant que vous
+n’avez rien changé.
 
 Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée, ni changer de **Type** ou de **Type
 d’entité** : une petite boîte de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer. **Plusieurs
@@ -179,8 +211,13 @@ un autre que **Texte**, **Nombre** ou **Date**, Omnia nomme ces types au moment 
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.
 
+Une propriété quitte le titre de tri quand vous la supprimez, changez son type pour **Texte long** ou **Lien**, cochez
+**Plusieurs valeurs** ou la faites mener à son propre type d’entité. La boîte de dialogue vous prévient avant
+l’enregistrement.
+
 Changer l’en-tête, ou le format d’une propriété qui en fait partie, renomme aussitôt les entités du type, et leur liste
-suit le nouvel ordre alphabétique. Les items et les autres entités qui les affichent suivent aussi.
+suit leurs nouveaux titres, sauf si un [titre de tri](#choisir-ce-qui-trie-les-listes) l’ordonne autrement. Les items et
+les autres entités qui les affichent suivent aussi.
 
 ## Réordonner les types d’entités
 

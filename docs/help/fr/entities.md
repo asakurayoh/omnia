@@ -19,11 +19,11 @@ voir [Types d’items, propriétés et items](concepts.md#types-dentités-et-ent
 
 Tant qu’il n’y a aucun type d’entité, le lien **Entités** ne s’affiche pas : demandez à un administrateur d’en créer un.
 
-La page d’un type présente ses entités en ordre alphabétique, sauf si vous [les triez](#trier-une-liste-dentités)
-autrement, 30 à la fois; **Précédent** et **Suivant**, sous la liste, changent de page. Chacune affiche son nom, souvent
-avec une précision en dessous, comme « Frank Herbert » et « Américain ». Sélectionnez **Modifier** pour voir le reste;
-sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui nomme une entité; quand ce qu’il faut est
-vide, la liste indique « Auteur sans titre » et la place à la fin de l’ordre alphabétique.
+La page d’un type présente ses entités par **Titre**, d’habitude en ordre alphabétique, sauf si vous [les
+triez](#trier-une-liste-dentités) autrement, 30 à la fois; **Précédent** et **Suivant**, sous la liste, changent de
+page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et « Américain ».
+Sélectionnez **Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui
+nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place d’habitude à la fin.
 
 La colonne **Items** indique combien de vos propres items utilisent chaque entité. Sélectionnez le nombre pour les
 afficher ([Voir les items d’un auteur ou d’une autre
@@ -33,10 +33,10 @@ figurent sur l’item lui-même : un livre compte pour son auteur, pas pour le p
 ## Trier une liste d’entités
 
 Choisissez l’ordre sous **Trier par**, à droite de la liste; sur un téléphone ou une tablette, sélectionnez l’ordre
-affiché sous le titre. Vous pouvez toujours trier par **Titre**, le nom des entités, ou par **Date d’ajout**, ainsi que
-par les propriétés que les administrateurs ont choisi de rendre triables, comme l’année de naissance des auteurs. Omnia
-retient votre choix pour chaque liste. Le fonctionnement est le même que pour les listes de votre collection : voir
-[Trier une liste](my-collection.md#trier-une-liste).
+affiché sous le titre. Vous pouvez toujours trier par **Titre**, le nom des entités, sauf si les administrateurs ont
+choisi un autre ordre, ou par **Date d’ajout**, ainsi que par les propriétés que les administrateurs ont choisi de
+rendre triables, comme l’année de naissance des auteurs. Omnia retient votre choix pour chaque liste. Le fonctionnement
+est le même que pour les listes de votre collection : voir [Trier une liste](my-collection.md#trier-une-liste).
 
 ## Filtrer une liste d’entités
 

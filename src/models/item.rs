@@ -29,12 +29,12 @@ pub struct Item {
     pub user_id: u64,
     pub item_type_id: Ulid,
     pub values: Json<PropertyValues>,
-    /// The title and the subtitle its type's header gives it (`Titles`), which sort the lists; `None` when it has none.
-    /// The page renders its own.
+    /// The title its type's header gives it (`Titles`); `None` when it's untitled. The page renders its own.
     #[serde(skip)]
     pub title: Option<String>,
+    /// What the lists compare in the order of titles (`Titles`); `None` comes last.
     #[serde(skip)]
-    pub subtitle: Option<String>,
+    pub sort_title: Option<String>,
     #[serde(serialize_with = "Image::for_page")]
     pub image: Option<Image>,
     pub created_at: Timestamp,

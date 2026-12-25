@@ -8,6 +8,7 @@ import {
     EditLayoutDialog,
     EditNameDialog,
     EditPropertiesDialog,
+    EditSortTitleDialog,
 } from '@/components/types/type-edit-dialogs';
 import { type ManagedType, type TypeFamily, TypeFamilyProvider } from '@/components/types/type-family';
 import { TypeGrid, TypesEmpty } from '@/components/types/type-list';
@@ -48,6 +49,7 @@ export function TypesPage({
     const [renaming, setRenaming] = useState<ManagedType | null>(null);
     const [editingProperties, setEditingProperties] = useState<ManagedType | null>(null);
     const [editingHeader, setEditingHeader] = useState<ManagedType | null>(null);
+    const [editingSortTitle, setEditingSortTitle] = useState<ManagedType | null>(null);
     const [editingLayout, setEditingLayout] = useState<ManagedType | null>(null);
     const [deleting, setDeleting] = useState<ManagedType | null>(null);
     const [undeletable, setUndeletable] = useState<{ type: ManagedType; error?: string } | null>(null);
@@ -110,6 +112,7 @@ export function TypesPage({
                     onEdit={setRenaming}
                     onEditProperties={setEditingProperties}
                     onEditHeader={setEditingHeader}
+                    onEditSortTitle={setEditingSortTitle}
                     onEditLayout={setEditingLayout}
                     onDelete={(type) => (isLinked(type) ? setUndeletable({ type }) : setDeleting(type))}
                 />
@@ -132,6 +135,11 @@ export function TypesPage({
                 type={editingHeader}
                 onOpenChange={(open) => !open && setEditingHeader(null)}
                 onSaved={() => setEditingHeader(null)}
+            />
+            <EditSortTitleDialog
+                type={editingSortTitle}
+                onOpenChange={(open) => !open && setEditingSortTitle(null)}
+                onSaved={() => setEditingSortTitle(null)}
             />
             <EditLayoutDialog
                 type={editingLayout}

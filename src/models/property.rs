@@ -40,6 +40,15 @@ impl PropertyKind {
         }
     }
 
+    /// Whether a property of this kind may be in the sort title of a type. A new kind decides it, and how
+    /// `sort_title` compares its values.
+    pub(super) fn fits_sort_title(self) -> bool {
+        match self {
+            Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
+            Self::LongText | Self::Url => false,
+        }
+    }
+
     /// Whether the lists have a filter for a property of this kind, unless its administrator says otherwise. A new kind
     /// decides it.
     pub fn filterable_by_default(self) -> bool {
@@ -173,6 +182,11 @@ pub trait TypeProperty: Sized {
         self.kind().fits_header() && !self.links_to_own_type()
     }
 
+    /// Whether it may be in the sort title of its type: with several entities, its values have no single order.
+    fn fits_sort_title(&self) -> bool {
+        self.kind().fits_sort_title() && !self.multiple() && !self.links_to_own_type()
+    }
+
     /// The change of `fields` that the saved values prevent, if any: another kind or entity type once the property is
     /// `used`, a single value once an item or an entity has `several`, or a precision that one of the saved `dates`
     /// doesn't have. The rules of `fields` are those of their kind already.
@@ -252,7 +266,7 @@ impl RefusedChange {
     }
 }
 
-/// A property as headers and layouts look it up, by its slug.
+/// A property as headers, sort titles and layouts look it up, by its slug.
 pub struct NamedProperty<'a> {
     pub slug: &'a str,
     pub label: &'a str,
@@ -260,11 +274,13 @@ pub struct NamedProperty<'a> {
     pub id: Ulid,
     /// The type of the entities it links to, if it does.
     pub entity_type: Option<Ulid>,
+    /// Whether it may link to several entities.
+    pub multiple: bool,
     /// See `TypeProperty::links_to_own_type`.
     pub links_to_own_type: bool,
 }
 
-/// The properties by slug, to resolve a header or a layout.
+/// The properties by slug, to resolve a header, a sort title or a layout.
 pub fn named(properties: &[impl TypeProperty]) -> Vec<NamedProperty<'_>> {
     properties
         .iter()
@@ -274,6 +290,7 @@ pub fn named(properties: &[impl TypeProperty]) -> Vec<NamedProperty<'_>> {
             kind: property.kind(),
             id: property.id(),
             entity_type: property.entity_type(),
+            multiple: property.multiple(),
             links_to_own_type: property.links_to_own_type(),
         })
         .collect()
@@ -290,6 +307,7 @@ pub fn named_fields<'a>(fields: &'a [PropertyFields], ids: &[Ulid]) -> Vec<Named
             kind: field.kind,
             id: *id,
             entity_type: field.entity_type_id.filter(|_| field.kind == PropertyKind::Entity),
+            multiple: field.multiple,
             links_to_own_type: false,
         })
         .collect()
@@ -440,12 +458,13 @@ pub struct SavedProperties {
     pub reordered: bool,
     /// The format of a text, so the titles that show it.
     pub formats: bool,
-    /// The header of the type, so the titles that it makes.
-    pub header: bool,
+    /// The header or the sort title of the type, so the titles that they make.
+    pub titles: bool,
 }
 
 /// Make the `existing` properties of the type `owner`, in their order, match `fields`. `ItemType::save_properties` says
-/// what the values prevent. The caller then updates the header and the layout, and sets `SavedProperties::header`.
+/// what the values prevent. The caller then updates the header, the sort title and the layout, and sets
+/// `SavedProperties::titles`.
 pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     owner: Ulid,
     existing: Vec<P>,
@@ -482,7 +501,7 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     Ok(SavedProperties {
         reordered: !before.iter().filter(|id| after.contains(id)).eq(&after),
         formats,
-        header: false,
+        titles: false,
     })
 }
 

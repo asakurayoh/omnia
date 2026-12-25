@@ -14,6 +14,7 @@ import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
 import { useFormats } from '@/hooks/use-formats';
 import { useTranslation } from '@/lib/i18n';
 import {
+    entriesOf,
     type HeaderProperty,
     insertFallbacks,
     fitsHeader,
@@ -23,6 +24,7 @@ import {
 } from '@/lib/item-header';
 import { reorder } from '@/lib/reorder';
 import { sampleTitleValues } from '@/lib/sample-values';
+import { slugsByKey } from '@/lib/slug';
 import type { TypeHeader, HeaderTemplate } from '@/types';
 
 /** A template in a form: `key` tells the cards apart, even two identical ones. */
@@ -37,7 +39,7 @@ export function keyed(template: HeaderTemplate): TemplateDraft {
 
 /** The header as the server expects it: no keys, and each property by its slug; the fields of entities keep their ids. */
 export function headerFields(draft: HeaderDraft, properties: { key: string; slug: string }[]): TypeHeader {
-    const slugs = new Map(properties.map(({ key, slug }) => [key, slug]));
+    const slugs = slugsByKey(properties);
     const entries = (zone: HeaderTemplate['title']) =>
         zone.map((entry) => ({ ...entry, property: slugs.get(entry.property) ?? entry.property }));
 
@@ -48,6 +50,11 @@ export function headerFields(draft: HeaderDraft, properties: { key: string; slug
             subtitle: entries(subtitle),
         })),
     };
+}
+
+/** The header without the templates that have no property: saving leaves them out, and the errors count the others. */
+export function withoutEmptyTemplates(draft: HeaderDraft): HeaderDraft {
+    return { ...draft, templates: draft.templates.filter((template) => entriesOf(template).length > 0) };
 }
 
 /** Checks what the browser can before sending: a template if anything can be a title, and a title in each. */
