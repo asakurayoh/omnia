@@ -96,11 +96,16 @@ Vous n’avez pas besoin de la date complète : une année suffit, ou un mois et
 1. Sélectionnez le champ, qui indique **Choisir une date** ou montre la date choisie.
 2. Sélectionnez **Année**, **Mois** ou **Jour**, selon ce que vous savez de la date. Ces boutons n’y sont pas quand la
    propriété demande toujours la même précision.
-3. Choisissez l’année dans sa liste, ou tapez-la : toute année de 1 à 9999, même absente de la liste, comme 476.
-4. Pour **Mois**, sélectionnez le mois. Pour **Jour**, choisissez le mois dans sa liste, puis sélectionnez le jour.
+3. Pour **Année**, sélectionnez l’année. Pour **Mois** ou **Jour**, sélectionnez l’année en haut pour en choisir une
+   autre et, pour **Jour**, le mois à côté. Les flèches mènent au mois, à l’année ou aux 12 années d’avant et d’après.
+4. Pour **Mois**, sélectionnez ensuite le mois. Pour **Jour**, sélectionnez le jour.
+
+Vous pouvez aussi taper l’année, dans la case au-dessus des années : toute année de 1 à 9999, comme 476. Appuyez ensuite
+sur Entrée ou, si le clavier de votre téléphone n’a pas cette touche, sélectionnez l’année sous la case : les années
+affichées suivent ce que vous tapez à partir du troisième chiffre.
 
 La date est choisie, et le choix se referme, dès que vous en sélectionnez la dernière partie. Pour vider le champ,
-ouvrez-le de nouveau et sélectionnez **Effacer la date**.
+sélectionnez le **×** à sa droite.
 
 ### Ajouter une adresse web
 

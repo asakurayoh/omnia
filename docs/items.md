@@ -229,18 +229,21 @@ the address as plain text, like “Publisher’s page (https://www.example.com/d
 popover that chooses it, `DatePanel`. A form, the row of a linked entity and a filter use the same one, by the [design
 rules](design.md#fields).
 
-- **What it shows** depends on the precision: **Year** has the list of years, **Month** adds the 12 months, and **Day**
-  a list of months and a calendar. Buttons change the precision, unless the property fixes it. Without a fixed one, an
-  empty field opens on **Day**, and a filled one on the precision of its date.
-- **The date changes as soon as its parts make one:** going from **Day** to **Year** keeps the year. Choosing the last
-  part, the day for **Day**, also closes the popover. A month without the day chosen, like February after January 31,
-  waits for another day (`withParts`).
-- **The list of years** (`YearCombobox`) goes from ten years ahead back to 1500 (`offeredYears`). A year out of it, like
-  476, can be typed.
+- **What it shows** depends on the precision: **Year** has 12 years, **Month** the 12 months, and **Day** a calendar.
+  Three buttons choose the precision, unless the property [fixes it](item-types.md#rules). Without a fixed one, an empty
+  field opens on **Day**, and a filled one on the precision of its date.
+- **The month and the year above are buttons.** Each shows the 12 months, or the 12 years, in place of what is under it,
+  then comes back to it. The arrows beside them go to the month, the year or the 12 years before and after.
+- **The date changes only once its last part is chosen,** which also closes the popover. Going to another month, year or
+  precision only changes what shows.
+- **Any year can be typed** above the 12 years (`YearPicker`), like 476. They follow what is typed from its third digit,
+  since the numeric keyboard of some phones has no Enter key.
+- **The focus starts on the year,** so it can be typed or changed at once. On a touch screen, it starts on the popover
+  instead: a field would open the keyboard over it (`hasFinePointer`).
 - **The calendar** (`resources/js/components/ui/calendar.tsx`) is shadcn's, on React DayPicker, without its month and
-  its arrows, which the two lists replace. Don't run `shadcn add calendar`: it adds them back.
+  its arrows, which the buttons above replace. Don't run `shadcn add calendar`: it adds them back.
 
-The reading, the words and the steps of the choice are in `resources/js/lib/dates.ts`, with their Vitest tests.
+The reading, the words and the years shown are in `resources/js/lib/dates.ts`, with their Vitest tests.
 
 ### Rules of a property
 
