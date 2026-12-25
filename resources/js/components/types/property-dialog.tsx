@@ -36,7 +36,7 @@ import { useShake } from '@/hooks/use-shake';
 import { fieldChoices } from '@/lib/entity-fields';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
-import { canBeSortable, filterableByDefault, isFilterable, isSortable } from '@/lib/property-filters';
+import { canBeSortable, filterableByDefault, hasRange, isFilterable, isSortable } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { isPrecisionField, type PrecisionField, sharedErrors, type SharedRefusal } from '@/lib/property-errors';
 import { propertiesUsing, sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
@@ -221,8 +221,8 @@ function PropertyForm({
                   }
                 : null,
     };
-    // Kept while another kind is chosen, but only a number has one.
-    const default_filter = kind === 'number' ? defaultFilter : 'exactly';
+    // Kept while another kind is chosen, but only a number or a date has one.
+    const default_filter = hasRange(kind) ? defaultFilter : 'exactly';
     // Kept too, while the kind or several entities rule it out.
     const canSort = canBeSortable({ kind, multiple });
     const commonUnchanged =
@@ -458,7 +458,7 @@ function PropertyForm({
                             <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
                             <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
                         </Field>
-                        {kind === 'number' && filterable && (
+                        {hasRange(kind) && filterable && (
                             <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />
                         )}
                         {canSort && (
@@ -708,7 +708,7 @@ function KindField<T extends PropertyKind>({
     );
 }
 
-/** How the filter of a number starts, in the lists. */
+/** How the filter of a number or a date starts, in the lists. */
 function DefaultFilterField({ value, onChange }: { value: NumberFilter; onChange: (value: NumberFilter) => void }) {
     const t = useTranslation();
     const id = 'property-default-filter';

@@ -3,6 +3,7 @@ import { MailIcon } from 'lucide-react';
 
 import { Form } from '@/components/form';
 import { FieldHelp } from '@/components/field-help';
+import { PictureCard } from '@/components/profile/picture-card';
 import { SaveButton } from '@/components/save-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
                     </Form>
                 </CardContent>
             </Card>
+            <PictureCard />
         </>
     );
 }

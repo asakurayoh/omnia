@@ -339,7 +339,7 @@ async fn the_dates_of_entities_and_of_every_type_that_shares_a_property_refuse_a
 }
 
 #[laravel::test]
-async fn a_filter_finds_the_dates_that_overlap_its_period(app: Application) -> laravel::Result<()> {
+async fn a_filter_finds_the_dates_in_another_one_or_that_overlap_a_period(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let property = first_published(&item_type("Books").await?, None, None).await?;
     for date in [
@@ -399,8 +399,17 @@ async fn a_filter_finds_the_dates_that_overlap_its_period(app: Application) -> l
     assert_eq!(found("[from]=1990-12-31").await, ["1990-12-31", "1991"]);
     assert_eq!(found("[to]=1964").await, ["0476", "1964-12-31"]);
     assert_eq!(found("[from]=0476-05&[to]=0476-06").await, ["0476"]);
-    // What isn't a period is left out.
-    for ignored in ["=1965", "[from]=1965-02-30", "[from]="] {
+    // A date alone finds itself and those within it, not the less precise ones that it's in.
+    assert_eq!(
+        found("=1965").await,
+        ["1965", "1965-02", "1965-02-28", "1965-03", "1965-03-01"]
+    );
+    assert_eq!(found("=1965-02").await, ["1965-02", "1965-02-28"]);
+    assert_eq!(found("=1965-02-28").await, ["1965-02-28"]);
+    assert_eq!(found("=0476").await, ["0476"]);
+    assert_eq!(found("=1992").await, [""; 0]);
+    // What isn't a date is left out.
+    for ignored in ["=196", "=1965-02-30", "[from]=1965-02-30", "[from]="] {
         assert_eq!(found(ignored).await.len(), 10, "{ignored}");
     }
 

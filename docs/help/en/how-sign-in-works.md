@@ -42,7 +42,7 @@ accounts of one Google Workspace organization.
 
 Since your email address is how you prove who you are, changing it is protected twice: the new address must be
 confirmed by a link, and the old one receives a link to undo the change for 3 days. Once you are signed in, the help
-page **Change your name, email or theme** explains how.
+page **Change your profile or theme** explains how.
 
 ## What Omnia records
 

@@ -1,5 +1,6 @@
 mod activity;
 mod activity_filters;
+mod assistant;
 mod date;
 mod email_change;
 mod entity;
@@ -36,20 +37,21 @@ mod web_address;
 
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, History, LogName};
 pub use activity_filters::{ActivityAction, ActivityFilters};
+pub use assistant::{Assistant, AssistantCode, AssistantPolicy, AssistantReview};
 pub use date::{DatePrecision, PartialDate};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
 pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
-pub use filters::{NumberFilter, PropertyFilters, SentFilters, StoredFilters};
+pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters, StoredFilters};
 pub use formats::Formats;
 pub use gallery::{gallery_images, gallery_of, without_galleries};
 pub use header::{
     EntryFields, HeadedType, Header, HeaderEntry, HeaderFields, HeaderTemplate, Heading, SubtitlePosition,
     TemplateFields,
 };
-pub use image::Image;
+pub use image::{Image, ImageCrop};
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
 pub use item::{AtOnce, Item, ItemFactory, ItemPolicy, SelectedItem};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
@@ -71,7 +73,7 @@ pub use shared_property::SharedProperty;
 pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};
 pub use sort_title::{SortTitle, SortTitles};
 pub use titles::{StoredTitles, Titles};
-pub use user::{Theme, User, UserFactory};
+pub use user::{Picture, Theme, User, UserFactory};
 pub use values::{
     PropertyValues, SentValues, ValueError, as_stored_now, entity_ids, is_empty, resolve_values, shown_values,
 };

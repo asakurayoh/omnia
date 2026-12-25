@@ -15,8 +15,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use crate::models::gallery::values_for_page;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
-    DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues,
-    SortOrder, User, gallery_images, gallery_of, records, values,
+    DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
+    PropertyValues, SortOrder, User, gallery_images, gallery_of, records, values,
 };
 
 /// The most items that one action takes, like `mostSelected` in `resources/js/lib/item-selection.ts`.
@@ -77,6 +77,23 @@ impl Item {
         let items = Self::matching(user, None, Some(entity), &PropertyFilters::default());
 
         SortOrder::title().sort(items).paginate(PER_PAGE).await
+    }
+
+    /// A page of the items of `Item::of`, the last ones added first, for an AI assistant, which can also ask for the
+    /// `dates` of the items.
+    pub async fn search(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+        dates: &DateFilters,
+        page: u64,
+    ) -> laravel::Result<Paginator<Self>> {
+        let items = Self::matching(user, item_type, entity, filters)
+            .filter(dates.added.condition(Self::created_at))
+            .filter(dates.edited.condition(Self::updated_at));
+
+        SortOrder::newest().sort(items).paginate(PER_PAGE).page(page).await
     }
 
     /// The ids of the items of every page of `Item::of`, or `None` when an action can't take that many.
