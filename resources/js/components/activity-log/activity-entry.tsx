@@ -57,6 +57,7 @@ const sentences: Record<string, TranslationKey> = {
     'item_type.shared_property_added': 'activity.added',
     'item_type.shared_property_removed': 'activity.removed',
     'shared_property.unshared': 'activity.unshared',
+    'entity.merged': 'activity.merged',
     'entity_types.reordered': 'activity.entity_types_reordered',
     'entity_type.properties_reordered': 'activity.properties_reordered',
     'setting.updated': 'activity.settings_updated',
@@ -118,6 +119,11 @@ function entityTitle(entity: unknown, t: Translate): string {
     );
 }
 
+/** The title of the entity merged into the one of the entry. */
+export function mergedTitle(entry: LoggedChange, t: Translate): string {
+    return entityTitle(properties(entry).merged, t);
+}
+
 /** The names of the types that exist, by id, to tell which one a property belongs to. */
 export type TypeNames = { itemTypes: Map<string, string>; entityTypes: Map<string, string> };
 
@@ -152,8 +158,8 @@ export function tagOf(entry: ActivityEntry, t: Translate, { itemTypes, entityTyp
         return type ? t('activity.tag_shared_property_of', { name: type }) : t('activity.tag_shared_property');
     }
     if (entry.event === 'unshared') return t('activity.tag_shared_property');
-    if (!entry.event || !(entry.event in verbs) || !entry.subject_type) return undefined;
     if (isRecord(entry)) return typeof props.singular === 'string' ? props.singular : undefined;
+    if (!entry.event || !(entry.event in verbs) || !entry.subject_type) return undefined;
     if (entry.subject_type === 'item_type_property' || entry.subject_type === 'entity_type_property') {
         const type = itemTypes.get(String(props.item_type_id)) ?? entityTypes.get(String(props.entity_type_id));
 
@@ -177,6 +183,7 @@ export function sentenceOf(entry: ActivityEntry, author: string, t: Translate): 
     return t.rich(key, {
         author,
         name: subjectName(entry, t),
+        merged: <Name>{mergedTitle(entry, t)}</Name>,
         settings: <Name>{t('activity.the_settings')}</Name>,
     });
 }
@@ -317,6 +324,16 @@ export function details(
     // Those of the entities of a type that no longer allows one.
     if (typeof props.images === 'number') {
         notes.push(t(`activity.images_deleted_${props.images === 1 ? 'one' : 'other'}`, { count: props.images }));
+    }
+
+    // Those that a merge made name the entity kept.
+    for (const [key, count] of [
+        ['items_changed', props.items_changed],
+        ['entities_changed', props.entities_changed],
+    ] as const) {
+        if (typeof count === 'number' && count > 0) {
+            notes.push(t(`activity.${key}_${count === 1 ? 'one' : 'other'}`, { count }));
+        }
     }
 
     // Those that the entities of a property no longer have.

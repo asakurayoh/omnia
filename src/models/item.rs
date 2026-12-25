@@ -10,7 +10,10 @@ use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
-use crate::models::{Image, ItemType, LogName, PropertyFilters, PropertyUses, PropertyValues, User, records, values};
+use crate::models::{
+    Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues, User, records,
+    values,
+};
 
 const PER_PAGE: u64 = 30;
 
@@ -106,6 +109,14 @@ impl Item {
             .into_iter()
             .map(|(entity, by_type)| (entity, by_type.into_values().sum()))
             .collect())
+    }
+
+    /// Make every link of the items, of every user, to the entity that `merge` deletes lead to the one it keeps. Returns
+    /// how many changed.
+    pub async fn merge_links(merge: Merge) -> laravel::Result<u64> {
+        let properties = ItemTypeProperty::query().get().await?;
+
+        records::ITEMS.merge(merge, &properties).await
     }
 
     /// How many items, of every user, use each property, of every type.

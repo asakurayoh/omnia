@@ -85,6 +85,7 @@ const en = {
     'errors.shared_property_used': 'It’s still used by {names}. Remove it from their properties first.',
     'errors.property_has_several': 'A property you set to a single value already has several.',
     'errors.entity_in_use': 'Items or other entities use it.',
+    'errors.entity_to_merge': 'This one can’t be merged anymore. Choose another one.',
     'errors.entity_type_in_shared_property': 'A shared property links to it.',
     'errors.entity_type_in_use': 'A property of another type links to it.',
     'errors.image_type': 'This file isn’t an accepted image.',
@@ -282,6 +283,29 @@ const en = {
     'entities.duplicate_save': 'If it’s a different one, you can save this one too.',
     'entities.add_anyway': 'Add anyway',
     'entities.save_anyway': 'Save anyway',
+    'entities.merge': 'Merge',
+    'entities.merge_title': 'Merge {name}',
+    'entities.merge_description_masculine': 'Choose the other {name}, then the one to keep.',
+    'entities.merge_description_feminine': 'Choose the other {name}, then the one to keep.',
+    'entities.merge_with': 'Merge with',
+    'entities.merge_choice': 'The one to keep',
+    'entities.merge_kept': 'Kept',
+    'entities.merge_deleted': 'Deleted',
+    'entities.merge_used_by': 'Used by',
+    'entities.merge_unused': 'Nothing',
+    'entities.merge_items_one': '{count} item',
+    'entities.merge_items_other': '{count} items',
+    'entities.merge_all_items_one': '{count} item, in all collections,',
+    'entities.merge_all_items_other': '{count} items, in all collections,',
+    'entities.merge_load_failed': 'The two can’t be compared. Clear the choice, then try again.',
+    'entities.merge_warning': 'This can’t be undone',
+    'entities.merge_links_one': '{users} will name {kept} instead, and {deleted} will be deleted.',
+    'entities.merge_links_other': '{users} will name {kept} instead, and {deleted} will be deleted.',
+    'entities.merge_no_links': 'Nothing uses {deleted}, which will be deleted.',
+    'entities.merge_confirm_title': 'Merge {deleted} into {kept}?',
+    'entities.merge_confirm_description':
+        '{deleted} will be deleted for everyone. What only it has, like its values and its image, will be lost. This can’t be undone.',
+    'entities.merged': '{deleted} merged into {kept}.',
 
     'filters.title': 'Filters',
     'filters.clear': 'Clear all',
@@ -643,6 +667,7 @@ const en = {
     'history.description': 'Every change, newest first.',
     'history.added': 'Added',
     'history.edited': 'Edited',
+    'history.merged': 'Merged with {name}',
     'history.by': '{action} by {author}',
     'history.empty': 'No changes recorded yet.',
     'history.loading': 'Loading…',
@@ -681,6 +706,7 @@ const en = {
     'activity.deleted': '{author} deleted {name}',
     'activity.removed': '{author} removed {name}',
     'activity.unshared': '{author} stopped sharing {name}',
+    'activity.merged': '{author} merged {name} with {merged}',
     'activity.an_item': 'an item',
     'activity.an_entity': 'an entity',
     'activity.item_types_reordered': '{author} reordered the item types',
@@ -731,6 +757,10 @@ const en = {
     'activity.layout_changed': 'Layout changed',
     'activity.images_deleted_one': '{count} image deleted',
     'activity.images_deleted_other': '{count} images deleted',
+    'activity.items_changed_one': '{count} item changed',
+    'activity.items_changed_other': '{count} items changed',
+    'activity.entities_changed_one': '{count} entity changed',
+    'activity.entities_changed_other': '{count} entities changed',
     'activity.of_item_types': 'Item types: {names}',
     'activity.values_deleted_one': 'Values deleted in {count} item',
     'activity.values_deleted_other': 'Values deleted in {count} items',
@@ -861,6 +891,7 @@ const fr: Record<TranslationKey, string> = {
     'errors.shared_property_used': 'Elle est encore utilisée par {names}. Retirez-la d’abord de leurs propriétés.',
     'errors.property_has_several': 'Une propriété que vous avez limitée à une seule valeur en a déjà plusieurs.',
     'errors.entity_in_use': 'Des items ou d’autres entités l’utilisent.',
+    'errors.entity_to_merge': 'Cette entité ne peut plus être fusionnée. Choisissez-en une autre.',
     'errors.entity_type_in_shared_property': 'Une propriété partagée y mène.',
     'errors.entity_type_in_use': 'Une propriété d’un autre type y mène.',
     'errors.image_type': 'Ce fichier n’est pas une image acceptée.',
@@ -1063,6 +1094,29 @@ const fr: Record<TranslationKey, string> = {
     'entities.duplicate_save': 'S’il ne s’agit pas d’un doublon, vous pouvez quand même l’enregistrer.',
     'entities.add_anyway': 'Ajouter quand même',
     'entities.save_anyway': 'Enregistrer quand même',
+    'entities.merge': 'Fusionner',
+    'entities.merge_title': 'Fusionner {name}',
+    'entities.merge_description_masculine': 'Choisissez l’autre {name}, puis celui à conserver.',
+    'entities.merge_description_feminine': 'Choisissez l’autre {name}, puis celle à conserver.',
+    'entities.merge_with': 'Fusionner avec',
+    'entities.merge_choice': 'L’entité à conserver',
+    'entities.merge_kept': 'Conservée',
+    'entities.merge_deleted': 'Supprimée',
+    'entities.merge_used_by': 'Utilisée par',
+    'entities.merge_unused': 'Rien',
+    'entities.merge_items_one': '{count} item',
+    'entities.merge_items_other': '{count} items',
+    'entities.merge_all_items_one': '{count} item, toutes collections confondues,',
+    'entities.merge_all_items_other': '{count} items, toutes collections confondues,',
+    'entities.merge_load_failed': 'Impossible de comparer les deux entités. Effacez le choix, puis réessayez.',
+    'entities.merge_warning': 'Cette action est irréversible',
+    'entities.merge_links_one': '{users} nommera {kept} à la place, et l’entité {deleted} sera supprimée.',
+    'entities.merge_links_other': '{users} nommeront {kept} à la place, et l’entité {deleted} sera supprimée.',
+    'entities.merge_no_links': 'Rien n’utilise l’entité {deleted}, qui sera supprimée.',
+    'entities.merge_confirm_title': 'Fusionner {deleted} avec {kept}?',
+    'entities.merge_confirm_description':
+        'L’entité {deleted} sera supprimée pour tout le monde. Ce qu’elle seule contient, comme ses valeurs et son image, sera perdu. Cette action est irréversible.',
+    'entities.merged': 'Entité {deleted} fusionnée avec {kept}.',
 
     'filters.title': 'Filtres',
     'filters.clear': 'Tout effacer',
@@ -1433,6 +1487,7 @@ const fr: Record<TranslationKey, string> = {
     'history.description': 'Toutes les modifications, de la plus récente à la plus ancienne.',
     'history.added': 'Ajout',
     'history.edited': 'Modification',
+    'history.merged': 'Fusionnée avec {name}',
     'history.by': '{action} par {author}',
     'history.empty': 'Aucune modification enregistrée pour l’instant.',
     'history.loading': 'Chargement…',
@@ -1471,6 +1526,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.deleted': '{author} a supprimé {name}',
     'activity.removed': '{author} a retiré {name}',
     'activity.unshared': '{author} a cessé de partager {name}',
+    'activity.merged': '{author} a fusionné {name} avec {merged}',
     'activity.an_item': 'un item',
     'activity.an_entity': 'une entité',
     'activity.item_types_reordered': '{author} a réordonné les types d’items',
@@ -1521,6 +1577,10 @@ const fr: Record<TranslationKey, string> = {
     'activity.layout_changed': 'Disposition modifiée',
     'activity.images_deleted_one': '{count} image supprimée',
     'activity.images_deleted_other': '{count} images supprimées',
+    'activity.items_changed_one': '{count} item modifié',
+    'activity.items_changed_other': '{count} items modifiés',
+    'activity.entities_changed_one': '{count} entité modifiée',
+    'activity.entities_changed_other': '{count} entités modifiées',
     'activity.of_item_types': 'Types d’items : {names}',
     'activity.values_deleted_one': 'Valeurs supprimées dans {count} item',
     'activity.values_deleted_other': 'Valeurs supprimées dans {count} items',
@@ -1617,7 +1677,12 @@ export function translator(locale: Locale): Translate {
     t.rich = (key: TranslationKey, replacements: Record<string, ReactNode>) =>
         template(locale, key)
             .split(/(\{\w+\})/)
-            .map((part, index) => createElement(Fragment, { key: index }, replacements[part.slice(1, -1)] ?? part));
+            .map((part, index) => {
+                // The text around a placeholder may be the name of another one, like “{name} merged with {merged}”.
+                const name = part.startsWith('{') ? part.slice(1, -1) : '';
+
+                return createElement(Fragment, { key: index }, replacements[name] ?? part);
+            });
 
     t.message = (message: string | null | undefined, replacements?: Record<string, string | number>) => {
         const [key, parameters] = (message ?? '').split('?', 2);

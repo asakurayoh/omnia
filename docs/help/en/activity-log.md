@@ -45,8 +45,8 @@ active one shows beside it, with a cross that removes it. They apply at once, an
   types is listed under none of them, but adding the property to a type, removing it, or making it required there is
   listed under that type. A deleted type can’t be chosen anymore, but its
   entries stay in the log.
-- **Action**, by the color of the icon: **Added** (green), **Edited** (blue), **Deleted** (red) or **Other** (gray), like
-  a new order, a sign-in or a step of an email change.
+- **Action**, by the color of the icon: **Added** (green), **Edited** (blue), **Deleted** (red) or **Other** (gray),
+  like a new order, a merge, a sign-in or a step of an email change.
 - **Author**: one user, or **[Console]**.
 - **Date**: **Exactly** one day, or **Between** two, both included. Leave **From** or **To** empty for no limit on that
   side. The days are those of your browser’s time zone, like in the list.
@@ -77,7 +77,7 @@ don’t. The [history of an item](my-collection.md#see-the-history-of-an-item) o
 | **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header or card layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12”. An **Entity** property added or deleted also gives its **Entity type**, **Several values** and the value of each entity, if any. When a change of that value deleted those of items, the entry gives the number of items, like “Values deleted in 12 items”. A property’s format, lengths or limits show as its rules, like “Minimum: 1450, Maximum: 2100”. The default filter of a **Number** shows when it changes, or when it’s **Between** in a property added or deleted. **Filterable** shows when it changes, or when a property added or deleted has another choice than properties of its **Type** usually have. A property shared between item types has one entry when it’s created, changed or deleted, not one for each type, unless the change also affects a type’s header or card. Adding it to a type, or removing it from one, has its own entry, and the end of the sharing names the types that kept the property |
 | **Items** | An item added, edited or deleted, by its owner. Its entities keep the names they had then, even once renamed, with their values, like “Keanu Reeves (Neo)”. A web address shows after its text, and isn’t a link, like “Publisher’s page (https://example.com)”. The items deleted with their type have no entry each |
 | **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header or layout changed (“Header changed”, “Layout changed”); a deleted type’s entry gives the number of entities deleted with it. A type that starts or stops allowing an image shows it, and, when turning it off deleted images, their number, like “4 images deleted”. The rules, **Filterable** and the default filter of a property, and what an **Entity** property links to, show as for an item type, and a change that deleted the values of linked entities gives the number of entities that lost some, like “Values deleted in 3 entities” |
-| **Entities** | An entity added or edited, by any user, or deleted, by an administrator. Entities it links to keep the names they had then. An entity whose name follows from another one has no entry when that one changes. The entities deleted with their type have no entry each |
+| **Entities** | An entity added or edited, by any user, or deleted, by an administrator. Entities it links to keep the names they had then. An entity whose name follows from another one has no entry when that one changes. Two entities merged by an administrator have a single entry, like “Demo User merged **J.R.R. Tolkien** with **Tolkien, J. R. R.**”, with the number of items and entities changed; these have no entry each. The entities deleted with their type have no entry each |
 
 Some things are never recorded:
 

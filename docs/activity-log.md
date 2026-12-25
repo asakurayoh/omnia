@@ -30,6 +30,7 @@ Each entry belongs to a log, one of the page's [filters](#the-filters) (`LogName
 | `entity_types` | The same events as `item_types`, except those of shared properties | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
 | `entities` | `created`, `updated`, `deleted` | A user adds or edits an [entity](entities.md), or someone who manages entity types deletes one; only its `values` are logged, and whether its image was added, replaced or removed | `actions::entities` |
+| `entities` | `merged` | Someone who manages entity types [merges two entities](entities.md#merging-two-entities); the entry is about the one kept | `actions::entities` |
 
 Each entry has:
 
@@ -57,9 +58,10 @@ Each entry has:
   type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or
   entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
   `removed`), never the image itself, the titles of the `entities` it links to, as they were, and the label and kind of
-  the values associated with them (`link_values`). Sign-in and sign-out entries keep the `ip`. Email change entries are
-  about their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether
-  its Google account was unlinked (`google_unlinked`).
+  the values associated with them (`link_values`). The `merged` entry has [properties of its
+  own](entities.md#activity-log) instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about
+  their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its
+  Google account was unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -81,6 +83,8 @@ Some things are never recorded:
   keeps only updates).
 - **An entity's new title when its type's header, or an [entity it shows](entities.md#titles-made-of-other-entities),
   changes:** the entry of that change says it all.
+- **What a [merge](entities.md#merging-two-entities) does to the items and entities that used the entity deleted,** and
+  its deletion: the `merged` entry gives their numbers.
 - **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
   entered stays the same.
 - **Positions** in the changes: a new order gets its own entry instead.
@@ -173,18 +177,19 @@ components of `resources/js/components/activity-log/`:
   those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web address
   shows whole, after its text, and is never a link.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
-- **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, or what a
-  property that [links to entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules)
-  was, once added or deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then
-  too, and so does a property that is [filterable](item-types.md#filterable), or not, unlike others of its kind. A
-  property that is no longer shared names the types that kept it.
+- **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, the numbers
+  of items and entities changed by a merge, or what a property that [links to
+  entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules) was, once added or
+  deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then too, and so does a
+  property that is [filterable](item-types.md#filterable), or not, unlike others of its kind. A property that is no
+  longer shared names the types that kept it.
 
 ## The history of an item or an entity
 
 The **History** button of an item's card and of an entity's row opens the changes of that item or entity alone, from its
 own entries. `HistoryDialog` (`resources/js/components/activity-log/history-dialog.tsx`) shows them like the page does,
-with another heading, since its title already names the item: **Edited** or **Added**. It fetches them when it opens,
-without a visit, so the list behind keeps its page and its filters.
+with another heading, since its title already names the item: **Edited**, **Added** or, for an entity, “Merged with
+Tolkien, J. R. R.” It fetches them when it opens, without a visit, so the list behind keeps its page and its filters.
 
 | Route | Handler | For |
 | --- | --- | --- |
@@ -197,8 +202,9 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values` and `image` (`HISTORY_PROPERTIES`). A property that the
-  dialog must show has to be added there; one that identifies someone never is;
+- of its `properties`, only `labels`, `entities`, `link_values`, `image` and `merged` (`HISTORY_PROPERTIES`), so not how
+  many items a merge changed in everyone's collections. A property that the dialog must show has to be added there; one
+  that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the
   `view activity log` permission. Otherwise the key itself is missing. An item's history never has it, since only its
   owner changes it.

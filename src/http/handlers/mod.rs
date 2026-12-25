@@ -9,6 +9,7 @@ pub mod entities;
 pub mod entity_histories;
 pub mod entity_images;
 pub mod entity_lists;
+pub mod entity_merges;
 pub mod entity_options;
 pub mod entity_type_headers;
 pub mod entity_type_layouts;

@@ -3,9 +3,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     activity_log, collection, collection_types, diagnostics, email_confirmations, email_reversions, entities,
-    entity_histories, entity_images, entity_lists, entity_options, entity_type_headers, entity_type_layouts,
-    entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions, google_settings,
-    help_pages, item_histories, item_images, item_type_headers, item_type_layouts, item_type_order,
+    entity_histories, entity_images, entity_lists, entity_merges, entity_options, entity_type_headers,
+    entity_type_layouts, entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions,
+    google_settings, help_pages, item_histories, item_images, item_type_headers, item_type_layouts, item_type_order,
     item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes, sessions, settings,
     setup, setup_tokens, shared_properties, shared_property_sharing,
 };
@@ -106,6 +106,8 @@ pub fn routes(route: &mut Router) {
             route.get("/entities/{entity_type:slug}/options", entity_options::index);
             route.get("/entities/{entity}/history", entity_histories::show);
             route.get("/entities/{entity}/images/{image}/{width}", entity_images::show);
+            route.get("/entities/{entity}/merge", entity_merges::create);
+            route.post("/entities/{entity}/merge", entity_merges::store);
             route.post("/entities", entities::store);
             route.put("/entities/{entity}", entities::update);
             route.delete("/entities/{entity}", entities::destroy);

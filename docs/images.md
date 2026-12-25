@@ -93,8 +93,8 @@ transaction, and gives them to `images::delete_after_commit`:
 
 - deleting an item (`actions::items::delete`);
 - deleting an item type, whose items go by cascade (`actions::item_types::delete`, with `Item::images_of`);
-- deleting an entity (`actions::entities::delete`) or an entity type (`actions::entity_types::delete`, with
-  `Entity::hold_images_of`);
+- deleting an entity (`actions::entities::delete`), merging it into another one (`actions::entities::merge`) or deleting
+  an entity type (`actions::entity_types::delete`, with `Entity::hold_images_of`);
 - no longer allowing an image for an entity type (`actions::entity_types::update`), which empties `entities.image`.
 
 **No action deletes a user.** One that does must delete the images of their items the same way: these go by cascade too.

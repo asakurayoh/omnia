@@ -92,10 +92,10 @@ Every transaction takes its locks in the same order, after those of the [shared 
 types](item-types.md#locks):
 
 1. **The entity types, all of them, by id,** in one query. A change of a header, of properties, of a layout or of the
-   order of the types locks them for itself (`EntityType::lock_all`), and so does an update of the [table of
-   ISBNs](item-types.md#updating-the-table); saving an entity shares them
-   (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves don't wait for each
-   other. Renaming or deleting a type locks its row only.
+   order of the types locks them for itself (`EntityType::lock_all`), and so do an update of the [table of
+   ISBNs](item-types.md#updating-the-table) and a [merge of two entities](entities.md#merging-two-entities); saving an
+   entity shares them (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves
+   don't wait for each other. Renaming or deleting a type locks its row only.
 2. **The entities,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
 
 `tests/concurrent_saves.rs` runs two saves at once against these rules.

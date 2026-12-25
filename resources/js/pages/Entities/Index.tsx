@@ -7,6 +7,7 @@ import { CardHeading } from '@/components/card-heading';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { EntityActions } from '@/components/entities/entity-actions';
+import { MergeDialog } from '@/components/entities/merge-dialog';
 import { OwnItemCount } from '@/components/entities/own-item-count';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
@@ -56,6 +57,7 @@ export default function Entities({
     const canDelete = auth.user?.permissions.includes('manage entity types') ?? false;
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<Entity | null>(null);
+    const [merging, setMerging] = useState<Entity | null>(null);
     const [undeletable, setUndeletable] = useState<Entity | null>(null);
     const [history, setHistory] = useState<HistoryTarget | null>(null);
     const { gender } = entityType;
@@ -144,6 +146,7 @@ export default function Entities({
                                     name={nameOf(entity)}
                                     onEdit={() => setEditing({ type: entityType, record: entity })}
                                     onCopy={() => setEditing({ type: entityType, original: entity })}
+                                    onMerge={canDelete ? () => setMerging(entity) : undefined}
                                     onShowHistory={() =>
                                         setHistory({
                                             path: `/entities/${entity.id}`,
@@ -200,6 +203,12 @@ export default function Entities({
                     onOpenChange={(open) => !open && setEditing(null)}
                     onSaved={() => setEditing(null)}
                     onAddNext={setEditing}
+                />
+                <MergeDialog
+                    entity={merging}
+                    type={entityType}
+                    entityTypes={entityTypes}
+                    onClose={() => setMerging(null)}
                 />
             </EntityLinksContext>
             <DeleteDialog

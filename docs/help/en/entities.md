@@ -6,8 +6,8 @@ order: 6
 # Add and edit entities
 
 Entities are the people, companies or places your items refer to, like authors or publishers. They are shared: every
-user sees the same ones, can add some and can edit any of them. Only administrators delete them. To learn how they
-differ from items, see [Item types, properties and items](concepts.md#entity-types-and-entities).
+user sees the same ones, can add some and can edit any of them. Only administrators delete or merge them. To learn how
+they differ from items, see [Item types, properties and items](concepts.md#entity-types-and-entities).
 
 ## Open a list of entities
 
@@ -72,6 +72,9 @@ spaces make no difference: “emile zola” is the same as “Émile Zola”.
 - It’s the same one: select **Cancel**, then **Cancel** again to close the form. The entity is already there for you.
 - It’s another one, like two authors who share a name: select **Add anyway**.
 
+Omnia doesn’t notice a name written another way, like “Tolkien, J. R. R.” for “J.R.R. Tolkien”. Administrators can
+[merge the two](#merge-two-entities) later.
+
 Omnia also asks when you edit an entity and give it a name that another one has; the button is then **Save anyway**.
 
 ## Edit an entity
@@ -105,6 +108,28 @@ item](my-collection.md#see-the-history-of-an-item). An entity’s history doesn�
 administrators who can read the activity log. It lasts as long as the entity. A change that an administrator makes to
 the entity type doesn’t show in it.
 
+## Merge two entities
+
+When the same author, publisher or other entity is there twice, like “J.R.R. Tolkien” and “Tolkien, J. R. R.”, merge the
+two: one is kept, the other is deleted, and everything that used it then uses the one kept. Only administrators who
+manage entity types can do it.
+
+1. On the row of the entity to keep, select the merge button (two circles joined by a curve). On a phone, select the
+   three dots, then **Merge**.
+2. In **Merge with**, search for the other one. Both show, with their values and what uses them, in all collections.
+3. Check which one is marked **Kept**. To keep the other one instead, select it.
+4. Select **Merge**, then confirm with **Merge**. **Cancel** goes back to your choices.
+
+This can’t be undone. Before you confirm, know that:
+
+- the entity kept doesn’t change. What only the other one has, like a biography or an image, is lost. To save
+  it, first add it to the entity kept, with **Edit**. The dialog doesn’t show images;
+- everyone’s items change, not only yours. The dialog says how many items and entities will;
+- an item that had both has the one kept once, or twice when each had a different value, like an actor’s two roles;
+- if one of the two was linked to the other, that link is removed.
+
+The [history](#see-the-history-of-an-entity) of the entity kept then says “Merged with Tolkien, J. R. R.”
+
 ## Delete an entity
 
 Only administrators, who manage entity types, have the delete button (the bin) on each row; on a phone, it’s **Delete**,
@@ -114,6 +139,7 @@ can’t be undone.
 An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be
 deleted. A small dialog says how many use it, like “6 items use it, in all collections.” or, for a country, “2
 publishers use it.” It counts everyone’s items, so it can refuse an entity whose **Items** column says 0. Select **OK**:
-nothing changes. The entity can be deleted once nothing uses it anymore.
+nothing changes. The entity can be deleted once nothing uses it anymore. If it’s there twice, [merge the
+two](#merge-two-entities) instead.
 
 If you don’t have the button, ask an administrator.

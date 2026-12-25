@@ -57,8 +57,8 @@ disposition est plus simple : une seule liste des propriétés qu’affiche la c
 année de naissance, puis une biographie.
 
 Contrairement aux items, les entités sont partagées : un seul Frank Herbert sert à tout le monde. Tous les utilisateurs
-en ajoutent et les modifient, et seuls les administrateurs les suppriment, comme l’explique
-[Ajouter et modifier des entités](entities.md).
+en ajoutent et les modifient, et seuls les administrateurs les suppriment ou les fusionnent, comme l’explique [Ajouter
+et modifier des entités](entities.md).
 
 ### Lier des items à des entités
 

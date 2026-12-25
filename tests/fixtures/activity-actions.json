@@ -5,6 +5,7 @@
     "deleted": "deleted",
     "shared_property_removed": "deleted",
     "unshared": "other",
+    "merged": "other",
     "reordered": "other",
     "properties_reordered": "other",
     "signed_in": "other",

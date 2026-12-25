@@ -53,7 +53,7 @@ the title and the subtitle of its entities, like an author’s name with their n
 single list of the properties an entity’s card shows under the header, like a birth year then a biography.
 
 Entities are shared, unlike items: one Frank Herbert serves everyone. Every user adds and edits them, and only
-administrators delete them, as [Add and edit entities](entities.md) explains.
+administrators delete or merge them, as [Add and edit entities](entities.md) explains.
 
 ### Link items to entities
 

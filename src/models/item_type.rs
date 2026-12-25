@@ -121,6 +121,14 @@ impl ItemType {
         Self::hold(&ids).await
     }
 
+    /// Keep the other changes of every item type, and the saves of their items, waiting until the end of the
+    /// transaction. By id, and before the entity types, like the changes of an entity type.
+    pub async fn lock_all() -> laravel::Result<()> {
+        Self::query().order_by(Self::id).lock_for_update().get().await?;
+
+        Ok(())
+    }
+
     /// The item types with these `ids`, which can't change until the end of the transaction.
     pub async fn hold(ids: &[Ulid]) -> laravel::Result<Vec<Self>> {
         Self::query()

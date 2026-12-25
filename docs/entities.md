@@ -1,9 +1,9 @@
 # Entities
 
-An entity is one of the people, companies or places that items refer to, like the author Frank Herbert: a value for
-some of the properties of its [entity type](entity-types.md). Unlike [items](items.md), entities belong to nobody: every
+An entity is one of the people, companies or places that items refer to, like the author Frank Herbert: a value for some
+of the properties of its [entity type](entity-types.md). Unlike [items](items.md), entities belong to nobody: every
 signed-in user sees the same ones, adds some and edits any of them on their type's page, `/entities/{slug}`. Only users
-with the `manage entity types` [permission](permissions.md) delete them.
+with the `manage entity types` [permission](permissions.md) delete them, or [merge](#merging-two-entities) two.
 
 Items link to entities through the properties of their type, and so do entities, like a publisher to its country: see
 [links to entities](items.md#links-to-entities).
@@ -34,6 +34,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | Add an entity | `POST /entities` | `entities::store` |
 | Replace its values, and its image if asked | `PUT /entities/{entity}` | `entities::update` |
 | Delete it | `DELETE /entities/{entity}` | `entities::destroy` |
+| Compare it with another one, before a merge | `GET /entities/{entity}/merge?with=` | `entity_merges::create` (see [merging](#merging-two-entities)) |
+| Merge another one into it | `POST /entities/{entity}/merge` | `entity_merges::store` |
 | Show its history | `GET /entities/{entity}/history` | `entity_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` (see [images](images.md#showing)) |
 
@@ -72,6 +74,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   it's gone.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity in use is
   [refused](#deleting-an-entity).
+- **Merging** answers `403` the same way, and redirects back too. `with` is the id of the other entity, the one that
+  `POST` deletes. One of another type, the same one or one that is gone is `errors.entity_to_merge` on `with`.
 
 The values are checked like an item's, by the same `resolve_values`: see [validation](items.md#validation). Adding and
 editing also ask about [duplicates](#duplicates). The writes go through `src/actions/entities.rs`.
@@ -112,8 +116,8 @@ which is always possible since [titles never loop](entity-types.md#properties-th
   these, until none changes (`refresh_showing`). A change of a type's header or format does the same
   (`refresh_types`). `lock_showing` finds the entities of each type in one query, and only the titles that changed are
   written.
-- **These other titles make no entry in the activity log and no question about [duplicates](#duplicates).** The entry of
-  the entity that changed says it all.
+- **These other titles make no entry in the activity log and no question about [duplicates](#duplicates),** and leave
+  `updated_at` as it was. The entry of the entity that changed says it all.
 - **An untitled entity leaves no text in the title,** nor its affixes: “Untitled country” depends on the reader's
   language, so only the page can say it. When nothing else is in the title, it's `NULL`, and the entity sorts with the
   untitled ones. It gets its title as soon as the other one does. In the page, `renderHeader` shows “Untitled country”
@@ -153,6 +157,40 @@ use it.”, with a sentence for the items and one for each entity type. The numb
 list's [**Items** column](#the-page-of-a-type), which can say 0 for the same entity; the dialog doesn't say whose they are. When
 the server refuses all the same, because something got the entity since the page loaded, the dialog gives its message.
 
+## Merging two entities
+
+Two entities can turn out to be the same, like “J.R.R. Tolkien” and “Tolkien, J. R. R.”, which don't count as
+[duplicates](#duplicates). Merging them deletes one, and makes every link to it lead to the other, even in the items of
+other users. It can't be undone.
+
+`MergeDialog` (`resources/js/components/entities/merge-dialog.tsx`) opens from the row of an entity. Once the other
+entity is chosen, among those of the same type, it shows both side by side: their values, but for a property that is the
+whole title or that neither has, and what uses them. The entity whose row it is comes first and is the one kept; a click
+on the other one switches them. **Merge** then opens a confirmation, and only its own **Merge** sends the request.
+
+`GET /entities/{entity}/merge` gives what it compares: `entities`, the two of them, with their `linkedEntities`, and
+their `itemCounts` and `entityCounts`, like [those of the page](#routes). A link between the two isn't in the counts
+(`Entity::counts_beside`), since it goes with the merge.
+
+`actions::entities::merge` does it all in one transaction:
+
+- **The links lead to the entity kept,** in every shape that [a link](items.md#the-value-of-a-link) has, also as the
+  value of another entity. `Merge` (`src/models/merge.rs`) rewrites the values of a row, and `Records::merge` reads and
+  locks the rows, 500 at a time. Their `updated_at` stays: it isn't an edit of them.
+- **Rows that had both** become one, at the place of the first, unless their values differ, like an actor with two
+  roles. A value on only one of them stays. Identical rows that the merge didn't bring together stay too.
+- **The entity kept never links to itself because of the merge.** Its links to the other one are removed, even from a
+  required property. An entity associated with the other one stays, without that value; when it has another row, the row
+  that had the value goes instead. Nothing else of the entity kept changes: its empty values aren't filled from the
+  other one.
+- **The [titles made of other entities](#titles-made-of-other-entities)** that showed the other one are computed again.
+- **The files of the other entity's [image](images.md#deleting)** are deleted once the transaction is committed.
+
+**The locks** are taken in this order: every item type, every entity type, the two entities by id, then the rows to
+rewrite, by id. A save shares the lock on its type first, then locks its item and the entities that it links to. So once
+the merge has the types, no save is under way, and the two never wait for each other. A save that comes after the merge
+and still names the other entity is `errors.invalid`, like for [any entity that is gone](items.md#no-broken-links).
+
 ## The list of the types
 
 `resources/js/pages/EntityLists/Index.tsx` shows one card per type, a link to the type's page: its initial on the same
@@ -170,12 +208,12 @@ those who can manage them.
 
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
 its title and subtitle (`CardHeading`), how many of the user's own items use it, then `EntityActions`: **Edit**,
-**Copy**, **History** and, with `manage entity types`, the delete button; on a phone, a pencil and a menu with the
-others. The number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), links to [those
-items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the [image](images.md)
-are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The page has the same
-[filters](items.md#the-filters-on-the-page) as an item type's, for the [filterable](item-types.md#filterable) properties
-of the entity type.
+**Copy**, **History** and, with `manage entity types`, **Merge**, before **History**, and the delete button; on a phone,
+a pencil and a menu with the others. The number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`),
+links to [those items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the
+[image](images.md) are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The
+page has the same [filters](items.md#the-filters-on-the-page) as an item type's, for the
+[filterable](item-types.md#filterable) properties of the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type
@@ -188,6 +226,11 @@ Entities have their own log, `entities` (`LogName::Entities`), with the events a
 log](items.md#activity-log): `title`, `entity_type_id`, `singular`, `gender`, `labels`, `image`, `link_values` and
 `entities`, the titles of the entities it links to. A change of the type's header, or of an entity [that the title
 shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
+
+[Merging two entities](#merging-two-entities) is a single `merged` entry, about the entity kept, without any for the one
+deleted nor for the items and entities whose links changed. It has the `title`, the `entity_type_id`, the `singular` and
+the `gender`, then `merged`, the `title` and the `singular` of the entity deleted, and `items_changed` and
+`entities_changed`, how many now name the one kept instead.
 
 ## History
 
@@ -202,4 +245,5 @@ As for [item types](items.md#what-item-types-do-with-items), deleting a type del
 that counts them, unless a property of another type [links to it or uses it as a
 value](entity-types.md#deleting-a-type), and a property that entities have a value for can't be deleted nor change kind
 or entity type. `GET /entity-types` sends the numbers that the messages need (see [its props](entity-types.md#routes)).
-Deleting an entity or its type also deletes the files of the images (see [images](images.md#deleting)).
+Deleting an entity, merging it into another or deleting its type also deletes the files of the images (see
+[images](images.md#deleting)).
