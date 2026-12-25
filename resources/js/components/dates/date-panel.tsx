@@ -1,22 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { enCA, frCA } from 'react-day-picker/locale';
 
-import { YearCombobox } from '@/components/dates/year-combobox';
+import { DateChoices } from '@/components/dates/date-choices';
+import { DateSteps } from '@/components/dates/date-steps';
+import { YearPicker } from '@/components/dates/year-picker';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-    type DateDraft,
-    dateOfDraft,
     type DateParts,
     datePrecisions,
-    draftOfDate,
     firstYear,
     lastYear,
+    monthAfter,
     monthName,
     parseDate,
-    withParts,
+    precisionOf,
+    writeDate,
 } from '@/lib/dates';
 import { type Locale, useTranslation } from '@/lib/i18n';
 import type { DatePrecision } from '@/types';
@@ -36,41 +36,46 @@ function dayOf(year: number, month: number, day: number): Date {
 
 type Props = {
     value: string;
-    onChange: (value: string) => void;
+    /** Called with the date, once its last part is chosen. */
+    onChoose: (value: string) => void;
     precision?: DatePrecision | null;
-    onClose: () => void;
 };
 
 /**
- * What chooses a date: its precision unless `precision` fixes it, then its year, its month and its day. The date follows
- * each change that leaves it whole, and choosing its last part closes the popover.
+ * What chooses a date: its precision unless `precision` fixes it, then its last part, in the month or the year shown.
+ * Going to another month or year leaves the date as it is until that last part is chosen.
  */
-export function DatePanel({ value, onChange, precision: fixed, onClose }: Props) {
+export function DatePanel({ value, onChoose, precision: fixed }: Props) {
     const t = useTranslation();
-    const [draft, setDraft] = useState(() => draftOfDate(value, fixed));
-    const today = new Date();
-    const { precision } = draft;
-    /** What it shows while a part isn't known: today’s. */
-    const year = draft.year ?? today.getFullYear();
-    const month = draft.month ?? today.getMonth() + 1;
     const chosen = parseDate(value);
+    const [precision, setPrecision] = useState<DatePrecision>(fixed ?? precisionOf(value) ?? 'day');
+    const [{ year, month }, setShown] = useState(() => {
+        const today = new Date();
 
-    const change = (changed: DateDraft) => {
-        setDraft(changed);
-        const date = dateOfDraft(changed);
-        if (date && date !== value) onChange(date);
-    };
-    const choose = (parts: DateParts) => {
-        change(withParts(draft, parts));
-        onClose();
-    };
+        return { year: chosen?.year ?? today.getFullYear(), month: chosen?.month ?? today.getMonth() + 1 };
+    });
+    /** The part above the last one that is being chosen, in place of the last one. */
+    const [changing, setChanging] = useState<'year' | 'month' | null>(null);
+    /** Whether the year was just chosen: its button, back in place, takes the focus. */
+    const [isBack, setIsBack] = useState(false);
+    const monthButton = useRef<HTMLButtonElement>(null);
+
+    const choose = (parts: DateParts) => onChoose(writeDate(parts));
+    const showsMonths = precision === 'month' || changing === 'month';
+    const before = monthAfter({ year, month }, showsMonths ? -12 : -1);
+    const after = monthAfter({ year, month }, showsMonths ? 12 : 1);
 
     return (
         <>
             {!fixed && (
                 <SegmentedControl<DatePrecision>
                     value={precision}
-                    onValueChange={(precision) => precision && change({ ...draft, precision })}
+                    onValueChange={(precision) => {
+                        if (!precision) return;
+                        setPrecision(precision);
+                        setChanging(null);
+                        setIsBack(false);
+                    }}
                     aria-label={t('properties.precision')}
                     className="flex"
                 >
@@ -81,65 +86,81 @@ export function DatePanel({ value, onChange, precision: fixed, onClose }: Props)
                     ))}
                 </SegmentedControl>
             )}
-            <div className="flex gap-2">
-                {precision === 'day' && (
-                    <Select<string>
-                        value={String(month)}
-                        onValueChange={(chosen) => chosen && change(withParts(draft, { month: Number(chosen) }))}
-                        items={months.map((month) => ({ value: String(month), label: monthName(month, t.locale) }))}
-                    >
-                        <SelectTrigger aria-label={t('dates.month')} className="min-w-0 flex-1 capitalize">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {months.map((month) => (
-                                <SelectItem key={month} value={String(month)} className="capitalize">
-                                    {monthName(month, t.locale)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
-                <div className="min-w-0 flex-1">
-                    <YearCombobox
-                        // Another list opens with each precision.
-                        key={precision}
-                        value={precision === 'year' ? draft.year : year}
-                        onChange={(year) => change(withParts(draft, { year }))}
-                        onChosen={precision === 'year' ? onClose : undefined}
-                        startsOpen={fixed === 'year'}
-                    />
-                </div>
-            </div>
-            {precision === 'month' && (
-                <div role="group" aria-label={t('dates.month')} className="grid grid-cols-3 gap-1">
-                    {months.map((month) => {
-                        const isChosen = chosen?.month === month && chosen.year === year;
-
-                        return (
-                            <Button
-                                key={month}
-                                type="button"
-                                variant={isChosen ? 'default' : 'ghost'}
-                                aria-pressed={isChosen}
-                                onClick={() => choose({ year, month })}
-                                className="px-1 font-normal capitalize"
-                            >
-                                {monthName(month, t.locale)}
-                            </Button>
-                        );
-                    })}
-                </div>
+            {precision === 'year' && (
+                <YearPicker year={year} chosen={chosen?.year} onChoose={(year) => choose({ year })} />
             )}
-            {precision === 'day' && (
+            {precision !== 'year' && changing === 'year' && (
+                <YearPicker
+                    year={year}
+                    chosen={year}
+                    onChoose={(year) => {
+                        setShown({ year, month });
+                        setChanging(null);
+                        setIsBack(true);
+                    }}
+                    takesFocus
+                />
+            )}
+            {precision !== 'year' && changing !== 'year' && (
+                <DateSteps
+                    previous={{
+                        label: t(showsMonths ? 'dates.previous_year' : 'dates.previous_month'),
+                        disabled: !before,
+                        onClick: () => before && setShown(before),
+                    }}
+                    next={{
+                        label: t(showsMonths ? 'dates.next_year' : 'dates.next_month'),
+                        disabled: !after,
+                        onClick: () => after && setShown(after),
+                    }}
+                >
+                    {precision === 'day' && (
+                        <Button
+                            ref={monthButton}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={t('dates.month_shown', { month: monthName(month, t.locale) })}
+                            aria-expanded={changing === 'month'}
+                            onClick={() => setChanging(changing === 'month' ? null : 'month')}
+                            className="px-2 capitalize"
+                        >
+                            {monthName(month, t.locale)}
+                        </Button>
+                    )}
+                    <Button
+                        data-starts-focused
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        autoFocus={isBack}
+                        aria-label={t('dates.year_shown', { year })}
+                        onClick={() => setChanging('year')}
+                        className="px-2"
+                    >
+                        {year}
+                    </Button>
+                </DateSteps>
+            )}
+            {changing !== 'year' && showsMonths && (
+                <DateChoices
+                    label={t('dates.month')}
+                    choices={months.map((month) => ({ value: month, label: monthName(month, t.locale) }))}
+                    chosen={precision === 'day' ? month : chosen?.year === year ? chosen.month : undefined}
+                    onChoose={(month) => {
+                        if (precision === 'month') return choose({ year, month });
+                        setShown({ year, month });
+                        setChanging(null);
+                        monthButton.current?.focus();
+                    }}
+                />
+            )}
+            {precision === 'day' && !changing && (
                 <Calendar
                     mode="single"
                     locale={calendarLocales[t.locale]}
                     month={dayOf(year, month, 1)}
-                    // The arrow keys reached another month: the date stays until a day is chosen there.
-                    onMonthChange={(shown) =>
-                        setDraft({ precision, year: shown.getFullYear(), month: shown.getMonth() + 1 })
-                    }
+                    onMonthChange={(shown) => setShown({ year: shown.getFullYear(), month: shown.getMonth() + 1 })}
                     startMonth={dayOf(firstYear, 1, 1)}
                     endMonth={dayOf(lastYear, 12, 31)}
                     disabled={{ before: dayOf(firstYear, 1, 1), after: dayOf(lastYear, 12, 31) }}
@@ -148,18 +169,6 @@ export function DatePanel({ value, onChange, precision: fixed, onClose }: Props)
                         choose({ year: day.getFullYear(), month: day.getMonth() + 1, day: day.getDate() })
                     }
                 />
-            )}
-            {value && (
-                <button
-                    type="button"
-                    onClick={() => {
-                        onChange('');
-                        onClose();
-                    }}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 relative self-start rounded-sm text-xs font-medium underline underline-offset-4 outline-none after:absolute after:-inset-3 focus-visible:ring-[3px]"
-                >
-                    {t('dates.clear')}
-                </button>
             )}
         </>
     );

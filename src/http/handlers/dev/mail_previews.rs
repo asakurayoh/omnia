@@ -31,7 +31,7 @@ impl PreviewOptions {
     }
 }
 
-/// The inbox: every email, with its subject in the chosen language.
+/// Every email, with its subject in the chosen language.
 pub async fn index(Query(options): Query<PreviewOptions>) -> laravel::Result<Page> {
     let locale = options.locale().await?;
     let emails = PREVIEWS
@@ -45,7 +45,7 @@ pub async fn index(Query(options): Query<PreviewOptions>) -> laravel::Result<Pag
     ))
 }
 
-/// One email's body, for the inbox's frame: its HTML, or the plain text sent beside it.
+/// One email's body, for the page's frame: its HTML, or the plain text sent beside it.
 pub async fn show(Params(id): Params<String>, Query(options): Query<PreviewOptions>) -> laravel::Result<Response> {
     let Some(preview) = mail::preview(&id) else {
         return Err(laravel::abort(404));

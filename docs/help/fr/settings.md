@@ -14,6 +14,7 @@ base de données d’Omnia : ils survivent donc aux mises à jour.
 | --- | --- |
 | **Langue** | La langue de toute l’application, **English** ou **Français**, pour tout le monde. Elle est enregistrée dès que vous la choisissez. |
 | **Connexion Google** | Permet de se connecter avec un compte Google. **Activée** ou **Non configurée**. Voir [Activer la connexion Google](google.md). |
+| **Assistants** | Permet à chaque utilisateur de connecter un assistant IA, comme Claude, à sa propre collection. **Activés** ou **Désactivés**; ils sont désactivés tant que vous ne les activez pas. Voir [Connecter un assistant IA](assistants.md). |
 
 ## Connexion Google
 
@@ -34,6 +35,17 @@ un bouton **Copier**; il vient de l’adresse d’Omnia sur le serveur.
 
 Omnia vérifie les identifiants auprès de Google avant de les enregistrer. **Désactiver** efface l’ID client, le code
 secret et le domaine; une confirmation est demandée avant.
+
+## Assistants
+
+**Activer** ajoute **Assistants** au menu de tout le monde, sous le bouton du compte en haut à droite. Chaque personne
+choisit ensuite quel assistant connecter, et s’il peut écrire. Un assistant sur Internet, comme claude.ai, peut
+seulement joindre Omnia si Omnia est lui aussi sur Internet, en HTTPS.
+
+**Désactiver** demande une confirmation. Tous les assistants connectés perdent aussitôt leur accès. Les connexions sont
+conservées et fonctionnent de nouveau si vous réactivez les assistants.
+
+## Courriel
 
 L’envoi de courriels n’est pas un paramètre : il se configure sur le serveur. Voir
 [Configurer l’envoi de courriels](email.md).

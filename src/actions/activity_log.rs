@@ -11,6 +11,11 @@ use spatie_activitylog::{
 
 use crate::models::{Author, Entity, Item, LogName, User};
 
+tokio::task_local! {
+    /// The name of the AI assistant that writes, if one does.
+    static ASSISTANT: String;
+}
+
 /// One entry to record: `event` in `log`, about `subject` if any.
 pub struct Entry<'a> {
     log: LogName,
@@ -95,8 +100,11 @@ pub async fn record_event<M: ActivityModel>(
     model: &M,
     event: &str,
     old: Option<&M>,
-    properties: Map<String, Value>,
+    mut properties: Map<String, Value>,
 ) -> laravel::Result<()> {
+    if let Ok(assistant) = ASSISTANT.try_with(String::clone) {
+        properties.insert("assistant".into(), assistant.into());
+    }
     let logger = ActivityLog::default();
     logger.before_logging(move |activity| {
         activity.properties.extend(properties.clone());
@@ -116,6 +124,12 @@ pub async fn as_author<F: Future>(author: Author, future: F) -> F::Output {
 /// Run `future` with what it records attributed to `user`, unless an entry names its user.
 pub async fn as_user<F: Future>(user: &User, future: F) -> F::Output {
     with_causer(Some(ModelRef::of(user)), future).await
+}
+
+/// Run `future` with the items and the entities it writes recorded as written through the AI assistant `name`. They stay
+/// the user's.
+pub async fn through_assistant<F: Future>(name: &str, future: F) -> F::Output {
+    ASSISTANT.scope(name.to_owned(), future).await
 }
 
 /// Empty the log: only the dev toolbar does it.

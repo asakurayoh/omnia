@@ -4,8 +4,8 @@ use laravel::console::{Console, command};
 use laravel::stream::TryStreamExt;
 
 use crate::actions::images::Regeneration;
-use crate::actions::{entities, items};
-use crate::models::{Entity, Item};
+use crate::actions::{entities, items, profile_pictures};
+use crate::models::{Entity, Item, User};
 
 /// Make the reduced images of every image again from their originals, while Omnia runs or not.
 #[command("images:regenerate")]
@@ -23,6 +23,13 @@ pub async fn images_regenerate(console: &mut Console) -> laravel::Result<u8> {
     while let Some(entity) = with_image.try_next().await? {
         let regeneration = entities::regenerate_image(entity.id).await?;
         let name = format_args!("Entity {} ({})", entity.id, entity.entity_type.singular);
+        counts.add(regeneration, name, console);
+    }
+
+    let mut with_image = User::with_image();
+    while let Some(user) = with_image.try_next().await? {
+        let regeneration = profile_pictures::regenerate_image(user.id).await?;
+        let name = format_args!("User {} ({})", user.id, user.email);
         counts.add(regeneration, name, console);
     }
 

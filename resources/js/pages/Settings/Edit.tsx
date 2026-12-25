@@ -1,8 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { CopyIcon, ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
+import { ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
 import { toast } from '@ui-sdk/react/toast';
 import { useState } from 'react';
 
+import { CopyField } from '@/components/copy-field';
+import { DeleteDialog } from '@/components/delete-dialog';
 import { Form } from '@/components/form';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { LanguageToggle } from '@/components/language-toggle';
@@ -50,9 +52,10 @@ type Google = {
 type Props = {
     locale: Locale;
     google: Google;
+    assistantsEnabled: boolean;
 };
 
-export default function Edit({ locale, google }: Props) {
+export default function Edit({ locale, google, assistantsEnabled }: Props) {
     const t = useTranslation();
 
     return (
@@ -68,6 +71,8 @@ export default function Edit({ locale, google }: Props) {
                         <LanguageSetting locale={locale} />
                         <FieldSeparator />
                         <GoogleSetting google={google} />
+                        <FieldSeparator />
+                        <AssistantsSetting enabled={assistantsEnabled} />
                     </FieldGroup>
                 </CardContent>
             </Card>
@@ -292,25 +297,7 @@ function GoogleSteps({ callbackUrl }: { callbackUrl: string }) {
                         <li>{t('settings.google_step_4')}</li>
                         <li className="space-y-2">
                             <p>{t('settings.google_step_5')}</p>
-                            <div className="flex gap-2">
-                                <Input
-                                    value={callbackUrl}
-                                    readOnly
-                                    aria-label={t('settings.callback_url')}
-                                    className="font-mono"
-                                />
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    aria-label={t('settings.copy')}
-                                    onClick={() => {
-                                        void navigator.clipboard.writeText(callbackUrl);
-                                        toast.success(t('settings.copied'));
-                                    }}
-                                >
-                                    <CopyIcon />
-                                </Button>
-                            </div>
+                            <CopyField value={callbackUrl} label={t('settings.callback_url')} />
                         </li>
                         <li>{t('settings.google_step_6')}</li>
                     </ol>
@@ -357,5 +344,46 @@ function TurnOffGoogle() {
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+    );
+}
+
+/** Turning assistants off asks first, since it stops everyone's at once. */
+function AssistantsSetting({ enabled }: { enabled: boolean }) {
+    const t = useTranslation();
+    const [confirming, setConfirming] = useState(false);
+    const save = (turnedOn: boolean) =>
+        router.put('/settings/assistants', { enabled: turnedOn }, { preserveScroll: true });
+
+    return (
+        <Field orientation="responsive">
+            <FieldContent>
+                <FieldTitle>
+                    {t('assistants.title')}
+                    <Badge variant={enabled ? 'default' : 'secondary'}>
+                        {t(enabled ? 'settings.assistants_on' : 'settings.assistants_off')}
+                    </Badge>
+                </FieldTitle>
+                <FieldDescription>{t('settings.assistants_description')}</FieldDescription>
+            </FieldContent>
+            <div className="flex">
+                {enabled ? (
+                    <Button variant="destructive" onClick={() => setConfirming(true)}>
+                        {t('settings.assistants_turn_off')}
+                    </Button>
+                ) : (
+                    <Button variant="outline" onClick={() => save(true)}>
+                        {t('settings.assistants_turn_on')}
+                    </Button>
+                )}
+            </div>
+            <DeleteDialog
+                target={confirming || null}
+                title={() => t('settings.assistants_turn_off_title')}
+                description={() => t('settings.assistants_turn_off_description')}
+                confirmLabel={t('settings.assistants_turn_off')}
+                onOpenChange={setConfirming}
+                onConfirm={() => save(false)}
+            />
+        </Field>
     );
 }

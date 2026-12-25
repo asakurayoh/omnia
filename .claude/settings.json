@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -qE '(^|[;&|(\"]|\\\\n)[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+commit([[:space:]]|\"|\\\\|$)' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"Reminder (AGENTS.md): this hook does not block the commit. Every commit needs the pre-commit-reviewer and docs-reviewer agents run in parallel on these exact changes, with their findings fixed. If they did not run, or the changes moved since they ran, run them now, fix what they report and amend this commit before reporting it done.\"}}' || true"
+            "command": "grep -qE '(^|[;&|(\"]|\\\\n)[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+commit([[:space:]]|\"|\\\\|$)' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"Reminder (AGENTS.md): this hook does not block the commit. Every commit needs ddev check to pass on these exact changes, and the pre-commit-reviewer and docs-reviewer agents to pass on them. If ddev check did not run on them, run it now. If the reviewers did not run, run them in parallel now; if the changes moved since they ran, send them what changed. Fix what comes out and amend this commit before reporting it done.\"}}' || true"
           }
         ]
       }

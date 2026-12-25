@@ -12,6 +12,7 @@ import { datePrecisions, showDate } from '@/lib/dates';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { readLink } from '@/lib/item-values';
 import { filterableByDefault } from '@/lib/property-filters';
+import { startsWithVowel } from '@/lib/text';
 import { themes } from '@/lib/theme';
 import { addressText, isWebAddress } from '@/lib/web-address';
 import type { ActivityChanges, ActivityEntry, LinkValue, LoggedChange, PropertyKind, StoredLink } from '@/types';
@@ -21,6 +22,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     provider: 'activity.field_provider',
     provider_id: 'activity.field_provider_id',
     theme: 'theme.label',
+    picture: 'profile.picture',
     singular: 'types.singular',
     plural: 'types.plural',
     gender: 'activity.field_gender',
@@ -45,6 +47,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
     google_domain: 'settings.domain',
+    assistants_enabled: 'assistants.title',
 };
 
 const valueLabels: Record<string, Record<string, TranslationKey>> = {
@@ -53,6 +56,7 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
     precision: Object.fromEntries(datePrecisions.map((precision) => [precision, `dates.${precision}` as const])),
     default_filter: Object.fromEntries(numberFilters.map(({ mode }) => [mode, modeLabels[mode]])),
+    picture: { icon: 'profile.icon', gravatar: 'profile.gravatar', image: 'profile.image' },
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
@@ -75,6 +79,14 @@ const sentences: Record<string, TranslationKey> = {
     'user.email_replaced': 'activity.email_replaced',
     'security.signed_in': 'activity.signed_in',
     'security.signed_out': 'activity.signed_out',
+    'security.assistant_connected': 'activity.assistant_connected',
+    'security.assistant_disconnected': 'activity.assistant_disconnected',
+};
+
+/** Why an assistant was disconnected, when its user didn't ask. */
+const disconnectionReasons: Record<string, TranslationKey> = {
+    token_reused: 'activity.assistant_token_reused',
+    unused: 'activity.assistant_unused',
 };
 
 /** An item, an entity or a property is added; what defines them, and a user, is created. */
@@ -307,6 +319,11 @@ export function details(
                 notes.push(t('activity.layout_changed'));
                 continue;
             }
+            // Another image comes with an area of its own, which says nothing more.
+            if (field === 'image_crop') {
+                if (!isImageEvent(props.image)) notes.push(t('activity.visible_area_changed'));
+                continue;
+            }
             // The values of an item or an entity are keyed by property id: one line per property that changed, with its
             // label.
             if (field === 'values') {
@@ -430,6 +447,17 @@ export function details(
         props.entities > 0
     ) {
         notes.push(t('activity.entities_deleted', { count: props.entities }));
+    }
+
+    if (entry.event === 'assistant_connected') {
+        notes.push(t(props.can_write ? 'assistants.read_write' : 'assistants.read_only'));
+    }
+    const reason = disconnectionReasons[String(props.reason)];
+    if (reason) notes.push(t(reason));
+    if (typeof props.user === 'string') notes.push(t('activity.assistant_account', { name: props.user }));
+    if (typeof props.assistant === 'string') {
+        const key = startsWithVowel(props.assistant, t.locale) ? 'activity.through_vowel' : 'activity.through';
+        notes.push(t(key, { name: props.assistant }));
     }
 
     if (typeof props.email === 'string') {
