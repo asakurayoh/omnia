@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+## Description: Run every check to pass before a commit: format, lint and tests of Rust and of the frontend
+## Usage: check
+## Example: "ddev check"
+## ExecRaw: true
+
+# Changes no file. Prints one line per check, then the output of those that failed, and fails if any did.
+
+set -uo pipefail
+cd /var/www/html
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+# Stopping the command (Ctrl+C) stops the checks that run in the background too.
+trap 'trap - INT TERM; kill 0' INT TERM
+
+check() {
+    local name=$1 start=$SECONDS status=passed
+    shift
+    "$@" >"$logs/$name" 2>&1 </dev/null || {
+        status=FAILED
+        touch "$logs/$name.failed"
+    }
+    printf '%-10s %s (%ss)\n' "$name" "$status" "$((SECONDS - start))"
+}
+
+# One after the other: they wait for the same build cache, and the tests need the processor to themselves.
+rust() {
+    check fmt cargo fmt --check
+    check clippy cargo clippy --all-targets -- -D warnings
+    check test cargo test --quiet --no-fail-fast
+}
+
+rust &
+check types npm run types:check &
+check lint npm run check &
+check vitest npm test -- --run &
+wait
+
+failed=0
+for name in fmt clippy test types lint vitest; do
+    [[ -e "$logs/$name.failed" ]] || continue
+    failed=1
+    printf '\n=== %s ===\n' "$name"
+    cat "$logs/$name"
+done
+
+[[ $failed -eq 0 ]] && printf '\nAll checks passed.\n'
+exit "$failed"

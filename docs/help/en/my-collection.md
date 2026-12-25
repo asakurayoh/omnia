@@ -89,14 +89,19 @@ or a barcode can be written with or without spaces and hyphens: Omnia shows it i
 
 You don’t need the whole date: a year is enough, or a month and its year.
 
-1. Select the field, which says **Choose a date** or shows the date chosen.
+1. Select the field, which shows the date chosen or says **Choose a date**, or **Choose a year** or **Choose a month**
+   when the property asks for one.
 2. Select **Year**, **Month** or **Day**, for what you know of the date. These buttons aren’t there when the property
    always asks for the same one.
-3. Choose the year in its list, or type it: any year from 1 to 9999, even one that isn’t in the list, like 476.
-4. For **Month**, select the month. For **Day**, choose the month in its list, then select the day.
+3. For **Year**, select the year. For **Month** or **Day**, select the year at the top to choose another one, and for
+   **Day**, the month beside it. The arrows go to the month, the year or the 12 years before and after.
+4. For **Month**, then select the month. For **Day**, select the day.
 
-The date is chosen, and closed, once you select its last part. To empty the field, open it again and select **Clear the
-date**.
+You can also type the year, in the box above the years: any year from 1 to 9999, like 476. Then press Enter or, if your
+phone’s keyboard has no such key, select the year under the box: the years shown follow what you type from the third
+digit.
+
+The date is chosen, and closed, once you select its last part. To empty the field, select the **×** at its right.
 
 ### Add a web address
 
@@ -291,7 +296,7 @@ the types don’t have the same properties.
    | --- | --- |
    | **Text**, **Long text** | A part of the text; capital letters and accents don’t matter |
    | **Number** | **Exactly** one number, or **Between** two. Choose which beside the property’s name. With **Between**, you can leave one side empty, like from 2000 |
-   | **Date** | A period: **From** a date, **To** another, both included. You can leave one empty. An item matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
+   | **Date** | **Exactly** one date, or **Between** two. Choose which beside the property’s name. **Exactly** also finds the more precise dates in it: 1965 finds August 1965, but August 1965 doesn’t find a book that only says 1965. With **Between**, both dates are included, and you can leave one empty. An item then matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
    | **Yes/No** | **All**, **Yes**, **No** or **Not set** |
    | **Entity** | The author, publisher or other entity to find: type a part of its name, then select it |
    | **Link** | **All**, **Empty** or **Filled** |
@@ -389,6 +394,7 @@ The changes are grouped by day, newest first:
   words that changed are colored, unless almost all of it was rewritten.
 - **Added** shows the values the item started with.
 - An image shows as **Added**, **Replaced** or **Removed**, without the image itself.
+- **Through Claude**, under a change, means that you made it with that [AI assistant](assistants.md).
 
 When there are many changes, select **Show more**, at the bottom, for the older ones. The history can’t bring back an
 old value: to use it again, [edit the item](#edit-an-item).
