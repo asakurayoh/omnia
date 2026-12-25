@@ -136,7 +136,8 @@ the slug yourself if needed. A new slug changes the address of the type’s page
 
 You can turn **Allow an image** on or off at any time. Turning it off deletes the images that the type’s entities have.
 When there are some, Omnia first says how many: select **Turn off and delete** to go on, or **Cancel** to go back to the
-form. Deleted images can’t be recovered.
+form. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. Deleted images
+can’t be recovered.
 
 The card’s **Configure** menu opens **Properties**, **Header** and **Layout**, each in its own dialog. Nothing changes
 until you select **Save**, which stays disabled until you change something.
@@ -147,8 +148,9 @@ one.
 
 When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s **Value kind** or
 **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says how many entities
-have some: select **Save and delete** to delete these values, or **Cancel** to go back to the properties. The entities
-stay linked. Deleted values can’t be recovered.
+have some: select **Save and delete** to delete these values, or **Cancel** to go back to the properties. If that
+number has grown in the meantime, nothing is saved and Omnia asks again with the new one. The entities stay linked.
+Deleted values can’t be recovered.
 
 When you delete a property that the header uses, or change it so that it can’t be in a title or a subtitle, because its
 type becomes **Long text**, **Yes/No** or **Link**, or because it now links to its own entity type:

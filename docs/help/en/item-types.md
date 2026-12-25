@@ -268,8 +268,9 @@ You can change or remove the value that a property associates with each entity, 
 items use it. When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s
 **Value kind** or **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says
 how many items have some: select **Save and delete** to delete these values, for every user, or **Cancel** to go back to
-the properties. The entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its
-format, lengths and limits, deletes nothing.
+the properties. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. The
+entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its format, lengths and
+limits, deletes nothing.
 
 ## Share a property between item types
 
