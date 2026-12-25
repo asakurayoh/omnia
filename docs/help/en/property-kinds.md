@@ -14,6 +14,7 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | **Long text** | Paragraphs | A description, notes | No, too long |
 | **Number** | A whole number | A number of pages, a year | Yes |
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
+| **Date** | A year, a month or a day | When a book was first published, when you bought it | Yes |
 | **Link** | A web address, with an optional text to show in its place | A publisher’s website, a page about the item | No |
 | **Entity** | A link to one or several shared entities | The authors of a book, the country of a publisher | Yes, unless it links to entities of the same type |
 
@@ -39,6 +40,7 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Validation/Format** | For a **Text** only: what users can write (see [Formats](#formats)) |
 | **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
 | **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
+| **Precision** | For a **Date** only: what users choose (see [Precision of a date](#precision-of-a-date)) |
 | **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. A **Link** has no filter, so it doesn’t have this field. Without a filter, the property stays in the forms and on the cards, and its values are kept |
 | **Default filter** | For a **Number** that is **Filterable** only: how its filter starts, in [the lists](my-collection.md#filter-a-list). **Exactly** looks for one value, like a number of players; **Between** looks from one to another, like years. Users can switch to the other one |
 | **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
@@ -46,10 +48,11 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
 | **Share with other item types** | For the property of an item type only: whether other item types can use it too |
 
-The formats, lengths and limits are optional. You can change them at any time, even once items or entities have values:
-the values already there stay as they are. One that no longer fits a length or a limit must be corrected the next time
-someone saves its item or entity. One that isn’t in a new format can stay: its form shows the error, with **Save despite
-this error** already checked.
+The formats, lengths and limits are optional, and so is the precision of a date, which has [its own
+rules](#precision-of-a-date). You can change a format, a length or a limit at any time, even once items or entities have
+values: the values already there stay as they are. One that no longer fits a length or a limit must be corrected the
+next time someone saves its item or entity. One that isn’t in a new format can stay: its form shows the error, with
+**Save despite this error** already checked.
 
 ## Formats
 
@@ -68,6 +71,21 @@ The hyphens of an ISBN are at their official places, which depend on its country
 the International ISBN Agency, and updates them every week. An ISBN that the agency hasn’t assigned to a publisher shows
 without hyphens.
 
+## Precision of a date
+
+A date can be known only in part, like a book published in 1965. **Precision** says how much of it users give:
+
+| Precision | What users choose | How it shows |
+| --- | --- | --- |
+| **Chosen in the form** | A year, a month or a day, for each date | Only as precisely as it was entered |
+| **Year** | A year | 1965 |
+| **Month** | A month and its year | August 1965 |
+| **Day** | A whole date | August 1, 1965 |
+
+You can go back to **Chosen in the form** at any time. The three others can’t be chosen while items or entities have
+dates with another precision: a small dialog says how many, like “5 books have a more precise date: 3 to the month and 2
+to the day”. Correct these dates first, or keep **Chosen in the form**.
+
 ## A value for each entity
 
 A film doesn’t only have actors: each one plays a role in it. With **Associate a value with each entity**, users fill in
@@ -76,8 +94,8 @@ that role beside each actor. It has its own fields:
 | Field | What it does |
 | --- | --- |
 | **Value label** | What the value is called, like “Role” |
-| **Value kind** | **Text**, **Number**, **Entity** or **Yes/No**. An **Entity** also asks for its **Entity type**, like “Characters” |
-| **Validation/Format**, lengths and limits | The same as for a property, by **Value kind** |
+| **Value kind** | **Text**, **Number**, **Date**, **Entity** or **Yes/No**. An **Entity** also asks for its **Entity type**, like “Characters” |
+| **Validation/Format**, lengths, limits and **Precision** | The same as for a property, by **Value kind** |
 | **Value required for each entity** | Whether each entity must have a value |
 
 The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
@@ -90,8 +108,9 @@ types** or **Manage entity types**, depending on what you manage.
 ## In the form
 
 When users add or edit an item or an entity, each property is a field labelled with its **Label**, and its type sets the
-field and what it accepts: a whole number for a **Number**, up to 255 characters for a **Text**, within the format,
-lengths and limits you set. See [Manage your collection](my-collection.md#fill-in-the-fields) for every type's field.
+field and what it accepts: a whole number for a **Number**, a year, a month or a day for a **Date**, up to 255
+characters for a **Text**, within the format, lengths, limits and precision you set. See [Manage your
+collection](my-collection.md#fill-in-the-fields) for every type's field.
 
 To add or change properties, see the help page **Manage item types** or **Manage entity types**, depending on what you
 manage.

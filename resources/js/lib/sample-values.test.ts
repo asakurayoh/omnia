@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { entityExamples, itemExamples, sampleTitleValues, sampleValues, withCardValues } from '@/lib/sample-values';
-import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
+import { shippedFormats } from '@/lib/shipped-isbn-ranges';
 import type { PropertyKind } from '@/types';
 
 const property = (key: string, kind: PropertyKind) => ({ key, kind });
@@ -20,7 +20,7 @@ describe('sampleValues', () => {
                     property('website', 'url'),
                 ],
                 itemExamples,
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({
             title: 'Dune',
@@ -43,14 +43,24 @@ describe('sampleValues', () => {
                     property('title', 'text'),
                 ],
                 itemExamples,
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({ isbn: '978-2-07-036822-8', ean: '9782070368228', title: 'Dune' });
     });
 
+    it('gives a date the precision of its property', () => {
+        expect(
+            sampleValues(
+                [property('first', 'date'), { ...property('bought', 'date'), rules: { precision: 'month' } }],
+                itemExamples,
+                { ...shippedFormats, locale: 'fr' },
+            ),
+        ).toEqual({ first: '1er août 1965', bought: 'mars 2024' });
+    });
+
     it('starts over once a kind runs out of examples', () => {
         expect(
-            sampleValues([property('read', 'boolean'), property('signed', 'boolean')], itemExamples, shippedIsbnRanges),
+            sampleValues([property('read', 'boolean'), property('signed', 'boolean')], itemExamples, shippedFormats),
         ).toEqual({
             read: true,
             signed: true,
@@ -67,7 +77,7 @@ describe('sampleValues', () => {
                     property('biography', 'long_text'),
                 ],
                 entityExamples,
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({
             name: 'Frank Herbert',
@@ -95,7 +105,7 @@ describe('withCardValues', () => {
                     { ...property('crew', 'entity'), link_value: { ...linkValue, kind: 'boolean' } },
                 ],
                 titleValues,
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({
             title: 'Dune',
@@ -109,7 +119,7 @@ describe('withCardValues', () => {
         const field = { prefix: '', suffix: '', secondary: false };
 
         expect(
-            withCardValues([property('publisher', 'entity')], { publisher: [publisher] }, shippedIsbnRanges, {
+            withCardValues([property('publisher', 'entity')], { publisher: [publisher] }, shippedFormats, {
                 publisher: [
                     { ...field, property: 'company' },
                     { ...field, property: 'city', prefix: '· ', secondary: true },
@@ -146,7 +156,7 @@ describe('sampleTitleValues', () => {
         ];
 
         expect(
-            sampleTitleValues(properties, itemExamples, shippedIsbnRanges, [
+            sampleTitleValues(properties, itemExamples, shippedFormats, [
                 entityType('authors', 'name', 'nationality'),
                 entityType('publishers', 'company', 'city'),
             ]),

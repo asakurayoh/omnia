@@ -5,11 +5,12 @@ import { PropertyFilterFields } from '@/components/filters/property-filter-field
 import { countText, noMatchTitle } from '@/components/items/item-title';
 import { EntityLinksContext, type EntityLinks } from '@/hooks/use-entity-links';
 import { usePropertyFilters } from '@/hooks/use-property-filters';
+import { showDate } from '@/lib/dates';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { isFilterable } from '@/lib/property-filters';
 import type { AppliedFilter, AppliedFilters, Property, TypeName } from '@/types';
 
-/** What the chip of a filter says of it: “2018”, “from 2000”, “Yes” or “Frank Herbert”. */
+/** What the chip of a filter says of it: “2018”, “from 2000”, “March 1965 – 1990”, “Yes” or “Frank Herbert”. */
 function wantedText(
     { kind, entity_type_id: entityType }: Property,
     wanted: AppliedFilter,
@@ -18,6 +19,14 @@ function wantedText(
 ) {
     if (typeof wanted !== 'string') {
         const { from, to } = wanted;
+        if (kind === 'date') {
+            const [first, last] = [from, to].map((date) => date && showDate(date, t.locale));
+            if (!first) return t('filters.chip_to_date', { date: last ?? '' });
+
+            return last
+                ? t('filters.chip_between', { from: first, to: last })
+                : t('filters.chip_from_date', { date: first });
+        }
         if (from === undefined) return t('filters.chip_to', { to: to ?? '' });
 
         return to === undefined ? t('filters.chip_from', { from }) : t('filters.chip_between', { from, to });

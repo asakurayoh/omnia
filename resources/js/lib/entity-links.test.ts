@@ -12,7 +12,7 @@ import {
 import { translator } from '@/lib/i18n';
 import { plainText, renderHeader, type ShownEntity } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
-import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
+import { shippedFormats } from '@/lib/shipped-isbn-ranges';
 import type { Entity, EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
@@ -57,7 +57,7 @@ describe('withTitles', () => {
     const book = [property('title', 'text'), property('author', 'entity', 'authors'), property('year', 'number')];
     const titles: Record<string, string | null> = { terry: 'Terry Pratchett', neil: 'Neil Gaiman', nobody: null };
     const named = (values: Parameters<typeof withTitles>[1]) =>
-        withTitles(book, values, (id) => ({ name: entityName(author, titles[id], t), values: {} }), shippedIsbnRanges);
+        withTitles(book, values, (id) => ({ name: entityName(author, titles[id], t), values: {} }), shippedFormats);
 
     it('has the entities in their order, and leaves the other values', () => {
         expect(named({ title: 'Good Omens', author: ['terry', 'neil'], year: 1990 })).toEqual({
@@ -92,7 +92,7 @@ describe('the values associated with entities', () => {
     const role: LinkValue = { label: 'Role', kind: 'text', entity_type_id: null, required: false };
     const names: Record<string, string> = { keanu: 'Keanu Reeves', laurence: 'Laurence Fishburne', neo: 'Neo' };
     const nameOf = (id: string) => names[id];
-    const text = (links: StoredLink[], linkValue: LinkValue) => linksText(links, 'actors', nameOf, linkValue);
+    const text = (links: StoredLink[], linkValue: LinkValue) => linksText(links, 'actors', nameOf, 'en', linkValue);
 
     it('shows each entity once, at its first place, with all its values', () => {
         const links = [
@@ -123,6 +123,12 @@ describe('the values associated with entities', () => {
         expect(text([{ entity: 'keanu', value: 0 }], { ...role, kind: 'number' })).toBe('Keanu Reeves (0)');
     });
 
+    it('shows a date in words', () => {
+        const from: LinkValue = { ...role, label: 'From', kind: 'date' };
+
+        expect(text([{ entity: 'keanu', value: '1999-03' }], from)).toBe('Keanu Reeves (March 1999)');
+    });
+
     it('leaves them out of titles, where each name is once too', () => {
         const film = [{ ...property('actors', 'entity', 'actors'), link_value: role }];
         const values = {
@@ -134,8 +140,8 @@ describe('the values associated with entities', () => {
 
         const shown = (id: string) => ({ name: nameOf(id), values: {} });
 
-        expect(withTitles(film, values, shown, shippedIsbnRanges)).toEqual({ actors: [shown('keanu')] });
-        expect(withDetails(film, values, shown, shippedIsbnRanges)).toEqual({
+        expect(withTitles(film, values, shown, shippedFormats)).toEqual({ actors: [shown('keanu')] });
+        expect(withDetails(film, values, shown, shippedFormats)).toEqual({
             actors: [{ text: 'Keanu Reeves (Neo, Thomas Anderson)', secondary: false }],
         });
     });
@@ -151,7 +157,7 @@ describe('the fields of entities on a card', () => {
     const name = { property: 'name', prefix: '', suffix: '', secondary: false };
     const nationality = { property: 'nationality', prefix: '· ', suffix: '', secondary: true };
     const shown = (links: StoredLink[], fields: EntityField[], linkValue?: LinkValue) =>
-        linkSegments(links, 'actors', (id) => actors[id], shippedIsbnRanges, linkValue, fields);
+        linkSegments(links, 'actors', (id) => actors[id], shippedFormats, linkValue, fields);
 
     it('shows each with its display, then the values associated with the entity', () => {
         const links = [
@@ -180,15 +186,9 @@ describe('the fields of entities on a card', () => {
 
     it('takes the fields of each property, by its id', () => {
         const film = [property('actors', 'entity', 'actors'), property('extras', 'entity', 'actors')];
-        const values = withDetails(
-            film,
-            { actors: ['keanu'], extras: ['keanu'] },
-            (id) => actors[id],
-            shippedIsbnRanges,
-            {
-                actors: [nationality],
-            },
-        );
+        const values = withDetails(film, { actors: ['keanu'], extras: ['keanu'] }, (id) => actors[id], shippedFormats, {
+            actors: [nationality],
+        });
 
         expect(values).toEqual({
             actors: [{ text: '· Canadian', secondary: true }],
@@ -210,18 +210,18 @@ describe('the format of the texts', () => {
         const gallimard = { name: 'Gallimard', values: {} };
         const withHyphens = (text: string) => text.replaceAll('-', uncopiedHyphen);
 
-        expect(withTitles(book, values, () => gallimard, shippedIsbnRanges)).toEqual({
+        expect(withTitles(book, values, () => gallimard, shippedFormats)).toEqual({
             isbn: '978-2-07-036822-8',
             publisher: [gallimard],
         });
-        expect(withDetails(book, values, () => gallimard, shippedIsbnRanges)).toEqual({
+        expect(withDetails(book, values, () => gallimard, shippedFormats)).toEqual({
             isbn: withHyphens('978-2-07-036822-8'),
             publisher: [{ text: withHyphens('Gallimard (2-07-036822-X)'), secondary: false }],
         });
     });
 
     it('leaves the hyphens typed in a value that is not in the format', () => {
-        expect(withDetails(book, { isbn: '978-0' }, () => ({ name: '', values: {} }), shippedIsbnRanges)).toEqual({
+        expect(withDetails(book, { isbn: '978-0' }, () => ({ name: '', values: {} }), shippedFormats)).toEqual({
             isbn: '978-0',
         });
     });
@@ -244,13 +244,13 @@ describe('entityHeading', () => {
                 author,
                 entity({ born: 1920, name: 'Frank Herbert', country: 'USA' }),
                 noOthers,
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({
             title: '1920 Frank Herbert',
             subtitle: 'USA',
         });
-        expect(entityHeading(author, entity({ country: 'USA' }), noOthers, shippedIsbnRanges)).toEqual({
+        expect(entityHeading(author, entity({ country: 'USA' }), noOthers, shippedFormats)).toEqual({
             title: null,
             subtitle: '',
         });
@@ -288,7 +288,7 @@ describe('entityHeading', () => {
                     name: 'UK',
                     values: { name: 'United Kingdom', continent: 'Europe' },
                 }),
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         ).toEqual({ title: 'Gollancz (UK)', subtitle: 'United Kingdom · Europe' });
     });

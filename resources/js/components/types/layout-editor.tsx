@@ -16,7 +16,7 @@ import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
-import { useIsbnRanges } from '@/hooks/use-isbn-ranges';
+import { useFormats } from '@/hooks/use-formats';
 import { fieldChoices } from '@/lib/entity-fields';
 import { errorsUnder } from '@/lib/field-errors';
 import { type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
@@ -427,9 +427,9 @@ function EntityFields({
     const t = useTranslation();
     const { examples, links } = useTypeFamily();
     const [button, setButton] = useState<HTMLSpanElement | null>(null);
-    const ranges = useIsbnRanges();
-    const titleValues = sampleTitleValues(properties, examples, ranges, links?.entityTypes);
-    const values = withCardValues(properties, titleValues, ranges, { [property.key]: fields });
+    const formats = useFormats();
+    const titleValues = sampleTitleValues(properties, examples, formats, links?.entityTypes);
+    const values = withCardValues(properties, titleValues, formats, { [property.key]: fields });
 
     return (
         <span ref={setButton} className="-mr-2 ml-auto flex shrink-0">

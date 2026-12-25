@@ -61,6 +61,16 @@ type UsingType = {
     layout: { fields: Record<string, EntityField[]> } | null;
 };
 
+/** The property of each type that uses a shared one; none for a property that isn't shared yet. */
+export function propertiesUsing(
+    itemTypes: Pick<UsingType, 'properties'>[],
+    shared: string | null | undefined,
+): Property[] {
+    return itemTypes
+        .flatMap(({ properties }) => properties)
+        .filter(({ shared_property_id }) => !!shared && shared_property_id === shared);
+}
+
 /** The types that use a shared property, in their order. */
 export function typesUsing<T extends Pick<UsingType, 'properties'>>(itemTypes: T[], shared: string): T[] {
     return itemTypes.filter(({ properties }) =>

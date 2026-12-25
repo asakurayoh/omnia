@@ -43,7 +43,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), those with dates of each [precision](item-types.md#precision-of-a-date) (`dateEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -93,8 +93,9 @@ types](item-types.md#locks):
 
 1. **The entity types, all of them, by id,** in one query. A change of a header, of properties, of a layout or of the
    order of the types locks them for itself (`EntityType::lock_all`), and so do an update of the [table of
-   ISBNs](item-types.md#updating-the-table) and a [merge of two entities](entities.md#merging-two-entities); saving an
-   entity shares them (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves
+   ISBNs](item-types.md#updating-the-table), a change of the [application's
+   language](item-types.md#precision-of-a-date) and a [merge of two entities](entities.md#merging-two-entities); saving
+   an entity shares them (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves
    don't wait for each other. Renaming or deleting a type locks its row only.
 2. **The entities,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
 

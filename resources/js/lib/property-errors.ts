@@ -5,6 +5,7 @@ import type { TranslationKey } from '@/lib/i18n';
 const refusals = [
     'errors.property_in_use',
     'errors.property_has_several',
+    'errors.property_precision',
     'errors.header_title_emptied',
 ] as const satisfies TranslationKey[];
 
@@ -40,7 +41,18 @@ export function propertiesErrorFields<E extends object>(errors: E): (keyof E & s
 }
 
 /** What the items or the headers of the types that share a property prevent, by its field. */
-export type SharedRefusal = { field: 'kind' | 'entity_type_id' | 'multiple'; message: string };
+export type SharedRefusal = { field: (typeof refusedFields)[number]; message: string };
+
+/** The precision of a property, and that of what it associates with its entities. */
+const precisionFields = ['rules.precision', 'link_value.rules.precision'] as const;
+
+export type PrecisionField = (typeof precisionFields)[number];
+
+const refusedFields = ['kind', 'entity_type_id', 'multiple', ...precisionFields] as const;
+
+export function isPrecisionField(field: SharedRefusal['field']): field is PrecisionField {
+    return precisionFields.some((precision) => precision === field);
+}
 
 export type SharedErrors = {
     /** The errors to show under the fields. */
@@ -54,7 +66,7 @@ export type SharedErrors = {
 /** Sorts the server's errors about a shared property, whose refusals name the types that prevent the change. */
 export function sharedErrors(errors: Record<string, string>): SharedErrors {
     const entries = Object.entries(errorsUnder(errors, 'property'));
-    const refused = (['kind', 'entity_type_id', 'multiple'] as const).flatMap((field) =>
+    const refused = refusedFields.flatMap((field) =>
         entries
             .filter(([name, message]) => name === field && message.startsWith('errors.shared_property_'))
             .map(([, message]) => ({ field, message })),

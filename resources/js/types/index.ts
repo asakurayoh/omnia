@@ -50,7 +50,7 @@ export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
 
 export type Gender = 'masculine' | 'feminine';
 
-export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'url' | 'entity';
+export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'date' | 'url' | 'entity';
 
 export type Property = {
     id: string;
@@ -82,7 +82,7 @@ export type NumberFilter = 'exactly' | 'between';
 
 /**
  * A filter of a list, as its address holds it: a text to find, a whole number, `yes` or `no`, the id of an entity, or the
- * limits of a number.
+ * limits of a number or of a date.
  */
 export type AppliedFilter = string | { from?: string; to?: string };
 
@@ -91,13 +91,23 @@ export type AppliedFilters = Record<string, AppliedFilter>;
 
 export type TextFormat = 'isbn' | 'barcode';
 
-/** Each kind has its own rules: a format or lengths for a text, lengths for a long text, limits for a number. */
+/** The last part of a date that is known. */
+export type DatePrecision = 'year' | 'month' | 'day';
+
+/** How many items, or entities, have dates of exactly these precisions for a property, the least precise first. */
+export type DateUses = { precisions: DatePrecision[]; count: number };
+
+/**
+ * Each kind has its own rules: a format or lengths for a text, lengths for a long text, limits for a number, a precision
+ * for a date, whose values each choose their own without one.
+ */
 export type PropertyRules = {
     format?: TextFormat | null;
     min_length?: number | null;
     max_length?: number | null;
     min?: number | null;
     max?: number | null;
+    precision?: DatePrecision | null;
 };
 
 export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url'>;

@@ -54,14 +54,14 @@ Each entry has:
   [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of
   entities, that lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types
   that got their own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`,
-  `singular` and `gender`, and the `labels` of its properties by id, so it names its type and the changed values once the
-  type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or
-  entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
+  `singular` and `gender`, and the `labels` of its properties by id, so it names its type and the changed values once
+  the type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the
+  item or entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
   `removed`), never the image itself, the titles of the `entities` it links to, as they were, and the label and kind of
-  the values associated with them (`link_values`). The `merged` entry has [properties of its
-  own](entities.md#activity-log) instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about
-  their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its
-  Google account was unlinked (`google_unlinked`).
+  the values associated with them (`link_values`), and the ids of those that hold a date (`dates`). The `merged` entry
+  has [properties of its own](entities.md#activity-log) instead. Sign-in and sign-out entries keep the `ip`. Email
+  change entries are about their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email
+  also says whether its Google account was unlinked (`google_unlinked`).
 
 Some things are never recorded:
 
@@ -175,7 +175,7 @@ components of `resources/js/components/activity-log/`:
   removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost all
   of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities` marks
   those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web address
-  shows whole, after its text, and is never a link.
+  shows whole, after its text, and is never a link. A date shows whole too, in words.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
 - **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, the numbers
   of items and entities changed by a merge, or what a property that [links to
@@ -202,9 +202,9 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values`, `image` and `merged` (`HISTORY_PROPERTIES`), so not how
-  many items a merge changed in everyone's collections. A property that the dialog must show has to be added there; one
-  that identifies someone never is;
+- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image` and `merged` (`HISTORY_PROPERTIES`),
+  so not how many items a merge changed in everyone's collections. A property that the dialog must show has to be added
+  there; one that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the
   `view activity log` permission. Otherwise the key itself is missing. An item's history never has it, since only its
   owner changes it.

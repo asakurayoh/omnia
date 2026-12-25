@@ -7,6 +7,7 @@ import { limitLabels, textFormats } from '@/components/types/rules-fields';
 import { actionOf, type ImageEvent, isImageEvent } from '@/components/activity-log/action';
 import { diffEntities, diffText, type NamedEntity, type Part, replaced } from '@/components/activity-log/diff';
 import { entityName, linksText } from '@/lib/entity-links';
+import { datePrecisions, showDate } from '@/lib/dates';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { readLink } from '@/lib/item-values';
 import { filterableByDefault } from '@/lib/property-filters';
@@ -34,6 +35,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     link_value: 'activity.field_link_value',
     rules: 'activity.field_rules',
     ...limitLabels,
+    precision: 'properties.precision',
     filterable: 'properties.filterable',
     default_filter: 'properties.default_filter',
     allows_image: 'entity_types.allows_image',
@@ -46,6 +48,7 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     gender: Object.fromEntries(genders.map(({ gender, label }) => [gender, label])),
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
     format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
+    precision: Object.fromEntries(datePrecisions.map((precision) => [precision, `dates.${precision}` as const])),
     default_filter: Object.fromEntries(numberFilters.map(({ mode, label }) => [mode, label])),
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
@@ -262,7 +265,7 @@ export function details(
         return [...new Set(links.map((link) => readLink(link).entity))].map((id) => {
             const own = links.filter((link) => readLink(link).entity === id);
 
-            return { id, text: linksText(own, null, nameOf, linkValue) };
+            return { id, text: linksText(own, null, nameOf, t.locale, linkValue) };
         });
     };
 
@@ -273,6 +276,11 @@ export function details(
             const isReordered = parts.every(({ type }) => type === 'same');
 
             return isReordered ? [...parts, { type: 'same', text: ` ${t('activity.new_order')}` }] : parts;
+        }
+        if (Array.isArray(props.dates) && props.dates.includes(property)) {
+            const inWords = (date: unknown) => (typeof date === 'string' ? showDate(date, t.locale) : '');
+
+            return replaced(inWords(before), inWords(after));
         }
         const [oldText, newText] = [value('', before), value('', after)];
         const areTexts = typeof before === 'string' && typeof after === 'string';

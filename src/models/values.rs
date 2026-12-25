@@ -9,7 +9,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityDraft;
 
-use crate::models::{Gender, IsbnRanges, Link, LinkValue, TypeProperty};
+use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind, TypeProperty};
 
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
@@ -96,14 +96,20 @@ pub fn resolve_values<P: TypeProperty>(
     Ok(values)
 }
 
-/// The values as a title shows them: the texts in the format of their property, the others as they are.
-pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues, ranges: &IsbnRanges) -> PropertyValues {
+/// The values as a title shows them: the texts in the format of their property, the dates in words, the others as they
+/// are.
+pub fn shown_values(properties: &[impl TypeProperty], values: &PropertyValues, formats: &Formats) -> PropertyValues {
     let mut shown = values.clone();
     for property in properties {
-        if let Some(format) = property.rules().and_then(|rules| rules.format)
-            && let Some(Value::String(text)) = shown.get_mut(&property.id())
-        {
-            *text = format.show(text, ranges);
+        let Some(Value::String(text)) = shown.get_mut(&property.id()) else {
+            continue;
+        };
+        if property.kind() == PropertyKind::Date {
+            if let Some(date) = PartialDate::parse(text) {
+                *text = date.show(formats.locale);
+            }
+        } else if let Some(format) = property.rules().and_then(|rules| rules.format) {
+            *text = format.show(text, &formats.ranges);
         }
     }
 
@@ -168,8 +174,8 @@ pub(super) fn counts(rows: Vec<db::Row>) -> laravel::Result<HashMap<Ulid, u64>> 
 }
 
 /// Keep in an entry of the activity log the type of its item or entity and the labels of its properties as they were,
-/// so it still reads once they're renamed or gone, with what the properties associate with their entities. `id_key` is
-/// where the page looks for the type's id.
+/// so it still reads once they're renamed or gone, with which of them hold dates and what they associate with their
+/// entities. `id_key` is where the page looks for the type's id.
 pub(super) fn log_type(
     activity: &mut ActivityDraft,
     (id_key, id): (&str, Ulid),
@@ -188,6 +194,15 @@ pub(super) fn log_type(
             .map(|property| (property.id().to_string(), property.label().into()))
             .collect();
         activity.properties.insert("labels".into(), labels.into());
+
+        let dates: Vec<Value> = properties
+            .iter()
+            .filter(|property| property.kind() == PropertyKind::Date)
+            .map(|property| property.id().to_string().into())
+            .collect();
+        if !dates.is_empty() {
+            activity.properties.insert("dates".into(), dates.into());
+        }
 
         let link_values: Map<String, Value> = properties
             .iter()

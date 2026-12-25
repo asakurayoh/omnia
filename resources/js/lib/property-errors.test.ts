@@ -61,6 +61,15 @@ describe('sharedErrors', () => {
         });
     });
 
+    it('sends a precision that the dates of items prevent to the dialog', () => {
+        const message = 'errors.shared_property_precision?names=Books';
+
+        expect(sharedErrors({ 'property.link_value.rules.precision': message })).toMatchObject({
+            fields: {},
+            refusal: { field: 'link_value.rules.precision', message },
+        });
+    });
+
     it('keeps an entity type left out under its field', () => {
         expect(sharedErrors({ 'property.entity_type_id': 'errors.required' })).toMatchObject({
             fields: { entity_type_id: 'errors.required' },

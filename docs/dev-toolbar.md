@@ -27,7 +27,7 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Add a fake Google client | Without a Google client | Saves a made-up client without asking Google, so the login page offers Google. |
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
-| Language | Always | Switches the application language. |
+| Language | Always | Switches the application language, and computes again the entity titles that show a [date](item-types.md#precision-of-a-date). |
 | Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the account menu but without an entry in the activity log. Signed out, forces light or dark in this browser, or follows the device again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), the histories of items and entities included, after a confirmation, then says so in its dialog. |
 | Fill with demo data | Always | Empties the database and the uploaded images like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |

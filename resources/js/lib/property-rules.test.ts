@@ -51,6 +51,8 @@ describe('the rules of the property dialog', () => {
         expect(rulesOf('number', draft)).toEqual({ min: 5, max: 4 });
         expect(rulesOf('boolean', draft)).toBeNull();
         expect(rulesOf('number', rulesDraftOf(null))).toBeNull();
+        expect(rulesOf('date', { ...draft, precision: 'month' })).toEqual({ precision: 'month' });
+        expect(rulesOf('number', { ...rulesDraftOf(null), precision: 'month' })).toBeNull();
     });
 
     it('refuses limits that make no sense, as the server does', () => {

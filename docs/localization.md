@@ -56,9 +56,10 @@ between.
 
 ## Messages from the server
 
-The server never writes user-facing text in a given language. Validation errors, `invalid!` errors and flashed
-statuses are **translation keys**, such as `errors.required` or `errors.token_invalid`, and pages pass them through
-`t.message(...)`:
+The server never writes user-facing text in a given language, except in the emails, on [the diagnostics
+page](#the-diagnostics-page) and in the [dates](item-types.md#precision-of-a-date) that the titles of entities show.
+Validation errors, `invalid!` errors and flashed statuses are **translation keys**, such as `errors.required` or
+`errors.token_invalid`, and pages pass them through `t.message(...)`:
 
 ```rust
 #[validate(required.message("errors.required"), email.message("errors.email"))]

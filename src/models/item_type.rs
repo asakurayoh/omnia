@@ -12,7 +12,7 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    AcceptedDeletion, EntityField, FieldChoices, Header, IsbnRanges, Item, ItemTypeLayout, ItemTypeProperty,
+    AcceptedDeletion, EntityField, FieldChoices, Formats, Header, Item, ItemTypeLayout, ItemTypeProperty,
     LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, SharedProperty, User, named, permissions,
     shown_values,
 };
@@ -99,9 +99,9 @@ impl ItemType {
 
     /// The title that the type's header gives to an item with these `values`, which link to `linked`, in the formats of
     /// its properties, which are loaded.
-    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, ranges: &IsbnRanges) -> Option<String> {
+    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, formats: &Formats) -> Option<String> {
         self.header
-            .title(&shown_values(&self.properties, values, ranges), linked)
+            .title(&shown_values(&self.properties, values, formats), linked)
     }
 
     /// The fields that its header and its cards show of the entities it links to; one may be there several times.

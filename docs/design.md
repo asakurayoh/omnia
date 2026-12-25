@@ -162,6 +162,11 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
+- **A date is a `DateField`** (`resources/js/components/dates/date-field.tsx`), never the browser's own date field,
+  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**. Its
+  popover opens over the page and pushes nothing, and closes once the last part of the date is chosen. **Clear the
+  date**, underlined at its bottom left, is there only when there is a date. The dates of the activity log's filter,
+  which are always whole days, stay native fields.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
@@ -373,7 +378,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
 - **Each filter has a label,** and a choice that filters nothing: an empty field, or **All**, like **All types**, first
   in a select (`FilterSelect`). A field whose filter can work in two ways, like **Exactly** or **Between**, has a small
-  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**.
+  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**
+  (`DateFilter` for a property).
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
   (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
   stays in the field.

@@ -28,6 +28,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             propertyEntityCounts => uses.values,
             severalValuesEntityCounts => uses.several,
             linkValueEntityCounts => uses.link_values,
+            dateEntityCounts => uses.dates,
             imageCounts => Entity::image_counts().await?,
             linkedItemTypes => ItemType::names_by_entity_type(&item_types),
             showingTypes => showing_types,

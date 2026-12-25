@@ -5,8 +5,9 @@ use std::collections::HashMap;
 
 use laravel::db::{self, AssertSqlSafe, Json, col};
 use laravel::str::Ulid;
+use serde::Serialize;
 
-use crate::models::{Merge, PropertyValues, TypeProperty, values};
+use crate::models::{DatePrecision, Merge, PropertyValues, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -47,6 +48,24 @@ pub struct PropertyUses {
     pub several: HashMap<Ulid, u64>,
     /// Those that associate a value with one of its entities.
     pub link_values: HashMap<Ulid, u64>,
+    /// Those with dates for it, or associated with its entities, by the precisions of these dates.
+    pub dates: HashMap<Ulid, Vec<DateUses>>,
+}
+
+/// How many items, or entities, have dates of exactly these precisions for a property. One that associates a year with
+/// an entity and a day with another has both, and counts once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DateUses {
+    /// From the least precise to the most.
+    pub precisions: Vec<DatePrecision>,
+    pub count: u64,
+}
+
+impl DateUses {
+    /// Whether one of the dates has another precision.
+    pub(super) fn prevents(&self, precision: DatePrecision) -> bool {
+        self.precisions.iter().any(|used| *used != precision)
+    }
 }
 
 /// Whether the `value` of a property links to several entities.
@@ -55,7 +74,8 @@ fn has_several(value: &str) -> String {
 }
 
 impl Records {
-    /// How many use each property, of every type. One query for the three counts, since it reads the whole table.
+    /// How many use each property, of every type. One query for the first three counts, since it reads the whole
+    /// table.
     pub async fn property_uses(&self) -> laravel::Result<PropertyUses> {
         let Self {
             table,
@@ -91,6 +111,65 @@ impl Records {
                     counts.insert(property, count.unsigned_abs());
                 }
             }
+        }
+
+        uses.dates = self.date_uses(None).await?;
+
+        Ok(uses)
+    }
+
+    /// The precisions of the dates of each property, by property id, of one type or of all; only properties with dates
+    /// are there.
+    pub async fn date_uses(&self, of_type: Option<Ulid>) -> laravel::Result<HashMap<Ulid, Vec<DateUses>>> {
+        let Self {
+            table,
+            type_key,
+            properties,
+            ..
+        } = self;
+        let of_type = of_type.map_or("TRUE".to_owned(), |id| format!("records.{type_key} = '{id}'"));
+        // Each precision has its own length.
+        let has_length = |length: u8| format!("bool_or(length(dates.date) = {length})");
+        let (year, month, day) = (has_length(4), has_length(7), has_length(10));
+        let rows = select(format!(
+            r#"SELECT key, "year", "month", "day", COUNT(*) AS count
+               FROM (
+                   SELECT properties.id AS key, {year} AS "year", {month} AS "month", {day} AS "day"
+                   FROM {table} AS records
+                   JOIN {properties} AS properties ON properties.{type_key} = records.{type_key}
+                   CROSS JOIN LATERAL (
+                       SELECT records."values" ->> properties.id AS date
+                       WHERE properties.kind = 'date'
+                       UNION ALL
+                       SELECT value #>> '{{}}'
+                       FROM jsonb_path_query(records."values" -> properties.id, '{LINK_VALUES}') AS value
+                       WHERE properties.link_value ->> 'kind' = 'date'
+                   ) AS dates
+                   WHERE {of_type} AND records."values" ? properties.id
+                   GROUP BY properties.id, records.id
+               ) AS records
+               GROUP BY key, "year", "month", "day"
+               ORDER BY key, "year" DESC, "month" DESC, "day""#
+        ))
+        .await?;
+
+        let mut uses: HashMap<Ulid, Vec<DateUses>> = HashMap::new();
+        for row in rows {
+            let mut precisions = Vec::new();
+            for (precision, column) in [
+                (DatePrecision::Year, "year"),
+                (DatePrecision::Month, "month"),
+                (DatePrecision::Day, "day"),
+            ] {
+                if row.try_get(column)? {
+                    precisions.push(precision);
+                }
+            }
+            let count: i64 = row.try_get("count")?;
+            uses.entry(row.try_get("key")?).or_default().push(DateUses {
+                precisions,
+                count: count.unsigned_abs(),
+            });
         }
 
         Ok(uses)

@@ -24,9 +24,10 @@ are for, see [Item types, properties and items](concepts.md).
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. An **Entity**, like a book’s author, also asks for its **Entity type** and whether
    it takes **Several values**, each with a value of its own or not, like the role of each actor in a film. A **Text**
-   can ask for an ISBN or a barcode, and a **Number** can have limits. The fields are described in [Property
-   types](property-kinds.md). Drag the properties by their grip to order them. **Add a shared property** shows when
-   there is one to add: see [Share a property between item types](#share-a-property-between-item-types).
+   can ask for an ISBN or a barcode, a **Number** can have limits, and a **Date** can always be a year, a month or a
+   day. The fields are described in [Property types](property-kinds.md). Drag the properties by their grip to order
+   them. **Add a shared property** shows when there is one to add: see [Share a property between item
+   types](#share-a-property-between-item-types).
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -66,7 +67,7 @@ template can be used, the item shows “Untitled book”.
 Each template has two zones, **Title** and **Subtitle**.
 
 - To add a property to a zone, select **Add a property** in that zone, then choose one. The menu lists only the
-  properties the zone can still take: **Text**, **Number** and **Entity** properties (see [Property
+  properties the zone can still take: **Text**, **Number**, **Date** and **Entity** properties (see [Property
   types](property-kinds.md)) that the template doesn’t use yet, since each one appears once per template. When none is
   left, the button is disabled.
 - The title needs at least one property. The subtitle may stay empty.
@@ -96,8 +97,8 @@ properties of it instead, each with its own prefix, suffix and display. For exam
 then their Nationality with the prefix `· `, Good Omens shows “Terry Pratchett · British, Neil Gaiman · British”.
 
 1. On the property in its zone, select the sliders icon.
-2. Select **Add a field**, then choose a property. The menu lists the **Text** and **Number** properties of the entity
-   type that aren’t there yet.
+2. Select **Add a field**, then choose a property. The menu lists the **Text**, **Number** and **Date** properties of
+   the entity type that aren’t there yet.
 3. Fill in its **Prefix** and its **Suffix** if needed. The button with two letters A, before its ×, makes the field
    smaller and paler.
 4. Drag the fields by their grip to order them. The example under the list shows the result.
@@ -154,7 +155,7 @@ you stay on the header.
 ### When no property can be the title
 
 If the type has only **Long text**, **Yes/No** and **Link** properties, the step has no template and items show
-“Untitled book”. Add a **Text**, **Number** or **Entity** property to the type to give its items a title.
+“Untitled book”. Add a **Text**, **Number**, **Date** or **Entity** property to the type to give its items a title.
 
 ## Set up the card layout
 
@@ -198,8 +199,8 @@ publisher, then its City with the prefix `· `, Good Omens shows “Publisher: G
 
 1. Drag the property into an area of the card. It then has a sliders icon, at its right (**Fields of Publisher** for
    Publisher).
-2. Select this icon, then **Add a field**, and choose a property. The menu lists the **Text** and **Number** properties
-   of the entity type that aren’t there yet.
+2. Select this icon, then **Add a field**, and choose a property. The menu lists the **Text**, **Number** and **Date**
+   properties of the entity type that aren’t there yet.
 3. Fill in its **Prefix** and its **Suffix** if needed. The button with two letters A makes the field smaller and paler.
 4. Drag the fields by their grip to order them. The example under the list shows the result.
 
@@ -258,7 +259,9 @@ the property, and over the property’s dialog when you save a new type. Select 
 can still rename the property, or change its slug: the items keep their values.
 
 The same goes for the **Entity type** of an **Entity** property. You can uncheck its **Several values** as long as no
-item has more than one; otherwise, the dialog says how many do, like “3 books have several.”
+item has more than one; otherwise, the dialog says how many do, like “3 books have several.” It’s the same for the
+**Precision** of a **Date**: you can fix it as long as no item has a date with another one (see [Precision of a
+date](property-kinds.md#precision-of-a-date)).
 
 If someone gives an item a value for the property while your **Properties** dialog is open, saving is refused in the
 same kind of dialog, titled “The properties can’t be saved”. Select **OK**, then **Cancel**, and open **Properties**
@@ -269,8 +272,8 @@ items use it. When you uncheck **Associate a value with each entity** or **Sever
 **Value kind** or **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says
 how many items have some: select **Save and delete** to delete these values, for every user, or **Cancel** to go back to
 the properties. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. The
-entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its format, lengths and
-limits, deletes nothing.
+entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its format, lengths,
+limits and precision, deletes nothing.
 
 ## Share a property between item types
 
@@ -278,8 +281,8 @@ When several types need the same property, like a year for books, records and fi
 change of its label or its limits then applies to every type that uses it.
 
 These are the same for every type: the label, the slug, the type, the entity type, **Several values**, the value of each
-entity, the format, lengths and limits, **Filterable**, and the default filter. Each type keeps its own **Required**,
-the order of its properties, its header and its card.
+entity, the format, lengths, limits and precision, **Filterable**, and the default filter. Each type keeps its own
+**Required**, the order of its properties, its header and its card.
 
 ### Create a shared property
 

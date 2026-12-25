@@ -171,10 +171,12 @@ async fn check_items(
         let id = property.item_type_id;
         let used = Item::counts_by_property(id).await?.contains_key(&property.id);
         let several = Item::counts_with_several(id).await?.contains_key(&property.id);
-        if let Some(change) = property.refused_change(fields, used, several) {
+        let dates = Item::date_uses(id).await?.remove(&property.id).unwrap_or_default();
+        if let Some(change) = property.refused_change(fields, used, several, &dates) {
             let message = match change {
                 RefusedChange::Kind | RefusedChange::EntityType => "errors.shared_property_in_use",
                 RefusedChange::SingleValue => "errors.shared_property_has_several",
+                RefusedChange::Precision | RefusedChange::LinkPrecision => "errors.shared_property_precision",
             };
             refused.push(((change.field(), message), id));
         }

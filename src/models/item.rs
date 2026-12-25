@@ -11,8 +11,8 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::{
-    Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues, User, records,
-    values,
+    DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues, User,
+    records, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -128,6 +128,12 @@ impl Item {
     /// properties with such items are there.
     pub async fn counts_with_several(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ITEMS.counts_with_several(item_type).await
+    }
+
+    /// The precisions of the dates that the items of the type, of every user, have for each property, by property id; only
+    /// properties with dates are there.
+    pub async fn date_uses(item_type: Ulid) -> laravel::Result<HashMap<Ulid, Vec<DateUses>>> {
+        records::ITEMS.date_uses(Some(item_type)).await
     }
 
     /// How many items of the type, of every user, have a value for each property, by property id; only properties with

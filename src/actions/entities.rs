@@ -15,7 +15,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
 use crate::models::{
-    Entity, EntityType, Image, IsbnRanges, Item, ItemType, LinkedEntities, LogName, Merge, SentValues, Titles,
+    Entity, EntityType, Formats, Image, Item, ItemType, LinkedEntities, LogName, Merge, SentValues, Titles,
     as_stored_now,
 };
 
@@ -243,7 +243,7 @@ async fn record(
 ) -> laravel::Result<()> {
     let properties = &entity.entity_type.properties;
 
-    let title = |_: &LinkedEntities, _: &IsbnRanges| entity.title.clone();
+    let title = |_: &LinkedEntities, _: &Formats| entity.title.clone();
 
     values::record(
         entity,

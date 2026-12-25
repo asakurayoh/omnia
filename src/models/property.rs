@@ -9,9 +9,9 @@ use laravel::validation::{Field, InvalidInput, RuleError, Sometimes, ValidationR
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::records::Records;
+use crate::models::records::{DateUses, Records};
 use crate::models::{
-    EntityType, Link, LinkValue, NumberFilter, PropertyRules, SharedProperty, entity_id, link, web_address,
+    EntityType, Link, LinkValue, NumberFilter, PartialDate, PropertyRules, SharedProperty, entity_id, link, web_address,
 };
 
 /// What a property holds, which decides the field that will edit it.
@@ -23,6 +23,8 @@ pub enum PropertyKind {
     LongText,
     Number,
     Boolean,
+    /// A year, a month or a day: see `PartialDate`.
+    Date,
     /// A web address, with an optional text to show.
     Url,
     /// Links to entities of a type, by id.
@@ -33,7 +35,7 @@ impl PropertyKind {
     /// Whether a property of this kind may be in a type's header, in a title or a subtitle. A new kind decides it.
     pub fn fits_header(self) -> bool {
         match self {
-            Self::Text | Self::Number | Self::Entity => true,
+            Self::Text | Self::Number | Self::Date | Self::Entity => true,
             Self::LongText | Self::Boolean | Self::Url => false,
         }
     }
@@ -42,7 +44,7 @@ impl PropertyKind {
     /// decides it.
     pub fn filterable_by_default(self) -> bool {
         match self {
-            Self::Text | Self::Number | Self::Boolean | Self::Entity => true,
+            Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
             Self::LongText | Self::Url => false,
         }
     }
@@ -50,17 +52,17 @@ impl PropertyKind {
     /// Whether a property can associate a value of this kind with each of its entities. A new kind decides it.
     pub(super) fn fits_link_value(self) -> bool {
         match self {
-            Self::Text | Self::Number | Self::Boolean | Self::Entity => true,
+            Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
             Self::LongText | Self::Url => false,
         }
     }
 
     /// The value to store for `value`, not empty, in a property of this kind with these `rules`; the error is a
-    /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number, and
-    /// a yes/no is `true` or `false`, besides what the rules ask; `web_address` checks an address. With
-    /// `accepts_format`, a text that isn't in the format of the rules is stored as typed: nothing else can be accepted.
-    /// Links to entities depend on their property and on the entities that exist: `actions::values` checks them. A new
-    /// kind decides its own.
+    /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number,
+    /// a yes/no is `true` or `false`, and a date exists, besides what the rules ask; `web_address` checks an address.
+    /// With `accepts_format`, a text that isn't in the format of the rules is stored as typed: nothing else can be
+    /// accepted. Links to entities depend on their property and on the entities that exist: `actions::values` checks
+    /// them. A new kind decides its own.
     pub fn check(self, value: Value, rules: Option<&PropertyRules>, accepts_format: bool) -> Result<Value, String> {
         let none = PropertyRules::default();
         let rules = rules.unwrap_or(&none);
@@ -87,8 +89,12 @@ impl PropertyKind {
                 Ok(number.into())
             }
             (Self::Boolean, value @ Value::Bool(_)) => Ok(value),
+            (Self::Date, Value::String(text)) => {
+                rules.check_precision(PartialDate::parse(&text).ok_or("errors.date")?)?;
+                Ok(text.into())
+            }
             (Self::Url, value) => web_address::check(&value),
-            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Entity, _) => {
+            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Date | Self::Entity, _) => {
                 Err("errors.invalid".into())
             }
         }
@@ -156,14 +162,30 @@ pub trait TypeProperty: Sized {
     }
 
     /// The change of `fields` that the saved values prevent, if any: another kind or entity type once the property is
-    /// `used`, or a single value once an item or an entity has `several`.
-    fn refused_change(&self, fields: &PropertyFields, used: bool, several: bool) -> Option<RefusedChange> {
+    /// `used`, a single value once an item or an entity has `several`, or a precision that one of the saved `dates`
+    /// doesn't have. The rules of `fields` are those of their kind already.
+    fn refused_change(
+        &self,
+        fields: &PropertyFields,
+        used: bool,
+        several: bool,
+        dates: &[DateUses],
+    ) -> Option<RefusedChange> {
+        let prevented = |rules: Option<&PropertyRules>| {
+            let precision = rules.and_then(|rules| rules.precision);
+
+            precision.is_some_and(|precision| dates.iter().any(|uses| uses.prevents(precision)))
+        };
         if used && fields.kind != self.kind() {
             Some(RefusedChange::Kind)
         } else if used && fields.entity_type_id != self.entity_type() {
             Some(RefusedChange::EntityType)
         } else if several && !fields.multiple {
             Some(RefusedChange::SingleValue)
+        } else if prevented(fields.rules.as_ref()) {
+            Some(RefusedChange::Precision)
+        } else if prevented(fields.link_value.as_ref().and_then(|value| value.rules.as_ref())) {
+            Some(RefusedChange::LinkPrecision)
         } else {
             None
         }
@@ -200,6 +222,9 @@ pub enum RefusedChange {
     Kind,
     EntityType,
     SingleValue,
+    /// The precision of its dates, or of those it associates with its entities.
+    Precision,
+    LinkPrecision,
 }
 
 impl RefusedChange {
@@ -209,6 +234,8 @@ impl RefusedChange {
             Self::Kind => "kind",
             Self::EntityType => "entity_type_id",
             Self::SingleValue => "multiple",
+            Self::Precision => "rules.precision",
+            Self::LinkPrecision => "link_value.rules.precision",
         }
     }
 }
@@ -415,7 +442,11 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     let after: Vec<Ulid> = fields.iter().filter_map(|field| field.id).collect();
     let used = P::records().counts_by_property(owner).await?.into_keys().collect();
     let mut changes = PropertyChanges::between(existing, fields, &used)?;
-    changes.check_values(&used, &P::records().counts_with_several(owner).await?)?;
+    changes.check_values(
+        &used,
+        &P::records().counts_with_several(owner).await?,
+        &P::records().date_uses(Some(owner)).await?,
+    )?;
     changes.delete_link_values(delete_values).await?;
     let formats = changes.change_formats();
 
@@ -486,15 +517,24 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     }
 
     /// Refuse the changes that the saved values prevent: see [`TypeProperty::refused_change`]. `used` and
-    /// `with_several` have the properties with a value, and those with several entities, somewhere.
-    fn check_values(&self, used: &HashSet<Ulid>, with_several: &HashMap<Ulid, u64>) -> laravel::Result<()> {
+    /// `with_several` have the properties with a value, and those with several entities, somewhere, and `dates` the
+    /// precisions of the dates of each.
+    fn check_values(
+        &self,
+        used: &HashSet<Ulid>,
+        with_several: &HashMap<Ulid, u64>,
+        dates: &HashMap<Ulid, Vec<DateUses>>,
+    ) -> laravel::Result<()> {
         for (index, (field, property)) in self.saved.iter().enumerate() {
             let Some(property) = property else { continue };
-            let (used, several) = (used.contains(&property.id()), with_several.contains_key(&property.id()));
-            if let Some(refused) = property.refused_change(field, used, several) {
+            let id = property.id();
+            let (used, several) = (used.contains(&id), with_several.contains_key(&id));
+            let dates = dates.get(&id).map_or(&[][..], Vec::as_slice);
+            if let Some(refused) = property.refused_change(field, used, several, dates) {
                 let message = match refused {
                     RefusedChange::Kind | RefusedChange::EntityType => "errors.property_in_use",
                     RefusedChange::SingleValue => "errors.property_has_several",
+                    RefusedChange::Precision | RefusedChange::LinkPrecision => "errors.property_precision",
                 };
                 invalid!(format!("{}.{}", path_in_list(index), refused.field()) => message);
             }

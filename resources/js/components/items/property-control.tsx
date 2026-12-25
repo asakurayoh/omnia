@@ -1,3 +1,4 @@
+import { DateField } from '@/components/dates/date-field';
 import { EntityCombobox } from '@/components/items/entity-combobox';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
@@ -19,13 +20,15 @@ type Props = {
     /** Called on every edit, even one that leaves the value as it was. */
     onEdit: () => void;
     invalid: boolean;
+    /** The side that the popover of a date lines up with. */
+    align?: 'start' | 'end';
 };
 
 /**
  * The field of a single value, by its kind: that of a property, or that a property associates with an entity. A web
  * address has two: see `AddressField`.
  */
-export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid }: Props) {
+export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid, align }: Props) {
     const t = useTranslation();
     const field = { id, 'aria-label': label, 'aria-invalid': invalid };
 
@@ -39,6 +42,18 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     value={value}
                     onChange={onChange}
                     invalid={invalid}
+                />
+            );
+        case 'date':
+            return (
+                <DateField
+                    id={id}
+                    label={label}
+                    value={value ?? ''}
+                    onChange={onChange}
+                    precision={property.rules?.precision}
+                    invalid={invalid}
+                    align={align}
                 />
             );
         case 'long_text':

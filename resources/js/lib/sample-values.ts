@@ -2,8 +2,8 @@ import { linkSegments } from '@/lib/entity-links';
 import { fieldChoices } from '@/lib/entity-fields';
 import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
 import type { CardFields } from '@/lib/item-layout';
-import type { IsbnRanges } from '@/lib/isbn';
-import { showText } from '@/lib/property-rules';
+import { cutDate } from '@/lib/dates';
+import { type Formats, formatValue } from '@/lib/formats';
 import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
 /** The example values of a preview, by kind of property. */
@@ -20,6 +20,7 @@ export const itemExamples: Examples = {
     ],
     number: ['1965', '3', '412', '12', '7', '24'],
     boolean: [true],
+    date: ['1965-08-01', '2024-03-15', '2025-06-21'],
     url: [
         { url: 'https://www.example.com/dune' },
         { url: 'https://www.example.com/chilton-books', text: 'Publisher’s page' },
@@ -33,6 +34,7 @@ export const entityExamples: Examples = {
     long_text: ['American science fiction writer, best known for Dune and its sequels.'],
     number: ['1920', '1986', '6', '23', '3', '12'],
     boolean: [true],
+    date: ['1920-10-08', '1986-02-11', '1965-08-01'],
     url: [{ url: 'https://www.example.com/frank-herbert' }],
     entity: ['United States', 'Chilton Books'],
 };
@@ -43,6 +45,7 @@ const countryExamples: Examples = {
     long_text: ['The country of Frank Herbert and of Chilton Books.'],
     number: ['1776', '50', '3', '12', '7', '24'],
     boolean: [true],
+    date: ['1776-07-04', '1959-08-21', '1789-04-30'],
     url: [{ url: 'https://www.example.com/united-states' }],
     entity: ['United States'],
 };
@@ -53,6 +56,7 @@ const publisherExamples: Examples = {
     long_text: ['American publisher, the first to publish Dune.'],
     number: ['1904', '1965', '3', '12', '7', '24'],
     boolean: [true],
+    date: ['1965-08-01'],
     url: [{ url: 'https://www.example.com/chilton-books' }],
     entity: ['United States'],
 };
@@ -69,25 +73,29 @@ const formatExample = '9782070368228';
 
 /**
  * Fixed example values, by property key: the nth property of a kind gets the nth example of that kind, and a text with
- * a format an example of it.
+ * a format an example of it. A date is as precise as its property asks.
  */
 export function sampleValues(
     properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
     samples: Examples,
-    ranges: IsbnRanges,
+    formats: Formats,
 ): Record<string, string | boolean | WebAddress> {
     const counts: Partial<Record<PropertyKind, number>> = {};
     const values: Record<string, string | boolean | WebAddress> = {};
 
     for (const property of properties) {
         if (property.rules?.format) {
-            values[property.key] = showText(property.rules.format, formatExample, ranges);
+            values[property.key] = formatValue(property, formatExample, formats);
             continue;
         }
         const examples = samples[property.kind];
         const position = counts[property.kind] ?? 0;
         counts[property.kind] = position + 1;
-        values[property.key] = examples[position % examples.length];
+        const example = examples[position % examples.length];
+        values[property.key] =
+            property.kind === 'date' && typeof example === 'string'
+                ? formatValue(property, cutDate(example, property.rules), formats)
+                : example;
     }
 
     return values;
@@ -97,10 +105,10 @@ export function sampleValues(
 export function sampleTitleValues(
     properties: { key: string; kind: PropertyKind; entity_type_id?: string | null; rules?: PropertyRules | null }[],
     examples: Examples,
-    ranges: IsbnRanges,
+    formats: Formats,
     entityTypes: Pick<EntityType, 'id' | 'properties'>[] = [],
 ): TitleValues {
-    const samples = sampleValues(properties, examples, ranges);
+    const samples = sampleValues(properties, examples, formats);
     const choices = fieldChoices(entityTypes);
     const entities = properties
         .filter(({ kind }) => kind === 'entity')
@@ -111,7 +119,7 @@ export function sampleTitleValues(
 
             return [
                 property.key,
-                [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples, ranges) }],
+                [{ name, values: sampleValues(fields, linkedExamples.get(name) ?? entityExamples, formats) }],
             ];
         });
 
@@ -123,8 +131,16 @@ const linkValueExamples: Record<LinkValueKind, ItemValue> = {
     text: 'Paul Atreides',
     number: 1,
     boolean: true,
+    date: '1965-08-01',
     entity: 'Paul Atreides',
 };
+
+function linkValueExample({ kind, rules }: LinkValue): ItemValue {
+    const example = linkValueExamples[kind];
+    if (kind === 'date') return cutDate(String(example), rules);
+
+    return rules?.format ? formatExample : example;
+}
 
 /**
  * The example values as the rest of a card shows them: each entity by the `fields` of its property, or by its name,
@@ -133,7 +149,7 @@ const linkValueExamples: Record<LinkValueKind, ItemValue> = {
 export function withCardValues(
     properties: { key: string; kind: PropertyKind; link_value?: LinkValue | null }[],
     titleValues: TitleValues,
-    ranges: IsbnRanges,
+    formats: Formats,
     fields: CardFields = {},
 ): CardValues {
     const entities = properties.flatMap(({ key, link_value: linkValue }) => {
@@ -142,10 +158,10 @@ export function withCardValues(
 
         // The examples are names already, not ids.
         const entityOf = (id: string): ShownEntity => shown.find(({ name }) => name === id) ?? { name: id, values: {} };
-        const value = linkValue && (linkValue.rules?.format ? formatExample : linkValueExamples[linkValue.kind]);
+        const value = linkValue && linkValueExample(linkValue);
         const links = shown.map(({ name }) => ({ entity: name, ...(value ? { value } : {}) }));
 
-        return [[key, linkSegments(links, null, entityOf, ranges, linkValue, fields[key])]];
+        return [[key, linkSegments(links, null, entityOf, formats, linkValue, fields[key])]];
     });
 
     return { ...titleValues, ...Object.fromEntries(entities) };

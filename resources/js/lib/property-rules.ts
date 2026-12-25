@@ -1,6 +1,6 @@
 import type { TranslationKey } from '@/lib/i18n';
 import { type IsbnRanges, splitIsbn } from '@/lib/isbn';
-import type { ItemValue, PropertyKind, PropertyRules, TextFormat } from '@/types';
+import type { DatePrecision, ItemValue, PropertyKind, PropertyRules, TextFormat } from '@/types';
 
 /**
  * What the values of a property must respect, checked before the form is sent and applied when a value is shown. The
@@ -113,13 +113,14 @@ export function ruleError(rules: PropertyRules | null | undefined, value: ItemVa
 export type LimitName = 'min_length' | 'max_length' | 'min' | 'max';
 
 /** The rules as their fields hold them: the text typed, even for a number. */
-export type RulesDraft = { format: TextFormat | null } & Record<LimitName, string>;
+export type RulesDraft = { format: TextFormat | null; precision: DatePrecision | null } & Record<LimitName, string>;
 
 export function rulesDraftOf(rules: PropertyRules | null | undefined): RulesDraft {
     const text = (limit: number | null | undefined) => String(limit ?? '');
 
     return {
         format: rules?.format ?? null,
+        precision: rules?.precision ?? null,
         min_length: text(rules?.min_length),
         max_length: text(rules?.max_length),
         min: text(rules?.min),
@@ -136,7 +137,10 @@ export function limitsOf(kind: PropertyKind, format: TextFormat | null): [LimitN
 
 /** The rules of a property of this kind, without those of the others; `null` without any. */
 export function rulesOf(kind: PropertyKind, draft: RulesDraft): PropertyRules | null {
-    const rules: PropertyRules = kind === 'text' && draft.format ? { format: draft.format } : {};
+    const rules: PropertyRules = {
+        ...(kind === 'text' && draft.format && { format: draft.format }),
+        ...(kind === 'date' && draft.precision && { precision: draft.precision }),
+    };
     for (const name of limitsOf(kind, draft.format) ?? []) {
         if (draft[name].trim()) rules[name] = Number(draft[name]);
     }
@@ -177,7 +181,7 @@ export function rulesErrors(
 }
 
 export function sameRules(a: PropertyRules | null | undefined, b: PropertyRules | null | undefined): boolean {
-    return (['format', 'min_length', 'max_length', 'min', 'max'] as const).every(
+    return (['format', 'min_length', 'max_length', 'min', 'max', 'precision'] as const).every(
         (name) => (a?.[name] ?? null) === (b?.[name] ?? null),
     );
 }

@@ -10,7 +10,7 @@ use spatie_activitylog::ActivityModel;
 
 use crate::actions::{activity_log, images};
 use crate::models::{
-    Entity, EntityType, IsbnRanges, Link, LinkValue, LinkedEntities, PropertyKind, PropertyValues, SentValues,
+    Entity, EntityType, Formats, Link, LinkValue, LinkedEntities, PropertyKind, PropertyValues, SentValues,
     TypeProperty, ValueError, entity_id, entity_ids, is_empty, resolve_values,
 };
 
@@ -104,14 +104,14 @@ fn checked_link(
 
 /// Log the write of `record` with the title it has now, and those of the entities of its values, those before included,
 /// so that the entry still reads once they're renamed or gone, and with what happened to its image. `title_of` gets these
-/// entities, and where the hyphens of an ISBN go.
+/// entities, and how the application shows values.
 pub async fn record<M: ActivityModel, P: TypeProperty>(
     record: &M,
     event: &str,
     old: Option<&M>,
     properties: &[P],
     values_of: impl Fn(&M) -> &PropertyValues,
-    title_of: impl FnOnce(&LinkedEntities, &IsbnRanges) -> Option<String>,
+    title_of: impl FnOnce(&LinkedEntities, &Formats) -> Option<String>,
     image_event: Option<&'static str>,
 ) -> laravel::Result<()> {
     let ids: Vec<Ulid> = [Some(record), old]
@@ -119,7 +119,7 @@ pub async fn record<M: ActivityModel, P: TypeProperty>(
         .flatten()
         .flat_map(|written| entity_ids(properties, values_of(written)))
         .collect();
-    let ranges = &IsbnRanges::current().await?;
+    let formats = &Formats::current().await?;
     let mut linked = LinkedEntities::new();
     let mut entities = Map::new();
     for entity in Entity::query()
@@ -130,11 +130,11 @@ pub async fn record<M: ActivityModel, P: TypeProperty>(
     {
         let name = json!({ "title": entity.title, "singular": entity.entity_type.singular });
         entities.insert(entity.id.to_string(), name);
-        linked.insert(entity.id, entity.shown(&entity.entity_type, ranges));
+        linked.insert(entity.id, entity.shown(&entity.entity_type, formats));
     }
 
     let mut properties = images::logged(image_event);
-    properties.insert("title".into(), title_of(&linked, ranges).into());
+    properties.insert("title".into(), title_of(&linked, formats).into());
     if !entities.is_empty() {
         properties.insert("entities".into(), entities.into());
     }

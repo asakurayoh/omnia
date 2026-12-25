@@ -9,8 +9,8 @@ use laravel::str::Ulid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    Entity, EntityType, EntityTypeProperty, IsbnRanges, Link, LinkedEntities, LinkedEntity, PropertyValues, TextFormat,
-    TypeProperty,
+    Entity, EntityType, EntityTypeProperty, Formats, Link, LinkedEntities, LinkedEntity, PropertyKind, PropertyValues,
+    TextFormat, TypeProperty,
 };
 
 /// How many entities are read at once when the titles of many change.
@@ -20,8 +20,8 @@ const BATCH: usize = 500;
 /// order, then by id, so that two saves never wait for each other.
 pub struct Titles {
     types: Vec<EntityType>,
-    /// Where the hyphens of an ISBN go. Read once the types are locked, like them: see `actions::isbn_table`.
-    ranges: IsbnRanges,
+    /// Read once the types are locked, like them: see `actions::isbn_table`.
+    formats: Formats,
 }
 
 impl Titles {
@@ -54,7 +54,7 @@ impl Titles {
 
         Ok(Self {
             types: sorted,
-            ranges: IsbnRanges::current().await?,
+            formats: Formats::current().await?,
         })
     }
 
@@ -88,17 +88,26 @@ impl Titles {
 
     /// The types whose title shows an ISBN: one of its entity, or one of the entities it links to, as a field.
     pub fn showing_isbns(&self) -> HashSet<Ulid> {
-        let isbns: HashSet<Ulid> = self
+        self.showing_any(|property| property.rules().and_then(|rules| rules.format) == Some(TextFormat::Isbn))
+    }
+
+    /// The same for a date.
+    pub fn showing_dates(&self) -> HashSet<Ulid> {
+        self.showing_any(|property| property.kind == PropertyKind::Date)
+    }
+
+    fn showing_any(&self, is_shown: impl Fn(&EntityTypeProperty) -> bool) -> HashSet<Ulid> {
+        let shown: HashSet<Ulid> = self
             .types
             .iter()
             .flat_map(|known| &known.properties)
-            .filter(|property| property.rules().and_then(|rules| rules.format) == Some(TextFormat::Isbn))
+            .filter(|property| is_shown(property))
             .map(|property| property.id)
             .collect();
 
         self.types
             .iter()
-            .filter(|known| known.header.titles_show_any(&isbns))
+            .filter(|known| known.header.titles_show_any(&shown))
             .map(|known| known.id)
             .collect()
     }
@@ -133,7 +142,7 @@ impl Titles {
     pub async fn title(&self, entity_type: &EntityType, values: &PropertyValues) -> laravel::Result<Option<String>> {
         let linked = self.linked(shown_by(entity_type, values)).await?;
 
-        Ok(entity_type.title_of(values, &linked, &self.ranges))
+        Ok(entity_type.title_of(values, &linked, &self.formats))
     }
 
     /// Give their new title to the entities whose title shows `entity`, whose values have changed, then to those whose
@@ -167,7 +176,7 @@ impl Titles {
                 let shown = entities.iter().flat_map(|entity| shown_by(entity_type, &entity.values));
                 let linked = self.linked(shown).await?;
                 for entity in &entities {
-                    let title = entity_type.title_of(&entity.values, &linked, &self.ranges);
+                    let title = entity_type.title_of(&entity.values, &linked, &self.formats);
                     if title != entity.title {
                         // It follows from another entity or from the type: it isn't an edit of this one.
                         let updated_at = entity.updated_at;
@@ -191,7 +200,7 @@ impl Titles {
         for ids in ids.chunks(BATCH) {
             for entity in Entity::query().filter(Entity::id.is_in(ids)).get().await? {
                 let shown = match self.get(entity.entity_type_id) {
-                    Some(entity_type) => entity.shown(entity_type, &self.ranges),
+                    Some(entity_type) => entity.shown(entity_type, &self.formats),
                     None => LinkedEntity {
                         title: entity.title,
                         values: entity.values.0,

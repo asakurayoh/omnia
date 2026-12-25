@@ -1,5 +1,6 @@
 import {
     AlignLeftIcon,
+    CalendarIcon,
     GlobeIcon,
     HashIcon,
     InfoIcon,
@@ -14,6 +15,7 @@ import { type FormEvent, useState } from 'react';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { numberFilters } from '@/components/filters/range-filter';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
+import { precisionRefusal, precisionTitle } from '@/components/types/precision-refusal';
 import { RulesFields } from '@/components/types/rules-fields';
 import { SharedPropertyNote } from '@/components/types/shared-property-note';
 import { useTypeFamily } from '@/components/types/type-family';
@@ -34,8 +36,8 @@ import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
 import { filterableByDefault, isFilterable } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
-import { sharedErrors, type SharedRefusal } from '@/lib/property-errors';
-import { sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
+import { isPrecisionField, type PrecisionField, sharedErrors, type SharedRefusal } from '@/lib/property-errors';
+import { propertiesUsing, sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
 import type { LinkValue, LinkValueKind, NumberFilter, PropertyDraft, PropertyKind } from '@/types';
@@ -57,6 +59,7 @@ export const propertyKinds: KindOption[] = [
     },
     { kind: 'number', icon: HashIcon, label: 'properties.kind_number', hint: 'properties.kind_number_hint' },
     { kind: 'boolean', icon: ToggleRightIcon, label: 'properties.kind_boolean', hint: 'properties.kind_boolean_hint' },
+    { kind: 'date', icon: CalendarIcon, label: 'properties.kind_date', hint: 'properties.kind_date_hint' },
     { kind: 'url', icon: GlobeIcon, label: 'properties.kind_url', hint: 'properties.kind_url_hint' },
     { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
 ];
@@ -138,7 +141,7 @@ const rulesIds = { rules: 'property', 'link_value.rules': 'property-link-value' 
 
 const noLinkValue: LinkValue = { label: '', kind: 'text', entity_type_id: null, required: false };
 
-const refusalTitles: Record<SharedRefusal['field'], TranslationKey> = {
+const refusalTitles: Record<Exclude<SharedRefusal['field'], PrecisionField>, TranslationKey> = {
     kind: 'properties.kind_used_title',
     entity_type_id: 'properties.entity_type_used_title',
     multiple: 'properties.multiple_used_title',
@@ -268,7 +271,9 @@ function PropertyForm({
                     setLosing(losingValues);
                 } else if (refused) {
                     setRefusal({
-                        title: t(refusalTitles[refused.field], { name: submitted.label }),
+                        title: isPrecisionField(refused.field)
+                            ? precisionTitle(submitted, t)
+                            : t(refusalTitles[refused.field], { name: submitted.label }),
                         description: t.message(refused.message) ?? '',
                     });
                 } else {
@@ -317,7 +322,15 @@ function PropertyForm({
         }
 
         if (isShared && !commonUnchanged) {
-            saveShared();
+            // The refusal of the server only names the types.
+            const refused = precisionRefusal(
+                submitted,
+                propertiesUsing(sharing?.itemTypes ?? [], sharedId).flatMap(({ id }) => links?.dateUses[id] ?? []),
+                { one: t('shared_properties.item'), other: t('shared_properties.items') },
+                t,
+            );
+            if (refused) setRefusal(refused);
+            else saveShared();
             return;
         }
 

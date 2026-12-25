@@ -29,7 +29,8 @@ changes nothing:
 
 An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are
 values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a
-text and a long text a string, and a web address [an object](#web-addresses). Links to entities are a list of ids, even
+text and a long text a string, a date a string [as precise as the date](item-types.md#precision-of-a-date), like
+`"1965-08"`, and a web address [an object](#web-addresses). Links to entities are a list of ids, even
 for a single one, in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When
 the property [associates a value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the
 value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that [use an
@@ -127,6 +128,7 @@ property, and an item must match them all:
 | `text`, `long_text` | `filters[title]=dune` | A text that contains it, ignoring case and accents; when the property has a [format](item-types.md#formats), its digits too, with or without the spaces and hyphens |
 | `number` | `filters[year]=1965` | That number |
 | `number` | `filters[year][from]=1960`, `filters[year][to]=1969`, or both | A number from one to the other, both included |
+| `date` | `filters[bought][from]=1965-03`, `filters[bought][to]=1990`, or both | A date with at least one day in the period, from the first day of one to the last day of the other: `1965` matches both of these |
 | `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
 
@@ -151,6 +153,8 @@ gives it the fields and the active filters. `PropertyFilteredList` fills it with
 - `resources/js/lib/property-filters.ts` turns the fields into the `filters` of the address and back.
 - `RangeFilter` is the filter of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
   starts as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
+- `DateFilter` is the filter of a property of kind `date`: always a period, with the [field of a
+  date](#the-field-of-a-date) for each end.
 
 Without any item of the type, or any filterable property, the page shows none.
 
@@ -176,6 +180,7 @@ entity of a property that takes several, by its position. The form shows each un
 | `long_text` | A textarea; line breaks are kept | Any string, no length limit | — |
 | `number` | `type="number"`, `step="1"` | A JSON whole number that fits a 64-bit integer | A decimal, or a whole number beyond 64 bits (`errors.whole_number`); a number sent as a string (`errors.invalid`) |
 | `boolean` | **Not set** / **Yes** / **No**; only **Yes** / **No** when required | `true` or `false` | Anything else (`errors.invalid`) |
+| `date` | The [field of a date](#the-field-of-a-date) | `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, from the year 1 to 9999 | A date that doesn't exist, like February 30 (`errors.date`); anything but a string (`errors.invalid`) |
 | `url` | Two inputs, the address and the text to show | An object with a [web address](#web-addresses) of at most 2,048 characters and an optional text of at most 255 | A text without an address (`errors.required`); an address that isn't safe (`errors.url`); either one too long (`errors.too_long`); another shape (`errors.invalid`) |
 | `entity` | A [combobox](#the-field) and a **+** button | A list of ids of entities of the property's type, each once, and a single one without **Several values**. With [a value for each](#the-value-of-a-link), a list of objects, where an entity may repeat | Anything else (`errors.invalid`); a value associated with an entity, as its kind refuses it |
 
@@ -218,6 +223,25 @@ of `tests/fixtures/web-addresses.json`: add yours there when you change a rule.
 domain without `www.` (see the [rule for links](design.md#links-to-other-sites)). The activity log shows the text and
 the address as plain text, like “Publisher’s page (https://www.example.com/dune)” (`addressText`).
 
+### The field of a date
+
+`DateField` (`resources/js/components/dates/date-field.tsx`) is a button that shows the date in words, and opens a
+popover that chooses it, `DatePanel`. A form, the row of a linked entity and a filter use the same one, by the [design
+rules](design.md#fields).
+
+- **What it shows** depends on the precision: **Year** has the list of years, **Month** adds the 12 months, and **Day**
+  a list of months and a calendar. Buttons change the precision, unless the property fixes it. Without a fixed one, an
+  empty field opens on **Day**, and a filled one on the precision of its date.
+- **The date changes as soon as its parts make one:** going from **Day** to **Year** keeps the year. Choosing the last
+  part, the day for **Day**, also closes the popover. A month without the day chosen, like February after January 31,
+  waits for another day (`withParts`).
+- **The list of years** (`YearCombobox`) goes from ten years ahead back to 1500 (`offeredYears`). A year out of it, like
+  476, can be typed.
+- **The calendar** (`resources/js/components/ui/calendar.tsx`) is shadcn's, on React DayPicker, without its month and
+  its arrows, which the two lists replace. Don't run `shadcn add calendar`: it adds them back.
+
+The reading, the words and the steps of the choice are in `resources/js/lib/dates.ts`, with their Vitest tests.
+
 ### Rules of a property
 
 `PropertyKind::check` also applies the [rules](item-types.md#rules) of the property, or those of the value it associates
@@ -228,9 +252,10 @@ with each entity. An empty value breaks none: only **Required** refuses it.
 | A number outside the limits | `errors.between`, `errors.at_least` or `errors.at_most`, by which limits there are |
 | A text too short or too long, in characters | `errors.min_length_*`, `errors.max_length_*` |
 | A text that isn't in the format | `errors.isbn`, `errors.barcode` |
+| A date with another precision | `errors.date_year`, `errors.date_month`, `errors.date_day`, by the one it needs |
 
-The first two carry the limits in [their parameters](localization.md#messages-from-the-server). A text in the format is
-stored [without its spaces and hyphens](item-types.md#formats).
+The first two rows carry the limits in [their parameters](localization.md#messages-from-the-server). A text in the
+format is stored [without its spaces and hyphens](item-types.md#formats).
 
 ### Saving despite the format
 
@@ -371,8 +396,9 @@ usable, and, on `/` only, a badge with the type's singular name. Under them, it 
 layout](item-types.md#card-layout) places, those with a value, each with its label: the left and right columns side by
 side, then the wide area across the card, its labels above their values. A property in **Available properties** never
 shows there, and a placed one always does when it has a value, even when the header shows it too. A type without a
-layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area
-takes no space: with only one column to show, it takes the card's width.
+layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. A date is [in
+words](item-types.md#precision-of-a-date). An empty area takes no space: with only one column to show, it takes the
+card's width.
 
 The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
 to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.
@@ -488,6 +514,6 @@ changes recorded yet.”
   after a confirmation. The entities stay (see [deleting the values](item-types.md#deleting-the-values)).
 
 For these messages, `GET /item-types` sends each type's `items_count`, and `propertyItemCounts`, the number of items
-holding a value for each property (`Item::property_uses`), `severalValuesItemCounts`, the number of those with
-several entities, and `linkValueItemCounts`, the number of those with a value for an entity. [Item
-types](item-types.md#when-items-use-a-property) gives the details.
+holding a value for each property (`Item::property_uses`), `severalValuesItemCounts`, the number of those with several
+entities, `linkValueItemCounts`, the number of those with a value for an entity, and `dateItemCounts`, the number of
+those with dates of each precision. [Item types](item-types.md#when-items-use-a-property) gives the details.
