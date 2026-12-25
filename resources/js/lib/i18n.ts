@@ -197,7 +197,7 @@ const en = {
     'collection.empty_type_description_masculine': 'Add the first one to your collection.',
     'collection.empty_type_description_feminine': 'Add the first one to your collection.',
 
-    'items.add': 'Add an item to my collection',
+    'items.add': 'Add an item',
     'items.choose_type': 'Choose the type of the new item.',
     'items.new_masculine': 'New {name}',
     'items.new_masculine_vowel': 'New {name}',
@@ -1007,7 +1007,7 @@ const fr: Record<TranslationKey, string> = {
     'collection.empty_type_description_masculine': 'Ajoutez le premier à votre collection.',
     'collection.empty_type_description_feminine': 'Ajoutez la première à votre collection.',
 
-    'items.add': 'Ajouter un item à ma collection',
+    'items.add': 'Ajouter un item',
     'items.choose_type': 'Choisissez le type du nouvel item.',
     'items.new_masculine': 'Nouveau {name}',
     'items.new_masculine_vowel': 'Nouvel {name}',

@@ -43,7 +43,7 @@ anymore, the page says “No matching item”: select **Show the whole collectio
 ## Add an item
 
 1. On the page of a type, select its button, like **Add a book**: its form opens at once. On **All**, select **Add an
-   item to my collection**. Once there are items, the button sits at the right of the page’s title.
+   item**. Once there are items, the button sits at the right of the page’s title.
 2. On **All**, if there are several item types, choose the type of the new item. With a single type, the form opens at
    once.
 3. Fill in the form, titled after the type, like “New book”. It has one field per property of the type, in the type’s

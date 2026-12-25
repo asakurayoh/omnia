@@ -97,7 +97,7 @@ committed, and in a private repository only people with access to it can see the
 
    ```markdown
    #### The collection, newest first
-   ![Desktop. The page title with the Add an item to my collection button at its right, over three item cards](./collection.png)
+   ![Desktop. The page title with the Add an item button at its right, over three item cards](./collection.png)
    <img src="./collection-mobile.png" width="300" alt="Mobile. The same page on a phone, the cards one per row">
    ```
 
