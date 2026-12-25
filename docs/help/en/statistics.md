@@ -7,7 +7,7 @@ order: 6
 
 **Statistics**, in the application’s header, shows your collection in numbers: how many items you have, when you added
 them, and which authors, years or other values come up most. On a phone or a tablet, open it from the menu button, at
-the left of the header.
+the right of the header.
 
 The page counts only your own items, and only you see it. It is something to look at: to find the items behind a
 number, [filter your collection](my-collection.md#filter-a-list) instead.
