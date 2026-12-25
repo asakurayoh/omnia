@@ -4,7 +4,7 @@ use laravel::task;
 use serde_json::{Value, json};
 
 use super::dev_toolbar::CHOICE;
-use crate::actions::setup;
+use crate::actions::{gravatar, setup};
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
 use crate::models::{EntityType, IsbnRanges, IsbnTable, Item, ItemType, Setting, User};
@@ -59,6 +59,10 @@ async fn user_props(user: &User) -> laravel::Result<Value> {
         "name": user.name,
         "email": user.email,
         "theme": user.theme,
+        "picture": user.picture,
+        "image": serde_json::to_value(user)?["image"],
+        "image_crop": user.image_crop,
+        "gravatar": gravatar::address(user),
         "permissions": permissions,
     }))
 }

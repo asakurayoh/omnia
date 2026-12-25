@@ -41,7 +41,7 @@ account menu, for each user's permissions, and to signed-out visitors for the pu
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
   [Add and edit entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
-  [Change your name, email or theme](docs/help/en/profile.md), [Install Omnia on your
+  [Change your profile or theme](docs/help/en/profile.md), [Install Omnia on your
   device](docs/help/en/install-on-device.md), [Connect an AI assistant](docs/help/en/assistants.md)
 - [Manage item types](docs/help/en/item-types.md), [Manage entity types](docs/help/en/entity-types.md), [Property
   types](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md), [Turn on Google

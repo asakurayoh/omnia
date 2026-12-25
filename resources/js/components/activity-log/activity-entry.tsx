@@ -20,6 +20,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     provider: 'activity.field_provider',
     provider_id: 'activity.field_provider_id',
     theme: 'theme.label',
+    picture: 'profile.picture',
     singular: 'types.singular',
     plural: 'types.plural',
     gender: 'activity.field_gender',
@@ -49,6 +50,7 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
     format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
     default_filter: Object.fromEntries(numberFilters.map(({ mode, label }) => [mode, label])),
+    picture: { icon: 'profile.icon', gravatar: 'profile.gravatar', image: 'profile.image' },
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };
 
@@ -299,6 +301,11 @@ export function details(
             }
             if (field === 'layout') {
                 notes.push(t('activity.layout_changed'));
+                continue;
+            }
+            // Another image comes with an area of its own, which says nothing more.
+            if (field === 'image_crop') {
+                if (!isImageEvent(props.image)) notes.push(t('activity.visible_area_changed'));
                 continue;
             }
             // The values of an item or an entity are keyed by property id: one line per property that changed, with its

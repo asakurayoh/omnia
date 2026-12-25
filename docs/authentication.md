@@ -51,8 +51,8 @@ link there.
 
 ## Shared props
 
-Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), `locale`, and
-what the header's links need:
+Every page receives `auth.user`, with only `id`, `name`, `email`, `theme`, `permissions` and what shows their
+[picture](profile.md#the-picture) (or `null` for guests), `locale`, and what the header's links need:
 
 - `collectionMenu`, the `plural` and `slug` of every item type, in the administrators' order, and the `count` of the
   user's items of that type, for the [pages of their collection](items.md#the-page); empty for guests;

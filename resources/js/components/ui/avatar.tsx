@@ -11,7 +11,10 @@ function Avatar({
 }) {
     return (
         <AvatarPrimitive.Avatar
-            className={cn('relative flex size-8 shrink-0 overflow-hidden rounded-full', className)}
+            className={cn(
+                'squircle after:squircle relative flex size-8 shrink-0 overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:border after:border-black/15 dark:after:border-white/20',
+                className,
+            )}
             {...props}
         />
     );
@@ -34,7 +37,7 @@ function AvatarFallback({
 }) {
     return (
         <AvatarPrimitive.AvatarFallback
-            className={cn('bg-muted flex size-full items-center justify-center rounded-full', className)}
+            className={cn('bg-muted flex size-full items-center justify-center', className)}
             {...props}
         />
     );

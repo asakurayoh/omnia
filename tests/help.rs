@@ -119,7 +119,7 @@ async fn users_without_permissions_see_the_pages_for_every_user(app: Application
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("title", "Change your name, email or theme");
+        .equals("title", "Change your profile or theme");
     app.get("/help/install").acting_as(&user).await.assert_not_found();
     app.get("/help/item-types").acting_as(&user).await.assert_not_found();
     app.get("/help/entity-types").acting_as(&user).await.assert_not_found();

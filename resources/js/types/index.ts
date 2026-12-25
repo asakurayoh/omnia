@@ -11,8 +11,18 @@ export type User = {
     name: string;
     email: string;
     theme: Theme;
+    /** What the button of the account menu shows. */
+    picture: Picture;
+    /** Their own image, kept while they show another picture, with its visible area. */
+    image: SavedImage | null;
+    image_crop: ImageArea | null;
+    /** The address of their Gravatar, which exists even if they have none. */
+    gravatar: string;
     permissions: Permission[];
 };
+
+/** `icon` is the user icon, the same for everyone. */
+export type Picture = 'icon' | 'gravatar' | 'image';
 
 export type DevToolbarUser = Pick<User, 'id' | 'name' | 'email'>;
 
@@ -216,6 +226,9 @@ export type Item = {
 
 /** An uploaded image, with the size of the original; `lib/images.ts` gives its addresses. */
 export type SavedImage = { id: string; width: number; height: number };
+
+/** The part of an image that shows in a frame: the square around it, in pixels of the original. */
+export type ImageArea = { x: number; y: number; size: number };
 
 /** An entity, shared by every user; its values are keyed by property id. */
 export type Entity = {

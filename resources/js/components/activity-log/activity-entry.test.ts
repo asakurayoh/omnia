@@ -407,6 +407,32 @@ describe('details', () => {
         ]);
     });
 
+    it('shows another picture of a user, and says that its visible area changed unless the image did', () => {
+        const area = { x: 0, y: 0, size: 100 };
+        const user = { log: 'users', subject_type: 'user' };
+
+        expect(
+            lines(
+                entry({
+                    ...user,
+                    changes: {
+                        old: { picture: 'icon', image_crop: null },
+                        attributes: { picture: 'image', image_crop: area },
+                    },
+                    properties: { image: 'added' },
+                }),
+            ),
+        ).toEqual(['Picture: [-Icon-]{+My image+}', 'Image: added']);
+        expect(
+            lines(
+                entry({
+                    ...user,
+                    changes: { old: { image_crop: area }, attributes: { image_crop: { ...area, x: 10 } } },
+                }),
+            ),
+        ).toEqual(['Visible area of the image changed']);
+    });
+
     it('shows both addresses of an email change', () => {
         const confirmed = entry({
             log: 'security',

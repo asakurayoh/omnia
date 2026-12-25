@@ -22,7 +22,7 @@ Each entry belongs to a log, one of the page's [filters](#the-filters) (`LogName
 | `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere, and their AI assistants are disconnected without an entry of their own | `actions::email_changes` |
 | `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the same follows | `actions::email_changes` |
 | `security` | `assistant_connected`, `assistant_disconnected` | A user connects or disconnects an [AI assistant](mcp.md), or Omnia ends its access, but for a change of email; `name` and `can_write`, and a `reason` when the user didn't ask: `token_reused` or `unused`, the latter by **[Console]** with the name of its `user` | `actions::assistants` |
-| `users` | `updated` | A user is renamed or chooses another [theme](profile.md#the-theme), or their Google account is linked | `User` model events |
+| `users` | `updated` | A user is renamed, chooses another [theme](profile.md#the-theme) or [picture](profile.md#the-picture), or changes the visible area of their image, or their Google account is linked | `User` model events; `actions::profile_pictures` for the picture |
 | `settings` | `updated` | The language, the Google client or whether [AI assistants](mcp.md) are enabled changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `shared_property_added`, `shared_property_removed` | A [shared property](item-types.md#shared-properties) is added to a type or removed from it; the entry is about the type. A property of a type that becomes shared has an `updated` entry instead | `ItemTypeProperty` model events, renamed by `before_activity_logged` |
@@ -48,21 +48,22 @@ Each entry has:
   changed. A creation records the new values, a deletion the last ones.
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
   property's label, a user's name), so the log names it even once it's renamed or deleted; an entry about a type that
-  gets or loses a shared property keeps the property's label instead. A user entry also keeps their `email`. A property
-  also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's
-  entry keeps the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type
-  that no longer allows an image, the number of images deleted (`images`). The entry of a property that no longer
-  [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of
-  entities, that lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types
-  that got their own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`,
-  `singular` and `gender`, and the `labels` of its properties by id, so it names its type and the changed values once
-  the type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the
-  item or entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
-  `removed`), never the image itself, the titles of the `entities` it links to, as they were, and the label and kind of
-  the values associated with them (`link_values`). The `merged` entry has [properties of its
-  own](entities.md#activity-log) instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about
-  their user, with the `old_email` and the `new_email`; a confirmed, reverted or replaced email also says whether its
-  Google account was unlinked (`google_unlinked`).
+  gets or loses a shared property keeps the property's label instead. A user entry also keeps their `email` and, when
+  their image changes, what happened to it (`image`: `added`, `replaced` or `removed`). A property also keeps its
+  `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's entry keeps
+  the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type that no
+  longer allows an image, the number of images deleted (`images`). The entry of a property that no longer [associates
+  the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of entities, that
+  lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types that got their
+  own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and
+  `gender`, and the `labels` of its properties by id, so it names its type and the changed values once the type or its
+  properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or entity has
+  after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or `removed`), never
+  the image itself, the titles of the `entities` it links to, as they were, and the label and kind of the values
+  associated with them (`link_values`). The `merged` entry has [properties of its own](entities.md#activity-log)
+  instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email`
+  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 - **The assistant,** for what an [AI assistant](mcp.md) does: `mcp::answer` runs the calls in
   `activity_log::through_assistant`, which adds its name, as `assistant`, to every item's and entity's entry. The author
   stays its user.

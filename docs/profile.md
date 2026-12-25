@@ -1,11 +1,12 @@
 # Profile
 
-Every signed-in user edits their own name and email at `/profile`, and chooses their [theme](#the-theme) in the account
-menu. The name changes at once. A new email only replaces the old one once a link sent to the new address is used; the
-user then signs in again with it, with Google or a [one-time code](authentication.md#one-time-codes). The old address
-gets a warning with an **It wasn't me** link that puts it back, for 3 days. When the owner lost their inbox or Google
-account, the server's [`user:email`](#from-the-command-line) command changes the address instead. Name and theme
-changes, and each step of an email change, are in the [activity log](activity-log.md).
+Every signed-in user edits their own name, email and [picture](#the-picture) at `/profile`, and chooses their
+[theme](#the-theme) in the account menu. The name changes at once. A new email only replaces the old one once a link
+sent to the new address is used; the user then signs in again with it, with Google or a [one-time
+code](authentication.md#one-time-codes). The old address gets a warning with an **It wasn't me** link that puts it back,
+for 3 days. When the owner lost their inbox or Google account, the server's [`user:email`](#from-the-command-line)
+command changes the address instead. Changes of name, picture and theme, and each step of an email change, are in the
+[activity log](activity-log.md).
 
 ## Routes
 
@@ -14,6 +15,9 @@ changes, and each step of an email change, are in the [activity log](activity-lo
 | `GET /profile` | `profile::edit` | signed-in users |
 | `PUT /profile` | `profile::update` | signed-in users |
 | `DELETE /profile/pending-email` | `pending_emails::destroy` | signed-in users |
+| `PUT /profile/picture` | `profile_pictures::update` | signed-in users |
+| `GET /profile/images/{image}/{width}` | `profile_images::show` | signed-in users, their own image only |
+| `GET /profile/gravatar` | `profile_gravatars::show` | signed-in users, their own only |
 | `PUT /profile/theme` | `profile_themes::update` | signed-in users |
 | `GET`, `POST /email-confirmations/{email_change}/{token}` | `email_confirmations::create`, `::store` | anyone with the signed link |
 | `GET`, `POST /email-reversions/{email_change}/{token}` | `email_reversions::create`, `::store` | anyone with the signed link |
@@ -94,6 +98,51 @@ also does, would miss it.
 - The hash is made before the transaction, because hashing is slow on purpose and would hold the lock on the user's row.
 - `email_confirmations::store` and `email_reversions::store` read who is signed in before the change: afterwards, the
   browser's own session is refused too, and they couldn't tell whether to clear Inertia's history.
+
+## The picture
+
+The button of the account menu shows what the user chose. Three columns of `users` hold it:
+
+| Column | What |
+| --- | --- |
+| `picture` | The `Picture` enum, next to `User`: `icon`, the default, `gravatar` or `image` |
+| `image` | Their own image, as an item has one (see [Images](images.md)) |
+| `image_crop` | The visible area of the image, an `ImageCrop`: `x`, `y` and `size`, the square around the frame, in pixels of the original once upright |
+
+`HandleInertiaRequests` shares them in `auth.user`, with the address of the Gravatar. `UserAvatar`
+(`resources/js/components/user-avatar.tsx`) draws them, in the header and in the preview of the profile. The user icon
+shows while a picture loads, and when it can't.
+
+`PUT /profile/picture` takes `picture`, `image` or `remove_image` as [the forms of items](images.md#saving) do, and
+`image_crop`. `actions::profile_pictures::update` locks the user's row and writes the three columns in one transaction:
+
+- **The image and its area come and go together.** A new image needs an area (`errors.invalid` on `image_crop`), and
+  removing the image empties both.
+- **The area stays within the image,** and is at least a third of its shorter side: the reduced images are 384 px wide
+  at most, so a smaller one would look blurred. Anything else is refused with `errors.invalid`.
+- **`image` needs an image:** without one, or when it's removed, the answer is `errors.image_required`.
+- **Another choice keeps the image,** with its area, so that the user can come back to it.
+
+The form (`PictureCard`, in `resources/js/components/profile/picture-card.tsx`) sends a new file or a moved area only
+while **My image** is selected, but a removal always.
+
+No file is made for the visible area. `placeOf` (`resources/js/lib/image-area.ts`) places a reduced image behind the
+frame with CSS, so changing the area is instant.
+
+### Gravatar
+
+`actions::gravatar` asks gravatar.com for the picture, and `GET /profile/gravatar` passes it on, so the browser never
+contacts Gravatar:
+
+- **What Gravatar gets:** the SHA-256 hash of the trimmed, lowercase email address, from the server. It gets neither the
+  user's network address nor their browser's details, and the request doesn't name Omnia.
+- **When:** once the user selects **Gravatar** on their profile, before saving, since the preview shows it. Nothing
+  shows its address for a user who never selects it, so nothing is asked.
+- **What is passed on:** a JPEG, a PNG or a WebP, by its content, of 1 MB at most, within 5 seconds.
+  `support::downloads::get` downloads it, from public addresses only. No picture (`d=404`), another type or any failure
+  is a `404`, which gives the user icon.
+- **How long it's kept:** a day in the browser, or 5 minutes for a missing one; never on the server. The address has a
+  version, `?v=`, from the hash of the email, so a new email never shows the old picture.
 
 ## The theme
 

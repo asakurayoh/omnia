@@ -35,9 +35,9 @@ secret et le domaine; une confirmation est demandée avant.
 
 ## Assistants
 
-**Activer** ajoute **Assistants** au menu de l’icône d’utilisateur de tout le monde. Chaque personne choisit ensuite
-quel assistant connecter, et s’il peut écrire. Un assistant sur Internet, comme claude.ai, peut seulement joindre Omnia
-si Omnia est lui aussi sur Internet, en HTTPS.
+**Activer** ajoute **Assistants** au menu de tout le monde, sous le bouton du compte en haut à droite. Chaque personne
+choisit ensuite quel assistant connecter, et s’il peut écrire. Un assistant sur Internet, comme claude.ai, peut
+seulement joindre Omnia si Omnia est lui aussi sur Internet, en HTTPS.
 
 **Désactiver** demande une confirmation. Tous les assistants connectés perdent aussitôt leur accès. Les connexions sont
 conservées et fonctionnent de nouveau si vous réactivez les assistants.

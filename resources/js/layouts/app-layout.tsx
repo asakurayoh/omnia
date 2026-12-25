@@ -3,7 +3,6 @@ import { BotIcon, CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIco
 import { type ComponentProps, type Key, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { Wordmark } from '@/components/logo';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -19,6 +18,7 @@ import {
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { pictureOf, UserAvatar } from '@/components/user-avatar';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
@@ -253,16 +253,18 @@ function useAccountPages(): AccountLink[] {
 }
 const logOut: AccountLink = { href: '/logout', label: 'nav.logout', icon: LogOutIcon, method: 'post' };
 
-function AccountButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
+function AccountButton({ user, ...props }: { user: User } & Omit<ComponentProps<typeof Button>, 'children'>) {
     const t = useTranslation();
 
     return (
-        <Button variant="ghost" size="icon" aria-label={t('nav.account')} {...props} className="rounded-full">
-            <Avatar>
-                <AvatarFallback>
-                    <UserIcon />
-                </AvatarFallback>
-            </Avatar>
+        <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('nav.account')}
+            {...props}
+            className="squircle! lg:translate-y-1"
+        >
+            <UserAvatar picture={pictureOf(user)} size={32} />
         </Button>
     );
 }
@@ -287,7 +289,7 @@ function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
 
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
-            <DropdownMenuTrigger render={<AccountButton />} />
+            <DropdownMenuTrigger render={<AccountButton user={user} />} />
             <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="flex flex-col">
                     <span className="truncate">{user.name}</span>
@@ -324,7 +326,7 @@ function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
 
     return (
         <HeaderPanel
-            trigger={<SheetTrigger render={<AccountButton />} />}
+            trigger={<SheetTrigger render={<AccountButton user={user} />} />}
             title={user.name}
             description={user.email}
             closeLabel={t('nav.close_account')}
