@@ -44,8 +44,8 @@ Omnia ne change votre adresse qu’une fois que vous avez prouvé que vous pouve
 2. Ouvrez le courriel reçu à la nouvelle adresse et sélectionnez son lien, dans l’heure qui suit.
 3. Sur la page qui s’ouvre, vérifiez le nom du compte et la nouvelle adresse, puis sélectionnez **Confirmer**.
 
-Vous êtes alors déconnecté partout. Reconnectez-vous avec la nouvelle adresse. Si vous vous connectez avec Google,
-utilisez le compte Google de la nouvelle adresse.
+Vous êtes alors déconnecté partout, et vos [assistants IA](assistants.md) sont déconnectés d’Omnia. Reconnectez-vous
+avec la nouvelle adresse. Si vous vous connectez avec Google, utilisez le compte Google de la nouvelle adresse.
 
 Pour renoncer avant de confirmer, sélectionnez **Annuler le changement** dans votre profil. Demander une autre adresse
 remplace le changement en attente de confirmation. Vous pouvez demander 5 changements par heure; au-delà, Omnia
@@ -60,4 +60,5 @@ Quand quelqu’un demande à changer votre adresse, Omnia prévient aussi votre 
 2. Sur la page qui s’ouvre, sélectionnez **Rétablir mon courriel**.
 
 Votre ancienne adresse est rétablie, tout changement en attente de confirmation est annulé et toutes les sessions de
-votre compte sont fermées, y compris celle qui a demandé le changement. Reconnectez-vous.
+votre compte sont fermées, y compris celle qui a demandé le changement. Tous les assistants IA sont déconnectés.
+Reconnectez-vous.

@@ -93,7 +93,7 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   a separator stands between their groups, a long name wraps, and too many rows scroll under the header. From `lg` up,
   the avatar opens a `DropdownMenu` instead. A panel or a menu left open when the window passes `lg` disappears at once,
   without an animation, and stays closed when the window comes back.
-- **The account's entries are written once** (`accountPages` and `logOut`), for the panel and the dropdown menu: add a
+- **The account's entries are written once** (`useAccountPages` and `logOut`), for the panel and the dropdown menu: add a
   new one there. Only the **Theme** row differs: a `SegmentedControl` in the panel, and in the menu [the row of
   icons](#menus) that its arrow keys can reach. Choosing a theme leaves either open.
 - **The avatar shows a user icon,** never initials, and its button is named **Account** for screen readers.
@@ -165,6 +165,8 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
+- **An address to copy into another service** is a read-only field in a monospaced font with a **Copy** button at its right
+  and a toast (`CopyField`, in `resources/js/components/copy-field.tsx`).
 - **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
   from the properties of its type. Fields stay one per row, never side by side, except the two ends of a range, like
   **Minimum** and **Maximum** in the property dialog, which share a row in any form, and the two parts of a web address,

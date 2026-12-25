@@ -15,6 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
+        let has_assistants = user.is_some() && settings.assistants_enabled;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
         let (user, collection_menu, has_entity_types, isbn_ranges) = match &user {
             Some(user) => {
@@ -34,6 +35,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             locale => settings.locale,
             auth => json!({ "user": user }),
             collectionMenu => collection_menu,
+            hasAssistants => has_assistants,
             hasEntityTypes => has_entity_types,
             if let Some(ranges) = isbn_ranges {
                 isbnRanges => ranges,

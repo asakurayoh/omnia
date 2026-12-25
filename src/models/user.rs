@@ -52,6 +52,11 @@ impl User {
         Self::first_where(Self::email.eq(email)).await
     }
 
+    /// The user, whose row is locked until the transaction ends.
+    pub async fn lock(id: u64) -> laravel::Result<Option<Self>> {
+        Self::query().filter(Self::id.eq(id)).lock_for_update().first().await
+    }
+
     /// The names of every permission the user's roles give them.
     pub async fn permission_names(&self) -> laravel::Result<Vec<String>> {
         Ok(self

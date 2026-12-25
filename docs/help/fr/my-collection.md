@@ -290,6 +290,8 @@ Les modifications sont regroupées par jour, de la plus récente à la plus anci
   texte, seuls les mots changés sont colorés, sauf s’il a été presque entièrement réécrit.
 - **Ajout** montre les valeurs de départ de l’item.
 - Une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même.
+- **Par l’entremise de Claude**, sous une modification, signifie que vous l’avez faite avec cet [assistant
+  IA](assistants.md).
 
 S’il y a beaucoup de modifications, sélectionnez **Afficher plus**, en bas, pour voir les plus anciennes. L’historique
 ne permet pas de rétablir une ancienne valeur : pour la reprendre, [modifiez l’item](#modifier-un-item).

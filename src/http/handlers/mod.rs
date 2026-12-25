@@ -1,4 +1,8 @@
 pub mod activity_log;
+pub mod assistant_authorizations;
+pub mod assistant_settings;
+pub mod assistant_tokens;
+pub mod assistants;
 pub mod collection;
 pub mod collection_types;
 pub mod dev;
@@ -30,6 +34,8 @@ pub mod item_types;
 pub mod items;
 pub mod login_codes;
 pub mod manifests;
+pub mod mcp;
+pub mod oauth_metadata;
 pub mod offline_pages;
 pub mod pending_emails;
 pub mod profile;

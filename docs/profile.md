@@ -61,7 +61,8 @@ Both links work the same way, on one page (`Auth/EmailLink`, with `purpose` set 
    - unlinks Google (`provider` and `provider_id`), which may belong to whoever controlled the other address. The next
      Google sign-in links the account whose verified address is the new one (see [Google](authentication.md#google));
    - ends every session of the user, with a [new password hash](#how-the-sessions-end). This browser is signed out too
-     if it was theirs; another user signed in on it stays signed in.
+     if it was theirs; another user signed in on it stays signed in;
+   - disconnects the user's [AI assistants](mcp.md#when-the-access-ends), and those about to be.
 
    It then redirects to `/login?email=<address>` with the `profile.email_changed` or `profile.email_reverted` status.
 
@@ -139,11 +140,11 @@ confirmation (default no; declining exits with status `1`), unless `--force` is 
 new address, it says so and exits with status `0`.
 
 `email_changes::replace` then does what a confirmation link does, under the same lock (see [Using a
-link](#using-a-link)): it sets the email and `email_verified_at`, unlinks Google and [ends every
-session](#how-the-sessions-end) of the user. It also voids all their links, the **It wasn't me** ones included, since
-the lost inbox may hold one. Without the Google unlinking, the lost Google account would still sign in: Google sign-in
-matches the linked account before the email. Codes already sent to the old address stop working by themselves, since no
-user has that address anymore.
+link](#using-a-link)): it sets the email and `email_verified_at`, unlinks Google, [ends every
+session](#how-the-sessions-end) of the user and disconnects their AI assistants. It also voids all their links, the **It
+wasn't me** ones included, since the lost inbox may hold one. Without the Google unlinking, the lost Google account
+would still sign in: Google sign-in matches the linked account before the email. Codes already sent to the old address
+stop working by themselves, since no user has that address anymore.
 
 The `email_replaced` entry in the activity log is by **[Console]**, not by the user, who proved nothing.
 

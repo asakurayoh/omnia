@@ -17,8 +17,8 @@ Each image has its own folder, `images/{id}/`, on the framework's default disk (
 
 The reduced images are lossy WebP, quality 80, in the original's proportions. An original narrower than a width isn't
 enlarged: that file keeps the original's width. They hold no metadata, so a photo's place and date stay in the original,
-and a photo that a phone marks as turned (EXIF orientation), or an AVIF that asks to be turned or mirrored, is made upright
-before it is reduced. An animated WebP gives its first frame.
+and a photo that a phone marks as turned (EXIF orientation), or an AVIF that asks to be turned or mirrored, is made
+upright before it is reduced. An animated WebP gives its first frame.
 
 The folder's name is a new ULID for each upload, so another image always has another address, and browsers keep each one
 for a year. The original is never overwritten. The reduced images are replaced only when they are
@@ -85,6 +85,13 @@ log](activity-log.md)'s entry. Files can't be rolled back, so:
 - those of the previous image are deleted only once it commits (`db::after_commit`); if that fails, the error is logged
   and the files stay behind;
 - lock the row before reading its image: two edits at once would otherwise leave the files of one behind.
+
+### From an assistant
+
+An [AI assistant](mcp.md#writing-in-two-steps) gives the web address of an image, which Omnia downloads (10 MB at most),
+or its file in Base64 (8 MB, which stays under the 12 MB of its message). `images::check` checks it like a form's when
+the changes are prepared, without saving it. It then waits in `assistant-reviews/{review}/`, apart from `images/`, until
+the review is confirmed, which saves it as above, or expires.
 
 ## Deleting
 
