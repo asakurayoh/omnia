@@ -35,6 +35,7 @@ function ComboboxInput({
     );
 }
 
+/** A small button inside a field, at its right. */
 const controlButton =
     'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex size-6 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4';
 
@@ -171,4 +172,5 @@ export {
     ComboboxItem,
     ComboboxList,
     ComboboxTrigger,
+    controlButton,
 };

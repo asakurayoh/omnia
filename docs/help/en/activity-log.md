@@ -34,7 +34,9 @@ Under the sentence, each changed value has its line:
 - a gallery shows how many images it gained and lost, like “2 images added, 1 removed”, but not a new order alone;
 - a link to another item shows by the title of that item. When it shows on both items, both have an entry, even if only
   one was edited. When an item is deleted, each item that loses its link to it also has an entry;
-- an item or an entity just added shows all the values it started with. The entry of a deletion shows none.
+- an item or an entity just added shows all the values it started with. The entry of a deletion shows none;
+- a change made by an [AI assistant](assistants.md) is its user’s, with the name of the assistant under it, like “Through
+  Claude”.
 
 ## Filtering it
 
@@ -67,16 +69,16 @@ don’t. The [history of an item](my-collection.md#see-the-history-of-an-item) o
 | Author | Who |
 | --- | --- |
 | A user’s name | The person signed in, or the person whose sign-in or email link it is |
-| **[Console]** | A command run on the server, like `google:configure` or `user:email` |
+| **[Console]** | A command run on the server, like `google:configure` or `user:email`, or the disconnection of an AI assistant **Unused for 90 days**, with the **Account** it had access to |
 
 ## What is recorded
 
 | Log | Entries |
 | --- | --- |
-| **Security** | Sign-ins (by code or Google), sign-outs, every step of an email change, and an email changed from the server. Sign-ins and sign-outs keep the IP address |
-| **Users** | A user renamed or with a new theme, or their Google account linked |
-| **Settings** | The language or Google sign-in changed |
-| **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header, sort title, card layout or validation rules changed (“Header changed”, “Sort title changed”, “Layout changed”, “Validation rules changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12”. An **Entity** property added or deleted also gives its **Entity type**, **Several values** and the value of each entity, if any. When a change of that value deleted those of items, the entry gives the number of items, like “Values deleted in 12 items”. A property’s format, lengths, limits or precision show as its rules, like “Minimum: 1450, Maximum: 2100”. The default filter of a **Number** shows when it changes, or when it’s **Between** in a property added or deleted. **Filterable** shows when it changes, or when a property added or deleted has another choice than properties of its **Type** usually have. **Sortable** shows when it changes, or when it’s checked in a property added or deleted. A property shared between item types has one entry when it’s created, changed or deleted, not one for each type, unless the change also affects a type’s header, sort title, card or validation rules. Adding it to a type, or removing it from one, has its own entry, and the end of the sharing names the types that kept the property |
+| **Security** | Sign-ins (by code or Google), sign-outs, an [AI assistant](assistants.md) connected or disconnected, every step of an email change, and an email changed from the server. Sign-ins and sign-outs keep the IP address |
+| **Users** | A user renamed, or with a new theme or picture (“Visible area of the image changed” when only its frame moved), or their Google account linked |
+| **Settings** | The language, Google sign-in or assistants changed |
+| **Item types** | A type or a property created, changed, deleted or reordered, and a type’s header, sort title, card layout or validation rules changed (“Header changed”, “Sort title changed”, “Layout changed”, “Validation rules changed”); a deleted type’s entry gives the number of items deleted with it, like “Items deleted with it: 12”. An **Entity** property added or deleted also gives its **Entity type**, **Several values** and the value of each entity, if any. When a change of that value deleted those of items, the entry gives the number of items, like “Values deleted in 12 items”. A property’s format, lengths, limits or precision show as its rules, like “Minimum: 1450, Maximum: 2100”. The default filter of a **Number** or a **Date** shows when it changes, or when it’s **Between** in a property added or deleted. **Filterable** shows when it changes, or when a property added or deleted has another choice than properties of its **Type** usually have. **Sortable** shows when it changes, or when it’s checked in a property added or deleted. A property shared between item types has one entry when it’s created, changed or deleted, not one for each type, unless the change also affects a type’s header, sort title, card or validation rules. Adding it to a type, or removing it from one, has its own entry, and the end of the sharing names the types that kept the property |
 | **Items** | An item added, edited or deleted, by its owner. Its entities keep the names they had then, even once renamed, with their values, like “Keanu Reeves (Neo)”. A web address shows after its text, and isn’t a link, like “Publisher’s page (https://example.com)”. The items deleted with their type have no entry each |
 | **Entity types** | A type or a property created, changed, deleted or reordered, and a type’s header, sort title, layout or validation rules changed (“Header changed”, “Sort title changed”, “Layout changed”, “Validation rules changed”); a deleted type’s entry gives the number of entities deleted with it. A type that starts or stops allowing an image shows it, and, when turning it off deleted images, their number, like “4 images deleted”. The rules, **Filterable**, the default filter and **Sortable** of a property, and what an **Entity** property links to, show as for an item type, and a change that deleted the values of linked entities gives the number of entities that lost some, like “Values deleted in 3 entities” |
 | **Entities** | An entity added or edited, by any user, or deleted, by an administrator. Entities it links to keep the names they had then. An entity whose name follows from another one has no entry when that one changes. Two entities merged by an administrator have a single entry, like “Demo User merged **J.R.R. Tolkien** with **Tolkien, J. R. R.**”, with the number of items and entities changed; these have no entry each. The entities deleted with their type have no entry each |

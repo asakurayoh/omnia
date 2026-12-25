@@ -11,15 +11,19 @@ use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
 use app::actions::items::{PropertyAction, PropertyEdit};
-use app::actions::{activity_log, entities, entity_types, galleries, item_types, items, shared_properties};
-use app::models::{
-    AcceptedDeletion, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemLink, ItemType,
-    ItemTypeProperty, LinkedItemTypes, PropertyFields, PropertyKind, PropertyRules, PropertyValues, SavedView,
-    SentImage, SentValues, Setting, SharedProperty, TextFormat, User,
+use app::actions::{
+    activity_log, assistant_reviews, assistants, entities, entity_types, galleries, item_types, items,
+    shared_properties,
 };
+use app::models::{
+    AcceptedDeletion, Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item,
+    ItemLink, ItemType, ItemTypeProperty, LinkedItemTypes, PropertyFields, PropertyKind, PropertyRules, PropertyValues,
+    SavedView, SentImage, SentValues, Setting, SharedProperty, TextFormat, User,
+};
+use app::support::tokens;
 use app::testing::{
-    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, last_activity,
-    request_change, revert_link, with_google,
+    ASSISTANT_CALLBACK, ASSISTANT_ID, GOOGLE_TOKEN_URL, connected_assistant, google_accepts, image_files, isbn_agency,
+    isbn_file, isbn_file_date, last_activity, request_change, revert_link, with_google,
 };
 use image::{ImageFormat, RgbImage};
 use laravel::auth::social::{self, Provider};
@@ -1325,6 +1329,78 @@ async fn both_sides_of_the_links_saved_at_the_same_time_agree(app: Application) 
     Ok(())
 }
 
+fn reviewed_links() -> Application {
+    app::testing::committing("reviewed_links")
+}
+
+#[laravel::test(app = reviewed_links)]
+async fn an_assistant_edits_linked_items_while_they_are_saved(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (user, [books, films], _) = linked_types().await?;
+    let (assistant, _) = connected_assistant(&user, true).await?;
+    entity_type("authors").await?;
+    let year = create!(books.properties() {
+        label: "Year",
+        slug: "year",
+        kind: PropertyKind::Number,
+        required: false,
+        position: 1,
+    })
+    .await?;
+    let mut items = Vec::new();
+    for item_type in [&books, &films, &books, &films] {
+        items.push(
+            create!(Item::factory() {
+                user_id: user.id,
+                item_type_id: item_type.id,
+            })
+            .await?,
+        );
+    }
+    let [first, second, third, fourth] = [&items[0], &items[1], &items[2], &items[3]];
+    save_links(first, [second, fourth]).await?;
+    save_links(third, [second, fourth]).await?;
+
+    for round in 0..ROUNDS {
+        let change = |year: i64| -> laravel::Result<assistant_reviews::Changes<assistant_reviews::SentImage>> {
+            Ok(serde_json::from_value(json!({
+                // It locks the entity types, which a save shares.
+                "entities": [{ "type": "authors", "values": {} }],
+                "edits": [
+                    { "id": third.id, "values": { "year": year } },
+                    { "id": first.id, "values": { "year": year } },
+                ],
+            }))?)
+        };
+        let bulk = PropertyEdit {
+            property: year.id,
+            action: PropertyAction::Replace,
+            values: SentValues::from(HashMap::from([(year.id.to_string(), json!(round))])),
+        };
+        let selected = BTreeSet::from([first.id, third.id]);
+        let (reviewed, one, two, several) = join!(
+            as_console(async {
+                sleep((round % 5).milliseconds()).await;
+                let prepared = assistant_reviews::prepare(&user, &assistant, change(1000 + round)?).await?;
+                match assistant_reviews::confirm(&user, &assistant, prepared.id).await {
+                    // The bulk edit changed one of its items since.
+                    Err(error) if error.to_string().contains("changed since") => Ok(()),
+                    confirmed => confirmed.map(|_| ()),
+                }
+            }),
+            save_links(second, [first, third]),
+            save_links(fourth, [third, first]),
+            as_console(items::update_many(&user, &selected, bulk)),
+        );
+        // A deadlock would be an error of the database.
+        for done in [reviewed, one, two, several] {
+            done?;
+        }
+    }
+
+    Ok(())
+}
+
 fn linked_type_deleted() -> Application {
     app::testing::committing("linked_type_deleted")
 }
@@ -1373,6 +1449,56 @@ async fn a_type_deleted_while_items_link_to_its_own_leaves_no_link(app: Applicat
             left.delete().await?;
         }
         shared.delete().await?;
+    }
+
+    Ok(())
+}
+
+fn connections() -> Application {
+    app::testing::committing("connections")
+}
+
+#[laravel::test(app = connections)]
+async fn no_assistant_stays_connected_when_the_email_changes_at_the_same_time(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let mail = mail::fake();
+
+    for round in 0..ROUNDS {
+        let user = User::factory().create().await?;
+        let code = format!("code {round}");
+        create!(AssistantCode {
+            user_id: user.id,
+            hashed_code: tokens::hashed(&code),
+            client_id: ASSISTANT_ID,
+            client_name: "Claude",
+            redirect_uri: ASSISTANT_CALLBACK,
+            code_challenge: tokens::hashed("verifier"),
+            resource: "https://omnia.test/mcp",
+            can_write: true,
+            expires_at: laravel::now().plus(10.minutes()),
+        })
+        .await?;
+        let confirm = request_change(&app, &mail, &user, &format!("new{round}@example.com")).await;
+
+        let (connected, confirmed) = join!(
+            async {
+                // Later each time, so that it falls at every step of the change.
+                sleep(round.milliseconds()).await;
+                assistants::connect(assistants::Exchange {
+                    code: &code,
+                    client_id: ASSISTANT_ID,
+                    redirect_uri: ASSISTANT_CALLBACK,
+                    code_verifier: "verifier",
+                })
+                .await
+            },
+            app.post(&confirm),
+        );
+
+        connected?.ok();
+        confirmed.assert_redirect();
+        assert_eq!(Assistant::query().count().await?, 0, "round {round}");
+        assert_eq!(AssistantCode::query().count().await?, 0, "round {round}");
     }
 
     Ok(())

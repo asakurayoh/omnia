@@ -35,7 +35,8 @@ It has three versions:
 
 - **In a header, the logo is the O of “Omnia”** (`Wordmark`): 32 px high, 12 px from the top and from the bottom, it
   almost touches the “mnia” that follows, in 16 px. The links share the baseline of “mnia”, so they sit a little below
-  the center; the buttons and the avatar stay centered. Screen readers get the whole name, not the drawing.
+  the center; the menu button stays centered, and [the avatar](#the-header) comes near the links. Screen readers get the
+  whole name, not the drawing.
 - **On a page without a header, the logo is alone above the title,** 60 px high: signing in, the code, setup's steps
   (`logo` of `AuthCard`) and the page [without a connection](deployment.md#without-a-connection).
 - **The shadow goes under the O,** drawn first and reaching 6 units past the edge of the hole: if their edges only
@@ -53,8 +54,8 @@ It has three versions:
 
 ## The header
 
-The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the name, always whole, whose O is
-[the logo](#the-logo), the links and the avatar, a user icon that opens the account menu.
+The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the name, always whole, whose O
+is [the logo](#the-logo), the links and the avatar, which opens the account menu.
 
 - **It stays in place from page to page.** `AppLayout` is a persistent Inertia layout: one header stays mounted, so its
   menu finishes closing over the next page, however fast that page arrives. A new page takes it with its `layout`, and
@@ -93,10 +94,15 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   a separator stands between their groups, a long name wraps, and too many rows scroll under the header. From `lg` up,
   the avatar opens a `DropdownMenu` instead. A panel or a menu left open when the window passes `lg` disappears at once,
   without an animation, and stays closed when the window comes back.
-- **The account's entries are written once** (`accountPages` and `logOut`), for the panel and the dropdown menu: add a
+- **The account's entries are written once** (`useAccountPages` and `logOut`), for the panel and the dropdown menu: add a
   new one there. Only the **Theme** row differs: a `SegmentedControl` in the panel, and in the menu [the row of
   icons](#menus) that its arrow keys can reach. Choosing a theme leaves either open.
-- **The avatar shows a user icon,** never initials, and its button is named **Account** for screen readers.
+- **The avatar shows a user icon, or the [picture the user chose](profile.md#the-picture)** (`UserAvatar`), never
+  initials. The icon also shows while a picture loads and when it can't. Whatever it shows, its button is named
+  **Account** for screen readers.
+- **The avatar is a squircle with a thin border,** 32 px wide (the `squircle` utility, in `resources/css/app.css`). A
+  browser that can't draw the shape gives it round corners. From `lg` up, it sits 4 px below the center of the header,
+  near the links, which share the low baseline of the name. Below `lg`, there are no links and it stays in the center.
 - **What administrators define gets one link, to a page that lists it,** not one link each nor a dropdown, since their
   number has no limit: **Entities** leads to a card per entity type, with its number of entities (see [the list of the
   types](entities.md#the-list-of-the-types)). With nothing to list, the link doesn't show.
@@ -201,13 +207,22 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
 - **A date is a `DateField`** (`resources/js/components/dates/date-field.tsx`), never the browser's own date field,
-  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**. Its
-  popover opens over the page and pushes nothing, and closes once the last part of the date is chosen. **Clear the
-  date**, underlined at its bottom left, is there only when there is a date. The dates of the activity log's filter,
-  which are always whole days, stay native fields.
+  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**, **a
+  year** or **a month** by the precision of its property. Its popover opens over the page and pushes nothing, and closes
+  once the last part of the date is chosen. No list opens over that popover: the month and the year above the days are
+  buttons, which show the 12 months or 12 years in their place. An **×** in the field empties it, like the one of an
+  entity, only when there is a date. On a touch screen, opening the popover focuses none of its fields, which would open
+  the keyboard over it. The dates of the activity log's filter, which are always whole days, stay native fields.
+- **A choice whose options need a description is a list of radio buttons,** one under the other (`RadioGroup`, in
+  `resources/js/components/ui/radio-group.tsx`), not a `SegmentedControl`, like the picture on the profile. Each has its
+  name in medium weight and its description in muted text under it. The radio button lines up with the name, at the top,
+  however long the description is, and selecting either text chooses it. What an option needs, like a file, goes under
+  its description and shows only while the option is selected.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
+- **An address to copy into another service** is a read-only field in a monospaced font with a **Copy** button at its right
+  and a toast (`CopyField`, in `resources/js/components/copy-field.tsx`).
 - **A form with many fields puts each label at the left of its field,** like the form of an entity, whose fields come
   from the properties of its type. Fields stay one per row, never side by side, except the two ends of a range, like
   **Minimum** and **Maximum** in the property dialog, which share a row in any form, and the two parts of a web address,
@@ -230,7 +245,8 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
     device with a coarse pointer, whatever its width, it only offers to choose.
   - The whole dialog takes a dropped file: its title, its fields, its margins and its buttons. Dragging a file over any
     part of it says “Drop the image” in the box or over the image, and nothing else in the dialog changes. After the
-    drop, the image scrolls into view. A file dropped outside the dialog does nothing.
+    drop, the image scrolls into view. A file dropped outside the dialog does nothing, nor does an image dragged from
+    the page itself.
   - The chosen image shows at once, whole, before it is saved, with **Replace the image** and **Remove the image** under
     it, or at its right on a phone. Removing asks nothing: only saving the form makes it final.
   - Once the form replaces or removes the saved image, **Restore the previous image** brings that one back, whatever
@@ -243,6 +259,13 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
     disabled, and Enter in a field doesn't send the form either. The button works again, under the usual rules, once the
     image or its error shows, or as soon as the image is removed or restored. With several files chosen in a row, it
     waits for the last one. **Add anyway** and **Save anyway**, in the question about a duplicate, wait too.
+- **The picture of a user** is the exception to an image always being whole: a [squircle](#the-header) shows only the
+  visible area that the user chose, and a Gravatar is cropped around its center. Neither is ever stretched. The form
+  shows the image whole, 192 px wide, darker outside a frame of the same shape that the user moves, and resizes by its
+  corners (`ImageField` with `area`), and says so in a muted sentence under it. Without an image, the dashed box is a
+  square of the same width, on a phone too. Only the box, or the image in its place, takes a dropped file: a file
+  dropped elsewhere on the page does nothing. **Restore the previous image** is at the right, under the square or the
+  image, on a phone too. The preview can't be dragged.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.

@@ -92,7 +92,7 @@ impl Header {
     /// untitled entity has no text here, so the title does without it, and there is none when nothing else is in it:
     /// only the page can say “Untitled author”.
     pub fn heading(&self, values: &PropertyValues, entities: &LinkedEntities) -> Heading {
-        let Some(template) = self.templates.iter().find(|template| template.is_usable(values)) else {
+        let Some(template) = self.used_by(values) else {
             return Heading::default();
         };
         let text = |zone: &[HeaderEntry]| -> Option<String> {
@@ -115,6 +115,17 @@ impl Header {
         self.templates
             .iter()
             .flat_map(|template| template.title.iter().chain(&template.subtitle))
+    }
+
+    /// Whether `property` alone makes the title of an item or an entity with these values.
+    pub fn is_title_of(&self, property: Ulid, values: &PropertyValues) -> bool {
+        self.used_by(values)
+            .is_some_and(|template| template.title.iter().all(|entry| entry.property == property))
+    }
+
+    /// The first template whose properties all have a value.
+    fn used_by(&self, values: &PropertyValues) -> Option<&HeaderTemplate> {
+        self.templates.iter().find(|template| template.is_usable(values))
     }
 
     /// The fields that the templates show of the entities they link to; one may be there several times.

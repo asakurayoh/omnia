@@ -6,13 +6,13 @@ permission: manage settings
 
 # Sauvegarder et restaurer
 
-Un Omnia tient en trois endroits : sa base de données PostgreSQL et, dans son dossier, les images des items et des
-entités, et le fichier `.env`. Sauvegardez les trois, et vous pourrez reconstruire Omnia sur n’importe quel serveur.
+Un Omnia tient en trois endroits : sa base de données PostgreSQL et, dans son dossier, ses images et le fichier `.env`.
+Sauvegardez les trois, et vous pourrez reconstruire Omnia sur n’importe quel serveur.
 
 - **La base de données** contient les utilisateurs, les paramètres, les types d’items et leurs items, les types
   d’entités et leurs entités, et le journal d’activité.
-- **Les images** des items et des entités, celles de leurs galeries comprises, sont des fichiers, dans
-  `storage/app/private/images/`.
+- **Les images** des items, des entités et des profils des utilisateurs, celles des galeries comprises, sont des
+  fichiers, dans `storage/app/private/images/`.
 - **Le fichier `.env`** contient les réglages du serveur, surtout `APP_KEY`. Sans cette clé, Omnia ne peut plus lire les
   secrets enregistrés dans les paramètres, comme le code secret du client Google, et tout le monde est déconnecté.
 
@@ -55,9 +55,9 @@ Copiez leur dossier juste après la base de données, en tant qu’utilisateur q
 sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --directory=/opt/omnia/storage/app/private images
 ```
 
-Lancez la commande aussi souvent que la sauvegarde de la base de données, après elle. Le dossier existe dès qu’un item
-ou une entité a eu une image. Les originaux peuvent contenir le lieu où une photo a été prise : protégez cette copie
-autant que celle de la base de données.
+Lancez la commande aussi souvent que la sauvegarde de la base de données, après elle. Le dossier existe dès qu’un item,
+une entité ou un utilisateur a eu une image. Les originaux peuvent contenir le lieu où une photo a été prise : protégez
+cette copie autant que celle de la base de données.
 
 Seuls les originaux sont nécessaires : Omnia peut refaire les images réduites, `128.webp`, `256.webp` et `384.webp`.
 Pour les laisser de côté, ajoutez `--exclude=128.webp --exclude=256.webp --exclude=384.webp` avant `images`.
@@ -103,12 +103,12 @@ Si vous avez perdu `APP_KEY`, voir
    sudo chown -R omnia: /opt/omnia/storage
    ```
 
-   Sans elles, les items et les entités gardent tout le reste, mais leurs images ne s’affichent pas.
+   Sans elles, tout le reste est là, mais les images ne s’affichent pas.
 
 5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`. Si le programme est plus récent que la
    sauvegarde, la commande met les tables à jour; sinon, elle ne change rien.
 6. Si la copie des images ne contient que les originaux, refaites les images réduites :
-   `sudo -u omnia ./omnia images:regenerate`. La commande nomme les items et les entités dont l’original est absent ou
-   illisible.
+   `sudo -u omnia ./omnia images:regenerate`. La commande nomme les items, les entités et les utilisateurs dont
+   l’original est absent ou illisible.
 7. Démarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. Sur un nouveau serveur, créez
    d’abord ses unités, comme dans [Le faire tourner comme service](install.md#5-le-faire-tourner-comme-service).

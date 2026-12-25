@@ -47,6 +47,11 @@ Check, in this order:
    reader (a user, an administrator or an installer) with the interface's words, never the code's: no routes,
    handlers, tables or translation keys.
 
+## Second round
+
+When the caller comes back with fixes, or gives you the findings of an earlier reviewer and what changed since, check
+only that each finding is fixed, and review what changed since that report. Don't review the rest again.
+
 ## Report
 
 Start with a one-line verdict: **docs ready** or **fix first**. Then list the findings, most important first, each

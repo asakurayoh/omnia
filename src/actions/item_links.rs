@@ -27,8 +27,9 @@ pub async fn hold_types() -> laravel::Result<()> {
 /// Keep the other changes of the links of a user's items waiting until the end of the transaction, before the lock on
 /// any item: which ones a save changes then stays the same while it locks them.
 async fn hold_user(user: u64) -> laravel::Result<()> {
-    // Not `FOR UPDATE`: whatever has a foreign key to the user, like a new session, would wait too.
-    db::query!("SELECT id FROM users WHERE id = {user} FOR NO KEY UPDATE")
+    // Not the row of the user, which an assistant's review locks before the types.
+    let key = format!("item links of user {user}");
+    db::query!("SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))::text")
         .select()
         .await?;
 
@@ -46,6 +47,19 @@ async fn lock(user: u64, ids: BTreeSet<Ulid>) -> laravel::Result<HashMap<Ulid, I
         .await?;
 
     Ok(items.into_iter().map(|item| (item.id, item)).collect())
+}
+
+/// The items `ids` of the user, locked together with those they're linked to, for a transaction that then saves them one
+/// after the other: the save of each would otherwise lock the items it's linked to in any order. The caller holds the
+/// item types, then the entity types.
+pub async fn hold_items(user: u64, ids: &BTreeSet<Ulid>) -> laravel::Result<HashMap<Ulid, Item>> {
+    hold_user(user).await?;
+    let named: Vec<Ulid> = ids.iter().copied().collect();
+    let links = ItemLink::of(&named).await?;
+    let mut items = lock(user, ids_in(links.values()).into_iter().chain(named).collect()).await?;
+    items.retain(|id, _| ids.contains(id));
+
+    Ok(items)
 }
 
 /// Other items that a save or a deletion may change, with the links that they had.

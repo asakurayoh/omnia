@@ -27,7 +27,7 @@ shared:
 | Module | What both kinds of types use |
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `save_all`, behind the `save_properties` of both: it compares the properties of a type with the ones a form sends, refuses duplicate slugs, foreign ids, rules that make no sense and [what the values prevent](item-types.md#when-items-use-a-property), then writes them. Each property model writes its own columns, in its `TypeProperty::add` and `change` |
-| `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts. Whether a property has one is its [`filterable`](item-types.md#filterable) |
+| `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a number or a date [starts](item-types.md#default-filter). Whether a property has one is its [`filterable`](item-types.md#filterable) |
 | `src/models/sort_order.rs` | `SortOrder`, the [order](items.md#sort-order) of a list of items or of entities. Whether a property is among the choices is its [`sortable`](item-types.md#sortable) |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
 | `src/models/type_rules.rs` | `TypeRules`, the [validation rules](item-types.md#validation-rules) between the properties of a type, and `TypeRuleFields`, a rule as a form sends it |
@@ -110,7 +110,9 @@ types](item-types.md#locks):
    - **What only reads them** shares them (`EntityType::hold_all`): saving an item, and writing the titles of the items
      of a type whose header, sort title or format changed. Saving an item type shares the types it links to
      (`EntityType::hold`).
-2. **The user,** when saving or deleting an item, for [its links](items.md#saving-the-links).
+2. **The links of the user's items,** when saving or deleting an item, for [its own](items.md#saving-the-links), but not
+   for a change of several items, which leaves the links as they are: an advisory lock (`hold_user`), and not the user's
+   row, which an [assistant's review](mcp.md#writing-in-two-steps) locks before the types.
 3. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows. A
    change of [several items](items.md#several-items-at-once), or of an item and those it links to, locks them by id.
 
