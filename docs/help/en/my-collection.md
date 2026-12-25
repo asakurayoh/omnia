@@ -170,7 +170,7 @@ what it needs, go through the **Entities** page first.
 
 Items show newest first, one card each. A card shows:
 
-- the item’s image, whole, at the left, or a grey square when it has none;
+- the item’s image, whole, at the left, or a grey rectangle when it has none;
 - the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses
   which properties make them, and skips those that are empty; when it has nothing to show, the card says “Untitled
   book”;

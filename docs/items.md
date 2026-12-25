@@ -361,15 +361,15 @@ rather than a dashed box after the last item, and the links between pages go und
 like “No books yet” (`emptyTitle`, in `item-title.tsx`). When it's the [filters](#filters) that leave nothing, the page
 says “No matching books” instead, and offers to clear them.
 
-Each card shows the item's image at its left (`ItemImage`), or a grey square as wide when it has none, and everything
-else at its right, on a phone too. It renders its title and subtitle with `renderHeader` (see
-[rendering](item-types.md#rendering)), or “Untitled {singular}” when no template is usable, and, on `/` only, a badge
-with the type's singular name. Under them, it shows the properties its type's [card layout](item-types.md#card-layout)
-places, those with a value, each with its label: the left and right columns side by side, then the wide area across the
-card, its labels above their values. A property in **Available properties** never shows there, and a placed one always
-does when it has a value, even when the header shows it too. A type without a layout shows nothing under the header. A
-yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area takes no space: with only one column to show,
-it takes the card's width.
+Each card shows the item's image at its left (`ItemImage`), or a grey rectangle as wide when it has none
+([`MissingImage`](design.md#images)), and everything else at its right, on a phone too. It renders its title and
+subtitle with `renderHeader` (see [rendering](item-types.md#rendering)), or “Untitled {singular}” when no template is
+usable, and, on `/` only, a badge with the type's singular name. Under them, it shows the properties its type's [card
+layout](item-types.md#card-layout) places, those with a value, each with its label: the left and right columns side by
+side, then the wide area across the card, its labels above their values. A property in **Available properties** never
+shows there, and a placed one always does when it has a value, even when the header shows it too. A type without a
+layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. An empty area
+takes no space: with only one column to show, it takes the card's width.
 
 The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
 to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.

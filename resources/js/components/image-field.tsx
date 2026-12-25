@@ -238,7 +238,7 @@ export function ImageField({
                         onClick={openChooser}
                         aria-describedby={error ? errorId : undefined}
                         className={cn(
-                            'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:min-h-32 sm:py-1 sm:text-xs',
+                            'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:aspect-5/7 sm:py-1 sm:text-xs',
                             error && 'border-destructive',
                             dragging && 'border-foreground bg-muted border-solid',
                         )}

@@ -62,7 +62,7 @@ country](entity-types.md#properties-that-link-to-entities). Only authors [allow 
 image](entity-types.md#allowing-an-image), and **David Revoy** has a [portrait](images.md#demo-data). The
 administrator's collection has nine items, five books, two records and two films. Three have a
 [cover](images.md#demo-data), under a free license: **Ada & Zangemann**, **Pepper&Carrot, Book 3** and **Open Goldberg
-Variations**; the others show the grey square. A book links to its authors, several if needed, and to its publisher:
+Variations**; the others show the grey rectangle. A book links to its authors, several if needed, and to its publisher:
 **Good Omens** has two authors, and **Foundation** none, so its card falls back to a shorter template. A film links to
 its actors, with the [role](item-types.md#a-value-for-each-entity) of each: in **The Matrix**, Keanu Reeves has two.
 Books place Publisher, ISBN and Website in the left column, Read in the right one and Summary across the card; Records

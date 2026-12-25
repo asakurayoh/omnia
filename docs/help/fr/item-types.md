@@ -229,8 +229,8 @@ Gollancz · Londres ».
 Sélectionnez **Aperçu**, à droite de **Carte** : il montre la carte d’un item avec des valeurs d’exemple, les mêmes que
 pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui. Une
 **Entité** affiche les champs choisis pour la carte. Une propriété qui associe une valeur à chaque entité en montre
-aussi un exemple, entre parenthèses. Le carré gris, à gauche, est la place de l’image d’un item. Sélectionnez **Fermer**
-pour revenir à la disposition.
+aussi un exemple, entre parenthèses. Le rectangle gris, à gauche, est la place de l’image d’un item. Sélectionnez
+**Fermer** pour revenir à la disposition.
 
 ### Quand les propriétés changent
 

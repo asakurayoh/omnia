@@ -792,14 +792,15 @@ dnd-kit's announcements are replaced by translated ones that name the property a
 why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 
 **Preview**, at the right of **Card**, opens a card with example values in a dialog over the step
-(`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`), and the grey square of an item
-without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the layout's,
-come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a kind gets the
-nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities, Dune's summary
-for a long text, Yes for a yes/no and a page of `example.com` for a web address. A text with a [format](#formats) gets a
-number in it instead. An entity has example values for its [fields](#fields-of-an-entity), like American for an author's
-nationality (`sampleTitleValues`). On the card, a property that [associates a value](#a-value-for-each-entity) with its
-entities also has one in parentheses, like the role Paul Atreides (`withCardValues`).
+(`layout-preview.tsx`), with the same component as **My collection** (`ItemCardContent`), and the grey rectangle of an
+item without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the
+layout's, come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a
+kind gets the nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities,
+Dune's summary for a long text, Yes for a yes/no and a page of `example.com` for a web address. A text with a
+[format](#formats) gets a number in it instead. An entity has example values for its [fields](#fields-of-an-entity),
+like American for an author's nationality (`sampleTitleValues`). On the card, a property that [associates a
+value](#a-value-for-each-entity) with its entities also has one in parentheses, like the role Paul Atreides
+(`withCardValues`).
 
 The rules of the layout (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.
