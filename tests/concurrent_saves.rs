@@ -2,7 +2,7 @@
 //! accounts linked to users, right. The transaction that wraps any other test would hide them, so each of these has a
 //! database of its own, where its writes are committed.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::Cursor;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
+use app::actions::items::{PropertyAction, PropertyEdit};
 use app::actions::{activity_log, entities, entity_types, item_types, items};
 use app::models::{
     Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType, PropertyKind, PropertyRules,
@@ -26,6 +27,7 @@ use laravel::http::client::{self, Request};
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::storage;
+use laravel::str::Ulid;
 use laravel::task::{sleep, timeout};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -57,6 +59,10 @@ fn subtitles() -> Application {
 
 fn item_titles() -> Application {
     app::testing::committing("item_titles")
+}
+
+fn bulk() -> Application {
+    app::testing::committing("bulk")
 }
 
 fn isbns() -> Application {
@@ -477,6 +483,100 @@ async fn an_item_never_keeps_the_former_name_of_an_entity(app: Application) -> l
         for id in [added?.id, item.id] {
             assert_eq!(Item::find_or_fail(id).await?.title.as_deref(), Some("After"));
         }
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = bulk)]
+async fn changes_of_several_items_never_block_each_other_nor_a_single_save(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let user = User::factory().create().await?;
+    let authors = entity_type("authors").await?;
+    let name = name_of(&authors).await?;
+    save_title(&authors, &["name"]).await?;
+    let author = add(&authors, [(&name, json!("Before"))]).await?;
+    let mut types = Vec::new();
+    for _ in 0..2 {
+        let mut item_type = ItemType::factory().create().await?;
+        let written_by = create!(item_type.properties() {
+            label: "Author",
+            slug: "linked",
+            kind: PropertyKind::Entity,
+            required: false,
+            entity_type_id: Some(authors.id),
+            position: 0,
+        })
+        .await?;
+        as_console(item_types::replace_header(&mut item_type, header(&["linked"])?)).await?;
+        types.push((item_type, written_by));
+    }
+    let values = |of: usize| HashMap::from([(types[of].1.id.to_string(), json!([author.id]))]);
+    let edit_many = |of: usize, ids: Vec<Ulid>, action| {
+        let edit = PropertyEdit {
+            property: types[of].1.id,
+            action,
+            values: values(of).into(),
+        };
+        let user = &user;
+        as_console(async move { items::update_many(user, &ids.into_iter().collect(), edit).await })
+    };
+
+    for round in 0..ROUNDS {
+        let mut added = Vec::new();
+        // Both types, one after the other.
+        for number in 0..8 {
+            let of = number % 2;
+            let item = items::create(&user, types[of].0.id, values(of).into(), ImageChange::Keep, None);
+            added.push(as_console(item).await?);
+        }
+        let of_type = |of: usize| -> Vec<Ulid> { added.iter().skip(of).step_by(2).map(|item| item.id).collect() };
+        let all: BTreeSet<Ulid> = added.iter().map(|item| item.id).collect();
+        let mut single = added[6].clone();
+        let title = format!("Round {round}");
+
+        let (replaced, emptied, saved, renamed, deleted) = timeout(30.seconds(), async {
+            join!(
+                edit_many(0, of_type(0).into_iter().rev().collect(), PropertyAction::Replace),
+                edit_many(0, of_type(0), PropertyAction::Empty),
+                as_console(items::update(&mut single, values(0).into(), ImageChange::Keep)),
+                edit(&author, [(&name, json!(title))]),
+                as_console(async {
+                    sleep(round.milliseconds()).await;
+                    items::delete_many(&user, &all).await
+                }),
+            )
+        })
+        .await
+        .expect("no change waits forever for another");
+        renamed?;
+        deleted?;
+        // Once deleted, the items can't change any more; nothing else refuses these.
+        for refused in [replaced.err(), emptied.err()].into_iter().flatten() {
+            assert!(format!("{refused:?}").contains("errors.items_gone"), "{refused:?}");
+        }
+        if let Err(refused) = saved {
+            assert!(!format!("{refused:?}").contains("deadlock"), "{refused:?}");
+        }
+        assert_eq!(Item::query().count().await?, 0);
+
+        // Without the deletion, a title never keeps a former name.
+        let kept = as_console(items::create(
+            &user,
+            types[1].0.id,
+            values(1).into(),
+            ImageChange::Keep,
+            None,
+        ))
+        .await?;
+        let (replaced, renamed) = join!(
+            edit_many(1, vec![kept.id], PropertyAction::Replace),
+            edit(&author, [(&name, json!("After"))]),
+        );
+        replaced?;
+        renamed?;
+        assert_eq!(Item::find_or_fail(kept.id).await?.title.as_deref(), Some("After"));
+        as_console(items::delete(kept)).await?;
     }
 
     Ok(())

@@ -15,7 +15,7 @@ use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind,
 pub type PropertyValues = BTreeMap<Ulid, Value>;
 
 /// The values as a form sends them.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct SentValues {
     /// By property id.
     pub fields: HashMap<String, Value>,

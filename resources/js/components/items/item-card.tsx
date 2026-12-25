@@ -1,4 +1,4 @@
-import { CopyIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { Fragment } from 'react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
@@ -22,6 +22,7 @@ export function ItemCard({
     itemType,
     hideType,
     name,
+    selecting,
     onEdit,
     onCopy,
     onShowHistory,
@@ -35,8 +36,10 @@ export function ItemCard({
     itemType: ItemType;
     /** On the page of its type, which already says it. */
     hideType?: boolean;
-    /** Its title, which tells its history button from those of the other cards. */
+    /** Its title, which tells some of its buttons from those of the other cards. */
     name: string;
+    /** While the user selects items: whether this one is, with the button that changes it in place of the last two. */
+    selecting?: { selected: boolean; onToggle: () => void };
     onEdit: () => void;
     onCopy: () => void;
     onShowHistory: () => void;
@@ -46,7 +49,7 @@ export function ItemCard({
 
     return (
         <li>
-            <Card className="gap-0 py-0">
+            <Card className={cn('gap-0 py-0', selecting?.selected && 'border-primary ring-primary ring-1')}>
                 <ItemCardContent
                     singular={itemType.singular}
                     header={itemType.header}
@@ -57,7 +60,13 @@ export function ItemCard({
                     image={image}
                     hideType={hideType}
                 />
-                <div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
+                <div
+                    className={cn(
+                        'flex flex-wrap items-center gap-1 border-t px-3 py-2',
+                        // The longer button then stays beside the others on most phones, in French too.
+                        selecting && 'max-sm:gap-0.5 max-sm:*:gap-1.5 max-sm:*:px-1.5',
+                    )}
+                >
                     <Button variant="ghost" size="sm" onClick={onEdit}>
                         <PencilIcon />
                         {t('common.edit')}
@@ -66,18 +75,32 @@ export function ItemCard({
                         <CopyIcon />
                         {t('common.copy')}
                     </Button>
-                    <div className="ml-auto flex">
-                        <HistoryButton name={name} onClick={onShowHistory} />
+                    {selecting ? (
                         <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('common.delete')}
-                            onClick={onDelete}
-                            className="text-muted-foreground hover:text-destructive size-8"
+                            variant={selecting.selected ? 'default' : 'outline'}
+                            size="sm"
+                            className="ml-auto"
+                            aria-pressed={selecting.selected}
+                            onClick={selecting.onToggle}
                         >
-                            <Trash2Icon />
+                            {selecting.selected ? <CheckIcon /> : <PlusIcon />}
+                            {t(selecting.selected ? 'selection.selected' : 'selection.select')}
+                            <span className="sr-only">{name}</span>
                         </Button>
-                    </div>
+                    ) : (
+                        <div className="ml-auto flex">
+                            <HistoryButton name={name} onClick={onShowHistory} />
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={t('common.delete')}
+                                onClick={onDelete}
+                                className="text-muted-foreground hover:text-destructive size-8"
+                            >
+                                <Trash2Icon />
+                            </Button>
+                        </div>
+                    )}
                 </div>
             </Card>
         </li>

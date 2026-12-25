@@ -324,6 +324,9 @@ voyiez le nouveau. L’[ordre](#trier-une-liste) reste.
 
 Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
 
+Pour donner la même valeur à plusieurs items, [modifiez-les à la
+fois](#modifier-ou-supprimer-plusieurs-items-à-la-fois).
+
 ## Copier un item
 
 Pour ajouter un item qui ressemble à un autre, comme le tome suivant d’une série, copiez-le plutôt que de tout remplir
@@ -372,3 +375,56 @@ L’item est retiré de votre collection, avec son image. C’est irréversible.
 dernière si c’était son seul item.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
+
+Pour supprimer beaucoup d’items, [sélectionnez-les](#modifier-ou-supprimer-plusieurs-items-à-la-fois) d’abord.
+
+## Modifier ou supprimer plusieurs items à la fois
+
+Sélectionnez d’abord les items, jusqu’à 500 :
+
+1. Sous **Tout** ou sur la page d’un type, sélectionnez **Sélectionner**, à côté du bouton qui ajoute un item.
+2. Sur la carte de chaque item, sélectionnez **+ Sélectionner**, qui devient **✓ Sélectionné**. Sélectionnez-le de
+   nouveau pour retirer l’item. Pendant ce temps, les cartes n’ont ni bouton d’historique ni corbeille.
+3. Pour ajouter tous les items qui correspondent aux [filtres](#filtrer-une-liste), sur toutes les pages, sélectionnez
+   **Tout sélectionner**. S’ils sont déjà tous sélectionnés, ce bouton les retire plutôt.
+
+Les items sélectionnés sont énumérés par leur nom à droite des cartes. Sur un téléphone ou une tablette, une barre au
+bas de l’écran les compte : sélectionnez le nombre pour voir leurs noms et **Tout sélectionner**. Le × à côté d’un nom
+retire cet item.
+
+Vous pouvez changer de page, de filtres ou d’ordre : la sélection reste. **Tout** et chaque type ont la leur, que vous
+retrouvez en revenant ou en rechargeant la page. Elle prend fin quand vous supprimez les items sélectionnés,
+sélectionnez **Terminer** ou fermez l’onglet, ou quand vous vous déconnectez.
+
+### Modifier une propriété des items sélectionnés
+
+1. Sélectionnez **Modifier une propriété**.
+2. Choisissez la **Propriété**.
+3. Choisissez l’**Action** :
+   - **Ajouter**, pour une propriété qui accepte plusieurs entités, comme les auteurs d’un livre : ajoute celles que
+     vous choisissez après celles que chaque item a déjà. Un item qui les a toutes ne change pas. Quand la propriété
+     [associe une valeur à chaque entité](#remplir-la-valeur-de-chaque-entité), il doit les avoir avec les mêmes
+     valeurs.
+   - **Remplacer** : donne votre valeur à chaque item, à la place de la sienne.
+   - **Vider** : retire la valeur de chaque item. Une propriété obligatoire ne peut pas être vidée.
+4. Sauf si vous la videz, remplissez la valeur.
+5. Sélectionnez le bouton qui indique le nombre d’items sélectionnés, comme **Modifier 3 livres**.
+
+Sous **Tout**, vous pouvez modifier seulement les propriétés partagées qu’utilisent les types de tous les items
+sélectionnés. S’il n’y en a aucune, **Modifier une propriété** n’est pas disponible : retirez les items de certains
+types, ou passez par la page d’un seul type. Si un des types exige la propriété, elle ne peut pas être vidée.
+
+Les items restent sélectionnés : vous pouvez donc modifier une autre propriété.
+
+### Supprimer les items sélectionnés
+
+1. Sélectionnez **Supprimer**. Omnia nomme les items qui seront supprimés.
+2. Sélectionnez le bouton qui indique leur nombre, comme **Supprimer 3 livres**.
+
+Les items sont retirés de votre collection, avec leurs images, et la sélection prend fin. C’est irréversible.
+
+### Quand rien ne change
+
+Tous les items changent, ou aucun. Quand une valeur est refusée, corrigez-la comme dans [le formulaire d’un
+item](#corriger-une-valeur-refusée). Quand un des items n’existe plus, il quitte la sélection : réessayez avec les
+autres.

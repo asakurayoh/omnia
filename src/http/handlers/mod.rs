@@ -1,4 +1,5 @@
 pub mod activity_log;
+pub mod bulk_items;
 pub mod collection;
 pub mod collection_types;
 pub mod dev;
@@ -22,6 +23,7 @@ pub mod google_settings;
 pub mod help_pages;
 pub mod item_histories;
 pub mod item_images;
+pub mod item_selections;
 pub mod item_type_headers;
 pub mod item_type_layouts;
 pub mod item_type_order;

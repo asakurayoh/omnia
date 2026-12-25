@@ -91,7 +91,8 @@ log](activity-log.md)'s entry. Files can't be rolled back, so:
 The database's cascades don't delete files. Whatever deletes rows that have images reads those images first, in the same
 transaction, and gives them to `images::delete_after_commit`:
 
-- deleting an item (`actions::items::delete`);
+- deleting an item (`actions::items::delete`) or [several at once](items.md#several-items-at-once)
+  (`actions::items::delete_many`);
 - deleting an item type, whose items go by cascade (`actions::item_types::delete`, with `Item::images_of`);
 - deleting an entity (`actions::entities::delete`), merging it into another one (`actions::entities::merge`) or deleting
   an entity type (`actions::entity_types::delete`, with `Entity::hold_images_of`);

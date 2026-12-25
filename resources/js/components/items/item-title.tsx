@@ -35,6 +35,11 @@ export function countText({ singular, plural }: Pick<TypeName, 'singular' | 'plu
     return t('filters.results', { count, name: lowercaseName((isOne(count, t) ? singular : plural).trim()) });
 }
 
+/** The end of the key of a text about `countText`, which agrees with it in gender and in number. */
+export function countForm({ gender }: Pick<TypeName, 'gender'>, count: number, t: Translate) {
+    return `${gender}_${isOne(count, t) ? 'one' : 'other'}` as const;
+}
+
 /** What the list of a type says when nothing matches its filters, like “No matching books”. */
 export function noMatchTitle({ singular, plural, gender }: TypeName, t: Translate): string {
     return t(`filters.no_match_title_${gender}`, {

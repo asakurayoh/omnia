@@ -312,7 +312,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   item with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
   **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`). An item's card is the exception, with
   four actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their labels, and the
-  history and delete buttons at the right, as muted icons close together (`item-card.tsx`).
+  history and delete buttons at the right, as muted icons close together (`item-card.tsx`). While items are
+  [selected](#lists), a single button replaces these two.
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
@@ -365,6 +366,18 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   its container, like an area of the Layout step's card, is as wide as that list; a list of chips that wrap, like
   **Available properties**, keeps them compact. The item being dragged keeps its compact size, and its drop position
   shows as a dashed outline.
+- **Selecting in a list,** like the items of **My collection**, starts with an outline **Select** button, before the one
+  that adds. **Select** is hidden meanwhile. There are no checkboxes: each card has a **+ Select** button at the right
+  of its first actions, in place of its history and delete buttons. Once selected, it's **✓ Selected**, filled, and the
+  card has a dark border of 2 px. What was selected stays when the page, the filters or the order change.
+- **What is selected and its actions** are in a bordered box at the top of the list's column, from `lg` up
+  (`SelectionBox`, in `resources/js/components/items/selection-panel.tsx`): the count with **Done** at its right, each
+  name with a cross that removes it, **Select all (9)** with the number of matches, then the actions, the destructive
+  one last, in red. Below `lg`, a bar stays at the bottom of the screen with the count, **Done** and the actions
+  (`SelectionBar`), and the count opens the names and **Select all** in a panel from the bottom. An action that the
+  items selected can't have is disabled, and says why under it.
+- **An action on several things** opens a dialog, whose main button says how many, like **Edit 3 books**. A deletion
+  asks once and names everything that goes; a long list of names scrolls in the dialog.
 
 ## Sort order
 
@@ -471,6 +484,7 @@ grouped by day, newest first, on every screen size (`Days` and `Entry`, in `reso
   (`toast.success` from `@ui-sdk/react/toast`), the name in bold too.
 - **A toast never covers the buttons of a dialog.** It shows at the bottom right or, on a phone, at the bottom; while a
   dialog with a `FormDialogFooter` is open on a phone, at the top (`resources/js/components/ui/sonner.tsx`).
+  Below `lg`, it shows above the bar of a [selection](#lists).
 - **A lost connection shows a toast,** “No connection. Try again in a moment.”, once at a time, and leaves the page as it
   is, with what was typed. `useConnectionToast` shows it for every link and form of Inertia; a form sent with
   `useJsonForm` calls `toastConnectionLost` when `isConnectionLost(error)` in its `catch`
