@@ -32,6 +32,8 @@ jobs:
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
+            # The test programs would fill the runner's disk: without symbols, each takes half the space.
+            CARGO_PROFILE_DEV_STRIP: symbols
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
