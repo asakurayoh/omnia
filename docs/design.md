@@ -110,8 +110,9 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 - **In the phone's menu, one separator** follows the item types, before the other links.
 - **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
   collection** is also marked on the page of an item type (`isCollectionPage`), and **Entities** on that of an entity
-  type. The page of an item marks **My collection** and its type (`collectionPlace`). In the phone's menu, the current
-  page's link is in bold on a muted background. Choosing a link closes the menu, even the current page's.
+  type or of an entity. The page of an item marks **My collection** and its type (`collectionPlace`). In the phone's
+  menu, the current page's link is in bold on a muted background. Choosing a link closes the menu, even the current
+  page's.
 
 ## Fields
 
@@ -243,7 +244,7 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 
 - **`CardHeading` names an item or an entity** (`resources/js/components/card-heading.tsx`): the title in semibold on a
   card, in medium weight in a [table's row](#tables), and the subtitle in small muted text. `place` says where it is: on
-  the [page of the item](#the-page-of-one-record), it's the `h1`, in the size of any page's title.
+  the [page of the record](#the-page-of-one-record), it's the `h1`, in the size of any page's title.
 - **A secondary value is smaller and paler than the text around it:** 85% of its size, normal weight, muted
   (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
   smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
@@ -253,16 +254,22 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 
 ## The page of one record
 
-`RecordPage` (`resources/js/components/record-page.tsx`) lays out the page of one thing, like an item:
+`RecordPage` (`resources/js/components/record-page.tsx`) lays out the page of one thing, like an item or an entity:
 
 - **A link back** comes first, not a breadcrumb: a left chevron and the name of the list, in small muted text, like
   **‹ Books** (`BackLink`). It leads to the list as the user left it. The title of the page isn't repeated beside it.
 - **The image is at the left,** and the rest at its right: the title and subtitle, then the properties under a line. On
-  a phone, everything stacks, the image first.
+  a phone, everything stacks, the image first. For something that can't have an image, the rest takes the full width.
 - **The actions are at the bottom left,** under a line: **Edit**, an outline button, then the others as muted icons.
   Editing stays on the page.
 - **The dates are at the bottom right,** in small muted text, short and without the time: **Added on Mar 12, 2026**,
   then **Edited on Dec 23, 2026** when it's another day.
+- **What uses the record comes last,** under the rest, across the page, with nothing at all when there is none. A link
+  to the list that can sort, filter or select it is at the right of its title or tabs, under them on a phone.
+- **Tabs inside the page,** like those of [what uses an entity](entities.md#what-uses-it), are links like the [tabs of
+  the collection](#the-header) (`TabLink`, in `resources/js/components/tab-link.tsx`), closer to their text. The open
+  one is in the address, and they keep the scroll position. With a single one to show, its name and its number are an
+  `h2` instead.
 
 ## Links to entities
 
@@ -272,6 +279,8 @@ The name of an entity that is a link, to its page or to what uses it, is an `Ent
 - **It's discreet,** since a card has many: a thin, dotted, pale grey underline, solid and dark grey on hover and on
   keyboard focus. The text keeps its color.
 - **It covers the name alone,** not the commas nor the secondary values around it.
+- **In the table of the entities of a type,** the titles and the numbers that lead to an entity have a solid underline
+  instead, in the same pale grey, which turns the color of the text on hover and on keyboard focus (`solid`).
 
 ## Links to other sites
 
@@ -393,7 +402,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   would sit, so a button in the page header, at the right of the title, adds instead
   (`flex flex-wrap items-end justify-between gap-4` around the `h1` and the button).
 - **Cards that lead to pages,** like the types on **Entities**, are each one whole link: a `Card` in a `Link`, with a
-  muted chevron at its right and no button. A long name wraps.
+  muted chevron at its right and no button. A long name wraps. Several short ones, like the entities that link to
+  another, are rows in one bordered block, under the muted name of their group. A row that leads nowhere has no chevron.
 - **Pagination** goes under the list, in its column: **Previous** and **Next**, with “Page 2 of 5” between them
   (`Pagination`, in `resources/js/components/pagination.tsx`). It's hidden when everything fits on one page. The page
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
@@ -499,8 +509,8 @@ doesn't.
   actions for Frank Herbert”, and is at least 40 px wide and high on a phone (`size-10`).
 - **A number in such a table** is in its own column, aligned to the right, with clear space before the actions (`pr-4
   sm:pr-10`), on the line of the buttons (`leading-10 md:leading-8`). When it counts records that a page can list, it
-  links to them, underlined, and its accessible name says what it counts, like “Frank Herbert: 1 item”. A 0 is muted,
-  and isn't a link.
+  links to them, [underlined](#links-to-entities), and its accessible name says what it counts, like “Frank Herbert: 1
+  item”. Instead of a 0, it says **None**, muted, and isn't a link.
 - **Filters** sit in a [column at the right](#filters), or in a panel below `lg`.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.

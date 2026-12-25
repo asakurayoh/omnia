@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
+import { rememberDeleted } from '@/hooks/use-deleted-records';
 import { useEntityLinks, useLinkedEntities } from '@/hooks/use-entity-links';
 import { useRetained } from '@/hooks/use-retained';
 import { fetchJson } from '@/lib/fetch-json';
@@ -125,6 +126,7 @@ function MergeForm({
                 onStart: () => setProcessing(true),
                 onFinish: () => setProcessing(false),
                 onSuccess: () => {
+                    rememberDeleted([deleted.id]);
                     onClose();
                     toast.success(
                         t.boldMessage('entities.merged', {

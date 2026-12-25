@@ -3,7 +3,9 @@
 An entity is one of the people, companies or places that items refer to, like the author Frank Herbert: a value for some
 of the properties of its [entity type](entity-types.md). Unlike [items](items.md), entities belong to nobody: every
 signed-in user sees the same ones, adds some and edits any of them on their type's page, `/entities/{slug}`. Only users
-with the `manage entity types` [permission](permissions.md) delete them, or [merge](#merging-two-entities) two.
+with the `manage entity types` [permission](permissions.md) delete them, or [merge](#merging-two-entities) two. When its
+type [gives it one](entity-types.md#a-dedicated-page), an entity also has [a page of its own](#the-page-of-an-entity),
+with what uses it.
 
 Items link to entities through the properties of their type, and so do entities, like a publisher to its country: see
 [links to entities](items.md#links-to-entities).
@@ -31,6 +33,7 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 | --- | --- | --- |
 | The page that lists the types | `GET /entities` | `entity_lists::index` |
 | The page of a type | `GET /entities/{entity_type:slug}` | `entities::index` |
+| [The page](#the-page-of-an-entity) of an entity | `GET /entities/{entity_type:slug}/{entity}` | `entities::show` |
 | The entities to choose from in a form | `GET /entities/{entity_type:slug}/options` | `entity_options::index` |
 | Add an entity | `POST /entities` | `entities::store` |
 | Replace its values, and its image if asked | `PUT /entities/{entity}` | `entities::update` |
@@ -73,8 +76,10 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
 - **Adding** also takes `copy_image_from`, for [a copy](items.md#copying-an-item). When the type doesn't allow an image,
   it is ignored: the copy has none.
-- **Editing and deleting** redirect back to the page they came from, filters included, which leads to the last one if
-  it's gone.
+- **Editing** redirects back to the page the user was on (`Redirect::back`).
+- **Deleting** redirects to the list of the type, as the user left it: from that list, by the `Referer`; from the page
+  of the entity, by `back`, the address of the list it was opened from (see [the way back](items.md#the-way-back)).
+  A page of the list that the deletion emptied leads to the last one.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity in use is
   [refused](#deleting-an-entity).
 - **Merging** answers `403` the same way, and redirects back too. `with` is the id of the other entity, the one that
@@ -104,8 +109,8 @@ changes.
   entity types](entity-types.md#locks) keep a title from the old header out.
 - **A migration that adds a column to the types fills them,** and takes the fill out of the migration that had it:
   `Titles` reads the types with every column that the models have today, so an earlier migration can't. The last one is
-  `2026_12_25_000002_customize_sort_titles`. `tests/sort_titles.rs` migrates a database with data from before the titles
-  were stored, `tests/fixtures/before-sort-lists.sql`, and fails when the fill is in the wrong one.
+  `2026_12_25_000003_add_has_page_to_entity_types`. `tests/sort_titles.rs` migrates a database with data from before the
+  titles were stored, `tests/fixtures/before-sort-lists.sql`, and fails when the fill is in the wrong one.
 
 These copies sort the lists, search and compare titles, and name the item or the entity in the [activity
 log](activity-log.md). The lists and the cards never show them: they read the entities each time (see [the items'
@@ -166,8 +171,10 @@ link](items.md#the-value-of-a-link), can't be deleted: `actions::entities::delet
 to itself can be. The page refuses it first, from `itemCounts` and `entityCounts`, in a [refusal
 dialog](design.md#feedback): “United States can’t be deleted”, then “1 item uses it, in all collections. 2 publishers
 use it.”, with a sentence for the items and one for each entity type. The number of items counts everyone's, unlike the
-list's [**Items** column](#the-page-of-a-type), which can say 0 for the same entity; the dialog doesn't say whose they are. When
-the server refuses all the same, because something got the entity since the page loaded, the dialog gives its message.
+list's [**Items** column](#the-page-of-a-type), which can say **None** for the same entity; the dialog doesn't say whose
+they are. When the server refuses all the same, because something got the entity since the page loaded, the dialog gives
+its message. `DeleteEntityDialog` (`resources/js/components/entities/delete-entity-dialog.tsx`) does all this, for the
+list and for the page of an entity.
 
 ## Merging two entities
 
@@ -224,10 +231,15 @@ those who can manage them.
 `resources/js/pages/Entities/Index.tsx` shows a [table with actions on its rows](design.md#tables), one row per entity:
 its title and subtitle (`CardHeading`), how many of the user's own items use it, then `EntityActions`: **Edit**,
 **Copy**, **History** and, with `manage entity types`, **Merge**, before **History**, and the delete button; on a phone,
-a pencil and a menu with the others. The number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`),
-links to [those items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the
-[image](images.md) are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The
-page has the same [filters](items.md#the-filters-on-the-page), the same [views](items.md#views) and the same
+a pencil and a menu with the others. The other properties and the [image](images.md) are on [the page of the
+entity](#the-page-of-an-entity), if it has one, and in the form.
+
+When the type has a [dedicated page](entity-types.md#a-dedicated-page), the title of an entity and the number of items,
+`OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`), link to its page. Otherwise, the title is plain
+text and the number links to [those items](items.md#the-items-of-an-entity) in **My collection**. Without any item, the
+column says **None**, muted and without a link, whatever the type.
+
+The page has the same [filters](items.md#the-filters-on-the-page), the same [views](items.md#views) and the same
 [order](items.md#the-order-on-the-page) as an item type's, for the [filterable](item-types.md#filterable) and the
 [sortable](item-types.md#sortable) properties of the entity type.
 
@@ -235,6 +247,55 @@ The form is the item form, `ValuesDialog` (`resources/js/components/values-dialo
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type
 [allows an image](entity-types.md#allowing-an-image); without one, the labels sit at the left of the fields. The page
 shows the toasts itself, like [**My collection**](items.md#the-page).
+
+## The page of an entity
+
+`/entities/{slug}/{entity}` (`resources/js/pages/Entities/Show.tsx`) shows one entity to every signed-in user, with what
+uses it. It answers `404` when the type has no [dedicated page](entity-types.md#a-dedicated-page), and for an entity of
+another type.
+
+### The entity
+
+`RecordPage` lays it out like [the page of an item](items.md#the-page-of-an-item), with two differences:
+
+- **The properties** (`EntityProperties`) are those of the [card layout](entity-types.md#card-layout) that have a value.
+  When the layout places nothing, they are all those with a value, in the type's order.
+- **The image**, or its grey rectangle, is there only when the type [allows one](entity-types.md#allowing-an-image).
+  Otherwise, the content takes the full width.
+
+The link back always leads to the list of the type, [as the user left it](items.md#the-way-back) when they came from
+there. The delete button needs `manage entity types`.
+
+### What uses it
+
+Under the entity are the user's own items that use it, **Associated items**, or the other entities that link to it,
+**Linked entities**. With both, two tabs have their numbers, and `?tab=entities` opens the second. With one, its name is
+a title. With none, there is nothing.
+
+| Prop | What |
+| --- | --- |
+| `items` | A page of 30 of the user's own items, by title (`Item::associated_with`), or `null` when their list isn't open |
+| `entities` | A page of 30 of the entities, by type in the administrators' order, then by title (`Entity::naming`), or `null` the same way |
+| `ownItemCounts`, `itemCounts`, `entityCounts` | Those of [the page of a type](#routes), for this entity alone. `entityCounts` is for everyone here, since everyone sees these entities |
+| `linkedEntities` | Those that the entity, the items and the entities shown link to (`Entity::linked_to_all`, one query) |
+| `entity`, `entityType`, `entityTypes`, `itemTypes` | The entity, and the types with their properties |
+
+- **A `?page=` past the last one** redirects to the last one, as on the other lists.
+- **Nobody sees another user's items there,** administrators included. `itemCounts`, for the [refusal of a
+  deletion](#deleting-an-entity), is the only number about everyone's, and only those who can delete get it.
+- **The numbers and the lists agree:** all start from `Records::shapes` (see [the items of an
+  entity](items.md#the-items-of-an-entity)). An entity that links to itself isn't in its own list.
+- **The items** are the cards of **All** with their actions (`ItemList`, in
+  `resources/js/components/items/item-list.tsx`). Editing or deleting one stays on the page; adding a copy leads to
+  **All**, since the copy may not use the entity. There is no order, filter nor selection: **View in My collection**
+  leads to `/?entity=<id>`, which has the first and the last.
+- **The entities** are rows (`LinkedEntityList`), each a link to its page, or plain text when its type has none.
+
+### Links to it
+
+`entityPage` (`resources/js/lib/entity-links.ts`) gives the address of the page of an entity, if any. `entityPages` does
+for the entities of a [card](items.md#the-entities-of-a-card), a title or a subtitle, except the one whose page it is,
+which stays plain text there.
 
 ## Activity log
 
@@ -250,8 +311,8 @@ the `gender`, then `merged`, the `title` and the `singular` of the entity delete
 
 ## History
 
-Every signed-in user opens the changes of an entity from its row, since everyone may edit it. Only those with the
-`view activity log` permission see, and receive, who made each one: see [the history of an item or an
+Every signed-in user opens the changes of an entity from its row or its page, since everyone may edit it. Only those
+with the `view activity log` permission see, and receive, who made each one: see [the history of an item or an
 entity](activity-log.md#the-history-of-an-item-or-an-entity). The changes are [kept as long as the
 entity](activity-log.md#retention).
 

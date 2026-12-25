@@ -39,8 +39,8 @@ export type Values = Record<string, string | number | boolean | WebAddress | nul
 /** An entity as a title shows it: its name, or its values by property id. An example has no `id`. */
 export type ShownEntity = { id?: string; name: string; values: Values };
 
-/** An entity, with the key of the property that links to it. */
-export type EntityRef = { id: string; property: string };
+/** An entity, with the key of the property that links to it or, with `isValue`, that associates it with another one. */
+export type EntityRef = { id: string; property: string; isValue?: boolean };
 
 /** The same values for a title and a subtitle, with the entities of each property: see `withTitles`. */
 export type TitleValues = Record<string, Values[string] | ShownEntity[]>;

@@ -41,6 +41,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     default_filter: 'properties.default_filter',
     sortable: 'properties.sortable',
     allows_image: 'entity_types.allows_image',
+    has_page: 'entity_types.has_page',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
     google_domain: 'settings.domain',

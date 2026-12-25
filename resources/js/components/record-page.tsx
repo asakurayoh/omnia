@@ -34,7 +34,8 @@ function RecordDates({ record }: { record: { created_at: string; updated_at: str
 
 /**
  * The page of a record: its image at the left, then its heading, its properties, and its actions beside its dates. On a
- * phone, everything stacks. `children` are the properties, which draw the line above them.
+ * phone, everything stacks. Without an `image`, the rest takes the full width. `children` are the properties, which
+ * draw the line above them.
  */
 export function RecordPage({
     back,
@@ -45,7 +46,7 @@ export function RecordPage({
     children,
 }: {
     back: { href: string; label: string };
-    image: ReactNode;
+    image?: ReactNode;
     heading: ReactNode;
     actions: ReactNode;
     record: { created_at: string; updated_at: string };

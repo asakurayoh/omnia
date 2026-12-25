@@ -59,25 +59,25 @@ The demo data installs the application with one administrator, **Demo User** (`d
 **Publishers** and **Actors**, each with a header and a card layout. There are nine [authors](entities.md), four
 countries, four publishers and six actors. Each publisher [links to its
 country](entity-types.md#properties-that-link-to-entities). Only authors [allow an
-image](entity-types.md#allowing-an-image), and **David Revoy** has a [portrait](images.md#demo-data). The
-administrator's collection has nine items, five books, two records and two films. Three have a
-[cover](images.md#demo-data), under a free license: **Ada & Zangemann**, **Pepper&Carrot, Book 3** and **Open Goldberg
-Variations**; the others show the grey rectangle. A book links to its authors, several if needed, and to its publisher:
-**Good Omens** has two authors, and **Foundation** none, so its card falls back to a shorter template. A film links to
-its actors, with the [role](item-types.md#a-value-for-each-entity) of each: in **The Matrix**, Keanu Reeves has two.
-Books place Publisher, ISBN and Website in the left column, Read in the right one and Summary across the card; Records
-place Label at the left and Speed at the right; Films place Actors across the card; the other properties stay available.
-**Pepper&Carrot, Book 3** and **Ada & Zangemann** have a [web address](items.md#web-addresses), the second with its own
-text. **Dune** and **Good Omens** have an [ISBN](item-types.md#formats) of 13 digits, and Foundation one of 10, all it
-shows under its header. A book's header shows the name and the nationality of its authors, and its card the name and the
-city of its publisher, as [fields](item-types.md#fields-of-an-entity). A film's year is
-[secondary](item-types.md#rendering), beside its title. Authors show Nationality as the subtitle, with Birth year and
-Biography in the layout; Countries show Continent as the subtitle, with Capital in the layout; Publishers show the name
-and the continent of their country as the subtitle, with City in the layout; Actors have only Nationality, in the
-layout. The previews' example values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its
-author's. It lives in `demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder
-call: without the toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data
-to `demo_data`.
+image](entity-types.md#allowing-an-image), and **David Revoy** has a [portrait](images.md#demo-data). All the entities
+but the actors have a [page](entity-types.md#a-dedicated-page). The administrator's collection has nine items, five
+books, two records and two films. Three have a [cover](images.md#demo-data), under a free license: **Ada & Zangemann**,
+**Pepper&Carrot, Book 3** and **Open Goldberg Variations**; the others show the grey rectangle. A book links to its
+authors, several if needed, and to its publisher: **Good Omens** has two authors, and **Foundation** none, so its card
+falls back to a shorter template. A film links to its actors, with the [role](item-types.md#a-value-for-each-entity) of
+each: in **The Matrix**, Keanu Reeves has two. Books place Publisher, ISBN and Website in the left column, Read in the
+right one and Summary across the card; Records place Label at the left and Speed at the right; Films place Actors across
+the card; the other properties stay available. **Pepper&Carrot, Book 3** and **Ada & Zangemann** have a [web
+address](items.md#web-addresses), the second with its own text. **Dune** and **Good Omens** have an
+[ISBN](item-types.md#formats) of 13 digits, and Foundation one of 10, all it shows under its header. A book's header
+shows the name and the nationality of its authors, and its card the name and the city of its publisher, as
+[fields](item-types.md#fields-of-an-entity). A film's year is [secondary](item-types.md#rendering), beside its title.
+Authors show Nationality as the subtitle, with Nationality, Birth year and Biography in the layout; Countries show
+Continent as the subtitle, with Continent and Capital in the layout; Publishers show the name and the continent of their
+country as the subtitle, with City in the layout; Actors have only Nationality, in the layout. The previews' example
+values follow **Dune**'s (see [the Layout step](item-types.md#the-layout-step)) and its author's. It lives in
+`demo_data` (`database/seeders/mod.rs`), which both the toolbar's shortcut and the default seeder call: without the
+toolbar, `ddev laravel migrate:fresh --seed` gives the same application, in English. Add new demo data to `demo_data`.
 
 The [activity log](activity-log.md) records none of it, so it is empty after the shortcut or the seeder.
 

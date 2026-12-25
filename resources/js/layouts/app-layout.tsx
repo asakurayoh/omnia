@@ -3,6 +3,7 @@ import { CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 
 import { type ComponentProps, type Key, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { Wordmark } from '@/components/logo';
+import { TabLink } from '@/components/tab-link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -87,15 +88,8 @@ function CollectionTabs({ links }: { links: HeaderLink[] }) {
         <nav aria-label={t('nav.collection')} className="hidden border-b lg:block">
             <div className="mx-auto max-w-5xl px-6">
                 <div ref={row} className="relative flex overflow-x-auto [scrollbar-width:thin]">
-                    {links.map(({ href, label, current, count }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            aria-current={current ? 'page' : undefined}
-                            className="text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground focus-visible:ring-ring/50 flex h-10.5 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-                        >
-                            {label} <span className="text-muted-foreground text-xs font-normal">{count}</span>
-                        </Link>
+                    {links.map((link) => (
+                        <TabLink key={link.href} {...link} />
                     ))}
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { EntityHrefContext, EntityLink } from '@/components/entities/entity-link';
 import { HeaderText } from '@/components/header-text';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/lib/i18n';
@@ -8,7 +9,8 @@ import type { TypeHeader } from '@/types';
 /**
  * What names an item or an entity at the top of its card: its title and subtitle, from its type's header, or
  * “Untitled book” when no template is usable. `badge` shows beside the title. `place` can also be a table's row, where
- * it's smaller and no heading, or the page of the item, whose main heading it is.
+ * it's smaller and no heading, or the page of the item or the entity, whose main heading it is. With `href`, the whole
+ * title is a link to that page.
  */
 export function CardHeading({
     singular,
@@ -16,16 +18,19 @@ export function CardHeading({
     values,
     badge,
     place = 'card',
+    href,
 }: {
     singular: string;
     header: TypeHeader;
     values: TitleValues;
     badge?: string;
     place?: 'card' | 'row' | 'page';
+    href?: string;
 }) {
     const t = useTranslation();
     const Title = ({ card: 'h2', row: 'span', page: 'h1' } as const)[place];
     const rendered = renderHeader(header.templates, values);
+    const title = rendered ? <HeaderText segments={rendered.title} /> : untitled(singular, t);
 
     return (
         <div
@@ -44,7 +49,14 @@ export function CardHeading({
                         !rendered && 'text-muted-foreground italic',
                     )}
                 >
-                    {rendered ? <HeaderText segments={rendered.title} /> : untitled(singular, t)}
+                    {href ? (
+                        <EntityLink solid href={href}>
+                            {/* A link can't hold those of the entities in the title. */}
+                            <EntityHrefContext value={() => undefined}>{title}</EntityHrefContext>
+                        </EntityLink>
+                    ) : (
+                        title
+                    )}
                 </Title>
                 {badge && <Badge variant="secondary">{badge}</Badge>}
             </div>

@@ -507,7 +507,8 @@ items, and never say whose they are.
 
 `/?entity=<id>` limits **All** to the user's items that use an entity: those that link to it, or have it as the value of
 a link. An item doesn't use what its entities link to: a book uses its author, not the author's country. The [list of
-entities](entities.md#the-page-of-a-type) links there, with how many there are.
+entities](entities.md#the-page-of-a-type) links there, with how many there are, or the [page of the
+entity](entities.md#what-uses-it) when it has one.
 
 - **An unknown or malformed id** redirects to `/`. The links between pages, and the redirect from a page past the last
   one, keep the entity.
@@ -612,21 +613,25 @@ so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`
 
 ### The entities of a card
 
-The entities in the title, the subtitle and the properties of a card are links that narrow the list to one of them:
+The entities in the title, the subtitle and the properties of a card are links that narrow the list to one of them or,
+where the list can't be, lead to its page:
 
 | On | An entity is a link when its property is | It leads to |
 | --- | --- | --- |
 | The page of a type | [Filterable](item-types.md#filterable) | The same list, filtered by that entity alone |
 | **All** | [Shared](item-types.md#shared-properties), filterable or not | `/?entity=<id>`, the [items of the entity](#the-items-of-an-entity) |
 
+With any other property, it leads to [its page](entities.md#the-page-of-an-entity), when its type [gives it
+one](entity-types.md#a-dedicated-page), and is plain text otherwise.
+
 The new filter replaces the others and the [view](#views). The [order](#sort-order) stays, and the list goes back to its
 first page. `entityListHref` (`resources/js/lib/property-filters.ts`) makes the address. An entity that is the [value of
-a link](#the-value-of-a-link) is plain text.
+a link](#the-value-of-a-link) never filters: it leads to its page, if any (`isValue`, on its segment).
 
-`Collection` gives the addresses to its cards with `EntityHrefContext`, which `HeaderText` reads to make each
-[segment that names an entity](item-types.md#rendering) an `EntityLink`
-(`resources/js/components/entities/entity-link.tsx`). Without this context, as in the preview of a header or on the page
-of an item, the entities are plain text.
+A page gives the addresses to what it shows with `EntityHrefContext`, which `HeaderText` reads to make each [segment
+that names an entity](item-types.md#rendering) an `EntityLink` (`resources/js/components/entities/entity-link.tsx`).
+Elsewhere than on **My collection**, they only lead to the pages of the entities (`entityPages`). Without this context,
+as in the preview of a header, the entities are plain text.
 
 ## The page of an item
 
@@ -639,29 +644,36 @@ the title can change. It gets `item`, its `itemType` with its properties, `entit
 - **The dates** are the days it was added and last edited, in the time zone of the browser (`showDay`). The second one
   shows only when it's another day. A new title that comes from an entity isn't an edit: it leaves `updated_at` as it
   was.
+- **Its entities** lead to [their pages](entities.md#links-to-it), when they have one.
 - **The tab of its type** is the current one: `collectionPlace` (`resources/js/lib/navigation.ts`) reads the `itemType`
   of the page.
 
 `RecordPage` (`resources/js/components/record-page.tsx`) lays out the image, the heading, the properties, the actions
-and the dates, under the link back. It knows nothing of items.
+and the dates, under the link back. It knows nothing of items: the [page of an
+entity](entities.md#the-page-of-an-entity) uses it too.
 
 ### The way back
 
 The page leads back to the list it was opened from, with its filters, its view, its order and its page: with the link
 above the image, and after a deletion. It can only be **All** or the page of the item's type. Without any, like when the
-address was typed, it's the page of the type.
+address was typed, it's the page of the type. The [page of an entity](entities.md#the-page-of-an-entity) works the same
+way, with a single list: that of its type.
 
-- **The tab keeps the address of the list** in `sessionStorage`, by the path of the item's page: **Open** writes it
-  (`rememberList`, in `resources/js/lib/way-back.ts`) and `useWayBack` reads it. Reloading or editing the item keeps it.
+- **The tab keeps the address of the list** in `sessionStorage`, by the path of the item's page: every link to such a
+  page writes the address it's on (`RecordLink`, in `resources/js/components/record-link.tsx`), even one that isn't a
+  list, which replaces an older one, and `useWayBack` reads it. Reloading or editing the item keeps it.
   Opening an address directly forgets them all. A new tab, which has none, takes the page whose link opened it
   (`document.referrer`).
 - **`DELETE /items/{item}` takes `back`,** that address, from the page of the item. From a card, which doesn't send it,
-  the `Referer` gives the list.
+  the `Referer` gives the list, which can also be the page of an entity that the item uses. `DELETE /entities/{entity}`
+  takes `back` too.
 - **Never trust this address:** the browser sends it. `way_back::to_one_of` (`src/support/way_back.rs`) parses it, and
-  accepts only the path of one of the two lists, on this site. The page checks it the same way (`wayBack`).
+  accepts only the path of one of these lists, on this site. The page checks it the same way (`wayBack`).
 
 **Back**, in the browser, shows a page as it was, without asking the server. After a deletion, the list replaces the
-page of the item in the history, and a page that still has a deleted item asks for the list again (`useDeletedItems`).
+page of the item in the history, and a page that still has a deleted item asks for the list again
+(`useDeletedRecords`). It's the same for an entity, deleted or merged into another one, and for a
+page that links to it.
 
 ## Speed
 

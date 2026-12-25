@@ -25,9 +25,10 @@ pub async fn database() -> laravel::Result<()> {
 
 /// The demo data, which installs the application: an administrator to sign in as, with four entity types, authors,
 /// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a card
-/// layout and a few items in their collection, some with an image. Authors can have one too, and one does. Publishers
-/// link to their country, books to their authors and to their publisher, and films to their actors, with the role of
-/// each. The dev toolbar's shortcut fills the application with it too. The activity log records none of it.
+/// layout and a few items in their collection, some with an image. Authors can have one too, and one does. All the
+/// entities but the actors have a page. Publishers link to their country, books to their authors and to their publisher,
+/// and films to their actors, with the role of each. The dev toolbar's shortcut fills the application with it too. The
+/// activity log records none of it.
 pub async fn demo_data() -> laravel::Result<User> {
     // On the heap, since a scope around this many steps overflows a thread's stack in a debug build, and without its own
     // type, which is too deep for the compiler to check.
@@ -55,7 +56,8 @@ async fn fill() -> laravel::Result<User> {
             { "title": [entry("name")], "subtitle": [entry("nationality")] },
             { "title": [entry("name")], "subtitle": [] },
         ]),
-        json!({ "list": ["birth-year", "biography"] }),
+        json!({ "list": ["nationality", "birth-year", "biography"] }),
+        true,
         true,
     )
     .await?;
@@ -67,8 +69,9 @@ async fn fill() -> laravel::Result<User> {
             { "label": "Capital", "slug": "capital", "kind": "text", "required": false },
         ]),
         json!([{ "title": [entry("name")], "subtitle": [entry("continent")] }, { "title": [entry("name")], "subtitle": [] }]),
-        json!({ "list": ["capital"] }),
+        json!({ "list": ["continent", "capital"] }),
         false,
+        true,
     )
     .await?;
     let mut country_entry = entry("country");
@@ -91,6 +94,7 @@ async fn fill() -> laravel::Result<User> {
         ]),
         json!({ "list": ["city"] }),
         false,
+        true,
     )
     .await?;
 
@@ -102,6 +106,7 @@ async fn fill() -> laravel::Result<User> {
         ]),
         json!([{ "title": [entry("name")], "subtitle": [] }]),
         json!({ "list": ["nationality"] }),
+        false,
         false,
     )
     .await?;
@@ -469,6 +474,7 @@ async fn entity_type(
     templates: Value,
     layout: Value,
     allows_image: bool,
+    has_page: bool,
 ) -> laravel::Result<EntityType> {
     let mut entity_type = Box::pin(entity_types::create(
         Names {
@@ -478,6 +484,7 @@ async fn entity_type(
             slug: slug.to_owned(),
         },
         allows_image,
+        has_page,
         serde_json::from_value(properties)?,
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
         Some(serde_json::from_value(layout)?),

@@ -65,7 +65,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     const [step, setStep] = useState(0);
     const form = useForm('post', path, {
         ...emptyName,
-        ...(family.imageOption ? { allows_image: false } : {}),
+        ...(family.recordOptions ? { allows_image: false, has_page: false } : {}),
         properties: [] as PropertyDraft[],
         // Set on the way to step 3, from the properties of step 2.
         header: null as HeaderDraft | null,

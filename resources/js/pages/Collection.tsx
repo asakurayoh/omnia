@@ -10,20 +10,20 @@ import { EntityHrefContext } from '@/components/entities/entity-link';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
-import { ItemCard } from '@/components/items/item-card';
-import { addText, countForm, countText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
+import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
+import { ItemList } from '@/components/items/item-list';
+import { addText, countForm, countText, emptyTitle, itemTitle } from '@/components/items/item-title';
 import { ItemTypePicker } from '@/components/items/item-type-picker';
 import { SelectionBar, SelectionBox } from '@/components/items/selection-panel';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
-import { rememberDeleted, useDeletedItems } from '@/hooks/use-deleted-items';
+import { rememberDeleted, useDeletedRecords } from '@/hooks/use-deleted-records';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import { useItemSelection } from '@/hooks/use-item-selection';
 import { appLayout } from '@/layouts/page-layouts';
-import type { LinkedEntities } from '@/lib/entity-links';
+import { entityPages, type LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
-import { savedImage } from '@/lib/images';
 import { type EntityRef, untitled } from '@/lib/item-header';
 import { commonProperties, type SelectedItem } from '@/lib/item-selection';
 import { entityListHref } from '@/lib/property-filters';
@@ -39,8 +39,6 @@ import type {
     SharedProps,
     StoredLink,
 } from '@/types';
-
-type DeleteTarget = { item: Item; itemType: ItemType };
 
 type Props = {
     /** The type whose items the page shows, or `null` for every item. */
@@ -75,14 +73,14 @@ export default function Collection({
 }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, linkedEntities);
-    const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
-    const nameOf = (item: Item, itemType: ItemType) => itemTitle(itemType, titleValuesOf(item, itemType), t);
+    const nameOf = (item: Item, itemType: ItemType) =>
+        itemTitle(itemType, links.named(itemType.properties, item.values), t);
     const { auth } = usePage<SharedProps>().props;
     const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;
     const types = new Map(itemTypes.map((itemType) => [itemType.id, itemType]));
     const [choosing, setChoosing] = useState(false);
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
-    const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+    const [deleting, setDeleting] = useState<ItemTarget | null>(null);
     const [history, setHistory] = useState<HistoryTarget | null>(null);
 
     /** The page's type, when it shows only its items. */
@@ -105,10 +103,7 @@ export default function Collection({
             },
         ];
     });
-    useDeletedItems(
-        items.data.map(({ id }) => id),
-        () => router.reload(),
-    );
+    useDeletedRecords([...items.data.map(({ id }) => id), ...Object.keys(linkedEntities)], () => router.reload());
     const selection = useItemSelection(itemTypeId, shownItems, items.total);
     const [bulkEditing, setBulkEditing] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState<SelectedItem[] | null>(null);
@@ -197,59 +192,37 @@ export default function Collection({
             {entityFilter}
         </>
     );
-    const properties = new Map(itemTypes.flatMap(({ properties }) => properties).map((one) => [one.id, one]));
-    /** An entity of a card narrows the list to it alone. */
-    const entityHref = ({ id, property }: EntityRef) => {
-        const linking = properties.get(property);
+    const allProperties = itemTypes.flatMap(({ properties }) => properties);
+    const properties = new Map(allProperties.map((property) => [property.id, property]));
+    const pageOf = entityPages(entityTypes, allProperties);
+    /** An entity of a card narrows the list to it alone or, where the list can't be, leads to its page. */
+    const entityHref = (entity: EntityRef) => {
+        const linking = entity.isValue ? undefined : properties.get(entity.property);
 
-        return linking && entityListHref(shownType, linking, id, sort);
+        return (linking && entityListHref(shownType, linking, entity.id, sort)) ?? pageOf(entity);
     };
     const list = (
         <EntityHrefContext value={entityHref}>
-            <ul className="flex flex-col gap-4">
-                {items.data.map((item) => {
-                    const itemType = types.get(item.item_type_id);
-                    if (!itemType) return null;
-                    const name = nameOf(item, itemType);
-
-                    return (
-                        <ItemCard
-                            key={item.id}
-                            path={`/items/${item.id}`}
-                            titleValues={titleValuesOf(item, itemType)}
-                            values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
-                            image={item.image && savedImage(`/items/${item.id}`, item.image)}
-                            itemType={itemType}
-                            hideType={!!shownType}
-                            name={name}
-                            selecting={
-                                selection.active
-                                    ? {
-                                          selected: selection.ids.includes(item.id),
-                                          onToggle: () => selection.toggle(item.id),
-                                      }
-                                    : undefined
-                            }
-                            onEdit={() => setEditing({ type: itemType, record: item })}
-                            onCopy={() => setEditing({ type: itemType, original: item })}
-                            onShowHistory={() => setHistory({ path: `/items/${item.id}`, name })}
-                            onDelete={() => setDeleting({ itemType, item })}
-                        />
-                    );
-                })}
-            </ul>
+            <ItemList
+                items={items.data}
+                itemTypes={itemTypes}
+                links={links}
+                hideType={!!shownType}
+                selectingOf={
+                    selection.active
+                        ? ({ id }) => ({
+                              selected: selection.ids.includes(id),
+                              onToggle: () => selection.toggle(id),
+                          })
+                        : undefined
+                }
+                onEdit={setEditing}
+                onShowHistory={setHistory}
+                onDelete={setDeleting}
+            />
             <Pagination paginator={items} preserveScroll={false} />
         </EntityHrefContext>
     );
-
-    const remove = ({ item, itemType }: DeleteTarget) =>
-        router.delete(`/items/${item.id}`, {
-            preserveScroll: true,
-            onSuccess: () => {
-                rememberDeleted([item.id]);
-                toastItem('deleted', itemType, titleValuesOf(item, itemType), t);
-            },
-        });
 
     return (
         <>
@@ -336,13 +309,7 @@ export default function Collection({
                     onOpenChange={setBulkEditing}
                 />
             </EntityLinksContext>
-            <DeleteDialog
-                target={deleting}
-                title={({ item, itemType }) => t('items.delete_title', { name: nameOf(item, itemType) })}
-                description={() => t('items.delete_description')}
-                onOpenChange={(open) => !open && setDeleting(null)}
-                onConfirm={remove}
-            />
+            <DeleteItemDialog target={deleting} links={links} onClose={() => setDeleting(null)} />
             <DeleteDialog
                 target={bulkDeleting}
                 title={(selected) => t('selection.delete_title', { items: counted(selected) })}

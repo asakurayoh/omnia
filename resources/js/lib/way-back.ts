@@ -1,6 +1,7 @@
 /**
- * The way back from the page of an item to the list it was opened from, with the filters, the order and the page of its
- * address. The tab keeps that address by the path of the item's page, whose own address only has the id.
+ * The way back from the page of an item or an entity to the list it was opened from, with the filters, the order and
+ * the page of its address. The tab keeps that address by the path of the record's page, whose own address only has the
+ * id.
  */
 
 import { forgetKeys } from '@/lib/tab-storage';
@@ -18,7 +19,7 @@ export function forgetListsOnArrival() {
 
 if (typeof window !== 'undefined') forgetListsOnArrival();
 
-/** Keeps the address of the list that the page at `path` is opened from. */
+/** Keeps the address that the page at `path` is opened from, a list or not: only `wayBack` tells. */
 export function rememberList(path: string, address: string) {
     window.sessionStorage.setItem(prefix + path, address);
 }

@@ -31,7 +31,10 @@ type, its page says so, like “No books yet”, with the button to add one.
 
 1. Open the list of the entity, like **Authors**, from the **Entities** menu (see [Open a list of
    entities](entities.md#open-a-list-of-entities)).
-2. In the **Items** column, select the number on its row. A 0 can’t be selected: none of your items uses that entity.
+2. In the **Items** column, select the number on its row. **None** can’t be selected: none of your items uses that
+   entity.
+3. If [the page of the entity](entities.md#open-the-page-of-an-entity) opens, your items are under its properties. To
+   sort them or to select several, select **View in My collection**.
 
 **My collection** then shows only those items, of every type, with the entity under the title, like “Author: Frank
 Herbert”. Select the × beside it to see your whole collection again.
@@ -224,15 +227,17 @@ see [their items](#see-the-items-of-an-author-or-another-entity).
 
 ### Follow an author or another entity
 
-On the cards, a name with a dotted underline is a link to the items that share it. Select it:
+On the cards, a name with a dotted underline is a link, usually to the items that share it. Select it:
 
 - **On the page of a type,** like **Books**, the list keeps only the items with that author, publisher or other entity.
   It replaces the filters you had. The name is a link when the page has a filter for its property.
 - **On All,** the list keeps only the items, of every type, that use it. The name is a link when its property is shared
   between item types.
+- **Anywhere else,** it opens [the page of the entity](entities.md#open-the-page-of-an-entity). The name is a link when
+  the entity has a page.
 
-The [order](#sort-a-list) stays. To see the whole list again, select **Clear all** or, on **All**, the × beside the name
-under the title.
+In a list, the [order](#sort-a-list) stays. To see the whole list again, select **Clear all** or, on **All**, the ×
+beside the name under the title.
 
 ## Open the page of an item
 
@@ -402,8 +407,8 @@ an administrator makes to the item type doesn’t show in it.
 1. On the item’s card or on [its page](#open-the-page-of-an-item), select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection, with its image. This can’t be undone. You stay on the same page of
-your collection, or go to the last one if that was its only item. From the item’s page, you go back to the list.
+The item is removed from your collection, with its image. This can’t be undone. You stay on the same page,
+or go to the last one of the list if that was its only item. From the item’s page, you go back to the list.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.
 

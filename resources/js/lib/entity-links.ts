@@ -1,6 +1,7 @@
 import type { Locale, Translate } from '@/lib/i18n';
 import {
     type CardValues,
+    type EntityRef,
     joinEntities,
     joinEntries,
     plainText,
@@ -39,6 +40,32 @@ export function entityName(
     return title ?? untitled(type?.singular ?? '', t);
 }
 
+/** The address of the page of an entity, when its type gives it one. */
+export function entityPage(type: Pick<EntityType, 'slug' | 'has_page'> | undefined, id: string): string | undefined {
+    return type?.has_page ? `/entities/${type.slug}/${id}` : undefined;
+}
+
+/**
+ * Where an entity that one of `properties` links to, or associates with another, leads: to its page, if any. `shown` is
+ * the entity whose page this is, which leads nowhere.
+ */
+export function entityPages(
+    entityTypes: EntityType[],
+    properties: Pick<Property, 'id' | 'entity_type_id' | 'link_value'>[],
+    shown?: string,
+): (entity: EntityRef) => string | undefined {
+    const types = new Map(entityTypes.map((type) => [type.id, type]));
+    const linking = new Map(properties.map((property) => [property.id, property]));
+
+    return ({ id, property, isValue }) => {
+        if (id === shown) return undefined;
+        const found = linking.get(property);
+        const type = isValue ? found?.link_value?.entity_type_id : found?.entity_type_id;
+
+        return entityPage(types.get(type ?? ''), id);
+    };
+}
+
 /** The title and the subtitle of an entity as plain text; the title is `null` when it's untitled. */
 export type Heading = { title: string | null; subtitle: string };
 
@@ -55,20 +82,27 @@ export type NameOf = (id: string, entityType: string | null | undefined) => stri
 /** An entity as a title or a card shows it, by its id and that of its type. */
 export type ShownEntityOf = (id: string, entityType: string | null | undefined) => ShownEntity;
 
-/** What a card shows of the value associated with an entity: a yes/no is its label, when it's yes. */
-function linkValueText(
+/** What a card shows of the value associated with an entity of `property`: a yes/no is its label, when it's yes. */
+function linkValueSegment(
     value: ItemValue | undefined,
     linkValue: LinkValue,
     entityOf: ShownEntityOf,
     formats: Formats,
-): string {
+    property: string,
+): Segment {
+    const plain = (text: string): Segment => ({ text, secondary: false });
+
     switch (linkValue.kind) {
         case 'boolean':
-            return value === true ? linkValue.label : '';
-        case 'entity':
-            return typeof value === 'string' ? entityOf(value, linkValue.entity_type_id).name : '';
+            return plain(value === true ? linkValue.label : '');
+        case 'entity': {
+            if (typeof value !== 'string') return plain('');
+            const { id, name } = entityOf(value, linkValue.entity_type_id);
+
+            return id === undefined ? plain(name) : { ...plain(name), entity: { id, property, isValue: true } };
+        }
         default:
-            return formatValue(linkValue, String(value ?? ''), formats, uncopiedHyphen);
+            return plain(formatValue(linkValue, String(value ?? ''), formats, uncopiedHyphen));
     }
 }
 
@@ -86,17 +120,25 @@ export function linkSegments(
     fields: EntityField[] = [],
     property = '',
 ): Segment[] {
-    const values = new Map<string, string[]>();
+    const values = new Map<string, Segment[][]>();
     for (const { entity, value } of links.map(readLink)) {
-        const text = linkValue ? linkValueText(value, linkValue, entityOf, formats) : '';
-        values.set(entity, [...(values.get(entity) ?? []), ...(text ? [text] : [])]);
+        const shown = linkValue && linkValueSegment(value, linkValue, entityOf, formats, property);
+        values.set(entity, [...(values.get(entity) ?? []), ...(shown?.text ? [[shown]] : [])]);
     }
 
     return joinEntities(
-        [...values].map(([entity, texts]) =>
+        [...values].map(([entity, shown]) =>
             joinEntries([
                 renderEntity(entityOf(entity, entityType), { property, fields, secondary: false }),
-                ...(texts.length > 0 ? [[{ text: `(${texts.join(', ')})`, secondary: false }]] : []),
+                ...(shown.length > 0
+                    ? [
+                          [
+                              { text: '(', secondary: false },
+                              ...joinEntities(shown, false),
+                              { text: ')', secondary: false },
+                          ],
+                      ]
+                    : []),
             ]),
         ),
         false,

@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::slice;
 
 use laravel::auth::policy;
 use laravel::db;
@@ -67,6 +68,33 @@ impl Entity {
             .appends(order.query()))
     }
 
+    /// A page of the other entities that name this one, by type in the administrator's order, then by title.
+    pub async fn naming(&self) -> laravel::Result<Paginator<Self>> {
+        let entities = Self::query()
+            .filter(records::ENTITIES.naming(self.id))
+            .filter(Self::id.ne(self.id))
+            .order_by(db::raw!(
+                "(SELECT position FROM entity_types WHERE entity_types.id = entity_type_id)"
+            ))
+            .order_by(Self::entity_type_id);
+
+        SortOrder::title().sort(entities).paginate(PER_PAGE).await
+    }
+
+    /// The paths of the pages of those of `ids` that have one.
+    pub async fn pages(ids: &[Ulid]) -> laravel::Result<Vec<String>> {
+        let entities = Self::query()
+            .with(Self::entity_type)
+            .filter(Self::id.is_in(ids))
+            .get()
+            .await?;
+
+        Ok(entities
+            .iter()
+            .filter_map(|entity| entity.entity_type.page_of(entity.id))
+            .collect())
+    }
+
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
     /// the digits of a number, in the order of their sort titles; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
@@ -94,28 +122,37 @@ impl Entity {
     /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header or a
     /// card shows. `item_types` are all the types, with their properties.
     pub async fn linked_to(items: &[Item], item_types: &[ItemType]) -> laravel::Result<LinkedEntities> {
-        let ids = items
-            .iter()
-            .filter_map(|item| {
-                let item_type = item_types.iter().find(|item_type| item_type.id == item.item_type_id)?;
-                Some(entity_ids(&item_type.properties, &item.values))
-            })
-            .flatten()
-            .collect();
-        let fields = item_types.iter().flat_map(ItemType::entity_fields);
-
-        Self::linked(ids, fields.map(|field| field.property).collect()).await
+        Self::linked_to_all((items, item_types), (&[], &[])).await
     }
 
     /// The same for each entity that `entities`, of `entity_type`, name.
     pub async fn linked_to_entities(entities: &[Self], entity_type: &EntityType) -> laravel::Result<LinkedEntities> {
-        let ids = entities
-            .iter()
-            .flat_map(|entity| entity_ids(&entity_type.properties, &entity.values))
-            .collect();
-        let fields = entity_type.entity_fields().map(|field| field.property);
+        Self::linked_to_all((&[], &[]), (entities, slice::from_ref(entity_type))).await
+    }
 
-        Self::linked(ids, fields.collect()).await
+    /// The same for both at once, each with their types.
+    pub async fn linked_to_all(
+        (items, item_types): (&[Item], &[ItemType]),
+        (entities, entity_types): (&[Self], &[EntityType]),
+    ) -> laravel::Result<LinkedEntities> {
+        let of_items = items.iter().filter_map(|item| {
+            let item_type = item_types.iter().find(|item_type| item_type.id == item.item_type_id)?;
+            Some(entity_ids(&item_type.properties, &item.values))
+        });
+        let of_entities = entities.iter().filter_map(|entity| {
+            let entity_type = entity_types.iter().find(|one| one.id == entity.entity_type_id)?;
+            Some(entity_ids(&entity_type.properties, &entity.values))
+        });
+        let fields = item_types
+            .iter()
+            .flat_map(ItemType::entity_fields)
+            .chain(entity_types.iter().flat_map(EntityType::entity_fields));
+
+        Self::linked(
+            of_items.chain(of_entities).flatten().collect(),
+            fields.map(|field| field.property).collect(),
+        )
+        .await
     }
 
     /// The entities `ids`, by id, with their values for the properties `fields`.

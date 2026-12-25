@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { hasDeleted, rememberDeleted } from '@/hooks/use-deleted-items';
+import { hasDeleted, rememberDeleted } from '@/hooks/use-deleted-records';
 
 describe('hasDeleted', () => {
-    it('finds the pages that still show an item deleted since', () => {
+    it('finds the pages that still show a record deleted since', () => {
         expect(hasDeleted(['dune', 'foundation'])).toBe(false);
         rememberDeleted(['dune']);
 

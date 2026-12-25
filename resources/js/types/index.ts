@@ -166,8 +166,8 @@ export type TypeName = {
     slug: string;
 };
 
-/** The whole step: an entity type also says whether its entities can have an image. */
-export type TypeDefinition = TypeName & { allows_image?: boolean };
+/** The whole step: an entity type also says whether its entities can have an image, and have a page. */
+export type TypeDefinition = TypeName & { allows_image?: boolean; has_page?: boolean };
 
 /**
  * A property of an entity type, by id, that what links to an entity shows of it, with the text around its value;
@@ -227,6 +227,8 @@ export type EntityType = TypeName & {
     layout: EntityLayout | null;
     /** Whether its entities can have an image. */
     allows_image: boolean;
+    /** Whether each of its entities has a page. */
+    has_page: boolean;
     /** How many entities have this type; only the Entity types and Entities pages send it. */
     entities_count?: number;
 };

@@ -65,6 +65,13 @@ impl Item {
             .appends(order.query()))
     }
 
+    /// A page of the user's items that name `entity`, by title, for the page of that entity.
+    pub async fn associated_with(user: &User, entity: Ulid) -> laravel::Result<Paginator<Self>> {
+        let items = Self::matching(user, None, Some(entity), &PropertyFilters::default());
+
+        SortOrder::title().sort(items).paginate(PER_PAGE).await
+    }
+
     /// The ids of the items of every page of `Item::of`, or `None` when an action can't take that many.
     pub async fn ids_of(
         user: &User,

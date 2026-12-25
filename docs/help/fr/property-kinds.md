@@ -105,7 +105,8 @@ utilisateurs remplissent ce rôle à côté de chaque acteur. Cette option a ses
 
 La valeur s’affiche sur la carte de l’item, entre parenthèses après l’entité : « Keanu Reeves (Neo, Thomas Anderson) ».
 Un **Oui/Non** affiche son libellé quand il vaut **Oui**, et rien autrement. Les titres et les sous-titres n’affichent
-que les entités. Pour une propriété d’un type d’entité, la valeur se lit dans le formulaire de l’entité.
+que les entités. Pour une propriété d’un type d’entité, la valeur se lit dans le formulaire de l’entité et, si elle en a
+une, sur sa page.
 
 Une propriété a une seule valeur de ce genre au plus. Pour la changer ou la retirer une fois qu’elle est remplie, voir
 la page d’aide **Gérer les types d’items** ou **Gérer les types d’entités**, selon ce que vous gérez.

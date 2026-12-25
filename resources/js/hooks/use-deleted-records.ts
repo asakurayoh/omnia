@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 const deleted = new Set<string>();
 
-/** Remembers items just deleted, for the pages of the history that still have them. */
+/** Remembers items or entities just deleted, by their ids, for the pages of the history that still have them. */
 export function rememberDeleted(ids: string[]) {
     for (const id of ids) deleted.add(id);
 }
@@ -13,10 +13,10 @@ export function hasDeleted(shown: string[]): boolean {
 }
 
 /**
- * Calls `leave` when the page shows an item that was deleted since: **Back** and **Forward** show a page as it was,
- * without asking the server, and everything about that item would then lead to an error.
+ * Calls `leave` when the page shows an item or an entity that was deleted since: **Back** and **Forward** show a page
+ * as it was, without asking the server, and everything about it would then lead to an error.
  */
-export function useDeletedItems(shown: string[], leave: () => void) {
+export function useDeletedRecords(shown: string[], leave: () => void) {
     const isPast = hasDeleted(shown);
 
     useEffect(() => {

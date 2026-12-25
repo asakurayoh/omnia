@@ -34,6 +34,9 @@ pub struct EntityType {
     /// Whether its entities can have an image.
     #[default]
     pub allows_image: bool,
+    /// Whether each of its entities has a page of its own.
+    #[default]
+    pub has_page: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -122,6 +125,16 @@ impl EntityType {
     /// The type with this `id`, with its properties in their order.
     pub async fn find_with_properties(id: Ulid) -> laravel::Result<Self> {
         Self::query().with(Self::properties_in_order()).find_or_fail(id).await
+    }
+
+    /// The path of the page that lists its entities.
+    pub fn page(&self) -> String {
+        format!("/entities/{}", self.slug)
+    }
+
+    /// The path of the page of one of its entities, when the type gives them one.
+    pub fn page_of(&self, entity: Ulid) -> Option<String> {
+        self.has_page.then(|| format!("{}/{entity}", self.page()))
     }
 
     /// The type's properties in their order, to load with it.
@@ -248,6 +261,7 @@ impl ActivityModel for EntityType {
             "sort_title",
             "layout",
             "allows_image",
+            "has_page",
         ])
     }
 

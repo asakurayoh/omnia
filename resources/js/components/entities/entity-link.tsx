@@ -1,19 +1,31 @@
-import { Link } from '@inertiajs/react';
-import { createContext, type ReactNode } from 'react';
+import { type ComponentProps, createContext } from 'react';
 
+import { RecordLink } from '@/components/record-link';
 import type { EntityRef } from '@/lib/item-header';
+import { cn } from '@/lib/utils';
 
 /** Where the entities of the titles and the cards inside lead, if anywhere: without it, they are plain text. */
 export const EntityHrefContext = createContext<(entity: EntityRef) => string | undefined>(() => undefined);
 
-/** A link to an entity, or to what uses it: discreet, unlike the link to a web address. */
-export function EntityLink({ href, children }: { href: string; children: ReactNode }) {
+/**
+ * A link to an entity, or to what uses it: discreet, unlike the link to a web address. `solid` is for the table of the
+ * entities of a type, whose links are what each row is about.
+ */
+export function EntityLink({
+    solid,
+    className,
+    ...props
+}: Omit<ComponentProps<typeof RecordLink>, 'className'> & { solid?: boolean; className?: string }) {
     return (
-        <Link
-            href={href}
-            className="decoration-muted-foreground/40 hover:decoration-foreground/70 focus-visible:decoration-foreground/70 focus-visible:ring-ring/50 rounded-sm underline decoration-dotted decoration-1 underline-offset-4 outline-none hover:decoration-solid focus-visible:ring-[3px] focus-visible:decoration-solid"
-        >
-            {children}
-        </Link>
+        <RecordLink
+            className={cn(
+                'decoration-muted-foreground/40 focus-visible:ring-ring/50 rounded-sm underline decoration-1 underline-offset-4 outline-none focus-visible:ring-[3px]',
+                solid
+                    ? 'hover:decoration-foreground focus-visible:decoration-foreground'
+                    : 'hover:decoration-foreground/70 focus-visible:decoration-foreground/70 decoration-dotted hover:decoration-solid focus-visible:decoration-solid',
+                className,
+            )}
+            {...props}
+        />
     );
 }

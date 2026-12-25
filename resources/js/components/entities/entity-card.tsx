@@ -2,6 +2,7 @@ import { CardHeading } from '@/components/card-heading';
 import { ShownValue } from '@/components/shown-value';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { type LayoutProperty, shownProperties } from '@/lib/item-layout';
+import { cn } from '@/lib/utils';
 import type { TypeHeader } from '@/types';
 
 /**
@@ -25,30 +26,44 @@ export function EntityCardContent({
     titleValues: TitleValues;
     values: CardValues;
 }) {
-    const shown = shownProperties(layout, values).flatMap(
-        (key) => properties.find((property) => property.key === key) ?? [],
-    );
-
     return (
         <div className="flex flex-col gap-4 p-5">
             <CardHeading singular={singular} header={header} values={titleValues} />
-            {shown.length > 0 && (
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
-                    {shown.map(({ key, label, kind }) => (
-                        <div
-                            key={key}
-                            className={
-                                kind === 'long_text' ? 'col-span-2 flex flex-col gap-1 not-first:mt-1.5' : 'contents'
-                            }
-                        >
-                            <dt className="text-muted-foreground">{label}</dt>
-                            <dd className="break-words whitespace-pre-line">
-                                <ShownValue value={values[key]} />
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            )}
+            <EntityProperties layout={layout} properties={properties} values={values} />
         </div>
+    );
+}
+
+/** The properties of the `layout` with a value, on a card or on the page of the entity; nothing without any. */
+export function EntityProperties({
+    layout,
+    properties,
+    values,
+    className,
+}: {
+    layout: string[];
+    properties: Pick<LayoutProperty, 'key' | 'label' | 'kind'>[];
+    values: CardValues;
+    className?: string;
+}) {
+    const shown = shownProperties(layout, values).flatMap(
+        (key) => properties.find((property) => property.key === key) ?? [],
+    );
+    if (shown.length === 0) return null;
+
+    return (
+        <dl className={cn('grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm', className)}>
+            {shown.map(({ key, label, kind }) => (
+                <div
+                    key={key}
+                    className={kind === 'long_text' ? 'col-span-2 flex flex-col gap-1 not-first:mt-1.5' : 'contents'}
+                >
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="break-words whitespace-pre-line">
+                        <ShownValue value={values[key]} />
+                    </dd>
+                </div>
+            ))}
+        </dl>
     );
 }

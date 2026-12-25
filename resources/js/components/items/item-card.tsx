@@ -1,4 +1,3 @@
-import { Link, usePage } from '@inertiajs/react';
 import { CheckIcon, CopyIcon, Maximize2Icon, PencilIcon, PlusIcon } from 'lucide-react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
@@ -6,13 +5,13 @@ import { CardHeading } from '@/components/card-heading';
 import { DeleteButton } from '@/components/delete-button';
 import { ItemImage } from '@/components/items/item-image';
 import { ItemProperties } from '@/components/items/item-properties';
+import { RecordLink } from '@/components/record-link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { cn } from '@/lib/utils';
-import { rememberList } from '@/lib/way-back';
 import type { TypeHeader, ItemAreas, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
@@ -50,7 +49,6 @@ export function ItemCard({
     onDelete: () => void;
 }) {
     const t = useTranslation();
-    const { url } = usePage();
 
     return (
         <li>
@@ -100,7 +98,7 @@ export function ItemCard({
                                 variant="ghost"
                                 size="icon"
                                 aria-label={t('items.open_name', { name })}
-                                render={<Link href={path} onClick={() => rememberList(path, url)} />}
+                                render={<RecordLink href={path} />}
                                 className="text-muted-foreground size-8"
                             >
                                 <Maximize2Icon />

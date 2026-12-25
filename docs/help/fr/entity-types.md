@@ -27,6 +27,8 @@ modifient ses entités : voir [Ajouter et modifier des entités](entities.md).
      forme l’adresse de la page du type, comme `/entities/auteurs`.
    - **Permettre une image**, pour que chaque entité du type puisse en avoir une, comme le portrait d’un auteur ou le
      logo d’un éditeur. L’option est désactivée au départ.
+   - **Page dédiée**, pour que chaque entité du type ait [sa propre page](entities.md#ouvrir-la-page-dune-entité), avec
+     ses propriétés et ce qui l’utilise. L’option est désactivée au départ.
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, un
@@ -155,7 +157,8 @@ Si le texte est **Obligatoire**, décochez d’abord cette case.
 ## Choisir les propriétés affichées
 
 L’étape et la boîte de dialogue **Disposition** déterminent les propriétés qu’affiche la carte d’une entité sous son
-en-tête, et leur ordre. Elles ont deux parties :
+en-tête, et leur ordre. Sa [page dédiée](entities.md#ouvrir-la-page-dune-entité) affiche les mêmes ou, quand la carte
+n’en a aucune, toutes celles qui ont une valeur. Elles ont deux parties :
 
 - **Propriétés disponibles**, d’abord : les propriétés que la carte n’affiche pas. Une propriété laissée là s’affiche
   quand même dans l’en-tête si un gabarit l’utilise.
@@ -171,14 +174,17 @@ avec des valeurs d’exemple.
 
 ## Modifier un type d’entité
 
-Sur la carte du type, **Modifier** ouvre sa définition : noms, genre, slug et image. Renommer un type garde son slug :
-changez le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers l’ancienne ne
-fonctionnent plus.
+Sur la carte du type, **Modifier** ouvre sa définition : noms, genre, slug, image et page dédiée. Renommer un type garde
+son slug : changez le slug vous-même au besoin. Un nouveau slug change l’adresse de la page du type : les liens vers
+l’ancienne ne fonctionnent plus.
 
 Vous pouvez activer ou désactiver **Permettre une image** en tout temps. La désactiver supprime les images des entités
 du type. S’il y en a, Omnia indique d’abord combien : sélectionnez **Désactiver et supprimer** pour continuer, ou
 **Annuler** pour revenir au formulaire. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia
 redemande une confirmation avec le nouveau. Les images supprimées ne peuvent pas être récupérées.
+
+Vous pouvez aussi activer ou désactiver **Page dédiée** en tout temps. La désactiver ne supprime rien : les pages des
+entités, et les liens qui y mènent, reviennent quand vous la réactivez.
 
 Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête**, **Titre de tri** et **Disposition**, chacun dans
 sa boîte de dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant que vous

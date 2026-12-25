@@ -66,14 +66,14 @@ export function EditNameDialog({ type, imageCount = 0, onOpenChange, onSaved }: 
 
 function NameForm({ type, imageCount, onSaved }: { type: ManagedType; imageCount: number; onSaved: () => void }) {
     const t = useTranslation();
-    const { path, imageOption } = useTypeFamily();
+    const { path, recordOptions } = useTypeFamily();
     const { shake, ...shaking } = useShake();
     const form = useForm({
         singular: type.singular,
         plural: type.plural,
         gender: type.gender,
         slug: type.slug,
-        ...(imageOption ? { allows_image: type.allows_image } : {}),
+        ...(recordOptions ? { allows_image: type.allows_image, has_page: type.has_page } : {}),
     });
     /** How many images saving would delete, while the dialog asks about it. */
     const [imagesToDelete, setImagesToDelete] = useState<number | null>(null);
