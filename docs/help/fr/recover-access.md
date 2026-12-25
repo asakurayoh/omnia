@@ -45,7 +45,7 @@ sudo -u omnia ./omnia user:email ancienne@example.com nouvelle@example.com
 La commande nomme le compte et demande une confirmation. Ensuite :
 
 - le compte se connecte avec la nouvelle adresse, par code ou avec le compte Google de cette adresse;
-- son compte Google est délié, et il est déconnecté partout;
+- son compte Google est délié, il est déconnecté partout, et ses assistants IA sont déconnectés;
 - les liens déjà envoyés par courriel pour ce compte cessent de fonctionner, y compris les liens
   **Ce n’était pas moi** envoyés à l’ancienne adresse.
 

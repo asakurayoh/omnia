@@ -1,7 +1,7 @@
 # Activity log
 
-The activity log records who did what: sign-ins and sign-outs, users and their email changes, settings changes, changes
-to item types, entity types and their properties, and the items and entities users add, edit and delete. Users with the
+The activity log records who did what: sign-ins and sign-outs, connected AI assistants, users and their email changes, settings
+changes, changes to item types, entity types and their properties, and the items and entities users add, edit and delete. Users with the
 `view activity log` permission read it on [`/activity-log`](#the-page), and every user reads the changes of their own
 items, and of any entity, in its [history](#the-history-of-an-item-or-an-entity). Entries are kept for a year, those of
 items and entities [as long as these exist](#retention).
@@ -19,10 +19,11 @@ Each entry belongs to a log, one of the page's [filters](#the-filters) (`LogName
 | `security` | `signed_in` | A code or a Google account signs a user in; `method` is `code` or `google` | `actions::security_log` |
 | `security` | `signed_out` | **Log out** | `actions::security_log` |
 | `security` | `email_change_requested`, `email_change_cancelled` | A user asks to [change their email](profile.md), or cancels the change | `actions::email_changes` |
-| `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere | `actions::email_changes` |
-| `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the user is signed out everywhere | `actions::email_changes` |
-| `users` | `updated` | A user is renamed or chooses another [theme](profile.md#the-theme), or their Google account is linked | `User` model events |
-| `settings` | `updated` | The language or the Google client changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
+| `security` | `email_change_confirmed`, `email_change_reverted` | The confirmation link, or the "It wasn't me" link, changes the email; the user is signed out everywhere, and their AI assistants are disconnected without an entry of their own | `actions::email_changes` |
+| `security` | `email_replaced` | [`user:email`](profile.md#from-the-command-line) gives a user another address; the same follows | `actions::email_changes` |
+| `security` | `assistant_connected`, `assistant_disconnected` | A user connects or disconnects an [AI assistant](mcp.md), or Omnia ends its access, but for a change of email; `name` and `can_write`, and a `reason` when the user didn't ask: `token_reused` or `unused`, the latter by **[Console]** with the name of its `user` | `actions::assistants` |
+| `users` | `updated` | A user is renamed, chooses another [theme](profile.md#the-theme) or [picture](profile.md#the-picture), or changes the visible area of their image, or their Google account is linked | `User` model events; `actions::profile_pictures` for the picture |
+| `settings` | `updated` | The language, the Google client or whether [AI assistants](mcp.md) are enabled changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
 | `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header, its sort title and its card layout too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `shared_property_added`, `shared_property_removed` | A [shared property](item-types.md#shared-properties) is added to a type or removed from it; the entry is about the type. A property of a type that becomes shared has an `updated` entry instead | `ItemTypeProperty` model events, renamed by `before_activity_logged` |
 | `item_types` | `created`, `updated`, `deleted`, `unshared` | A shared property is created, changed for every type, deleted or no longer shared; the types get no entry of their own, unless the change takes something out of their header, their sort title or their card (`updated`) | `SharedProperty` model events for `created` and `deleted`; `actions::shared_properties` |
@@ -47,24 +48,27 @@ Each entry has:
   changed. A creation records the new values, a deletion the last ones.
 - **Properties.** Item type, entity type, property and user entries keep the subject's `name` (a type's plural, a
   property's label, a user's name), so the log names it even once it's renamed or deleted; an entry about a type that
-  gets or loses a shared property keeps the property's label instead. A user entry also keeps their `email`. A property
-  also keeps its `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's
-  entry keeps the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type
-  that no longer allows an image, the number of images deleted (`images`). The entry of a property that no longer
-  [associates the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of
-  entities, that lost theirs (`values_deleted`), and so does that of a deleted
-  [gallery](item-types.md#deleting-a-gallery). The `unshared` entry of a shared property keeps the names of the types
-  that got their own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`,
-  `singular` and `gender`, and the `labels` of its properties by id, so it names its type and the changed values once
-  the type or its properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the
-  item or entity has after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or
-  `removed`) and how many images each gallery gained and lost (`galleries`), never the images themselves, the titles of
-  the `entities` it links to, as they were, and the label and kind of the values associated with them (`link_values`),
-  the ids of those that hold a date (`dates`), and the [links to other items](items.md#activity-log) that changed, with
-  their titles (`links` and `items`). The `merged` entry has [properties of its own](entities.md#activity-log) instead.
-  Sign-in and sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email` and the
-  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
-  (`google_unlinked`).
+  gets or loses a shared property keeps the property's label instead. A user entry also keeps their `email` and, when
+  their image changes, what happened to it (`image`: `added`, `replaced` or `removed`). A property also keeps its
+  `item_type_id` or `entity_type_id`, and the page names its type while the type exists. A deleted type's entry keeps
+  the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type that no
+  longer allows an image, the number of images deleted (`images`). The entry of a property that no longer [associates
+  the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of entities, that
+  lost theirs (`values_deleted`), and so does that of a deleted [gallery](item-types.md#deleting-a-gallery). The
+  `unshared` entry of a shared property keeps the names of the types that got their own (`item_types`). An item or
+  entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of its
+  properties by id, so it names its type and the changed values once the type or its properties are renamed or gone (see
+  [items](items.md#activity-log)). It also keeps the `title` the item or entity has after the change, `null` when it's
+  untitled, what happened to the `image` (`added`, `replaced` or `removed`) and how many images each gallery gained and
+  lost (`galleries`), never the images themselves, the titles of the `entities` it links to, as they were, and the label
+  and kind of the values associated with them (`link_values`), the ids of its date properties (`dates`), whose values
+  the page shows in words, and the [links to other items](items.md#activity-log) that changed, with their titles
+  (`links` and `items`). The `merged` entry has [properties of its own](entities.md#activity-log) instead. Sign-in and
+  sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email` and the `new_email`; a
+  confirmed, reverted or replaced email also says whether its Google account was unlinked (`google_unlinked`).
+- **The assistant,** for what an [AI assistant](mcp.md) does: `mcp::answer` runs the calls in
+  `activity_log::through_assistant`, which adds its name, as `assistant`, to every item's and entity's entry. The author
+  stays its user.
 
 Some things are never recorded:
 
@@ -191,10 +195,11 @@ components of `resources/js/components/activity-log/`:
 - **Muted lines** give the rest: the IP address, “Header changed” or “Sort title changed”, the number of items deleted
   with a type, the numbers of items and entities changed by a merge, or what a property that [links to
   entities](item-types.md#properties-that-link-to-entities) or [to items](item-types.md#properties-that-link-to-items),
-  or that has [rules](item-types.md#rules), was, once added or deleted. A number whose [default
-  filter](item-types.md#default-filter) is **Between** says so then too, and so does a
-  [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable), or not,
-  unlike others of its kind. A property that is no longer shared names the types that kept it.
+  or that has [rules](item-types.md#rules), was, once added or deleted. A number or a date whose [default
+  filter](item-types.md#default-filter) is **Between** says so then too, and
+  so does a [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable),
+  or not, unlike others of its kind. A property that is no longer shared names the types that kept it. A change made by
+  an AI assistant says “Through Claude”.
 
 ## The history of an item or an entity
 
@@ -214,9 +219,9 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `galleries`, `links`, `items` and
-  `merged` (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A property that the
-  dialog must show has to be added there; one that identifies someone never is;
+- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `galleries`, `links`, `items`,
+  `merged` and `assistant` (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A
+  property that the dialog must show has to be added there; one that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the
   `view activity log` permission. Otherwise the key itself is missing. An item's history never has it, since only its
   owner changes it.

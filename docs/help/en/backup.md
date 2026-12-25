@@ -6,12 +6,12 @@ permission: manage settings
 
 # Back up and restore
 
-An Omnia lives in three places: its PostgreSQL database, the images of the items and the entities, and the `.env` file.
-The last two are in its folder. Back up all three, and you can rebuild Omnia on any server.
+An Omnia lives in three places: its PostgreSQL database, its images, and the `.env` file. The last two are in its
+folder. Back up all three, and you can rebuild Omnia on any server.
 
 - **The database** holds the users, the settings, the item types and their items, the entity types and their entities,
   and the activity log.
-- **The images** of the items and the entities, those of their galleries included, are files, in
+- **The images** of the items, the entities and the users’ profiles, those of the galleries included, are files, in
   `storage/app/private/images/`.
 - **The `.env` file** holds the server’s settings, above all `APP_KEY`. Without that key, Omnia can’t read the secrets
   saved in the settings, like the Google client secret, and everyone is signed out.
@@ -53,8 +53,8 @@ Copy their folder right after the database, as a user who can read it:
 sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --directory=/opt/omnia/storage/app/private images
 ```
 
-Run it as often as the database’s backup, after it. The folder exists once an item or an entity has had an image. The
-originals may hold the place where a photo was taken: protect this copy as well as the database’s.
+Run it as often as the database’s backup, after it. The folder exists once an item, an entity or a user has had an
+image. The originals may hold the place where a photo was taken: protect this copy as well as the database’s.
 
 Only the originals are needed: Omnia can make the reduced images, `128.webp`, `256.webp` and `384.webp`, again. To leave
 them out, add `--exclude=128.webp --exclude=256.webp --exclude=384.webp` before `images`.
@@ -98,12 +98,12 @@ If you lost `APP_KEY`, see [Get back into Omnia](recover-access.md#the-encryptio
    sudo chown -R omnia: /opt/omnia/storage
    ```
 
-   Without them, the items and the entities keep everything else, but their images don’t show.
+   Without them, everything else is there, but the images don’t show.
 
 5. Update the tables: `sudo -u omnia ./omnia migrate --force`. When the program is newer than the backup, it brings
    the tables up to date; otherwise, it changes nothing.
 6. If the copy of the images holds only the originals, make the reduced images again:
-   `sudo -u omnia ./omnia images:regenerate`. It names the items and the entities whose original is missing or can’t be
-   read.
+   `sudo -u omnia ./omnia images:regenerate`. It names the items, the entities and the users whose original is
+   missing or can’t be read.
 7. Start Omnia: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`. On a new server, first create its
    units, as in [Run it as services](install.md#5-run-it-as-services).
