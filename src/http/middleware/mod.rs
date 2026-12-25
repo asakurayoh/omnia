@@ -1,5 +1,6 @@
 mod activity_causer;
 mod assets;
+mod assistants;
 mod dev_toolbar;
 mod diagnostics;
 mod handle_inertia_requests;
@@ -10,6 +11,7 @@ mod spam;
 
 pub use activity_causer::{attribute_activity, skip_activity_log};
 pub use assets::keep_built_assets;
+pub use assistants::require_assistants;
 pub use dev_toolbar::remember_dev_toolbar_choice;
 pub use diagnostics::show_diagnostics;
 pub use handle_inertia_requests::HandleInertiaRequests;
