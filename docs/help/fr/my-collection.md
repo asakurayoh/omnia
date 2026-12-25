@@ -47,8 +47,7 @@ n’utilise l’entité, la page indique « Aucun item correspondant » : sélec
 ## Ajouter un item
 
 1. Sur la page d’un type, sélectionnez son bouton, comme **Ajouter un livre** : son formulaire s’ouvre aussitôt. Sous
-   **Tout**, sélectionnez **Ajouter un item à ma collection**. Dès qu’il y a des items, le bouton se trouve à droite du
-   titre de la page.
+   **Tout**, sélectionnez **Ajouter un item**. Dès qu’il y a des items, le bouton se trouve à droite du titre de la page.
 2. Sous **Tout**, s’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire
    s’ouvre aussitôt.
 3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre » ou « Nouvel album ». Il a un champ par
