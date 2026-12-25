@@ -289,7 +289,8 @@ Vous pouvez changer ou retirer la valeur qu’une propriété associe à chaque 
 quand des items l’utilisent. Si vous décochez **Associer une valeur à chaque entité** ou **Plusieurs valeurs**, ou
 changez le **Type de la valeur** ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous
 enregistrez les propriétés, Omnia indique combien d’items en ont : sélectionnez **Enregistrer et supprimer** pour
-supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propriétés. Les entités restent dans les
+supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propriétés. Si ce nombre a augmenté
+entre-temps, rien n’est enregistré et Omnia redemande une confirmation avec le nouveau. Les entités restent dans les
 items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur**, ou son format, ses
 longueurs et ses limites, ne supprime rien.
 

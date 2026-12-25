@@ -144,7 +144,8 @@ fonctionnent plus.
 
 Vous pouvez activer ou désactiver **Permettre une image** en tout temps. La désactiver supprime les images des entités
 du type. S’il y en a, Omnia indique d’abord combien : sélectionnez **Désactiver et supprimer** pour continuer, ou
-**Annuler** pour revenir au formulaire. Les images supprimées ne peuvent pas être récupérées.
+**Annuler** pour revenir au formulaire. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia
+redemande une confirmation avec le nouveau. Les images supprimées ne peuvent pas être récupérées.
 
 Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête** et **Disposition**, chacun dans sa boîte de
 dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant
@@ -157,7 +158,8 @@ valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d
 Si vous décochez **Associer une valeur à chaque entité** ou **Plusieurs valeurs**, ou changez le **Type de la valeur**
 ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous enregistrez les propriétés, Omnia
 indique combien d’entités en ont : sélectionnez **Enregistrer et supprimer** pour supprimer ces valeurs, ou **Annuler**
-pour revenir aux propriétés. Les entités restent liées. Les valeurs supprimées ne peuvent pas être récupérées.
+pour revenir aux propriétés. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia redemande une
+confirmation avec le nouveau. Les entités restent liées. Les valeurs supprimées ne peuvent pas être récupérées.
 
 Quand vous supprimez une propriété que l’en-tête utilise, ou la changez de sorte qu’elle ne peut plus faire partie d’un
 titre ni d’un sous-titre, parce que son type devient **Texte long**, **Oui/Non** ou **Lien**, ou parce qu’elle mène
