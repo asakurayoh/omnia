@@ -3,8 +3,9 @@ import type { Translate } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
 import { withSides } from '@/lib/item-links';
 import { formatError, isFormatError, maxTextLength, ruleError } from '@/lib/property-rules';
+import { typeRuleErrors } from '@/lib/type-rules';
 import { addressText, isWebAddress, maxAddressLength, typedUrl } from '@/lib/web-address';
-import type { ItemValue, Property, PropertyKind, SavedImage, StoredLink, WebAddress } from '@/types';
+import type { ItemValue, Property, PropertyKind, SavedImage, StoredLink, TypeRule, WebAddress } from '@/types';
 
 /**
  * The value of each field as the form of an item or an entity holds it: the text typed, even for a number, `yes`, `no`
@@ -179,13 +180,15 @@ export function acceptedNames(properties: Property[], draft: Draft, accepted: Ac
  * then a value in a required field, empty as the server sees it, then the rules of the property. A number input reports
  * text it can't read as empty: `unreadable` tells, by name, which ones hold such text. A value in `accepted` may have
  * the wrong format, and nothing else wrong. The errors of a web address are under `values.<property id>.url` and
- * `values.<property id>.text`.
+ * `values.<property id>.text`. The `rules` between the properties add theirs, as `typeRuleErrors` keys them, where a
+ * value has none of its own.
  */
 export function draftErrors(
     properties: Property[],
     draft: Draft,
     unreadable: (name: string) => boolean,
     accepted: Accepted = [],
+    rules: TypeRule[] | null = null,
 ): Record<string, string> {
     const values = valuesOf(properties, draft);
     const acceptedHere = new Set(acceptedNames(properties, draft, accepted));
@@ -206,7 +209,7 @@ export function draftErrors(
         return error && !(isFormatError(error) && acceptedHere.has(name)) ? [[`values.${name}`, error]] : [];
     };
 
-    return Object.fromEntries(
+    const own = Object.fromEntries(
         properties.flatMap((property) => {
             const value = values[property.id];
             if (isWebAddress(value)) return addressErrors(property.id, value);
@@ -219,6 +222,8 @@ export function draftErrors(
             return [...check(property.id, property, value), ...ofRows];
         }),
     );
+
+    return { ...typeRuleErrors(rules, properties, values, unreadable), ...own };
 }
 
 function addressErrors(property: string, { url: typed, text = '' }: WebAddress): [string, string][] {

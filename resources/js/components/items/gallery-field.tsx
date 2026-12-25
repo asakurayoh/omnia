@@ -13,7 +13,7 @@ import { type Translate, useTranslation } from '@/lib/i18n';
 import { imageTypes, previewOf, refusalOf, savedImage, type ShownImage } from '@/lib/images';
 import { reorder } from '@/lib/reorder';
 import { type SentImage, sendImage } from '@/lib/send-image';
-import { cn } from '@/lib/utils';
+import { cn, describedByAll } from '@/lib/utils';
 import type { SavedImage } from '@/types';
 
 /** An image on its way to the server, or waiting for the one before it. */
@@ -73,6 +73,7 @@ export function GalleryField({
     onSending,
     required,
     invalid,
+    describedBy,
     goneRows,
 }: {
     /** Its label is `<id>-label`. */
@@ -87,6 +88,8 @@ export function GalleryField({
     onSending: (sending: boolean) => void;
     required: boolean;
     invalid: boolean;
+    /** The id of a message about it elsewhere in the form. */
+    describedBy?: string;
     /** The positions of the images that the server no longer has. */
     goneRows: number[];
 }) {
@@ -208,7 +211,7 @@ export function GalleryField({
             id={id}
             role="group"
             aria-labelledby={`${id}-label`}
-            aria-describedby={descriptionId}
+            aria-describedby={describedByAll(descriptionId, describedBy)}
             className="flex min-w-0 flex-col gap-2"
         >
             <input

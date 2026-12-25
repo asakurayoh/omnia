@@ -1,6 +1,4 @@
-use laravel::db::{self, Transaction};
-
-use crate::models::Titles;
+use laravel::db::Transaction;
 
 /// The links between the items of a user, and the properties that make them. See `docs/items.md#links-to-other-items`.
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
@@ -49,11 +47,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         tx.query(statement).statement().await?;
     }
 
-    // The titles and the sort titles of the migrations before: only the application knows what a type makes, and it
-    // reads the types with these columns. A new installation has nothing to fill.
-    if db::table("items").exists().await? || db::table("entities").exists().await? {
-        Titles::lock().await?.refresh_all().await?;
-    }
+    // Nothing fills the titles here, as in `2026_12_24_000001_sort_lists`.
 
     Ok(())
 }

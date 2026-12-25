@@ -12,7 +12,7 @@ use spatie_activitylog::without_logging;
 use crate::actions::entity_types::Names;
 use crate::actions::images::ImageChange;
 use crate::actions::{entities, entity_types, galleries, item_types, items, shared_properties};
-use crate::models::{EntityType, Gender, ItemType, SentValues, SharedProperty, TypeProperty, User};
+use crate::models::{EntityType, Gender, ItemType, PropertyFields, SentValues, SharedProperty, TypeProperty, User};
 
 const PEPPER_CARROT: &[u8] = include_bytes!("images/pepper-carrot-3.jpg");
 const DAVID_REVOY: &[u8] = include_bytes!("images/david-revoy.jpg");
@@ -534,7 +534,7 @@ async fn item_type(
         plural.to_owned(),
         gender,
         slug.to_owned(),
-        serde_json::from_value(properties)?,
+        serde_json::from_value::<Vec<PropertyFields>>(properties)?.into(),
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
         Some(serde_json::from_value(layout)?),
     ))
@@ -548,8 +548,8 @@ async fn item_type(
 async fn share_with(item_type: &mut ItemType, shared: &SharedProperty, mut layout: Value) -> laravel::Result<()> {
     let mut properties: Vec<Value> = item_type.properties.iter().map(|property| json!(property)).collect();
     properties.push(json!({ "shared_property_id": shared.id }));
-    let properties = serde_json::from_value(properties.into())?;
-    Box::pin(item_types::replace_properties(item_type, properties, &[], &[])).await?;
+    let properties: Vec<PropertyFields> = serde_json::from_value(properties.into())?;
+    Box::pin(item_types::replace_properties(item_type, properties.into(), &[], &[])).await?;
 
     if let Some(left) = layout["left"].as_array_mut() {
         left.insert(0, json!(shared.slug));
@@ -576,7 +576,7 @@ async fn entity_type(
         },
         allows_image,
         has_page,
-        serde_json::from_value(properties)?,
+        serde_json::from_value::<Vec<PropertyFields>>(properties)?.into(),
         serde_json::from_value(json!({ "subtitle_position": "below", "templates": templates }))?,
         Some(serde_json::from_value(layout)?),
     ))

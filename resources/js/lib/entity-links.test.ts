@@ -59,6 +59,7 @@ const author: EntityType = {
     },
     sort_title: null,
     layout: null,
+    validation: null,
     allows_image: false,
     has_page: false,
 };

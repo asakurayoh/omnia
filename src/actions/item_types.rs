@@ -13,7 +13,8 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
     AcceptedDeletion, FieldChoices, Gender, HeaderFields, Item, ItemType, ItemTypeProperty, LayoutFields,
-    LinkedItemTypes, LogName, PropertyFields, SharedProperty, SortTitle, Titles, named, named_fields,
+    LinkedItemTypes, LogName, PropertyFields, SentProperties, SharedProperty, SortTitle, Titles, TypeRules, named,
+    named_fields,
 };
 use crate::support::messages::naming;
 
@@ -24,7 +25,7 @@ pub async fn create(
     plural: String,
     gender: Gender,
     slug: String,
-    mut properties: Vec<PropertyFields>,
+    mut properties: SentProperties,
     header: HeaderFields,
     layout: Option<LayoutFields>,
 ) -> laravel::Result<ItemType> {
@@ -32,17 +33,22 @@ pub async fn create(
 
     // The header and the layout name their properties by id: the new properties get theirs now, so the type is
     // created with them.
-    let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
+    let ids: Vec<Ulid> = properties.fields.iter().map(|_| str::ulid()).collect();
 
     db::transaction(async move |_| {
-        SharedProperty::hold(&properties).await?;
-        ItemType::hold(&linked_types(&properties)).await?;
-        SharedProperty::fill(&mut properties, &[]).await?;
-        let named = named_fields(&properties, &ids);
+        SharedProperty::hold(&properties.fields).await?;
+        ItemType::hold(&linked_types(&properties.fields)).await?;
+        SharedProperty::fill(&mut properties.fields, &[]).await?;
+        let named = named_fields(&properties.fields, &ids);
         let choices = FieldChoices::linked_by(&named).await?;
         let header = header.resolve(&named, &choices)?;
         let layout = match layout {
             Some(layout) => layout.resolve(&named, &choices)?,
+            None => None,
+        };
+        // They come with the type: saving its properties finds them already there.
+        let validation = match properties.validation.take() {
+            Some(rules) => TypeRules::resolve(rules, &named)?,
             None => None,
         };
         let mut item_type = create!(ItemType {
@@ -53,6 +59,7 @@ pub async fn create(
             position,
             header,
             layout,
+            validation,
         })
         .await?;
         item_type.save_properties(properties, ids, &[], &[]).await?;
@@ -69,15 +76,15 @@ pub async fn create(
 /// `delete_images` does.
 pub async fn replace_properties(
     item_type: &mut ItemType,
-    properties: Vec<PropertyFields>,
+    properties: SentProperties,
     delete_values: &[AcceptedDeletion],
     delete_images: &[AcceptedDeletion],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        SharedProperty::hold(&properties).await?;
+        SharedProperty::hold(&properties.fields).await?;
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse. The types that
         // they link to can't be deleted either.
-        let mut held = linked_types(&properties);
+        let mut held = linked_types(&properties.fields);
         held.push(item_type.id);
         ItemType::hold(&held).await?;
         lock(item_type).await?;

@@ -30,6 +30,7 @@ shared:
 | `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts. Whether a property has one is its [`filterable`](item-types.md#filterable) |
 | `src/models/sort_order.rs` | `SortOrder`, the [order](items.md#sort-order) of a list of items or of entities. Whether a property is among the choices is its [`sortable`](item-types.md#sortable) |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
+| `src/models/type_rules.rs` | `TypeRules`, the [validation rules](item-types.md#validation-rules) between the properties of a type, and `TypeRuleFields`, a rule as a form sends it |
 | `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |
 | `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that another type shows, and `LinkedEntity`, the entity it takes them from |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation; `HeadedType`, a type whose header gives a title and a subtitle |
@@ -224,7 +225,7 @@ is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the c
 
 | Field | What |
 | --- | --- |
-| `texts` | The prefix of the texts that name an item or an entity, `item_types` or `entity_types`. The texts both share are under `types`, `properties`, `header`, `sort_title`, `entity_fields` and `layout` |
+| `texts` | The prefix of the texts that name an item or an entity, `item_types` or `entity_types`. The texts both share are under `types`, `properties`, `header`, `sort_title`, `type_rules`, `entity_fields` and `layout` |
 | `path` | The address of the page and of its requests |
 | `areas`, `moves` | The areas of the card in the **Layout** step, and where the arrow keys take a property from each |
 | `emptyLayout`, `layoutField` | A layout with nothing placed, and the layout as the server takes it |

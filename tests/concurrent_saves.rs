@@ -1147,7 +1147,7 @@ async fn an_image_sent_goes_to_a_single_gallery_and_none_loses_nor_leaves_its_fi
                         }
                         // Later each time, so that it falls at every step of the saves.
                         sleep((round * 2).milliseconds()).await;
-                        item_types::replace_properties(&mut item_type, vec![title], &[], &accepted).await
+                        item_types::replace_properties(&mut item_type, vec![title].into(), &[], &accepted).await
                     }),
                 )
             }),
@@ -1357,7 +1357,7 @@ async fn a_type_deleted_while_items_link_to_its_own_leaves_no_link(app: Applicat
                 sleep((round % 6).milliseconds()).await;
                 as_console(item_types::delete(films.clone())).await
             },
-            as_console(item_types::replace_properties(&mut naming, fields, &[], &[])),
+            as_console(item_types::replace_properties(&mut naming, fields.into(), &[], &[])),
         );
         if let Err(error) = saved {
             assert_refused(Err(error), Ok(()), &["errors.invalid"]);

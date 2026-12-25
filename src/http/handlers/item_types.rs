@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use crate::actions::item_types;
 use crate::models::{
     EntityType, Gender, HeaderFields, Item, ItemLink, ItemType, ItemTypePolicy, LayoutFields, PropertyFields,
-    SharedProperty, Slug, User,
+    SentProperties, SharedProperty, Slug, TypeRuleFields, User,
 };
 use crate::support::toast;
 
@@ -56,6 +56,9 @@ pub struct StoreItemType {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
+    /// What the properties require of each other, by slug.
+    #[validate(max_items(100).message("errors.invalid"), invalid = "errors.invalid")]
+    validation: Option<Vec<TypeRuleFields>>,
     #[validate(required.message("errors.required"))]
     header: HeaderFields,
     /// Left out, the type's cards show nothing under their header.
@@ -68,7 +71,10 @@ pub async fn store(Valid(form): Valid<StoreItemType>) -> laravel::Result<Redirec
         form.plural,
         form.gender,
         form.slug,
-        form.properties,
+        SentProperties {
+            fields: form.properties,
+            validation: form.validation,
+        },
         form.header,
         form.layout,
     )

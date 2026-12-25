@@ -78,8 +78,10 @@ vue](my-collection.md#enregistrer-vos-filtres-comme-vue), que personne d’autre
 1. Sélectionnez le bouton d’ajout, comme **Ajouter un auteur**. Il est à droite du titre de la page, ou au milieu de la
    page quand la liste est vide.
 2. Remplissez le formulaire. Il a un champ par propriété du type; un champ dont le libellé est suivi d’un `*` exige une
-   valeur. Les champs sont ceux d’un item : voir [Remplir les champs](my-collection.md#remplir-les-champs). Si les
-   administrateurs le permettent pour le type, le formulaire a aussi une place pour [une image](#ajouter-une-image).
+   valeur. Les champs sont ceux d’un item : voir [Remplir les champs](my-collection.md#remplir-les-champs). Certains
+   peuvent [dépendre les uns des autres](my-collection.md#quand-des-champs-dépendent-les-uns-des-autres), comme un nom
+   ou un pseudonyme. Si les administrateurs le permettent pour le type, le formulaire a aussi une place pour [une
+   image](#ajouter-une-image).
 3. Sélectionnez **Ajouter**.
 
 Un message le confirme, comme « Auteur **Frank Herbert** ajouté. », et la liste s’ouvre à la page où se trouve la

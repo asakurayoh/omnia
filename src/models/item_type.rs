@@ -13,7 +13,7 @@ use spatie_permission::HasRoles;
 
 use crate::models::{
     AcceptedDeletion, EntityField, FieldChoices, HeadedType, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName,
-    PropertyFields, SavedProperties, SharedProperty, SortTitle, User, named, permissions,
+    PropertyFields, SavedProperties, SentProperties, SharedProperty, SortTitle, TypeRules, User, named, permissions,
 };
 use crate::models::{link, property};
 use crate::support::messages::naming;
@@ -39,6 +39,8 @@ pub struct ItemType {
     /// What the lists sort by in the order of titles, instead of the title then the subtitle of the header.
     pub sort_title: Option<SortTitle>,
     pub layout: Option<ItemTypeLayout>,
+    /// What its properties require of each other.
+    pub validation: Option<TypeRules>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -150,7 +152,8 @@ impl ItemType {
     /// label. The header drops the properties deleted or no longer fit for it, unless that leaves a template without a
     /// title, and the fields of a property that links to another entity type, or to none; the sort title drops those
     /// that no longer fit it, and the layout these fields too, and the properties deleted; a new property is in no
-    /// area. Run it in a transaction, as `actions::item_types` does: a field that fails returns the validation error
+    /// area. The rules drop the same properties, and each goes once it has too few left; those of the form replace
+    /// them. Run it in a transaction, as `actions::item_types` does: a field that fails returns the validation error
     /// after earlier fields were written. New properties take their ids from `new_ids`, in their order, then fresh
     /// ones. A change that no longer fits the values associated with the entities of a property deletes them, once
     /// `delete_values` accepts as many, and deleting a gallery deletes its images, once `delete_images` does. A
@@ -158,7 +161,7 @@ impl ItemType {
     /// makes one of it.
     pub async fn save_properties(
         &mut self,
-        mut fields: Vec<PropertyFields>,
+        SentProperties { mut fields, validation }: SentProperties,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[AcceptedDeletion],
         delete_images: &[AcceptedDeletion],
@@ -167,7 +170,11 @@ impl ItemType {
         SharedProperty::fill(&mut fields, &existing).await?;
         self.check_shared_slugs(&fields)?;
         let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values, delete_images).await?;
-        saved.titles = self.forget_properties_gone().await?;
+        let validation = match validation {
+            Some(rules) => TypeRules::resolve(rules, &named(&self.properties().get().await?))?,
+            None => self.validation.clone(),
+        };
+        saved.titles = self.fit_to_properties(validation).await?;
 
         Ok(saved)
     }
@@ -185,10 +192,17 @@ impl ItemType {
         Ok(())
     }
 
-    /// Take out of the header, the sort title and the layout what no longer fits the type's properties, or those of the
-    /// entity types they link to. One update for all, so that a save that changes several is one entry of the activity
-    /// log. Returns whether the header or the sort title changed.
+    /// Take out of the header, the sort title, the layout and the rules what no longer fits the type's properties, or
+    /// those of the entity types they link to. One update for all, so that a save that changes several is one entry of
+    /// the activity log. Returns whether the header or the sort title changed.
     pub async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
+        let validation = self.validation.clone();
+
+        self.fit_to_properties(validation).await
+    }
+
+    /// The same, with these rules in place of its own.
+    async fn fit_to_properties(&mut self, validation: Option<TypeRules>) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
         let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
@@ -203,11 +217,13 @@ impl ItemType {
             .layout
             .clone()
             .and_then(|layout| layout.keeping(&properties, &choices));
-        if titles_changed || layout != self.layout {
+        let validation = validation.and_then(|rules| rules.keeping(&properties));
+        if titles_changed || layout != self.layout || validation != self.validation {
             update!(self {
                 header,
                 sort_title,
-                layout
+                layout,
+                validation,
             })
             .await?;
         }
@@ -278,6 +294,7 @@ impl ActivityModel for ItemType {
             "header",
             "sort_title",
             "layout",
+            "validation",
         ])
     }
 

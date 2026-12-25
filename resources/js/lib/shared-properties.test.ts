@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { fieldChoices } from '@/lib/entity-fields';
-import { addableShared, draftOfShared, sharedPartOf, typesLosingDisplay, withShared } from '@/lib/shared-properties';
-import type { Property, PropertyDraft, SharedProperty } from '@/types';
+import {
+    addableShared,
+    draftOfShared,
+    sharedPartOf,
+    typesLosingDisplay,
+    typesLosingRules,
+    withShared,
+} from '@/lib/shared-properties';
+import type { Property, PropertyDraft, SharedProperty, TypeRule } from '@/types';
 
 const year: SharedProperty = { id: 'shared-year', label: 'Year', slug: 'year', kind: 'number' };
 const rating: SharedProperty = { id: 'shared-rating', label: 'Rating', slug: 'rating', kind: 'number' };
@@ -108,5 +115,26 @@ describe('typesLosingDisplay', () => {
 
         expect(losing({ left: ['films-year'], wide: [] }).length).toBe(1);
         expect(losing({ left: [], wide: ['films-year'] }).length).toBe(0);
+    });
+});
+
+describe('typesLosingRules', () => {
+    const type = (plural: string, validation: TypeRule[] | null) => ({
+        plural,
+        properties: [own, { ...own, id: 'pages', shared_property_id: null }],
+        validation,
+    });
+    const types = [
+        type('Books', [{ rule: 'in_order', properties: ['books-year', 'pages'] }]),
+        type('Films', [{ rule: 'at_least_one', properties: ['books-year', 'pages'] }]),
+        type('Records', null),
+    ];
+    const losing = (kind: SharedProperty['kind']) =>
+        typesLosingRules(types, year.id, sharedPartOf({ ...year, kind })).map(({ plural }) => plural);
+
+    it('finds the types with a rule that the new kind no longer fits', () => {
+        expect(losing('number')).toEqual([]);
+        expect(losing('text')).toEqual(['Books']);
+        expect(losing('item')).toEqual(['Books', 'Films']);
     });
 });

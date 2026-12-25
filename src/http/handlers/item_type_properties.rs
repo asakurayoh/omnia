@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::actions::item_types;
-use crate::models::{AcceptedDeletion, ItemType, ItemTypePolicy, PropertyFields};
+use crate::models::{AcceptedDeletion, ItemType, ItemTypePolicy, PropertyFields, SentProperties, TypeRuleFields};
 use crate::support::toast;
 
 /// The whole list of a type's properties, in their new order.
@@ -13,6 +13,9 @@ pub struct UpdateItemTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
+    /// What the properties require of each other, by slug. Left out, the type keeps its rules.
+    #[validate(max_items(100).message("errors.invalid"), invalid = "errors.invalid")]
+    validation: Option<Vec<TypeRuleFields>>,
     /// How many items may lose the values that they associate with their entities, by property.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
@@ -29,7 +32,10 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     item_types::replace_properties(
         &mut item_type,
-        form.properties,
+        SentProperties {
+            fields: form.properties,
+            validation: form.validation,
+        },
         &form.delete_values,
         &form.delete_images,
     )

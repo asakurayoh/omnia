@@ -204,6 +204,17 @@ export type TypeHeader = { subtitle_position: 'below' | 'above'; templates: Head
 /** What the lists of a type are sorted by in the order of titles: lines of properties, or the header's title without. */
 export type SortTitle = string[][] | null;
 
+/** What a property has for others to be required. The last two are for a yes/no only. */
+export type RuleCondition = 'filled' | 'empty' | 'yes' | 'no';
+
+/** What the properties of a type require of each other. The server stores them by id and receives them by slug. */
+export type TypeRule =
+    | { rule: 'at_least_one' | 'at_most_one'; properties: string[] }
+    /** `properties` have a value once `property` meets the condition. */
+    | { rule: 'required_when'; property: string; is: RuleCondition; properties: string[] }
+    /** Two numbers: the first isn't above the second. */
+    | { rule: 'in_order'; properties: string[] };
+
 /** The areas of an item's card, with their properties: `left` and `right` side by side, then `wide` across the card. */
 export type ItemAreas = { left: string[]; right: string[]; wide: string[] };
 
@@ -223,6 +234,7 @@ export type ItemType = TypeName & {
     header: TypeHeader;
     sort_title: SortTitle;
     layout: ItemLayout | null;
+    validation: TypeRule[] | null;
     /** How many items of every user have this type; only the Item types page sends it. */
     items_count?: number;
 };
@@ -236,6 +248,7 @@ export type EntityType = TypeName & {
     header: TypeHeader;
     sort_title: SortTitle;
     layout: EntityLayout | null;
+    validation: TypeRule[] | null;
     /** Whether its entities can have an image. */
     allows_image: boolean;
     /** Whether each of its entities has a page. */

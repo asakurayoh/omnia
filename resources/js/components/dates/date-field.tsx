@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { showDate } from '@/lib/dates';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import { cn, describedByAll } from '@/lib/utils';
 import type { DatePrecision } from '@/types';
 
 type Props = {
@@ -21,6 +21,8 @@ type Props = {
     /** Its label shows it; a button can only say it to screen readers in its description. */
     required?: boolean;
     invalid?: boolean;
+    /** The id of a message about it elsewhere in the form. */
+    describedBy?: string;
     /** The side of the button that the popover lines up with. */
     align?: 'start' | 'end';
 };
@@ -34,6 +36,7 @@ export function DateField({
     precision,
     required = false,
     invalid = false,
+    describedBy,
     align = 'start',
 }: Props) {
     const t = useTranslation();
@@ -56,7 +59,7 @@ export function DateField({
                 aria-label={label}
                 // Its name, then its date: either would hide the other alone.
                 aria-labelledby={`${label ? id : `${id}-label`} ${id}-date`}
-                aria-describedby={required ? `${id}-required` : undefined}
+                aria-describedby={describedByAll(required && `${id}-required`, describedBy)}
                 aria-invalid={invalid}
             >
                 <span id={`${id}-date`} className="truncate">

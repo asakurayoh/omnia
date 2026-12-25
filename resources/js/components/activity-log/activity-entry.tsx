@@ -308,8 +308,8 @@ export function details(
 
     if ((isCreation && isRecord(entry)) || (!isCreation && !isDeletion)) {
         for (const field of Object.keys(attributes)) {
-            // A header, a sort title and a layout are whole structures: the entry says they changed rather than dumping
-            // them.
+            // A header, a sort title, a layout and the rules are whole structures: the entry says they changed rather
+            // than dumping them.
             if (field === 'header') {
                 notes.push(t('activity.header_changed'));
                 continue;
@@ -320,6 +320,10 @@ export function details(
             }
             if (field === 'layout') {
                 notes.push(t('activity.layout_changed'));
+                continue;
+            }
+            if (field === 'validation') {
+                notes.push(t('activity.validation_changed'));
                 continue;
             }
             // The values of an item or an entity are keyed by property id: one line per property that changed, with its

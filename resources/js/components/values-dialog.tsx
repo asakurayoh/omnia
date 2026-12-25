@@ -8,11 +8,13 @@ import { ImageField } from '@/components/image-field';
 import { type AddingNext, AddButton } from '@/components/items/add-button';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
 import { EditedItemContext } from '@/components/items/item-combobox';
+import { RuleErrors } from '@/components/items/rule-errors';
 import { useValueFields, ValueField } from '@/components/items/value-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { FieldGroup } from '@/components/ui/field';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
+import { useFirstError } from '@/hooks/use-first-error';
 import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
@@ -285,7 +287,10 @@ function ValuesForm({
     };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
-    const valueFields = useValueFields(form);
+    const valueFields = useValueFields(form, type);
+    /** What the ids of its fields start with: two forms over each other can be of the same type. */
+    const formId = `value-${level}`;
+    const showFirstError = useFirstError(formElement);
 
     useEffect(() => {
         if (follows) focusFirstField(fields.current!);
@@ -309,11 +314,13 @@ function ValuesForm({
             form.data.values,
             (name) => isUnreadable(elements, name),
             form.data.accepted,
+            type.validation,
         );
         if (Object.keys(errors).length > 0) {
             form.clearErrors();
             form.setError(errors);
             shake();
+            showFirstError();
             return;
         }
 
@@ -350,6 +357,7 @@ function ValuesForm({
                     // The type itself has no field: gone since the page loaded, say.
                     if (errors[typeField]) toast.error(t.message(errors[typeField]));
                     shake();
+                    showFirstError();
                 },
             },
         );
@@ -359,6 +367,7 @@ function ValuesForm({
         <EditedItemContext value={record?.id}>
             <form ref={formElement} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
                 <FormDialogBody>
+                    <RuleErrors form={formId} errors={form.errors} />
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                         {hasImage && (
                             <div className="shrink-0 sm:w-32">
@@ -387,8 +396,8 @@ function ValuesForm({
                                 <ValueField
                                     key={property.id}
                                     property={property}
-                                    // Two forms over each other can be of the same type.
-                                    id={`value-${level}-${property.id}`}
+                                    id={`${formId}-${property.id}`}
+                                    form={formId}
                                     fields={valueFields}
                                     beside={!hasImage}
                                     gallery={gallery}

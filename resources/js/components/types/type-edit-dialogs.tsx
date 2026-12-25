@@ -34,6 +34,7 @@ import { lostValues, type LostValues, refusedCounts } from '@/lib/link-values';
 import { withShared } from '@/lib/shared-properties';
 import { defaultLines, filledLines, newLine, sortTitleFields } from '@/lib/sort-title';
 import { lowercaseName } from '@/lib/text';
+import { keptRules, ruleDrafts, ruleFields } from '@/lib/type-rules';
 import type { Property } from '@/types';
 
 type DialogProps = {
@@ -177,10 +178,15 @@ function PropertiesForm({
     const t = useTranslation();
     const { path, links, sharing, showingTypes = {} } = useTypeFamily();
     const { shake, ...shaking } = useShake();
-    const form = useForm({ properties: propertyDrafts(type.properties) });
+    const form = useForm({ properties: propertyDrafts(type.properties), validation: ruleDrafts(type.validation) });
     // What is common to the types of a shared property is saved on its own, at once: only the rest is the form's.
     const properties = withShared(form.data.properties, sharing?.properties);
-    const isDirty = !same(propertyFields(properties), propertyFields(propertyDrafts(type.properties)));
+    // Saving leaves out what no longer fits the properties, and the form says so.
+    const validation = ruleFields(keptRules(form.data.validation, properties), properties);
+    const saved = propertyDrafts(type.properties);
+    const isDirty =
+        !same(propertyFields(properties), propertyFields(saved)) ||
+        !same(validation, ruleFields(type.validation ?? [], saved));
     /** The values associated with entities that saving would delete, while the dialog asks about them. */
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
     /** The properties that saving would take out of the types that show them, while the dialog asks about them. */
@@ -201,6 +207,7 @@ function PropertiesForm({
         setAccepted(losses);
         form.transform((data) => ({
             properties: propertyFields(data.properties),
+            validation,
             ...(values.length > 0 ? { delete_values: counted(values) } : {}),
             ...(galleries.length > 0 ? { delete_images: counted(galleries) } : {}),
             ...(removed.length > 0 ? { remove_fields: removed.map(({ id }) => id) } : {}),
@@ -255,9 +262,10 @@ function PropertiesForm({
                     saved={type}
                     valueCounts={valueCounts}
                     properties={properties}
-                    onChange={(properties) => {
-                        form.setData('properties', properties);
-                        clearErrorsUnder(form, 'properties');
+                    rules={form.data.validation}
+                    onChange={(properties, validation) => {
+                        form.setData({ properties, validation });
+                        for (const path of ['properties', 'validation']) clearErrorsUnder(form, path);
                     }}
                     errors={form.errors}
                     onRefusalSeen={() => form.clearErrors()}

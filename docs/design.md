@@ -146,7 +146,8 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   - The rule has no exception for a form whose fields are all required, like sign-in. A choice that always has a value,
     like a kind, has no mark, nor does a filter.
   - The mark follows the form: in the Google sign-in dialog, **Client ID** and **Client secret** get it once any field is
-    filled, except a secret already saved.
+    filled, except a secret already saved. In the form of an item or an entity, it follows the [validation
+    rules](items.md#rules-between-properties) of the type.
   - Two fields under one label, like a web address, share its mark: neither small label repeats it.
   - A `DateField` is a plain button, which can't have `aria-required`: with `required`, a hidden description says it.
 - **A link button inside a sentence or a description is always underlined,** not only on hover, so it doesn't read as
@@ -154,6 +155,15 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   the Google sign-in dialog. Inside a form, give it `type="button"` so it doesn't submit the form.
 - **Errors** show under their field (`FieldError`, with `data-invalid` on the `Field` and `aria-invalid` on the
   control).
+- **An error about several fields shows at the top of the form,** before anything else in its body, since it belongs to
+  none of them, like “Enter a value for Title or Series.” in the item form (`RuleErrors`, in
+  `resources/js/components/items/rule-errors.tsx`). It's a red `Alert` with an icon, which screen readers announce, with
+  one line per error. The fields are red without a message under them: their `aria-describedby` points at that line. It
+  clears once any of them changes. An error that one field alone can fix stays under that field, even when another one
+  causes it.
+- **After a refused save, the first error comes into view** when it's out of it, whether the page or the server refused:
+  the box at the top, or else the first field with an error. `useFirstError` (`resources/js/hooks/use-first-error.ts`)
+  does it in the forms of items and entities, which can be long enough to scroll.
 - **Changing a field clears its error at once,** its message and its red state; the other fields keep theirs until
   they change too, or until the next submit. An error keyed under a field, like `values.<id>` or
   `header.templates.<i>.title`, clears with it; an error about a whole list, like `properties`, clears when the list

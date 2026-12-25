@@ -32,7 +32,9 @@ entities there: see [Add and edit entities](entities.md).
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, a **Number** can have limits, and a
    **Date** can always be a year, a month or a day. An **Entity** also asks for its **Entity type**. The fields are
-   described in [Property types](property-kinds.md). Drag the properties by their grip to order them.
+   described in [Property types](property-kinds.md). Drag the properties by their grip to order them. **Validation
+   rules**, under the list, is for what they require of each other: see [Make properties depend on each
+   other](#make-properties-depend-on-each-other).
 5. Select **Header →**.
 6. Check how entities of this type will be named. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -86,6 +88,38 @@ When the last template has an optional property, a warning says that some entiti
 its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
 **Yes/No**, **Link** and **Gallery** properties, no property can be the title: add a **Text**, **Number** or **Date**
 property, or an **Entity** that links to another type.
+
+## Make properties depend on each other
+
+**Required** asks for a property on its own. A **validation rule** ties several together, like an author who needs a
+name or a pseudonym.
+
+1. On the type’s card, select **Configure**, then **Properties**. When you create a type, you are there at the second
+   step.
+2. Under the list, select **Validation rules**. Its number says how many the type has, or **None**.
+3. Select **Add a rule**, then choose the **Rule**:
+
+   | Rule | What it asks | Example |
+   | --- | --- | --- |
+   | **At least one** | One or more of the properties you check have a value | A name or a pseudonym |
+   | **Required when** | The properties you check have a value when another one meets a condition | The date of death, when **Deceased** is **Yes** |
+   | **At most one** | No more than one of the properties you check has a value | A nationality or an “unknown” note, never both |
+   | **In order** | A **Number** is not above another one. They can be equal, or left empty | The first year of activity is not above the last |
+
+4. Fill in the rest. For **Required when**, choose the property under **When**, then its **Condition**: **Has a value**
+   or **Has no value** and, for a **Yes/No**, **Is Yes** or **Is No**. The rule shows as a sentence under the fields.
+5. Select **Add**. In the list, the pencil edits a rule and the bin deletes it. A type holds up to 100 rules.
+6. Close the list, then select **Save** in **Properties**: the rules are saved with the properties, and **Cancel** drops
+   their changes too.
+
+`0` and **No** count as a value, unlike **Not set**. A **Gallery** has one once it has an image. The rules apply
+wherever an entity is added, even from the form of an item. A new rule changes no entity: one that breaks it must be
+corrected the next time someone saves it. [Fill in the fields](my-collection.md#when-fields-depend-on-each-other) shows
+what users see.
+
+**If the name is no longer required,** the header needs a template for each property that can stand in for it: with “a
+name or a pseudonym”, one whose title is **Name**, then one whose title is **Pseudonym**. Otherwise, an author with only
+a pseudonym shows as “Untitled author”.
 
 ## Choose what the lists sort by
 
@@ -205,6 +239,10 @@ An item type, or another entity type, can also show the property, in its header 
 an author under the title of a book. When you delete such a property, or change its type to anything but **Text**,
 **Number** or **Date**, Omnia names these types when you save. Select **Save and remove** to take the property out of
 them too, or **Cancel** to go back to the properties.
+
+A property you delete, or change to a type that doesn’t fit, also leaves the [validation
+rules](#make-properties-depend-on-each-other) that name it. A rule left with too few properties, or without the property
+under **When**, is deleted. The dialog warns you before you save.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 

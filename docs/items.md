@@ -167,10 +167,12 @@ a single save, each kind in the order of the ids, then refuse the whole request 
 | `property_id` | The type of an item doesn't have the property (`errors.property_not_common`), or it's a gallery, whose images are each item's own, or [links to other items](#links-to-other-items) (`errors.invalid`) |
 | `action` | `add`, for a property that takes a single value |
 | `values.<property_id>` | The value [isn't valid](#validation) for one of the types, or a type requires the property that `empty` would empty |
+| `rules.<item_type_id>.<position>` | An item, once changed, would break this [rule between properties](#rules-between-properties) of its type (`errors.items_break_rule`). The page writes the rule in a toast |
 
-Only the value sent is checked. The other values of an item stay as they are, even one that a change of its type no
-longer accepts. Each item gets its new title and sort title and its own entry in the [activity log](#activity-log),
-except those that already had the value.
+Only the value sent is checked, then the rules between the properties, over all the values of each item: one that breaks
+a rule, even since before, refuses the edit for all of them. The other values of an item stay as they are, even one that
+a change of its type no longer accepts. Each item gets its new title and sort title and its own entry in the [activity
+log](#activity-log), except those that already had the value.
 
 ### The selection
 
@@ -370,6 +372,7 @@ entity of a property that takes several, by its position. The form shows each un
 | A required property without a value | `errors.required` |
 | A value invalid for its kind (see below) | The kind's key |
 | A value that breaks a [rule of its property](#rules-of-a-property) | The rule's key |
+| Values that break a [rule between properties](#rules-between-properties) | The rule's key, on the field to fill in or on `rules.<position>` |
 
 `PropertyKind::check` (`src/models/property.rs`) checks a value that isn't empty, and gives the one to store:
 
@@ -390,7 +393,8 @@ entities that exist, and that of `gallery` the images that the user can take, so
 but in `actions::values` (`checked_links`) and `actions::galleries` (`Galleries::checked`), for entities too. The links
 to items are in `actions::item_links` (`Linking::errors`), and their errors show with the others. A new property kind
 states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a
-title (`PropertyKind::fits_header`) and associated with an entity (`PropertyKind::fits_link_value`): add its row here
+title (`PropertyKind::fits_header`), in a rule (`PropertyKind::fits_type_rule`) and associated with an entity
+(`PropertyKind::fits_link_value`): add its row here
 and to the help's table of fields, [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
 
 The form checks some of these before sending, so that their errors show together (`draftErrors`, in
@@ -458,6 +462,28 @@ with each entity. An empty value breaks none: only **Required** refuses it.
 
 The first two rows carry the limits in [their parameters](localization.md#messages-from-the-server). A text in the
 format is stored [without its spaces and hyphens](item-types.md#formats).
+
+### Rules between properties
+
+`resolve_values` also applies the [validation rules](item-types.md#validation-rules) of the type (`TypeRules::errors`),
+before it refuses anything, so that all the errors show together. A value that is refused still counts as one.
+
+| Rule | Error on | Key |
+| --- | --- | --- |
+| `required_when` | `values.<property id>`, for each property without a value | `errors.required_when_filled`, `_empty`, `_yes` or `_no`, with the label of the condition in `name` |
+| `at_least_one` | `rules.<position>`, its place in the rules of the type | `errors.at_least_one`, with the labels in `any` |
+| `at_most_one` | The same | `errors.at_most_one`, with the labels in `names` |
+| `in_order` | The same | `errors.in_order`, with the labels in `first` and `second` |
+
+A required property keeps `errors.required`, and one that several rules require has the error of the first.
+
+- **The form checks them before sending** (`typeRuleErrors`, called by `draftErrors`), and shows the errors on
+  `rules.<position>` at its top (`RuleErrors`). `useValueFields` finds the fields that each one turns red, by the
+  [rule for errors](design.md#fields) about several fields.
+- **Changing a property clears the errors of its rules,** those under other fields included (`ruleErrorsClearedBy`).
+- **The `*` follows the form** (`requiredByRules`): those of `at_least_one` while they are all empty, and those of
+  `required_when` while the condition is met. A yes/no that a rule requires keeps **Not set**, unlike a required one.
+- **An edit of [several items at once](#several-items-at-once)** checks the rules on each item, and answers differently.
 
 ### Saving despite the format
 

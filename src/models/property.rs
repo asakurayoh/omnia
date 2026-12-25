@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::models::records::{DateUses, Records};
 use crate::models::{
     EntityType, Image, ItemType, Link, LinkValue, LinkedItemTypes, NumberFilter, PartialDate, PropertyRules,
-    SharedProperty, entity_id, link, web_address,
+    SharedProperty, TypeRuleFields, entity_id, link, web_address,
 };
 
 /// What a property holds, which decides the field that will edit it.
@@ -75,6 +75,23 @@ impl PropertyKind {
         match self {
             Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
             Self::LongText | Self::Url | Self::Gallery | Self::Item => false,
+        }
+    }
+
+    /// Whether a property of this kind may be in a rule between the properties of its type. A new kind decides it. The
+    /// links to items can't, not even as a condition: deleting an item removes those that others have to it, which would
+    /// then break a rule without being edited.
+    pub(super) fn fits_type_rule(self) -> bool {
+        match self {
+            Self::Text
+            | Self::LongText
+            | Self::Number
+            | Self::Boolean
+            | Self::Date
+            | Self::Url
+            | Self::Entity
+            | Self::Gallery => true,
+            Self::Item => false,
         }
     }
 
@@ -493,6 +510,22 @@ pub struct PropertyFields {
     pub sortable: bool,
 }
 
+/// What the Properties dialog sends: the properties of a type, and what they require of each other.
+pub struct SentProperties {
+    pub fields: Vec<PropertyFields>,
+    /// The rules, whose properties are named by slug; without them, the type keeps its own.
+    pub validation: Option<Vec<TypeRuleFields>>,
+}
+
+impl From<Vec<PropertyFields>> for SentProperties {
+    fn from(fields: Vec<PropertyFields>) -> Self {
+        Self {
+            fields,
+            validation: None,
+        }
+    }
+}
+
 impl PropertyFields {
     /// Whether the property is shared between item types, or about to be.
     pub(super) fn is_shared(&self) -> bool {
@@ -597,7 +630,7 @@ pub struct SavedProperties {
 }
 
 /// Make the `existing` properties of the type `owner`, in their order, match `fields`. `ItemType::save_properties` says
-/// what the values prevent. The caller then updates the header, the sort title and the layout, and sets
+/// what the values prevent. The caller then updates the header, the sort title, the layout and the rules, and sets
 /// `SavedProperties::titles`.
 pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     owner: Ulid,

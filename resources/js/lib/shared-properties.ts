@@ -3,7 +3,8 @@ import { type Areas, fitsArea } from '@/lib/item-layout';
 import { entriesOf, fitsHeader, keepFields } from '@/lib/item-header';
 import { isFilterable, isSortable } from '@/lib/property-filters';
 import { fitsSortTitle } from '@/lib/sort-title';
-import type { EntityField, Property, PropertyDraft, SharedProperty, SortTitle, TypeHeader } from '@/types';
+import { keptRules, propertiesOf } from '@/lib/type-rules';
+import type { EntityField, Property, PropertyDraft, SharedProperty, SortTitle, TypeHeader, TypeRule } from '@/types';
 
 /** The common part of a shared property: the only place that lists what every type that uses it has the same. */
 export type SharedPart = Omit<SharedProperty, 'id'>;
@@ -110,6 +111,27 @@ export function typesLosingDisplay<T extends UsingType>(
                 ([area, keys]) => keys.includes(own.id) && !fitsArea(area, changed.kind),
             ) ||
             shown.some((fields) => keepFields(fields, changed, choices).length < fields.length)
+        );
+    });
+}
+
+/** The types that use a shared property in rules that it no longer fits once it's `changed`. */
+export function typesLosingRules<T extends Pick<UsingType, 'properties'> & { validation: TypeRule[] | null }>(
+    itemTypes: T[],
+    shared: string,
+    changed: SharedPart,
+): T[] {
+    return typesUsing(itemTypes, shared).filter(({ properties, validation }) => {
+        const after = properties.map(({ id, kind, shared_property_id }) => ({
+            key: id,
+            kind: shared_property_id === shared ? changed.kind : kind,
+        }));
+        const rules = validation ?? [];
+        const kept = keptRules(rules, after);
+
+        return (
+            rules.length > kept.length ||
+            rules.some((rule, index) => propertiesOf(rule).length > propertiesOf(kept[index]).length)
         );
     });
 }

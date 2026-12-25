@@ -10,7 +10,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityDraft;
 
-use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind, TypeProperty, User};
+use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind, TypeProperty, TypeRules, User};
 
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
@@ -71,15 +71,18 @@ impl From<&'static str> for ValueError {
 
 /// The values a form sent, keyed by property id, checked against the type's `properties`: each must be one of them and
 /// pass `check`, which gives the value to store, and the required ones must have a value. Empty values are dropped. The
-/// links to items aren't values: `actions::item_links` has already taken them out, and `errors` starts with theirs.
+/// `rules` that the properties break are errors too, whether or not the values have others: see `TypeRules::errors`.
+/// The links to items aren't values: `actions::item_links` has already taken them out, and `errors` starts with theirs.
 /// Errors are keyed `values.<property id>`, or `values.<property id>.<row>` in a list, so they show under their field.
 pub fn resolve_values<P: TypeProperty>(
     properties: &[P],
+    rules: Option<&TypeRules>,
     mut fields: HashMap<String, Value>,
     mut errors: InvalidInput,
     check: impl Fn(&P, Value) -> Result<Value, ValueError>,
 ) -> laravel::Result<PropertyValues> {
     let mut values = PropertyValues::new();
+    let broken = rules.map(|rules| rules.errors(properties, |id| fields.get(&id.to_string())));
 
     for property in properties
         .iter()
@@ -109,6 +112,10 @@ pub fn resolve_values<P: TypeProperty>(
 
     for key in fields.into_keys() {
         errors.add(format!("values.{key}"), "errors.invalid");
+    }
+
+    for (field, message) in broken.into_iter().flatten() {
+        errors.add(field, message);
     }
 
     if !errors.is_empty() {

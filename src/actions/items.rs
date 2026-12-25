@@ -75,7 +75,14 @@ pub async fn create(
         )
         .await?;
         let errors = linking.errors(&item_type.properties);
-        let mut values = values::checked(&item_type.properties, values, &galleries, errors).await?;
+        let mut values = values::checked(
+            &item_type.properties,
+            item_type.validation.as_ref(),
+            values,
+            &galleries,
+            errors,
+        )
+        .await?;
         let StoredTitles { title, sort_title } = titles.of(&item_type, &values).await?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let (image, image_event) = images::apply(image, None).await?;
@@ -124,7 +131,8 @@ pub async fn update(item: &mut Item, mut values: SentValues, image: ImageChange)
         load_type(item).await?;
         let properties = &item.item_type.properties;
         let galleries = Galleries::hold(properties, &values, item.values.0.clone(), PropertyValues::new()).await?;
-        let values = values::checked(properties, values, &galleries, linking.errors(properties)).await?;
+        let rules = item.item_type.validation.as_ref();
+        let values = values::checked(properties, rules, values, &galleries, linking.errors(properties)).await?;
         write(item, values, &titles, image, galleries, Some(linking)).await
     })
     .await
@@ -177,7 +185,9 @@ async fn write(
 
 /// Make the same change to one property of several items of the user, or to none of them. Only its value is checked: the
 /// others stay as they are, even those that a change of their type no longer accepts. The errors are under
-/// `values.<edit.property>`, whichever type refuses it.
+/// `values.<edit.property>`, whichever type refuses it. An item that would break a rule between the properties of its
+/// type refuses it for all, with an error on `rules.<item type id>.<position>`: the page writes the sentence of the
+/// rule.
 pub async fn update_many(user: &User, ids: &BTreeSet<Ulid>, edit: PropertyEdit) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let (titles, items) = lock_many(user, ids).await?;
@@ -187,7 +197,9 @@ pub async fn update_many(user: &User, ids: &BTreeSet<Ulid>, edit: PropertyEdit) 
             changes.insert(id, checked_change(&edit, item_type).await?);
         }
 
-        for mut item in items {
+        let mut edited = Vec::with_capacity(items.len());
+        let mut broken = BTreeSet::new();
+        for item in items {
             let (property, value) = &changes[&item.item_type_id];
             let current = as_stored_now(&item.item_type.properties, &item.values);
             let mut values = current.clone();
@@ -200,10 +212,24 @@ pub async fn update_many(user: &User, ids: &BTreeSet<Ulid>, edit: PropertyEdit) 
                     values.remove(property);
                 }
             }
-            if values != current {
-                let galleries = Galleries::kept(&item.values);
-                Box::pin(write(&mut item, values, &titles, ImageChange::Keep, galleries, None)).await?;
+            if let Some(rules) = &item.item_type.validation {
+                broken.extend(rules.broken(&values).map(|position| (item.item_type_id, position)));
             }
+            if values != current {
+                edited.push((item, values));
+            }
+        }
+        let mut refused = InvalidInput::new();
+        for (item_type, position) in broken {
+            refused.add(format!("rules.{item_type}.{position}"), "errors.items_break_rule");
+        }
+        if !refused.is_empty() {
+            return Err(refused.into());
+        }
+
+        for (mut item, values) in edited {
+            let galleries = Galleries::kept(&item.values);
+            Box::pin(write(&mut item, values, &titles, ImageChange::Keep, galleries, None)).await?;
         }
 
         Ok(())
@@ -234,6 +260,7 @@ async fn checked_change(edit: &PropertyEdit, item_type: &ItemType) -> laravel::R
     asked.required |= edit.action != PropertyAction::Empty;
     let mut values = values::checked(
         &[asked],
+        None,
         edit.values.clone(),
         &Galleries::default(),
         InvalidInput::new(),

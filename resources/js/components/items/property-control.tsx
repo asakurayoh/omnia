@@ -25,6 +25,10 @@ type Props = {
     /** Called on every edit, even one that leaves the value as it was. */
     onEdit: () => void;
     invalid: boolean;
+    /** Whether it needs a value for now, when that isn't only up to the property: a yes/no then stays “Not set”. */
+    required?: boolean;
+    /** The id of a message about it elsewhere in the form. */
+    describedBy?: string;
     /** The side that the popover of a date lines up with. */
     align?: 'start' | 'end';
 };
@@ -33,9 +37,27 @@ type Props = {
  * The field of a single value, by its kind: that of a property, or that a property associates with an entity. A web
  * address has two, and a gallery its own: see `AddressField` and `GalleryField`.
  */
-export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid, align }: Props) {
+export function PropertyControl({
+    property,
+    id,
+    name,
+    label,
+    value,
+    onChange,
+    onEdit,
+    invalid,
+    required = property.required,
+    describedBy,
+    align,
+}: Props) {
     const t = useTranslation();
-    const field = { id, 'aria-label': label, 'aria-required': property.required, 'aria-invalid': invalid };
+    const field = {
+        id,
+        'aria-label': label,
+        'aria-required': required,
+        'aria-invalid': invalid,
+        'aria-describedby': describedBy,
+    };
 
     switch (property.kind) {
         case 'entity':
@@ -46,8 +68,9 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     label={label}
                     value={value}
                     onChange={onChange}
-                    required={property.required}
+                    required={required}
                     invalid={invalid}
+                    describedBy={describedBy}
                 />
             );
         case 'item':
@@ -59,8 +82,9 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                         label={label}
                         value={value}
                         onChange={onChange}
-                        required={property.required}
+                        required={required}
                         invalid={invalid}
+                        describedBy={describedBy}
                     />
                 )
             );
@@ -72,8 +96,9 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     value={value ?? ''}
                     onChange={onChange}
                     precision={property.rules?.precision}
-                    required={property.required}
+                    required={required}
                     invalid={invalid}
+                    describedBy={describedBy}
                     align={align}
                 />
             );
@@ -116,8 +141,9 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                         onValueChange={(choice) => choice && onChange(choice === 'unset' ? null : choice)}
                         aria-label={label}
                         aria-labelledby={label ? undefined : `${id}-label`}
-                        aria-required={property.required}
+                        aria-required={required}
                         aria-invalid={invalid}
+                        aria-describedby={describedBy}
                     >
                         {choices.map(({ choice, label }) => (
                             <SegmentedControlItem key={choice} value={choice}>

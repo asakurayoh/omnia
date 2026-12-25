@@ -22,6 +22,10 @@ type Props = {
     id: string;
     rows: LinkDraft[];
     onChange: (rows: LinkDraft[]) => void;
+    /** Whether it needs one for now, which a rule can ask. */
+    required: boolean;
+    /** The id of a message about it elsewhere in the form. */
+    describedBy?: string;
     /** The error of the whole field. */
     invalid: boolean;
     /** What is wrong with a row. */
@@ -34,7 +38,7 @@ type Props = {
  * The field of a property that takes several entities, or several items: a search that adds one, then a row for each,
  * with the value that the property associates with an entity, if any. On a phone, the value is under its entity.
  */
-export function EntityRows({ property, id, rows, onChange, invalid, problemOf, onEdit }: Props) {
+export function EntityRows({ property, id, rows, onChange, required, describedBy, invalid, problemOf, onEdit }: Props) {
     const t = useTranslation();
     const links = useLinkedEntities();
     const search = useRef<HTMLInputElement>(null);
@@ -85,8 +89,9 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
         value: null,
         onChange: (entity) => entity && add(entity),
         except: others(),
-        required: property.required,
+        required,
         invalid,
+        describedBy,
         inputRef: search,
     };
 

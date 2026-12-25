@@ -13,7 +13,7 @@ use spatie_permission::HasRoles;
 use crate::models::item_type::names_by;
 use crate::models::{
     AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, HeadedType,
-    Header, LogName, PropertyFields, SavedProperties, SortTitle, User, named, permissions,
+    Header, LogName, PropertyFields, SavedProperties, SentProperties, SortTitle, TypeRules, User, named, permissions,
 };
 use crate::models::{link, property};
 
@@ -31,6 +31,8 @@ pub struct EntityType {
     /// What the lists sort by in the order of titles, instead of the title then the subtitle of the header.
     pub sort_title: Option<SortTitle>,
     pub layout: Option<EntityTypeLayout>,
+    /// What its properties require of each other.
+    pub validation: Option<TypeRules>,
     /// Whether its entities can have an image.
     #[default]
     pub allows_image: bool,
@@ -163,12 +165,13 @@ impl EntityType {
     /// changes as for an item type (see `ItemType::save_properties`), `delete_values` and `delete_images` included; no
     /// property can be shared. The header drops the properties deleted or no longer fit for it, unless that leaves a
     /// template without a title, the sort title those that no longer fit it, and the layout the properties deleted; the
-    /// header and the layout drop the fields that the entities no longer have. A new property isn't placed. Run it in a
-    /// transaction, as `actions::entity_types` does: a field that fails returns the validation error after earlier
-    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// header and the layout drop the fields that the entities no longer have. A new property isn't placed. The rules
+    /// change as those of an item type. Run it in a transaction, as `actions::entity_types` does: a field that fails
+    /// returns the validation error after earlier fields were written. New properties take their ids from `new_ids`, in
+    /// their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
-        fields: Vec<PropertyFields>,
+        SentProperties { fields, validation }: SentProperties,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[AcceptedDeletion],
         delete_images: &[AcceptedDeletion],
@@ -178,15 +181,26 @@ impl EntityType {
         }
         let existing = self.properties().order_by(EntityTypeProperty::position).get().await?;
         let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values, delete_images).await?;
-        saved.titles = self.forget_properties_gone().await?;
+        let validation = match validation {
+            Some(rules) => TypeRules::resolve(rules, &named(&self.properties().get().await?))?,
+            None => self.validation.clone(),
+        };
+        saved.titles = self.fit_to_properties(validation).await?;
 
         Ok(saved)
     }
 
-    /// Take out of the header, the sort title and the layout what no longer fits the type's properties, or those of the
-    /// entity types they link to. One update for all, so that a save that changes several is one entry of the activity
-    /// log. Returns whether the header or the sort title changed.
+    /// Take out of the header, the sort title, the layout and the rules what no longer fits the type's properties, or
+    /// those of the entity types they link to. One update for all, so that a save that changes several is one entry of
+    /// the activity log. Returns whether the header or the sort title changed.
     pub async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
+        let validation = self.validation.clone();
+
+        self.fit_to_properties(validation).await
+    }
+
+    /// The same, with these rules in place of its own.
+    async fn fit_to_properties(&mut self, validation: Option<TypeRules>) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
         let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
@@ -201,11 +215,13 @@ impl EntityType {
             .layout
             .clone()
             .and_then(|layout| layout.keeping(&properties, &choices));
-        if titles_changed || layout != self.layout {
+        let validation = validation.and_then(|rules| rules.keeping(&properties));
+        if titles_changed || layout != self.layout || validation != self.validation {
             update!(self {
                 header,
                 sort_title,
-                layout
+                layout,
+                validation,
             })
             .await?;
         }
@@ -261,6 +277,7 @@ impl ActivityModel for EntityType {
             "header",
             "sort_title",
             "layout",
+            "validation",
             "allows_image",
             "has_page",
         ])
