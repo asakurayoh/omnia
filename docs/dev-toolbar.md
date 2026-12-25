@@ -23,7 +23,9 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | New setup token | Before setup | Replaces the [setup token](setup.md#the-setup-token) and shows it, ready to copy. |
 | Get a sign-in code | On `/login/code` | Shows a new [one-time code](authentication.md) for the address waiting there. |
 | Sign in as | Once set up, signed out | Signs in at once as the only user, or as the one picked in a submenu. |
-| Emails | Always | Opens the [email inbox](#email-inbox): every email the application sends, filled with made-up data. |
+| Sent emails | With `MAIL_MAILER=mailpit` | Opens this checkout's [Mailpit](installation.md#email) in a new tab: the emails the application really sent, sign-in codes included. |
+| Email previews | Always | Opens the [email previews](#email-previews): every email the application sends, filled with made-up data. |
+| Logs | Always | Opens the [logs](#logs) of the application. |
 | Add a fake Google client | Without a Google client | Saves a made-up client without asking Google, so the login page offers Google. |
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
@@ -84,7 +86,22 @@ same application, in English. Add new demo data to `demo_data`.
 
 The [activity log](activity-log.md) records none of it, so it is empty after the shortcut or the seeder.
 
-## Email inbox
+## Logs
+
+`/_dev/logs` shows the last 200 entries of the application's logs, newest first, and refreshes every two seconds. Each
+has its time, its level, the request, command, job or task it comes from, its message and its other values, like the
+status of a request or the causes of an error. Filter them by level, or search their text; both stay in the address. The
+page leaves out its own requests, which would fill the list.
+
+The logs come from the server, the queue worker, the scheduler and the console commands. What Cargo and Vite print, like
+a compilation error, is only in `ddev logs -f`.
+
+Locally, `src/config/logging.rs` writes the logs to `storage/logs/`, one JSON file a day, beside what `LOG_CHANNEL` asks
+for. `LOG_LEVEL` sets what they hold, for example `LOG_LEVEL=info,laravel::mail=debug` for a line per email sent (see
+“Logging” in the framework's docs). The page reads the last 8 MB of the two latest files, so it may not find an older
+entry: search the files themselves, kept for 14 days (`LOG_DAILY_DAYS`).
+
+## Email previews
 
 `/_dev/mail` opens full screen, outside the application's menu. It lists every email on the left, by subject and view
 name, and shows the selected one on the right, without sending anything. A link at the top goes back to the
@@ -98,7 +115,7 @@ The selected email, language and format stay in the URL, so a reload or a shared
 preview stays white in dark mode, like in a mail client. Its links point to made-up email changes, so they don't
 work.
 
-Every email must be in the inbox. `PREVIEWS` in `src/mail.rs` lists them, each with its view name and a function that
+Every email must have a preview. `PREVIEWS` in `src/mail.rs` lists them, each with its view name and a function that
 builds it from made-up data through its real constructor. When you add an email, add it there too: the
 `every_email_view_has_a_preview` test fails for a view in `resources/views/mail/` that `PREVIEWS` lacks.
 
@@ -110,7 +127,11 @@ builds it from made-up data through its real constructor. When you add an email,
 - Handlers: `src/http/handlers/dev/`. A value to show (a token or a code) is flashed as `devToolbar`, which the
   toolbar shows in a dialog with a Copy button. Emptying the tables and filling them with the demo data is
   `src/actions/dev.rs`; the demo data itself is in `database/seeders/mod.rs`.
-- Email inbox: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
+- Logs: `src/actions/dev_logs.rs` reads the files, `src/http/handlers/dev/logs.rs` and
+  `resources/js/pages/Dev/Logs.tsx` show them.
+- Sent emails: `DevToolbar::mailpit_url` builds Mailpit's address from `DDEV_PRIMARY_URL`, with DDEV's default ports
+  (8026, or 8025 without HTTPS).
+- Email previews: `PREVIEWS` in `src/mail.rs`, `src/http/handlers/dev/mail_previews.rs` and
   `resources/js/pages/Dev/MailPreviews.tsx`.
 - Interface: `resources/js/components/dev-toolbar.tsx`, which the browser downloads only where the toolbar is enabled.
   `DevToolbarLayout` (`resources/js/layouts/dev-toolbar-layout.tsx`), around every page, loads it and also holds the

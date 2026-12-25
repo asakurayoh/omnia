@@ -5,20 +5,17 @@ import type { AppliedFilter, AppliedFilters, NumberFilter, Presence, Property, P
  * server reads the address the same way, in `src/models/filters.rs`.
  */
 
-/** Both ways to filter a number keep what was typed, whichever shows. */
+/** What filters a number or a date, both of whose ways keep what was entered, whichever shows. */
 export type RangeDraft = { mode: NumberFilter; exactly: string; from: string; to: string };
-
-/** The dates of a period, as they're stored: either can be empty. */
-export type PeriodDraft = { from: string; to: string };
 
 /** A filter on whether there is a value, whatever the kind. */
 export type PresenceDraft = { is: Presence };
 
 /**
- * What the field of a filter holds: a range for a number, a period for a date; otherwise a text, `yes` or `no`, or an id,
+ * What the field of a filter holds: a range for a number or a date; otherwise a text, `yes` or `no`, or an id,
  * empty without one. Any of them can look for an empty or a filled value instead.
  */
-export type FilterDraft = string | RangeDraft | PeriodDraft | PresenceDraft;
+export type FilterDraft = string | RangeDraft | PresenceDraft;
 
 /** A way to filter a property: by its value, or by whether it has one. */
 export type FilterMode = 'contains' | 'is' | NumberFilter | Presence;
@@ -56,10 +53,14 @@ export function isSortable(property: Pick<Property, 'kind' | 'multiple' | 'sorta
     return canBeSortable(property) && (property.sortable ?? false);
 }
 
+/** Whether what filters a property of this kind is exactly a value, or between two. */
+export function hasRange(kind: PropertyKind): boolean {
+    return kind === 'number' || kind === 'date';
+}
+
 function draftOf(property: Property, applied: AppliedFilter | undefined): FilterDraft {
     if (typeof applied === 'object' && 'is' in applied) return { is: applied.is };
-    if (property.kind === 'date') return { from: '', to: '', ...(typeof applied === 'object' && applied) };
-    if (property.kind !== 'number') return typeof applied === 'string' ? applied : '';
+    if (!hasRange(property.kind)) return typeof applied === 'string' ? applied : '';
     const empty = { exactly: '', from: '', to: '' };
     if (applied === undefined) return { ...empty, mode: property.default_filter ?? 'exactly' };
 
@@ -68,7 +69,7 @@ function draftOf(property: Property, applied: AppliedFilter | undefined): Filter
         : { ...empty, mode: 'between', ...applied };
 }
 
-/** What the fields hold for the filters of the address; without one, a number starts as its property says. */
+/** What the fields hold for the filters of the address; without one, a number or a date starts as its property says. */
 export function draftsOf(properties: Property[], applied: AppliedFilters): FilterDrafts {
     return Object.fromEntries(properties.map((property) => [property.id, draftOf(property, applied[property.slug])]));
 }
@@ -85,13 +86,13 @@ export function isRefusedNumber(text: string): boolean {
     return text.trim() !== '' && numberOf(text) === undefined;
 }
 
-function appliedOf(draft: FilterDraft): AppliedFilter | undefined {
+function appliedOf(kind: PropertyKind, draft: FilterDraft): AppliedFilter | undefined {
     if (typeof draft === 'string') return draft.trim() || undefined;
     if ('is' in draft) return { is: draft.is };
-    if (!('mode' in draft)) return endsOf(draft.from || undefined, draft.to || undefined);
-    if (draft.mode === 'exactly') return numberOf(draft.exactly);
+    const read = kind === 'number' ? numberOf : (date: string) => date || undefined;
+    if (draft.mode === 'exactly') return read(draft.exactly);
 
-    return endsOf(numberOf(draft.from), numberOf(draft.to));
+    return endsOf(read(draft.from), read(draft.to));
 }
 
 /** The limits of a range, without the one that is missing. */
@@ -104,15 +105,15 @@ function endsOf(from: string | undefined, to: string | undefined): AppliedFilter
 /** The filters of the address for what the fields hold, by slug, in the order of the properties. */
 export function filtersOf(properties: Property[], drafts: FilterDrafts): AppliedFilters {
     const filters: AppliedFilters = {};
-    for (const { id, slug } of properties) {
-        const applied = appliedOf(drafts[id] ?? '');
+    for (const { id, slug, kind } of properties) {
+        const applied = appliedOf(kind, drafts[id] ?? '');
         if (applied !== undefined) filters[slug] = applied;
     }
 
     return filters;
 }
 
-/** Another way to filter a number, which starts from the one before: from 2018, once it was exactly 2018. */
+/** Another way to filter a number or a date, which starts from the one before: from 2018, once it was exactly 2018. */
 export function withMode(draft: RangeDraft, mode: NumberFilter): RangeDraft {
     if (mode === draft.mode) return draft;
 
@@ -127,7 +128,7 @@ export function modesOf(kind: PropertyKind): FilterMode[] {
         text: ['contains'],
         long_text: ['contains'],
         number: ['exactly', 'between'],
-        date: ['between'],
+        date: ['exactly', 'between'],
         entity: ['is'],
         // Their choices are all in the select of the filter itself.
         boolean: [],
@@ -143,18 +144,18 @@ export function modesOf(kind: PropertyKind): FilterMode[] {
 /** The way a field filters, for what it holds. */
 export function modeOf(kind: PropertyKind, draft: FilterDraft): FilterMode {
     if (typeof draft === 'string') return kind === 'entity' ? 'is' : 'contains';
-    if ('is' in draft) return draft.is;
 
-    return 'mode' in draft ? draft.mode : 'between';
+    return 'is' in draft ? draft.is : draft.mode;
 }
 
 /** What a field holds once it filters another way: it starts over after **Empty** or **Filled**. */
 export function draftIn(property: Property, draft: FilterDraft, mode: FilterMode): FilterDraft {
     if (mode === 'empty' || mode === 'filled') return { is: mode };
     const byValue = typeof draft === 'object' && 'is' in draft ? draftOf(property, undefined) : draft;
-    const isRange = typeof byValue === 'object' && 'mode' in byValue;
 
-    return isRange && (mode === 'exactly' || mode === 'between') ? withMode(byValue, mode) : byValue;
+    return typeof byValue === 'object' && 'mode' in byValue && (mode === 'exactly' || mode === 'between')
+        ? withMode(byValue, mode)
+        : byValue;
 }
 
 /**

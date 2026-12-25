@@ -14,5 +14,7 @@
     "email_change_cancelled": "other",
     "email_change_confirmed": "other",
     "email_change_reverted": "other",
-    "email_replaced": "other"
+    "email_replaced": "other",
+    "assistant_connected": "other",
+    "assistant_disconnected": "other"
 }

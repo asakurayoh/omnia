@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::dev::{
-    activity_logs, demo_data, google_settings, locale, login_codes, mail_previews, resets, sessions, setup_tokens,
+    activity_logs, demo_data, google_settings, locale, login_codes, logs, mail_previews, resets, sessions, setup_tokens,
 };
 use crate::http::handlers::profile_themes;
 use crate::http::middleware::skip_activity_log;
@@ -19,6 +19,7 @@ pub fn routes(route: &mut Router) {
         route.put("/locale", locale::update);
         route.put("/theme", profile_themes::update);
         route.post("/sessions", sessions::store);
+        route.get("/logs", logs::index);
         route.get("/mail", mail_previews::index);
         route.get("/mail/{mail}", mail_previews::show);
     });

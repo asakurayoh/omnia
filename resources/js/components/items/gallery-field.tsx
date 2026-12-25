@@ -9,6 +9,7 @@ import { Thumbnail } from '@/components/gallery';
 import { holdsFile, useNoDropBeside } from '@/components/image-field';
 import { Button } from '@/components/ui/button';
 import { useEscapeCancelsDrag } from '@/hooks/use-escape-cancels-drag';
+import { usePageDrag } from '@/hooks/use-page-drag';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { imageTypes, previewOf, refusalOf, savedImage, type ShownImage } from '@/lib/images';
 import { reorder } from '@/lib/reorder';
@@ -26,11 +27,12 @@ type Refused = { key: string; name: string; error: string };
 function useDrop(field: RefObject<HTMLElement | null>, onDrop: (files: File[]) => void) {
     const [dragging, setDragging] = useState(false);
     const drop = useEffectEvent(onDrop);
+    const isFromPage = usePageDrag();
 
     useEffect(() => {
         const element = field.current!;
         const over = (event: DragEvent) => {
-            if (!holdsFile(event)) return;
+            if (!holdsFile(event) || isFromPage.current) return;
             event.preventDefault();
             event.dataTransfer!.dropEffect = 'copy';
             setDragging(true);
@@ -39,7 +41,7 @@ function useDrop(field: RefObject<HTMLElement | null>, onDrop: (files: File[]) =
             if (!element.contains(event.relatedTarget as Node | null)) setDragging(false);
         };
         const take = (event: DragEvent) => {
-            if (!holdsFile(event)) return;
+            if (!holdsFile(event) || isFromPage.current) return;
             event.preventDefault();
             setDragging(false);
             drop([...event.dataTransfer!.files]);
@@ -53,7 +55,7 @@ function useDrop(field: RefObject<HTMLElement | null>, onDrop: (files: File[]) =
             element.removeEventListener('dragleave', leave);
             element.removeEventListener('drop', take);
         };
-    }, [field]);
+    }, [field, isFromPage]);
 
     return dragging;
 }

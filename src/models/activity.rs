@@ -19,9 +19,9 @@ const PER_PAGE: u64 = 50;
 /// The changes of a history sent at once.
 const HISTORY_PER_PAGE: u64 = 30;
 
-/// What a history needs of an entry's properties: the names its values had, what happened to its images, and the title
-/// of an entity merged into it.
-const HISTORY_PROPERTIES: [&str; 9] = [
+/// What a history needs of an entry's properties: the names its values had, what happened to its images, the title of an
+/// entity merged into it, and the AI assistant that wrote it.
+const HISTORY_PROPERTIES: [&str; 10] = [
     "labels",
     "entities",
     "link_values",
@@ -31,6 +31,7 @@ const HISTORY_PROPERTIES: [&str; 9] = [
     "links",
     "items",
     "merged",
+    "assistant",
 ];
 
 /// The logs that the application writes, which the page filters by.

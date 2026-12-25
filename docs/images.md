@@ -2,8 +2,8 @@
 
 The images users upload, like the cover of a book: how they are checked, reduced, stored, shown, made again and deleted.
 [Items](items.md) have one each, optional, and so do the [entities](entities.md) whose type [allows
-it](entity-types.md#allowing-an-image). Both can have several more in [galleries](#galleries). Everything about files is
-in `src/actions/images.rs`, which knows nothing of either.
+it](entity-types.md#allowing-an-image) and [users](profile.md#the-picture). Items and entities can have several more in
+[galleries](#galleries). Everything about files is in `src/actions/images.rs`, which knows nothing of any of them.
 
 ## Files
 
@@ -91,6 +91,13 @@ log](activity-log.md)'s entry. Files can't be rolled back, so:
   and the files stay behind;
 - lock the row before reading its image: two edits at once would otherwise leave the files of one behind.
 
+### From an assistant
+
+An [AI assistant](mcp.md#writing-in-two-steps) gives the web address of an image, which Omnia downloads (10 MB at most),
+or its file in Base64 (8 MB, which stays under the 12 MB of its message). `images::check` checks it like a form's when
+the changes are prepared, without saving it. It then waits in `assistant-reviews/{review}/`, apart from `images/`, until
+the review is confirmed, which saves it as above, or expires.
+
 ## Galleries
 
 A property of the [`gallery` kind](item-types.md#the-maximum-of-a-gallery) holds several images, in their order:
@@ -157,8 +164,8 @@ transaction, and gives them to `images::delete_after_commit`:
 - no longer allowing an image for an entity type (`actions::entity_types::update`), which empties `entities.image`. The
   galleries stay.
 
-**No action deletes a user.** One that does must delete the images of their items the same way, those of their galleries
-included (`Item::images`): these go by cascade too. Entities belong to nobody, and stay.
+**No action deletes a user.** One that does must delete their own image and those of their items the same way, those of
+their galleries included (`Item::images`): the items go by cascade too. Entities belong to nobody, and stay.
 
 The dev toolbar's **Reset** and **Fill with demo data** empty `images/`. `ddev laravel migrate:fresh` doesn't: delete
 `storage/app/private/images/` by hand if the leftovers bother you.
@@ -173,15 +180,15 @@ ddev laravel images:regenerate
 ```
 
 It deletes those of widths that are no longer in `WIDTHS`, and leaves the originals and the database as they are, so it
-records nothing in the activity log. It reports each original that is missing or can't be read, with its item or its
-entity, leaves the reduced images of that one, and goes on; it then ends with status `1`.
+records nothing in the activity log. It reports each original that is missing or can't be read, with its item, its
+entity or its user, leaves the reduced images of that one, and goes on; it then ends with status `1`.
 
-It can run while Omnia is in use. `regenerate_image`, in `actions::items` and `actions::entities`, locks the row, reads
-its image, then calls `images::regenerate`. `regenerate_gallery_image` does the same for each image of its galleries,
-one lock at a time. An edit or a deletion of that row waits until its image is done, usually well under a second. Files
-are deleted only once such a change is committed: so an image replaced or removed meanwhile isn't reported, and no
-deleted folder comes back. Each file is replaced at once: `storage::put` writes under a temporary name, then moves it
-into place.
+It can run while Omnia is in use. `regenerate_image`, in `actions::items`, `actions::entities` and
+`actions::profile_pictures`, locks the row, reads its image, then calls `images::regenerate`. `regenerate_gallery_image`
+does the same for each image of its galleries, one lock at a time. An edit or a deletion of that row waits until its
+image is done, usually well under a second. Files are deleted only once such a change is committed: so an image replaced
+or removed meanwhile isn't reported, and no deleted folder comes back. Each file is replaced at once: `storage::put`
+writes under a temporary name, then moves it into place.
 
 ### Changing how they are made
 
@@ -202,14 +209,15 @@ For other widths, another format or another quality:
 
 ## Showing
 
-Two routes answer with a reduced image, as `image/webp`:
+Three routes answer with a reduced image, as `image/webp`:
 
 | Route | Handler | Who |
 | --- | --- | --- |
 | `GET /items/{item}/images/{image}/{width}` | `item_images::show` | The item's owner; anyone else gets a `403`, whatever the image (`ItemPolicy::manage`), administrators included |
 | `GET /entities/{entity}/images/{image}/{width}` | `entity_images::show` | Every signed-in user, as for the entity |
+| `GET /profile/images/{image}/{width}` | `profile_images::show` | The user whose image it is; anyone else gets a `404`, administrators included |
 
-Both answer through `reduced_images::respond` (`src/support/reduced_images.rs`):
+All answer through `reduced_images::respond` (`src/support/reduced_images.rs`):
 
 - an image that the row doesn't have now, as its own or in a gallery, or another width, is a `404`, and so is a file that
   is missing, like that of a width added since. No browser keeps that answer: the image shows once it's [made
@@ -217,9 +225,9 @@ Both answer through `reduced_images::respond` (`src/support/reduced_images.rs`):
 - `Cache-Control: private, max-age=31536000, immutable` lets the browser keep it, but no shared cache.
 
 `savedImage` (`resources/js/lib/images.ts`) builds the `src`, `srcset` and `sizes` of an `<img>` from what the page
-receives, so the browser loads the smallest file that is sharp enough, never `1280.webp`. It adds the
-[version](#changing-how-they-are-made), which the route ignores. `imageSize` gives it its place on the page before
-it loads.
+receives, so the browser loads the smallest file that is sharp enough for `sizes`, by default the width of a card, and
+never `1280.webp`. It adds the [version](#changing-how-they-are-made), which the route ignores. `imageSize` gives it its
+place on the page before it loads.
 
 ### The larger image
 
@@ -243,13 +251,18 @@ dialog to render once:
 ## Interface
 
 `ImageField` (`resources/js/components/image-field.tsx`) is the image of any form, by the [Images](design.md#images)
-rule. It takes the chosen file, the saved image and what to do when they change, and knows nothing of items either. It
-takes a file dropped anywhere on the dialog around it, through listeners on the dialog's DOM element (`useDialogDrop`):
-with React's events, a file dropped on the form of an entity opened from an item's form would also change the item's
-image, since that form is inside the item's in the React tree. `ValuesDialog` shows it for an item, and for an entity
-whose type allows an image. `ItemImage` (`resources/js/components/items/item-image.tsx`) shows the image of a card or of
-a page, or, without one, the grey rectangle of `MissingImage` (`resources/js/components/missing-image.tsx`). An entity's
-image shows in its form and on [its page](entities.md#the-page-of-an-entity).
+rule. It takes the chosen file, the saved image and what to do when they change, and knows nothing of items either. With
+`area` and `onAreaChange`, the user also moves and resizes a frame over the image, its visible area (`AreaCropper`,
+the only file that uses UI SDK's experimental image cropper). A chosen file is then reduced to 384 px wide in the
+browser first, like a saved one, so that an arrow key moves the frame as far over any image. It takes a file dropped
+anywhere on the dialog around it, or, with `onAreaChange`, only on its box or its image. It listens on that DOM element
+(`useFileDrop`): with React's events, a file dropped on the form of an entity opened from an item's form would also
+change the item's image, since that form is inside the item's in the React tree. It ignores an image dragged from the
+page itself, which browsers also give as a file. `PictureCard` shows it on the profile. `ValuesDialog` shows it for an
+item, and for an entity whose type allows an image. `ItemImage` (`resources/js/components/items/item-image.tsx`) shows
+the image of a card or of a page, or, without one, the grey rectangle of `MissingImage`
+(`resources/js/components/missing-image.tsx`). An entity's image shows in its form and on
+[its page](entities.md#the-page-of-an-entity).
 
 `GalleryField` (`resources/js/components/items/gallery-field.tsx`) is the field of a gallery. It reads the files as soon
 as they're chosen, sends them one after the other (`sendImage`, in `resources/js/lib/send-image.ts`), and keeps their
@@ -264,7 +277,8 @@ on it are its own: it handles their events first, and `ImageField` leaves alone 
 database back, not their files: without the fake, the seeder writes in the `storage/` that every test shares, in
 `tests/fixtures/app/` (see [tests](installation.md#everyday-commands)), and the dev toolbar's shortcuts empty it.
 `tests/item_images.rs` covers the files, the routes, the refusals and the command, `tests/entity_images.rs` what is
-particular to entities, and `resources/js/lib/images.test.ts`, what the browser checks.
+particular to entities, `tests/profile_pictures.rs`, to users, and `resources/js/lib/images.test.ts`, what the browser
+checks.
 
 No crate here writes AVIF, so its tests read the small files of `tests/fixtures/images/`, made with `avifenc` (libavif),
 and `heif-enc` (libheif) for the HEIC.

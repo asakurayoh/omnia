@@ -26,7 +26,7 @@ const LARGEST: u32 = 1280;
 const MAX_WEBP_HEIGHT: u32 = 16_383;
 
 const FOLDER: &str = "images";
-const MAX_BYTES: usize = 10 * 1024 * 1024;
+pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 /// Checked before decoding, so that a small file can't fill the memory.
 const MAX_PIXELS: u64 = 64_000_000;
 const QUALITY: f32 = 80.0;
@@ -157,8 +157,19 @@ async fn delete(folder: &str) {
     }
 }
 
-/// Check and save a new image. Its files go if the current transaction rolls back. Refusals are errors on `image`.
-pub(super) async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
+/// Check a new image without saving it, and return it. Refusals are errors on `image`, as when a form is saved.
+pub async fn check(contents: Vec<u8>) -> laravel::Result<Vec<u8>> {
+    Ok(read(contents).await?.contents)
+}
+
+/// A new image, once checked.
+struct Read {
+    contents: Vec<u8>,
+    extension: &'static str,
+    reduced: Reduced,
+}
+
+async fn read(contents: Vec<u8>) -> laravel::Result<Read> {
     let format = image::guess_format(&contents).ok();
     let Some((format, extension)) = format.and_then(|format| Some((format, extension(format)?))) else {
         invalid!("image" => "errors.image_type");
@@ -171,6 +182,21 @@ pub(super) async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
     let Some(reduced) = reduced else {
         invalid!("image" => "errors.image_unreadable");
     };
+
+    Ok(Read {
+        contents,
+        extension,
+        reduced,
+    })
+}
+
+/// Check and save a new image. Its files go if the current transaction rolls back. Refusals are errors on `image`.
+pub(super) async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
+    let Read {
+        contents,
+        extension,
+        reduced,
+    } = read(contents).await?;
 
     let image = Image {
         id: str::ulid(),

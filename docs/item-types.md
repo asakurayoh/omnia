@@ -47,7 +47,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format, limits or a precision |
 | `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind |
-| `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
+| `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number or a date starts. `exactly` by default, and always for the other kinds |
 | `sortable` | Boolean, `false` by default: whether the lists can be [sorted](#sortable) by the property |
 | `position` | The order of the properties within their type |
 
@@ -574,14 +574,14 @@ Changing it deletes nothing: the property stays in the forms, the header and the
 
 ## Default filter
 
-A filterable property of kind `number` has a **Default filter**: whether its [filter](items.md#filters) starts as
-**Exactly**, one value, or **Between**, from one to another. It suits what the property holds: a year is looked for by
-range, a number of players by value. Users can switch to the other one; once they enter a number, the address holds
+A filterable property of kind `number` or `date` has a **Default filter**: whether its [filter](items.md#filters) starts
+as **Exactly**, one value, or **Between**, from one to another. It suits what the property holds: a year is looked for
+by range, a number of players by value. Users can switch to the other one; once they enter a value, the address holds
 which.
 
 `default_filter` is refused with `errors.invalid` when it's neither, and is `exactly` when a request leaves it out.
-`check_rules` resets it to `exactly` for the other kinds. A number that is no longer filterable keeps it, though the
-dialog hides it: the choice is back once the number is filterable again.
+`check_rules` resets it to `exactly` for the other kinds. A property that is no longer filterable keeps it, though
+the dialog hides it: the choice is back once the property is filterable again.
 
 ## Sortable
 

@@ -112,6 +112,25 @@ impl Entity {
         SortOrder::title().sort(options).limit(OPTIONS).get().await
     }
 
+    /// A page of the type's entities whose title has `search` in it, as for `options`, and that match the `filters`, in
+    /// the order of their titles, for an AI assistant.
+    pub async fn search(
+        entity_type: &EntityType,
+        search: &str,
+        filters: &PropertyFilters,
+        page: u64,
+    ) -> laravel::Result<Paginator<Self>> {
+        let entities = Self::query()
+            .filter(Self::entity_type_id.eq(entity_type.id))
+            .filter(titled(search));
+
+        let entities = filters
+            .conditions()
+            .fold(entities, |entities, condition| entities.filter(condition));
+
+        SortOrder::title().sort(entities).paginate(PER_PAGE).page(page).await
+    }
+
     /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header or a
     /// card shows. `item_types` are all the types, with their properties.
     pub async fn linked_to(items: &[Item], item_types: &[ItemType]) -> laravel::Result<LinkedEntities> {

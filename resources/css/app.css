@@ -169,6 +169,17 @@
     }
 }
 
+/* A square with continuous corners, between a square and a circle. Browsers that can't draw it get round corners.
+   `cn` doesn't know that it replaces a `rounded-*`: write `squircle!` over one. */
+@utility squircle {
+    border-radius: 30%;
+
+    @supports (corner-shape: squircle) {
+        border-radius: 50%;
+        corner-shape: squircle;
+    }
+}
+
 @utility animate-shake {
     animation: shake 400ms ease-in-out;
 }
