@@ -133,10 +133,13 @@ property, and an item must match them all:
 | `number` | `filters[year]=1965` | That number |
 | `number` | `filters[year][from]=1960`, `filters[year][to]=1969`, or both | A number from one to the other, both included |
 | `date` | `filters[bought][from]=1965-03`, `filters[bought][to]=1990`, or both | A date with at least one day in the period, from the first day of one to the last day of the other: `1965` matches both of these |
-| `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither |
+| `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither: `filters[read][is]=empty` finds it |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
+| Any, `url` included | `filters[year][is]=empty` | No value: an [empty value](#data) is left out of `values`. A list that has lost all its entities is empty too |
+| Any but `boolean` | `filters[year][is]=filled` | Any value, `0` included |
 
-A `url` has no filter, nor has the value of a link. An unknown slug, a property that isn't filterable, a value that
+A `url` has only the last two, and the value of a link has no filter. A required property can be empty: an item saved
+before it was required may have no value. An unknown slug, a property that isn't filterable, a value that
 makes no sense and an entity that is gone or of another type are ignored, never an error, so a bookmark outlives a
 change of the type.
 
@@ -156,10 +159,14 @@ gives it the [order](#the-order-on-the-page), the fields and the active filters,
   shared with the [activity log](activity-log.md#the-filters): it can be ahead of the list while typing, or say something
   that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
 - `resources/js/lib/property-filters.ts` turns the fields into the `filters` of the address and back.
-- `RangeFilter` is the filter of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
-  starts as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
-- `DateFilter` is the filter of a property of kind `date`: always a period, with the [field of a
+- `FilterField` is the label of a filter with the small select of its ways to work. `modesOf` lists them for each kind
+  but a yes/no and a link: its own, like **Contains** for a text, then **Empty** and **Filled**. With one of these two,
+  the field under it is disabled and says **No value** or **Any value**.
+- `RangeFields` are the fields of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
+  start as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
+- `PeriodFields` are those of a property of kind `date`: always a period, with the [field of a
   date](#the-field-of-a-date) for each end.
+- `FilterSelect` has every choice of a yes/no, **Not set** included, and of a link, **Empty** or **Filled**.
 
 Without any item of the type, the page shows neither the filters nor the order. Without any filterable property, it
 shows the order alone, like **All**.
@@ -511,6 +518,7 @@ With 100,000 items, 90,000 of them of one user, and 20,000 entities, on a develo
 | The items of an entity | 53 ms |
 | A search for a text found in one title | 15 ms |
 | A search for one letter, found in two titles | 1,060 ms |
+| The items of a type without a publisher | 38 ms |
 | A page of entities, with their counts | 27 ms |
 | The item types | 102 ms |
 

@@ -147,6 +147,7 @@ try {
         'A search for a text found in one item': '/collection/books?filters[title]=zanzibar',
         // The slowest search: no index for one letter, and every title is compared to its end.
         'A search for one letter, found in two items': '/collection/books?filters[title]=z',
+        'The items of a type without a publisher': '/collection/books?filters[publisher][is]=empty',
         'The entities of a type, with their counts': '/entities/authors',
         'A search for an entity in a form': '/entities/authors/options?search=quixley',
         'The item types': '/item-types',

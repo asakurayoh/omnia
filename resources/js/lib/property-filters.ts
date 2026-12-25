@@ -1,4 +1,4 @@
-import type { AppliedFilter, AppliedFilters, NumberFilter, Property, PropertyKind } from '@/types';
+import type { AppliedFilter, AppliedFilters, NumberFilter, Presence, Property, PropertyKind } from '@/types';
 
 /**
  * The filters of a list, one per filterable property: what their fields hold, and what the address says of them. The
@@ -11,11 +11,17 @@ export type RangeDraft = { mode: NumberFilter; exactly: string; from: string; to
 /** The dates of a period, as they're stored: either can be empty. */
 export type PeriodDraft = { from: string; to: string };
 
+/** A filter on whether there is a value, whatever the kind. */
+export type PresenceDraft = { is: Presence };
+
 /**
  * What the field of a filter holds: a range for a number, a period for a date; otherwise a text, `yes` or `no`, or an id,
- * empty without one.
+ * empty without one. Any of them can look for an empty or a filled value instead.
  */
-export type FilterDraft = string | RangeDraft | PeriodDraft;
+export type FilterDraft = string | RangeDraft | PeriodDraft | PresenceDraft;
+
+/** A way to filter a property: by its value, or by whether it has one. */
+export type FilterMode = 'contains' | 'is' | NumberFilter | Presence;
 
 /** By property id. */
 export type FilterDrafts = Record<string, FilterDraft>;
@@ -28,9 +34,9 @@ export function filterableByDefault(kind: PropertyKind): boolean {
     return kind !== 'long_text' && kind !== 'url';
 }
 
-/** Whether the lists have a filter for a property, which a web address never has. */
+/** Whether the lists have a filter for a property. */
 export function isFilterable({ kind, filterable }: Pick<Property, 'kind' | 'filterable'>): boolean {
-    return kind !== 'url' && (filterable ?? filterableByDefault(kind));
+    return filterable ?? filterableByDefault(kind);
 }
 
 /** Whether the lists can be sorted by a property once its administrator says so, as on the server. */
@@ -44,6 +50,7 @@ export function isSortable(property: Pick<Property, 'kind' | 'multiple' | 'sorta
 }
 
 function draftOf(property: Property, applied: AppliedFilter | undefined): FilterDraft {
+    if (typeof applied === 'object' && 'is' in applied) return { is: applied.is };
     if (property.kind === 'date') return { from: '', to: '', ...(typeof applied === 'object' && applied) };
     if (property.kind !== 'number') return typeof applied === 'string' ? applied : '';
     const empty = { exactly: '', from: '', to: '' };
@@ -73,6 +80,7 @@ export function isRefusedNumber(text: string): boolean {
 
 function appliedOf(draft: FilterDraft): AppliedFilter | undefined {
     if (typeof draft === 'string') return draft.trim() || undefined;
+    if ('is' in draft) return { is: draft.is };
     if (!('mode' in draft)) return endsOf(draft.from || undefined, draft.to || undefined);
     if (draft.mode === 'exactly') return numberOf(draft.exactly);
 
@@ -104,4 +112,37 @@ export function withMode(draft: RangeDraft, mode: NumberFilter): RangeDraft {
     return mode === 'between'
         ? { mode, exactly: '', from: draft.exactly, to: '' }
         : { mode, exactly: draft.from || draft.to, from: '', to: '' };
+}
+
+/** The ways to filter a property of this kind, in the small select beside its label. A new kind decides its own. */
+export function modesOf(kind: PropertyKind): FilterMode[] {
+    const byValue: Record<PropertyKind, FilterMode[]> = {
+        text: ['contains'],
+        long_text: ['contains'],
+        number: ['exactly', 'between'],
+        date: ['between'],
+        entity: ['is'],
+        // Their choices are all in the select of the filter itself.
+        boolean: [],
+        url: [],
+    };
+
+    return byValue[kind].length > 0 ? [...byValue[kind], 'empty', 'filled'] : [];
+}
+
+/** The way a field filters, for what it holds. */
+export function modeOf(kind: PropertyKind, draft: FilterDraft): FilterMode {
+    if (typeof draft === 'string') return kind === 'entity' ? 'is' : 'contains';
+    if ('is' in draft) return draft.is;
+
+    return 'mode' in draft ? draft.mode : 'between';
+}
+
+/** What a field holds once it filters another way: it starts over after **Empty** or **Filled**. */
+export function draftIn(property: Property, draft: FilterDraft, mode: FilterMode): FilterDraft {
+    if (mode === 'empty' || mode === 'filled') return { is: mode };
+    const byValue = typeof draft === 'object' && 'is' in draft ? draftOf(property, undefined) : draft;
+    const isRange = typeof byValue === 'object' && 'mode' in byValue;
+
+    return isRange && (mode === 'exactly' || mode === 'between') ? withMode(byValue, mode) : byValue;
 }

@@ -13,7 +13,8 @@ import { router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { numberFilters } from '@/components/filters/range-filter';
+import { modeLabels } from '@/components/filters/filter-field';
+import { numberFilters } from '@/components/filters/range-fields';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { precisionRefusal, precisionTitle } from '@/components/types/precision-refusal';
 import { RulesFields } from '@/components/types/rules-fields';
@@ -217,7 +218,6 @@ function PropertyForm({
                   }
                 : null,
     };
-    const hasFilter = isFilterable({ kind, filterable });
     // Kept while another kind is chosen, but only a number has one.
     const default_filter = kind === 'number' ? defaultFilter : 'exactly';
     // Kept too, while the kind or several entities rule it out.
@@ -228,7 +228,7 @@ function PropertyForm({
         slugText === property.slug &&
         kind === property.kind &&
         sameRules(rulesOf(kind, rules), property.rules) &&
-        hasFilter === isFilterable(property) &&
+        filterable === isFilterable(property) &&
         default_filter === (property.default_filter ?? 'exactly') &&
         (canSort && sortable) === isSortable(property) &&
         linkFields.entity_type_id === (property.entity_type_id ?? null) &&
@@ -243,7 +243,7 @@ function PropertyForm({
         kind,
         required,
         rules: rulesOf(kind, rules),
-        filterable: hasFilter,
+        filterable,
         default_filter,
         sortable: canSort && sortable,
         ...linkFields,
@@ -437,20 +437,18 @@ function PropertyForm({
                                 )}
                             </>
                         )}
-                        {kind !== 'url' && (
-                            <Field orientation="horizontal">
-                                <Checkbox
-                                    id="property-filterable"
-                                    checked={filterable}
-                                    onCheckedChange={(checked) => {
-                                        setFilterable(checked === true);
-                                        setFilterableEdited(true);
-                                    }}
-                                />
-                                <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
-                                <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
-                            </Field>
-                        )}
+                        <Field orientation="horizontal">
+                            <Checkbox
+                                id="property-filterable"
+                                checked={filterable}
+                                onCheckedChange={(checked) => {
+                                    setFilterable(checked === true);
+                                    setFilterableEdited(true);
+                                }}
+                            />
+                            <FieldLabel htmlFor="property-filterable">{t('properties.filterable')}</FieldLabel>
+                            <FieldHelp label={t('common.help')}>{t('properties.filterable_description')}</FieldHelp>
+                        </Field>
                         {kind === 'number' && filterable && (
                             <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />
                         )}
@@ -714,15 +712,15 @@ function DefaultFilterField({ value, onChange }: { value: NumberFilter; onChange
             <Select<NumberFilter>
                 value={value}
                 onValueChange={(chosen) => chosen && onChange(chosen)}
-                items={numberFilters.map(({ mode, label }) => ({ value: mode, label: t(label) }))}
+                items={numberFilters.map(({ mode }) => ({ value: mode, label: t(modeLabels[mode]) }))}
             >
                 <SelectTrigger aria-labelledby={id} className="w-full">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    {numberFilters.map(({ mode, label, hint }) => (
+                    {numberFilters.map(({ mode, hint }) => (
                         <SelectItem key={mode} value={mode}>
-                            <span>{t(label)}</span>
+                            <span>{t(modeLabels[mode])}</span>
                             <span className="text-muted-foreground text-xs">{t(hint)}</span>
                         </SelectItem>
                     ))}

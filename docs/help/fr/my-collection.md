@@ -267,8 +267,8 @@ cet ordre, et garde le sien pour la prochaine fois.
 ## Filtrer une liste
 
 La page d’un type d’item a un filtre pour chaque propriété que les administrateurs ont choisi de rendre filtrable :
-habituellement toutes, sauf les **Texte long**. Un **Lien** n’en a jamais. Sans aucun filtre, la page n’a pas de
-**Filtres**. **Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
+habituellement toutes, sauf les **Texte long** et les **Lien**. Sans aucun filtre, la page n’a pas de **Filtres**.
+**Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
 
 1. Ouvrez [la page d’un type](#voir-les-items-dun-seul-type), comme **Livres**. Sur un ordinateur, les filtres sont à
    droite de la liste. Sur un téléphone ou une tablette, sélectionnez **Filtres**, sous le titre : ils s’ouvrent dans un
@@ -280,16 +280,34 @@ habituellement toutes, sauf les **Texte long**. Un **Lien** n’en a jamais. San
    | **Texte**, **Texte long** | Une partie du texte; les majuscules et les accents ne comptent pas |
    | **Nombre** | **Exactement** un nombre, ou **Entre** deux. Choisissez à côté du nom de la propriété. Avec **Entre**, vous pouvez laisser un côté vide, comme à partir de 2000 |
    | **Date** | Une période : **De** une date **À** une autre, toutes deux comprises. Vous pouvez en laisser une vide. Un item correspond quand une partie de sa date est dans la période : un livre de 1965 s’affiche à partir de mars 1965 |
-   | **Oui/Non** | **Tout**, **Oui** ou **Non**. Un item laissé à **Non défini** s’affiche seulement avec **Tout** |
+   | **Oui/Non** | **Tout**, **Oui**, **Non** ou **Non défini** |
    | **Entité** | L’auteur, l’éditeur ou l’autre entité à trouver : écrivez une partie de son nom, puis sélectionnez-la |
+   | **Lien** | **Tout**, **Vide** ou **Rempli** |
 
 3. Dans le panneau, sélectionnez le bouton qui indique combien d’items correspondent, comme **Afficher 3 livres**, pour
    revenir à la liste.
 
-Pour retirer un filtre, videz-le, ou choisissez **Tout** pour un **Oui/Non**. Sur un téléphone ou une tablette, chaque
-filtre actif a aussi une étiquette sous le titre de la page, comme « Année : à partir de 2000 » : sélectionnez son ×.
-**Tout effacer** les retire tous. Quand aucun item ne correspond, la page l’indique, comme « Aucun livre correspondant
-», avec le même bouton.
+Pour retirer un filtre, videz-le, ou choisissez **Tout** pour un **Oui/Non** ou un **Lien**. Sur un téléphone ou une
+tablette, chaque filtre actif a aussi une étiquette sous le titre de la page, comme « Année : à partir de 2000 » :
+sélectionnez son ×. **Tout effacer** les retire tous. Quand aucun item ne correspond, la page l’indique, comme « Aucun
+livre correspondant », avec le même bouton.
+
+### Trouver les items à compléter
+
+Pour trouver les items dont une propriété n’a pas de valeur, comme les livres sans éditeur :
+
+1. Dans les filtres, ouvrez la petite liste à côté du nom de la propriété. Elle indique comment le filtre fonctionne,
+   comme **Contient**, **Exactement**, **Entre** ou **Est**.
+2. Sélectionnez **Vide**. Le champ en dessous devient gris et indique **Sans valeur**. Pour trouver plutôt les items qui
+   ont une valeur, sélectionnez **Rempli** : un nombre `0` en est une.
+
+Pour filtrer de nouveau par valeur, choisissez une autre façon dans la même liste, comme **Contient**. Pour retirer le
+filtre, faites de même, ou sélectionnez **Tout effacer**. Un **Oui/Non** et un **Lien** n’ont pas de petite liste :
+choisissez **Non défini**, **Vide** ou **Rempli** dans leur champ.
+
+Une propriété **obligatoire** peut aussi être vide, dans un item enregistré avant qu’elle le soit.
+
+### Conserver ou partager une liste filtrée
 
 Les filtres figurent dans l’adresse : vous pouvez recharger la page ou l’ajouter à vos favoris. Une autre personne qui
 ouvre la même adresse voit ses propres items, pas les vôtres. Quand vous modifiez un item et qu’il ne correspond plus,

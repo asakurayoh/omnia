@@ -22,8 +22,8 @@ pub enum NumberFilter {
 }
 
 /// The filters of an address, by the slug of their property, like `?filters[year]=1965`,
-/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[bought][from]=2025-03`, `?filters[read]=yes` or
-/// `?filters[author]=<id>`.
+/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[bought][from]=2025-03`, `?filters[read]=yes`,
+/// `?filters[author]=<id>`, or `?filters[year][is]=empty` for any of them.
 #[laravel::query]
 pub struct SentFilters {
     #[default]
@@ -64,6 +64,10 @@ enum Wanted {
         to: Option<PartialDate>,
     },
     LinkedTo(Ulid),
+    /// No value.
+    Empty,
+    /// Any value, `0` and **No** included.
+    Filled,
 }
 
 /// The most characters of a text to look for.
@@ -73,6 +77,14 @@ impl Wanted {
     /// What an address asks of a property of this kind, or `None` when it makes no sense. A new kind decides whether it
     /// can have a filter.
     fn read(kind: PropertyKind, sent: &Value) -> Option<Self> {
+        match (kind, sent.get("is").and_then(Value::as_str)) {
+            (_, Some("empty")) => return Some(Self::Empty),
+            // A yes/no that has a value is **Yes** or **No**, which have their own filters.
+            (PropertyKind::Boolean, Some("filled")) => return None,
+            (_, Some("filled")) => return Some(Self::Filled),
+            _ => {}
+        }
+
         match (kind, sent) {
             (PropertyKind::Text | PropertyKind::LongText, Value::String(text)) => {
                 let text = text.trim();
@@ -128,6 +140,8 @@ impl Wanted {
             Self::During { from, to } => ends(*from, *to),
             Self::Boolean(yes) => json!(if *yes { "yes" } else { "no" }),
             Self::LinkedTo(entity) => json!(entity.to_string()),
+            Self::Empty => json!({ "is": "empty" }),
+            Self::Filled => json!({ "is": "filled" }),
         }
     }
 }
@@ -204,9 +218,10 @@ impl PropertyFilters {
         for filter in &self.filters {
             let name = format!("filters[{}]", filter.slug);
             match filter.wanted.sent() {
-                Value::Object(ends) => query.extend(
-                    ends.iter()
-                        .filter_map(|(end, sent)| Some((format!("{name}[{end}]"), sent.as_str()?.to_owned()))),
+                Value::Object(parts) => query.extend(
+                    parts
+                        .iter()
+                        .filter_map(|(part, sent)| Some((format!("{name}[{part}]"), sent.as_str()?.to_owned()))),
                 ),
                 sent => query.extend(sent.as_str().map(|sent| (name, sent.to_owned()))),
             }
@@ -269,8 +284,17 @@ impl PropertyFilter {
                 )
                 .into()
             }
+            Wanted::Empty => is_empty(&property).into(),
+            Wanted::Filled => !is_empty(&property),
         }
     }
+}
+
+/// No value: an empty one is left out of `values`, but for a list that has lost its entities.
+fn is_empty(property: &str) -> db::Raw {
+    let property = property.to_owned();
+
+    db::raw!(r#"COALESCE("values" -> {property}::text, 'null'::jsonb) IN ('null'::jsonb, '[]'::jsonb)"#)
 }
 
 /// A number from one limit to the other, both included. A value that isn't a number never matches.

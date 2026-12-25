@@ -361,12 +361,11 @@ impl PropertyFields {
         self.share || self.shared_property_id.is_some()
     }
 
-    /// Whether the lists have a filter for it: as its kind usually has when the form doesn't say, and never for a web
-    /// address.
+    /// Whether the lists have a filter for it: as its kind usually has when the form doesn't say.
     pub(super) fn is_filterable(&self) -> bool {
         let chosen = self.filterable.present().copied();
 
-        self.kind != PropertyKind::Url && chosen.unwrap_or(self.kind.filterable_by_default())
+        chosen.unwrap_or(self.kind.filterable_by_default())
     }
 
     /// Take from `shared` what is common to every item type that uses it.

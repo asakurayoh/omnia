@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { draftsFor } from '@/lib/filter-drafts';
 import {
+    draftIn,
     draftsOf,
     type FilterDrafts,
     filtersOf,
     isFilterable,
     isRefusedNumber,
     isSortable,
+    modeOf,
+    modesOf,
     type RangeDraft,
     withMode,
 } from '@/lib/property-filters';
@@ -41,11 +44,8 @@ const range = (changes: Partial<RangeDraft> = {}): RangeDraft => ({
 describe('isFilterable', () => {
     it('is what the property says, whatever its kind usually is', () => {
         expect(isFilterable(property('summary', 'long_text', { filterable: true }))).toBe(true);
+        expect(isFilterable(property('site', 'url', { filterable: true }))).toBe(true);
         expect(isFilterable(property('title', 'text', { filterable: false }))).toBe(false);
-    });
-
-    it('is never a web address', () => {
-        expect(isFilterable(property('site', 'url', { filterable: true }))).toBe(false);
     });
 
     it('depends on the kind until the property says it', () => {
@@ -151,6 +151,48 @@ describe('the filter of a date', () => {
         });
         expect(filtersOf([bought], { 'id-bought': { from: '', to: '1990' } })).toEqual({ bought: { to: '1990' } });
         expect(filtersOf([bought], { 'id-bought': { from: '', to: '' } })).toEqual({});
+    });
+});
+
+describe('the filter of an empty or a filled value', () => {
+    const everyKind = [...properties, property('bought', 'date'), property('site', 'url')];
+    const year = property('year', 'number', { default_filter: 'between' });
+
+    it('goes from the address to the fields and back, whatever the kind', () => {
+        const filters = Object.fromEntries(everyKind.map(({ slug }) => [slug, { is: 'empty' as const }]));
+        const drafts = draftsOf(everyKind, filters);
+
+        expect(Object.values(drafts)).toEqual(everyKind.map(() => ({ is: 'empty' })));
+        expect(filtersOf(everyKind, drafts)).toEqual(filters);
+    });
+
+    it('is not the text that says so', () => {
+        expect(filtersOf(properties, { 'id-title': 'empty' })).toEqual({ title: 'empty' });
+    });
+
+    it('comes after the other ways to filter, but for a yes/no and a link, which have a single select', () => {
+        expect(modesOf('text')).toEqual(['contains', 'empty', 'filled']);
+        expect(modesOf('number')).toEqual(['exactly', 'between', 'empty', 'filled']);
+        expect(modesOf('date')).toEqual(['between', 'empty', 'filled']);
+        expect(modesOf('entity')).toEqual(['is', 'empty', 'filled']);
+        expect([...modesOf('boolean'), ...modesOf('url')]).toEqual([]);
+    });
+
+    it('is the way that shows', () => {
+        expect(modeOf('text', { is: 'filled' })).toBe('filled');
+        expect(modeOf('text', 'dune')).toBe('contains');
+        expect(modeOf('entity', '')).toBe('is');
+        expect(modeOf('number', range({ mode: 'between' }))).toBe('between');
+        expect(modeOf('date', { from: '', to: '' })).toBe('between');
+    });
+
+    it('takes the place of the value, and gives it back empty', () => {
+        expect(draftIn(year, range({ exactly: '2018' }), 'empty')).toEqual({ is: 'empty' });
+        expect(draftIn(year, { is: 'empty' }, 'filled')).toEqual({ is: 'filled' });
+        expect(draftIn(year, { is: 'empty' }, 'exactly')).toEqual(range());
+        expect(draftIn(year, range({ exactly: '2018' }), 'between')).toEqual(range({ mode: 'between', from: '2018' }));
+        expect(draftIn(property('title', 'text'), { is: 'filled' }, 'contains')).toBe('');
+        expect(draftIn(property('bought', 'date'), { is: 'filled' }, 'between')).toEqual({ from: '', to: '' });
     });
 });
 

@@ -247,8 +247,8 @@ time.
 ## Filter a list
 
 The page of an item type has a filter for each property that the administrators chose to filter by: usually every one
-but the **Long text** ones. A **Link** never has one. Without any filter, the page has no **Filters**. **All** never has
-any, since the types don’t have the same properties.
+but the **Long text** and **Link** ones. Without any filter, the page has no **Filters**. **All** never has any, since
+the types don’t have the same properties.
 
 1. Open [the page of a type](#see-the-items-of-one-type), like **Books**. On a computer, the filters are at the right of
    the list. On a phone or a tablet, select **Filters**, under the title: they open in a panel.
@@ -259,14 +259,32 @@ any, since the types don’t have the same properties.
    | **Text**, **Long text** | A part of the text; capital letters and accents don’t matter |
    | **Number** | **Exactly** one number, or **Between** two. Choose which beside the property’s name. With **Between**, you can leave one side empty, like from 2000 |
    | **Date** | A period: **From** a date, **To** another, both included. You can leave one empty. An item matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
-   | **Yes/No** | **All**, **Yes** or **No**. An item left on **Not set** shows only with **All** |
+   | **Yes/No** | **All**, **Yes**, **No** or **Not set** |
    | **Entity** | The author, publisher or other entity to find: type a part of its name, then select it |
+   | **Link** | **All**, **Empty** or **Filled** |
 
 3. In the panel, select the button that says how many items match, like **Show 3 books**, to go back to the list.
 
-To remove a filter, empty it, or choose **All** for a **Yes/No**. On a phone or a tablet, each active filter also has a
-label under the page’s title, like “Year: from 2000”: select its ×. **Clear all** removes them all. When no item
-matches, the page says so, like “No matching books”, with the same button.
+To remove a filter, empty it, or choose **All** for a **Yes/No** or a **Link**. On a phone or a tablet, each active
+filter also has a label under the page’s title, like “Year: from 2000”: select its ×. **Clear all** removes them all.
+When no item matches, the page says so, like “No matching books”, with the same button.
+
+### Find the items left to complete
+
+To find the items where a property has no value, like the books without a publisher:
+
+1. In the filters, open the small list beside the property’s name. It shows how the filter works, like **Contains**,
+   **Exactly**, **Between** or **Is**.
+2. Select **Empty**. The field below turns grey and says **No value**. To find the items that have a value instead,
+   select **Filled**: a number `0` counts as one.
+
+To filter by a value again, choose another way in the same list, like **Contains**. To remove the filter, do the same,
+or select **Clear all**. A **Yes/No** and a **Link** have no small list: choose **Not set**, **Empty** or **Filled** in
+their field.
+
+A **required** property can be empty too, on an item saved before the property was required.
+
+### Keep or share a filtered list
 
 The filters are in the address: you can reload the page or bookmark it. Someone who opens the same address sees their
 own items, not yours. When you edit an item that then no longer matches, it leaves the list. When you add or copy

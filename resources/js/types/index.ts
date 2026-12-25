@@ -83,10 +83,13 @@ export type SharedProperty = Omit<Property, 'required' | 'shared_property_id'>;
 export type NumberFilter = 'exactly' | 'between';
 
 /**
- * A filter of a list, as its address holds it: a text to find, a whole number, `yes` or `no`, the id of an entity, or the
- * limits of a number or of a date.
+ * A filter of a list, as its address holds it: a text to find, a whole number, `yes` or `no`, the id of an entity, the
+ * limits of a number or of a date, or whether there is a value.
  */
-export type AppliedFilter = string | { from?: string; to?: string };
+export type AppliedFilter = string | { from?: string; to?: string } | { is: Presence };
+
+/** Whether a property has no value, or any. */
+export type Presence = 'empty' | 'filled';
 
 /** By the slug of their property, in the order of the properties. */
 export type AppliedFilters = Record<string, AppliedFilter>;
