@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { actionColors, actionOf, iconOf } from '@/components/activity-log/action';
 import { details, type TypeNames } from '@/components/activity-log/activity-entry';
-import { Change, ImageChange } from '@/components/activity-log/change';
+import { Change, GalleryChange, ImageChange } from '@/components/activity-log/change';
 import { dateLocales, type Locale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { LoggedChange } from '@/types';
@@ -56,6 +56,8 @@ export function Entry({
                                 <dd className="pr-1">
                                     {'image' in change ? (
                                         <ImageChange event={change.image} />
+                                    ) : 'gallery' in change ? (
+                                        <GalleryChange gallery={change.gallery} />
                                     ) : (
                                         <Change parts={change.parts} />
                                     )}

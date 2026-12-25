@@ -17,6 +17,7 @@ modifie.
 | **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet | Non |
 | **Date** | Une année, un mois ou un jour | La première publication d’un livre, la date de son achat | Oui |
 | **Lien** | Une adresse web, avec un texte facultatif à afficher à sa place | Le site d’un éditeur, une page sur l’item | Non |
+| **Galerie** | Plusieurs images, dans un ordre | Des photos, une quatrième de couverture, des traces d’usure | Non |
 | **Entité** | Un lien vers une ou plusieurs entités partagées | Les auteurs d’un livre, le pays d’un éditeur | Oui, sauf si elle mène à des entités du même type |
 
 **Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item ou
@@ -32,6 +33,10 @@ web](my-collection.md#ajouter-une-adresse-web)). Une propriété qui a des valeu
 **Lien**, ni l’inverse : pour faire des liens avec les adresses d’un **Texte**, ajoutez une propriété **Lien** et
 remplissez-la.
 
+Une **Galerie** s’ajoute à l’image qu’un item ou une entité peut déjà avoir, sans la remplacer. Un type peut en avoir
+plusieurs, chacune avec son nom, comme **Photos** et **Dommages**. Sur la carte d’un item, elle va seulement dans la
+zone pleine largeur (voir [Ajouter plusieurs images](my-collection.md#ajouter-plusieurs-images)).
+
 ## Autres champs d’une propriété
 
 | Champ | Ce qu’il fait |
@@ -43,12 +48,13 @@ remplissez-la.
 | **Longueur minimale**, **Longueur maximale** | Pour un **Texte long**, ou un **Texte** en **Texte libre** : combien de caractères il faut, et combien il peut y en avoir. Un **Texte** n’en a jamais plus de 255 |
 | **Minimum**, **Maximum** | Pour un **Nombre** seulement : le plus petit et le plus grand nombre acceptés, comme 1450 et 2100 pour une année |
 | **Précision** | Pour une **Date** seulement : ce que les utilisateurs choisissent (voir [Précision d’une date](#précision-dune-date)) |
-| **Filtrable** | Si [les listes](my-collection.md#filtrer-une-liste) ont un filtre pour la propriété. Coché au départ, sauf pour un **Texte long** et un **Lien**. Choisir un autre **Type** le remet au choix habituel de ce type, sauf si vous l’avez modifié depuis l’ouverture de la boîte de dialogue. Le filtre d’un **Lien** trouve seulement les vides ou les remplis. Avec un filtre, les noms d’une **Entité** sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de la page d’un type d’item. Sans filtre, la propriété reste dans les formulaires et sur les cartes, et ses valeurs sont conservées |
+| **Nombre maximal d’images** | Pour une **Galerie** seulement : combien d’images elle prend, de 1 à 50; 10 au départ. Le baisser ne supprime rien : une galerie qui en a plus garde ses images, et n’en prend pas d’autre tant qu’elle n’en a pas moins |
+| **Filtrable** | Si [les listes](my-collection.md#filtrer-une-liste) ont un filtre pour la propriété. Coché au départ, sauf pour un **Texte long**, un **Lien** et une **Galerie**. Choisir un autre **Type** le remet au choix habituel de ce type, sauf si vous l’avez modifié depuis l’ouverture de la boîte de dialogue. Le filtre d’un **Lien** ou d’une **Galerie** trouve seulement les vides ou les remplis. Avec un filtre, les noms d’une **Entité** sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de la page d’un type d’item. Sans filtre, la propriété reste dans les formulaires et sur les cartes, et ses valeurs sont conservées |
 | **Filtre par défaut** | Pour un **Nombre** **Filtrable** seulement : la façon dont son filtre commence, dans [les listes](my-collection.md#filtrer-une-liste). **Exactement** cherche une seule valeur, comme un nombre de joueurs; **Entre** cherche de l’une à l’autre, comme des années. Les utilisateurs peuvent passer à l’autre |
-| **Triable** | Si [les listes](my-collection.md#trier-une-liste) peuvent être triées par la propriété. Décoché au départ. Un **Texte long**, un **Lien** et une **Entité** à **Plusieurs valeurs** ne peuvent pas servir au tri, donc n’ont pas ce champ. Une **Entité** se trie comme dans sa propre liste triée par **Titre**. Le **Titre de tri** d’un type n’a pas besoin de cette case |
+| **Triable** | Si [les listes](my-collection.md#trier-une-liste) peuvent être triées par la propriété. Décoché au départ. Un **Texte long**, un **Lien**, une **Galerie** et une **Entité** à **Plusieurs valeurs** ne peuvent pas servir au tri, donc n’ont pas ce champ. Une **Entité** se trie comme dans sa propre liste triée par **Titre**. Le **Titre de tri** d’un type n’a pas besoin de cette case |
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item, ou une entité, peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si quelque chose est précisé sur chacune des entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
-| **Obligatoire** | Si la propriété doit avoir une valeur : son champ a alors un `*` dans les formulaires. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
+| **Obligatoire** | Si la propriété doit avoir une valeur : son champ a alors un `*` dans les formulaires. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non**, et une **Galerie** obligatoire a besoin d’au moins une image |
 | **Partager avec d’autres types d’items** | Pour une propriété d’un type d’item seulement : si d’autres types d’items peuvent aussi l’utiliser. Les noms d’une **Entité** partagée sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de **Tout** |
 
 Les formats, les longueurs et les limites sont facultatifs, tout comme la précision d’une date, qui a [ses propres

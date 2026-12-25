@@ -50,7 +50,7 @@ administrateur de démonstration, sans passer par la configuration. Elle sert au
 | --- | --- | --- |
 | Serveur Web | `./omnia` | Sert l’application |
 | Processus de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
-| Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an, sauf celles des items et des entités qui existent encore. Télécharge chaque semaine la table qui place les traits d’union des ISBN, depuis `www.isbn-international.org`; sans accès à ce site, Omnia garde la table qu’il a |
+| Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées, les images envoyées pour une galerie depuis plus d’une journée sans être enregistrées, et les entrées du journal d’activité de plus d’un an, sauf celles des items et des entités qui existent encore. Télécharge chaque semaine la table qui place les traits d’union des ISBN, depuis `www.isbn-international.org`; sans accès à ce site, Omnia garde la table qu’il a |
 
 ## Variables d’environnement
 

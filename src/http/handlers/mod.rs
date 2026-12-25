@@ -39,6 +39,7 @@ pub mod pending_emails;
 pub mod profile;
 pub mod profile_themes;
 pub mod saved_views;
+pub mod sent_images;
 pub mod service_workers;
 pub mod sessions;
 pub mod settings;

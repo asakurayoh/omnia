@@ -110,7 +110,11 @@ export function ruleError(rules: PropertyRules | null | undefined, value: ItemVa
     return formatError(rules, value);
 }
 
-export type LimitName = 'min_length' | 'max_length' | 'min' | 'max';
+/** The most images of a gallery, unless its administrator says otherwise, and the highest limit they can choose. */
+export const defaultImages = 10;
+const mostImages = 50;
+
+export type LimitName = 'min_length' | 'max_length' | 'min' | 'max' | 'max_images';
 
 /** The rules as their fields hold them: the text typed, even for a number. */
 export type RulesDraft = { format: TextFormat | null; precision: DatePrecision | null } & Record<LimitName, string>;
@@ -125,21 +129,24 @@ export function rulesDraftOf(rules: PropertyRules | null | undefined): RulesDraf
         max_length: text(rules?.max_length),
         min: text(rules?.min),
         max: text(rules?.max),
+        max_images: text(rules?.max_images ?? defaultImages),
     };
 }
 
-/** The limits that a property of this kind can have: a format leaves none to a text. */
-export function limitsOf(kind: PropertyKind, format: TextFormat | null): [LimitName, LimitName] | null {
+/** The limits that a property of this kind can have, the lowest first: a format leaves none to a text. */
+export function limitsOf(kind: PropertyKind, format: TextFormat | null): LimitName[] | null {
+    if (kind === 'gallery') return ['max_images'];
     if (kind === 'number') return ['min', 'max'];
 
     return kind === 'long_text' || (kind === 'text' && !format) ? ['min_length', 'max_length'] : null;
 }
 
-/** The rules of a property of this kind, without those of the others; `null` without any. */
+/** The rules of a property of this kind, without those of the others; `null` without any. A gallery always has one. */
 export function rulesOf(kind: PropertyKind, draft: RulesDraft): PropertyRules | null {
     const rules: PropertyRules = {
         ...(kind === 'text' && draft.format && { format: draft.format }),
         ...(kind === 'date' && draft.precision && { precision: draft.precision }),
+        ...(kind === 'gallery' && { max_images: defaultImages }),
     };
     for (const name of limitsOf(kind, draft.format) ?? []) {
         if (draft[name].trim()) rules[name] = Number(draft[name]);
@@ -161,7 +168,7 @@ export function rulesErrors(
     if (!names) return {};
 
     const rules = rulesOf(kind, draft) ?? {};
-    const longest = kind === 'text' ? maxTextLength : undefined;
+    const longest = kind === 'text' ? maxTextLength : kind === 'gallery' ? mostImages : undefined;
     const errors: Partial<Record<LimitName, string>> = {};
     for (const name of names) {
         const limit = rules[name];
@@ -173,7 +180,7 @@ export function rulesErrors(
     }
 
     const [lowest, highest] = names;
-    if (Object.keys(errors).length === 0 && (rules[lowest] ?? -Infinity) > (rules[highest] ?? Infinity)) {
+    if (highest && Object.keys(errors).length === 0 && (rules[lowest] ?? -Infinity) > (rules[highest] ?? Infinity)) {
         errors[lowest] = 'errors.min_above_max';
     }
 
@@ -181,7 +188,7 @@ export function rulesErrors(
 }
 
 export function sameRules(a: PropertyRules | null | undefined, b: PropertyRules | null | undefined): boolean {
-    return (['format', 'min_length', 'max_length', 'min', 'max', 'precision'] as const).every(
+    return (['format', 'min_length', 'max_length', 'min', 'max', 'precision', 'max_images'] as const).every(
         (name) => (a?.[name] ?? null) === (b?.[name] ?? null),
     );
 }

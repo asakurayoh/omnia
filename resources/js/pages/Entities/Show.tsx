@@ -126,9 +126,15 @@ export default function Show({
                     record={entity}
                 >
                     <EntityProperties
+                        large
                         layout={entityType.layout?.list ?? entityType.properties.map(({ id }) => id)}
                         properties={entityType.properties.map((property) => ({ ...property, key: property.id }))}
-                        values={links.detailed(entityType.properties, entity.values, entityType.layout?.fields)}
+                        values={links.detailed(
+                            entityType.properties,
+                            entity.values,
+                            entityType.layout?.fields,
+                            `/entities/${entity.id}`,
+                        )}
                         className="border-t pt-6"
                     />
                 </RecordPage>

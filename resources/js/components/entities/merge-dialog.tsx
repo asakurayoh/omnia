@@ -106,7 +106,7 @@ function MergeForm({
     const sides = comparison?.entities.map((one): Side => ({
         id: one.id,
         name: itemTitle(type, links.named(type.properties, one.values), t),
-        values: links.detailed(type.properties, one.values),
+        values: links.detailed(type.properties, one.values, undefined, `/entities/${one.id}`),
         users: usersOf(one.id, comparison, entityTypes, t),
     }));
     const [kept, deleted] = isSwitched ? [sides?.[1], sides?.[0]] : [sides?.[0], sides?.[1]];

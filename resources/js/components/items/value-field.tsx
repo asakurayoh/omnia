@@ -1,18 +1,20 @@
 import { AddressField } from '@/components/items/address-field';
+import { GalleryField } from '@/components/items/gallery-field';
 import { EntityRows } from '@/components/items/entity-rows';
 import { PropertyControl } from '@/components/items/property-control';
 import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { useTranslation } from '@/lib/i18n';
 import {
     type Accepted,
     type Draft,
     type DraftValue,
+    isGalleryDraft,
     linkInputName,
     rowAcceptance,
     stillAccepted,
 } from '@/lib/item-values';
-import { formatError, isFormatError } from '@/lib/property-rules';
+import { defaultImages, formatError, isFormatError } from '@/lib/property-rules';
 import { cn } from '@/lib/utils';
 import { isWebAddress } from '@/lib/web-address';
 import type { Property, PropertyRules } from '@/types';
@@ -102,29 +104,57 @@ export function ValueField({
     id,
     fields,
     beside,
+    gallery,
 }: {
     property: Property;
     id: string;
     fields: ValueFields;
     /** Whether the label sits at the left of the field where there is room. */
     beside?: boolean;
+    /** What a gallery needs: the address of what has its saved images, and to tell the form that one is on its way. */
+    gallery?: { path: string; onSending: (property: string, sending: boolean) => void };
 }) {
     const t = useTranslation();
     const { setValue, errorOf, clearError, problemOf } = fields;
     const value = fields.valueOf(property.id);
     const problem = problemOf(property.id, property.id, property.rules, value);
+    const images = isGalleryDraft(value) ? value.images : [];
+    const most = property.rules?.max_images ?? defaultImages;
+    /** The images that the server no longer has, by their position. */
+    const goneRows = images.flatMap((_, row) => (errorOf(`${property.id}.${row}`) ? [row] : []));
 
     return (
         <Field data-invalid={isRefused(problem)} className={cn(beside && besideField)}>
-            <FieldLabel
-                id={`${id}-label`}
-                htmlFor={property.kind === 'boolean' ? undefined : id}
-                required={property.required}
-                className={cn(beside && '@md/field-group:pt-2')}
-            >
-                {property.label}
-            </FieldLabel>
-            {Array.isArray(value) ? (
+            <div className={cn('flex flex-wrap items-baseline gap-x-1.5', beside && '@md/field-group:pt-2')}>
+                <FieldLabel
+                    id={`${id}-label`}
+                    htmlFor={property.kind === 'boolean' || property.kind === 'gallery' ? undefined : id}
+                    required={property.required}
+                >
+                    {property.label}
+                </FieldLabel>
+                {property.kind === 'gallery' && (
+                    <span className="text-muted-foreground text-sm">
+                        – {t('gallery.count', { count: images.length, most })}
+                    </span>
+                )}
+            </div>
+            {property.kind === 'gallery' ? (
+                <GalleryField
+                    id={id}
+                    images={images}
+                    most={most}
+                    path={gallery?.path ?? ''}
+                    onChange={(images) => {
+                        for (const row of goneRows) clearError(`${property.id}.${row}`);
+                        setValue(property.id, { images });
+                    }}
+                    onSending={(sending) => gallery?.onSending(property.id, sending)}
+                    required={property.required}
+                    invalid={isRefused(problem) || goneRows.length > 0}
+                    goneRows={goneRows}
+                />
+            ) : Array.isArray(value) ? (
                 <EntityRows
                     property={property}
                     id={id}
@@ -159,11 +189,16 @@ export function ValueField({
                     property={{ ...property, kind: property.kind }}
                     id={id}
                     name={property.id}
-                    value={isWebAddress(value) ? null : value}
+                    value={isWebAddress(value) || isGalleryDraft(value) ? null : value}
                     onChange={(changed) => setValue(property.id, changed)}
                     onEdit={() => clearError(property.id)}
                     invalid={isRefused(problem)}
                 />
+            )}
+            {goneRows.length > 0 && (
+                <FieldError className={cn(beside && '@md/field-group:col-start-2')}>
+                    {t.message(errorOf(`${property.id}.${goneRows[0]}`))}
+                </FieldError>
             )}
             {/* `AddressField` shows its own. */}
             {property.kind !== 'url' && (

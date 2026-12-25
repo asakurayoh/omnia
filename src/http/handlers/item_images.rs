@@ -4,7 +4,7 @@ use laravel::str::Ulid;
 use crate::models::{Item, ItemPolicy, User};
 use crate::support::reduced_images;
 
-/// A reduced image of the item, for its owner.
+/// A reduced image of the item, or of one of its galleries, for its owner.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     item: Item,
@@ -12,5 +12,5 @@ pub async fn show(
 ) -> laravel::Result<Response> {
     user.authorize(ItemPolicy::manage, &item).await?;
 
-    reduced_images::respond(item.image, id, width)
+    reduced_images::respond(item.images(), id, width)
 }

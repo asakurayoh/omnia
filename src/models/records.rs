@@ -8,7 +8,7 @@ use laravel::str::Ulid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{DatePrecision, Merge, PropertyValues, StoredTitles, TypeProperty, values};
+use crate::models::{DatePrecision, Image, Merge, PropertyValues, StoredTitles, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -58,6 +58,8 @@ pub struct PropertyUses {
     pub link_values: HashMap<Ulid, u64>,
     /// Those with dates for it, or associated with its entities, by the precisions of these dates.
     pub dates: HashMap<Ulid, Vec<DateUses>>,
+    /// The images of each gallery, not those that have some.
+    pub images: HashMap<Ulid, u64>,
 }
 
 /// How many items, or entities, have dates of exactly these precisions for a property. One that associates a year with
@@ -76,14 +78,20 @@ impl DateUses {
     }
 }
 
-/// Whether the `value` of a property links to several entities.
+/// Whether the `value` of a property links to several entities. A gallery is a list too, whose images have an
+/// extension.
 fn has_several(value: &str) -> String {
-    format!("CASE jsonb_typeof({value}) WHEN 'array' THEN jsonb_array_length({value}) > 1 ELSE FALSE END")
+    format!(
+        "CASE jsonb_typeof({value})
+             WHEN 'array' THEN jsonb_array_length({value}) > 1 AND {value} -> 0 -> 'extension' IS NULL
+             ELSE FALSE
+         END"
+    )
 }
 
 impl Records {
-    /// How many use each property, of every type. One query for the first three counts, since it reads the whole
-    /// table.
+    /// How many use each property, of every type. One query for all the counts but those of the dates, since it reads
+    /// the whole table.
     pub async fn property_uses(&self) -> laravel::Result<PropertyUses> {
         let Self {
             table,
@@ -98,7 +106,8 @@ impl Records {
                    properties.id AS key,
                    COUNT(*) AS "values",
                    COUNT(*) FILTER (WHERE {several}) AS several,
-                   COUNT(*) FILTER (WHERE jsonb_path_exists({value}, '{LINK_VALUES}')) AS link_values
+                   COUNT(*) FILTER (WHERE jsonb_path_exists({value}, '{LINK_VALUES}')) AS link_values,
+                   COALESCE(SUM(CASE properties.kind WHEN 'gallery' THEN jsonb_array_length({value}) END), 0) AS images
                FROM {table} AS records
                JOIN {properties} AS properties ON properties.{type_key} = records.{type_key}
                WHERE records."values" ? properties.id
@@ -113,6 +122,7 @@ impl Records {
                 (&mut uses.values, "values"),
                 (&mut uses.several, "several"),
                 (&mut uses.link_values, "link_values"),
+                (&mut uses.images, "images"),
             ] {
                 let count: i64 = row.try_get(column)?;
                 if count > 0 {
@@ -233,6 +243,50 @@ impl Records {
                    ) AS entities
                ))
                WHERE {type_key} = '{owner}' AND jsonb_typeof("values" -> '{property}') = 'array'"#
+        ))
+        .await
+    }
+
+    /// Whether one has a value for `property`.
+    pub fn has_value(&self, property: Ulid) -> db::Raw {
+        let table = self.table;
+
+        db::raw!(AssertSqlSafe(format!(
+            r#"jsonb_exists({table}."values", '{property}')"#
+        )))
+    }
+
+    /// The images of the galleries of those of the type, or of its gallery `property` alone.
+    pub async fn gallery_images(&self, of_type: Ulid, property: Option<Ulid>) -> laravel::Result<Vec<Image>> {
+        let Self { table, type_key, .. } = self;
+        let galleries = property.map_or("$.*".to_owned(), |id| format!("$.\"{id}\""));
+        let rows = select(format!(
+            r#"SELECT jsonb_path_query("values", '{galleries}[*] ? (exists(@.extension))') AS image
+               FROM {table}
+               WHERE {type_key} = '{of_type}'"#
+        ))
+        .await?;
+
+        rows.iter().map(|row| row.try_get("image")).collect()
+    }
+
+    /// Whether one has a gallery with an image.
+    pub(super) fn has_gallery(&self) -> db::Raw {
+        let table = self.table;
+
+        db::raw!(AssertSqlSafe(format!(
+            r#"jsonb_path_exists({table}."values", '$.*[*].extension')"#
+        )))
+    }
+
+    /// Delete the values that those of the type `owner` have for `property`. The activity log has their number, in the
+    /// entry of the property, not an entry for each.
+    pub async fn delete_values(&self, owner: Ulid, property: Ulid) -> laravel::Result<()> {
+        let Self { table, type_key, .. } = self;
+        statement(format!(
+            r#"UPDATE {table}
+               SET "values" = "values" - '{property}'
+               WHERE {type_key} = '{owner}' AND jsonb_exists("values", '{property}')"#
         ))
         .await
     }

@@ -32,7 +32,9 @@ const lines = (activity: ActivityEntry) => {
         ...changes.map(({ label, ...change }) =>
             'image' in change
                 ? `${label}: ${change.image}`
-                : `${label}: ${change.parts.map(({ type, text }) => marks[type].join(text)).join('')}`,
+                : 'gallery' in change
+                  ? `${label}: +${change.gallery.added} -${change.gallery.removed}`
+                  : `${label}: ${change.parts.map(({ type, text }) => marks[type].join(text)).join('')}`,
         ),
         ...notes,
     ];
@@ -674,4 +676,13 @@ describe('details', () => {
         expect(lines(event('shared_property_added', { attributes: values }))).toEqual([]);
         expect(lines(event('shared_property_removed', { old: values }))).toEqual([]);
     });
+});
+
+it('counts the images that each gallery gained and lost, by the name it had', () => {
+    const galleries = { photos: { added: 2, removed: 1 }, damage: { added: 0, removed: 3 } };
+
+    expect(lines(entry({ properties: { labels: { photos: 'Photos', damage: 'Damage' }, galleries } }))).toEqual([
+        'Photos: +2 -1',
+        'Damage: +0 -3',
+    ]);
 });

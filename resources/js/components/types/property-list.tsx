@@ -32,6 +32,7 @@ import {
     withoutGoneFields,
     withOwnType,
 } from '@/lib/item-header';
+import { fitsArea } from '@/lib/item-layout';
 import { propertiesErrors } from '@/lib/property-errors';
 import { reorder } from '@/lib/reorder';
 import { addableShared, draftOfShared, sharedPartOf } from '@/lib/shared-properties';
@@ -145,7 +146,9 @@ export function PropertyList({
     };
 
     const remove = (property: PropertyDraft) => {
-        const why = usedBy(property) ?? wholeTitleOf(property);
+        // A gallery goes with its images, once saving asked.
+        const isGallery = saved?.properties.find(({ id }) => id === property.id)?.kind === 'gallery';
+        const why = (isGallery ? undefined : usedBy(property)) ?? wholeTitleOf(property);
         if (why) {
             setRefused({ title: t('properties.delete_refused_title', { name: property.label }), description: why });
             return;
@@ -227,6 +230,16 @@ export function PropertyList({
         return draft && keepFields(chosen, draft, choices).length < chosen.length;
     });
     notices.push(...offCard.map(({ label }) => t('properties.layout_fields_notice', { name: label })));
+
+    // Another kind can leave a column of the card.
+    const offColumn = (saved?.properties ?? []).filter(({ id }) => {
+        const kind = properties.find((property) => property.id === id)?.kind;
+
+        return Object.entries(saved?.layout?.areas ?? {}).some(
+            ([area, keys]) => keys.includes(id) && !!kind && !fitsArea(area, kind),
+        );
+    });
+    notices.push(...offColumn.map(({ label }) => t('properties.layout_gallery_notice', { name: label })));
 
     const merged = removed.size > 0 || emptied.length > 0 ? templatesMergedWithout(fitting, removed) : [];
     if (merged.length > 0) {

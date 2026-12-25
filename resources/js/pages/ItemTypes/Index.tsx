@@ -17,6 +17,8 @@ type Props = {
     linkValueItemCounts: Record<string, number>;
     /** How precise the dates of the items are, by property id; properties without any are left out. */
     dateItemCounts: Record<string, DateUses[]>;
+    /** How many images each gallery has, by property id; properties without any are left out. */
+    galleryImageCounts: Record<string, number>;
     /** What the properties can link to, with its properties, in the administrator's order. */
     entityTypes: EntityType[];
     /** The properties defined once, for any type to use. */
@@ -29,6 +31,7 @@ export default function ItemTypes({
     severalValuesItemCounts,
     linkValueItemCounts,
     dateItemCounts,
+    galleryImageCounts,
     entityTypes,
     sharedProperties,
 }: Props) {
@@ -41,6 +44,7 @@ export default function ItemTypes({
         severalValuesCounts: severalValuesItemCounts,
         linkValueCounts: linkValueItemCounts,
         dateUses: dateItemCounts,
+        imageCounts: galleryImageCounts,
     };
 
     const sharing = { properties: sharedProperties, itemTypes: types };

@@ -49,6 +49,41 @@ function eachArea<T extends Areas>(areas: T, change: (keys: string[]) => string[
     return Object.fromEntries(Object.entries(areas).map(([area, keys]) => [area, change(keys)])) as T;
 }
 
+/**
+ * Whether a property of this kind fits in an area of a card: a gallery needs the width of the card, so a column doesn't
+ * take it, as the server refuses.
+ */
+export function fitsArea(area: string, kind: PropertyKind): boolean {
+    return kind !== 'gallery' || (area !== 'left' && area !== 'right');
+}
+
+/**
+ * Where an arrow key takes a property of this kind from the list it's in, by the `moves` of its family: past the lists
+ * where it doesn't fit, to those that the same key leads to from them.
+ */
+export function reachable(
+    moves: Record<string, Partial<Record<string, string[]>>>,
+    from: string,
+    arrow: string,
+    kind: PropertyKind,
+): string[] {
+    return [
+        ...new Set(
+            (moves[from]?.[arrow] ?? []).flatMap((place) =>
+                fitsArea(place, kind) ? [place] : reachable(withoutPlace(moves, from), place, arrow, kind),
+            ),
+        ),
+    ];
+}
+
+/** The moves without those that lead back to `place`. */
+function withoutPlace(
+    moves: Record<string, Partial<Record<string, string[]>>>,
+    place: string,
+): Record<string, Partial<Record<string, string[]>>> {
+    return Object.fromEntries(Object.entries(moves).filter(([from]) => from !== place));
+}
+
 /** Available properties: the keys in no area, in their order, `keys` being the type's properties in their order. */
 export function availableProperties(keys: string[], areas: Areas): string[] {
     const placed = placedProperties(areas);
@@ -68,8 +103,8 @@ export function withFields(all: CardFields, key: string, fields: EntityField[]):
 }
 
 /**
- * The layout without the properties that are gone from `properties`, nor the fields that a property no longer offers,
- * as the server drops them.
+ * The layout without the properties that are gone from `properties`, those whose new kind doesn't fit in their area,
+ * nor the fields that a property no longer offers, as the server drops them.
  */
 export function keepLayout(
     { areas, fields }: Layout,
@@ -79,7 +114,16 @@ export function keepLayout(
     const byKey = new Map(properties.map((property) => [property.key, property]));
 
     return {
-        areas: eachArea(areas, (area) => area.filter((key) => byKey.has(key))),
+        areas: Object.fromEntries(
+            Object.entries(areas).map(([area, keys]) => [
+                area,
+                keys.filter((key) => {
+                    const property = byKey.get(key);
+
+                    return property && fitsArea(area, property.kind);
+                }),
+            ]),
+        ),
         fields: Object.entries(fields).reduce<CardFields>(
             (kept, [key, chosen]) => withFields(kept, key, keepFields(chosen, byKey.get(key), choices)),
             {},

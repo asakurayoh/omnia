@@ -24,7 +24,8 @@ Chaque type d’item a aussi un **slug** : un nom court en lettres minuscules, c
 
 Les **propriétés** d’un type d’item sont les champs qui décrivent un item de ce type. Des livres peuvent avoir un
 auteur, un nombre de pages et le fait d’avoir été lus; des disques, un artiste et une vitesse. Chaque propriété a un
-libellé, un slug et un type (texte, texte long, nombre, oui/non, date, lien ou entité), et peut être obligatoire.
+libellé, un slug et un type (texte, texte long, nombre, oui/non, date, lien, galerie ou entité), et peut être
+obligatoire.
 
 Définir les propriétés une seule fois, sur le type, garde les items de ce type cohérents : chaque livre a les mêmes
 champs, dans le même ordre.

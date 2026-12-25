@@ -24,6 +24,8 @@ pub fn values(field: Value, accept_format: Vec<String>) -> laravel::Result<SentV
     Ok(SentValues {
         fields,
         accepted: accept_format.into_iter().collect(),
+        sender: None,
+        copied_from: None,
     })
 }
 

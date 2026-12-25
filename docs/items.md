@@ -32,11 +32,11 @@ changes nothing:
 An empty value is left out: `null`, a text of nothing but spaces, and a yes/no left **Not set**. `0` and `false` are
 values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a
 text and a long text a string, a date a string [as precise as the date](item-types.md#precision-of-a-date), like
-`"1965-08"`, and a web address [an object](#web-addresses). Links to entities are a list of ids, even
-for a single one, in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When
-the property [associates a value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the
-value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that [use an
-entity](#the-items-of-an-entity).
+`"1965-08"`, and a web address [an object](#web-addresses). Links to entities are a list of ids, even for a single one,
+in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. A gallery is a list of
+[images](images.md#galleries). When the property [associates a value](item-types.md#a-value-for-each-entity) with each,
+they are objects instead: see [the value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that
+[use an entity](#the-items-of-an-entity).
 
 ## Routes
 
@@ -57,7 +57,8 @@ entity](#the-items-of-an-entity).
 | Rename a view | `PUT /saved-views/{saved_view}` | `saved_views::update` |
 | Delete a view | `DELETE /saved-views/{saved_view}` | `saved_views::destroy` |
 | Show its history | `GET /items/{item}/history` | `item_histories::show` (see [history](#history)) |
-| Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
+| Send an image for a gallery, before the form | `POST /sent-images` | `sent_images::store` (see [galleries](images.md#sending-them)) |
+| Show its image, or one of a gallery, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
 The first two render `Collection` (`collection::render`) with:
 
@@ -78,11 +79,12 @@ The first two render `Collection` (`collection::render`) with:
   the properties that a header or a card layout shows as [fields](item-types.md#fields-of-an-entity). The entities that
   the filters look for, and `entity`, are there too, for the page to name them.
 
-`POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`).
-`PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
-the values to [save despite their format](#saving-despite-the-format), and `image`, a file. `POST` also takes
-`copy_image_from`, and `PUT` `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
-(`ItemPolicy::manage`), its page included, but `404` for its [history](#history).
+`POST /items` takes `item_type_id` and `values`; an unknown type is refused on `item_type_id` (`errors.invalid`). `PUT
+/items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`, the
+values to [save despite their format](#saving-despite-the-format), and `image`, a file. `POST` also takes
+`copy_image_from` and `copy_galleries_from`, and `PUT` `remove_image` (see [saving an image](images.md#saving) and
+[galleries](images.md#sending-them)). Another user's item answers `403` (`ItemPolicy::manage`), its page included, but
+`404` for its [history](#history).
 
 Adding, a copy included, redirects to the list the form was opened from, without its filters: the page of its type when
 the request comes from there, by its `Referer`, `/` otherwise. It opens on the page that holds the new item in the order
@@ -104,12 +106,11 @@ title shows changes meanwhile, then the item's row (see the [locks](entity-types
 as `original` in its target, rather than as the `record` to edit, and says “Copied from Dune.” under its title. There is
 no route for it, since nothing is created before **Add**, which sends the usual `POST /items`:
 
-- **The values** start as those of the original: its web addresses with their texts, its
-  [entities](#links-to-entities) with what is associated with them. They are checked like any new ones: one that no
-  longer follows the rules of its property shows its error, and one [saved despite its
-  format](#saving-despite-the-format) has to be accepted again.
+- **The values** start as those of the original: its web addresses with their texts, its [entities](#links-to-entities)
+  with what is associated with them. They are checked like any new ones: one that no longer follows the rules of its
+  property shows its error, and one [saved despite its format](#saving-despite-the-format) has to be accepted again.
 - **The image** is copied by the server, from `copy_image_from` (see [saving an image](images.md#saving)), unless the
-  form replaced or removed it.
+  form replaced or removed it. So are the images of the galleries that the form still has, from `copy_galleries_from`.
 - **The activity log** has an addition like any other: nothing says it is a copy.
 
 [Entities](entities.md) are copied the same way.
@@ -152,7 +153,7 @@ a single save, each kind in the order of the ids, then refuse the whole request 
 | Error on | When |
 | --- | --- |
 | `ids` | There are more than 500 (`errors.too_many_items`), or one is gone or is another user's (`errors.items_gone`, without saying which) |
-| `property_id` | The type of an item doesn't have the property (`errors.property_not_common`) |
+| `property_id` | The type of an item doesn't have the property (`errors.property_not_common`), or it's a gallery, whose images are each item's own (`errors.invalid`) |
 | `action` | `add`, for a property that takes a single value |
 | `values.<property_id>` | The value [isn't valid](#validation) for one of the types, or a type requires the property that `empty` would empty |
 
@@ -192,11 +193,11 @@ property, and an item must match them all:
 | `date` | `filters[bought][from]=1965-03`, `filters[bought][to]=1990`, or both | A date with at least one day in the period, from the first day of one to the last day of the other: `1965` matches both of these |
 | `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither: `filters[read][is]=empty` finds it |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
-| Any, `url` included | `filters[year][is]=empty` | No value: an [empty value](#data) is left out of `values`. A list that has lost all its entities is empty too |
+| Any, `url` and `gallery` included | `filters[year][is]=empty` | No value: an [empty value](#data) is left out of `values`. A list that has lost all its entities is empty too |
 | Any but `boolean` | `filters[year][is]=filled` | Any value, `0` included |
 
-A `url` has only the last two, and the value of a link has no filter. A required property can be empty: an item saved
-before it was required may have no value. An unknown slug, a property that isn't filterable, a value that
+A `url` and a `gallery` have only the last two, and the value of a link has no filter. A required property can be empty:
+an item saved before it was required may have no value. An unknown slug, a property that isn't filterable, a value that
 makes no sense and an entity that is gone or of another type are ignored, never an error, so a bookmark outlives a
 change of the type.
 
@@ -213,17 +214,18 @@ gives it the [order](#the-order-on-the-page), the fields and the active filters,
 `PropertyFilteredList` fills it with those of the properties:
 
 - `usePropertyFilters` (`resources/js/hooks/use-property-filters.ts`) gives them what they hold, from `useFilterDrafts`,
-  shared with the [activity log](activity-log.md#the-filters): it can be ahead of the list while typing, or say something
-  that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
+  shared with the [activity log](activity-log.md#the-filters): it can be ahead of the list while typing, or say
+  something that filters nothing, like 1965.5. `useFilterVisit` asks for the page.
 - `resources/js/lib/property-filters.ts` turns the fields into the `filters` of the address and back.
 - `FilterField` is the label of a filter with the small select of its ways to work. `modesOf` lists them for each kind
-  but a yes/no and a link: its own, like **Contains** for a text, then **Empty** and **Filled**. With one of these two,
-  the field under it is disabled and says **No value** or **Any value**.
+  but a yes/no, a link and a gallery: its own, like **Contains** for a text, then **Empty** and **Filled**. With one of
+  these two, the field under it is disabled and says **No value** or **Any value**.
 - `RangeFields` are the fields of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
   start as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
 - `PeriodFields` are those of a property of kind `date`: always a period, with the [field of a
   date](#the-field-of-a-date) for each end.
-- `FilterSelect` has every choice of a yes/no, **Not set** included, and of a link, **Empty** or **Filled**.
+- `FilterSelect` has every choice of a yes/no, **Not set** included, and of a link or a gallery, **Empty** or
+  **Filled**.
 
 Without any item of the type, the page shows neither the filters nor the order. Without any filterable property, it
 shows the order alone, like **All**.
@@ -368,14 +370,16 @@ entity of a property that takes several, by its position. The form shows each un
 | `boolean` | **Not set** / **Yes** / **No**; only **Yes** / **No** when required | `true` or `false` | Anything else (`errors.invalid`) |
 | `date` | The [field of a date](#the-field-of-a-date) | `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, from the year 1 to 9999 | A date that doesn't exist, like February 30 (`errors.date`); anything but a string (`errors.invalid`) |
 | `url` | Two inputs, the address and the text to show | An object with a [web address](#web-addresses) of at most 2,048 characters and an optional text of at most 255 | A text without an address (`errors.required`); an address that isn't safe (`errors.url`); either one too long (`errors.too_long`); another shape (`errors.invalid`) |
+| `gallery` | The images, then an **Add** tile | A list of the ids of images, each once, that the gallery has or that the user [just sent](images.md#sending-them) | Any other id (`errors.image_gone`); more than its maximum (`errors.gallery_full_*`) |
 | `entity` | A [combobox](#the-field) and a **+** button | A list of ids of entities of the property's type, each once, and a single one without **Several values**. With [a value for each](#the-value-of-a-link), a list of objects, where an entity may repeat | Anything else (`errors.invalid`); a value associated with an entity, as its kind refuses it |
 
 Any other type of value, like a number for a text, is `errors.invalid`. The rule of `entity` needs the property and the
-entities that exist, so it isn't in `PropertyKind::check` but in `actions::values` (`checked_links`), for entities too.
-A new property kind states its form field and its check in `PropertyKind::check` when it is introduced, as it states
-whether it can be in a title (`PropertyKind::fits_header`) and associated with an entity
-(`PropertyKind::fits_link_value`): add its row here and to the help's table of fields,
-[`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
+entities that exist, and that of `gallery` the images that the user can take, so they aren't in `PropertyKind::check`
+but in `actions::values` (`checked_links`) and `actions::galleries` (`Galleries::checked`), for entities too. A new
+property kind states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether
+it can be in a title (`PropertyKind::fits_header`) and associated with an entity (`PropertyKind::fits_link_value`): add
+its row here and to the help's table of fields, [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in
+both languages.
 
 The form checks some of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, a number that isn't
@@ -585,7 +589,8 @@ side, then the wide area across the card, its labels above their values. A prope
 shows there, and a placed one always does when it has a value, even when the header shows it too. A type without a
 layout shows nothing under the header. A yes/no shows “Yes” or “No”; **Not set** is empty, so hidden. A date is [in
 words](item-types.md#precision-of-a-date). An empty area takes no space: with only one column to show, it takes the
-card's width.
+card's width. A gallery is a single row of at most four thumbnails, as many as fit, then a tile that counts the others
+and shows them in place (see the [design rules](design.md#images)).
 
 The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
 to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.
@@ -640,7 +645,7 @@ the title can change. It gets `item`, its `itemType` with its properties, `entit
 `linkedEntities`, as on [My collection](#routes).
 
 - **It shows what the card shows:** the title and the subtitle (`CardHeading`), then the areas of the card layout
-  (`ItemProperties`). The image is larger, up to 260 px wide.
+  (`ItemProperties`). The image is larger, up to 260 px wide, and a gallery shows all of its own, larger too (`large`).
 - **The dates** are the days it was added and last edited, in the time zone of the browser (`showDay`). The second one
   shows only when it's another day. A new title that comes from an entity isn't an edit: it leaves `updated_at` as it
   was.
@@ -741,14 +746,16 @@ and each entry keeps, in its properties, what it needs to read once the type or 
 | `singular`, `gender` | The type's singular name, for the tag after the title and for “Untitled book”, and its gender |
 | `labels` | Every property's label, by property id, to name the changed values |
 | `image` | What happened to the image: `added`, `replaced` or `removed`. Left out when it didn't change, and for a deletion |
+| `galleries` | How many images each [gallery](images.md#galleries) gained and lost, by property id: `{ "01J…": { "added": 2, "removed": 1 } }`. Left out like `image`. The images themselves are never in the entry, and a new order alone has none |
 | `link_values` | The `label` and the `kind` of the value that each property [associates with its entities](#the-value-of-a-link), by property id. Left out when none does |
 | `entities` | The `title` of each entity the item links to or has as the value of a link, before or after the change, with the `singular` name of its type, by entity id |
 
 `Item::before_activity_logged` reads all but `title`, `image` and `entities` from the item's type, so each write loads
 it first, with its properties. The titles of the entities take a query, which that function can't make: `actions::items`
-writes the item `without_logging`, and records the entry itself, with the titles and the image's change
-(`actions::values::record`, which entities use too). The item's own title is the one it stores. An edit of the image
-alone has an entry too, with no changed value (`log_empty_changes`); an edit that changes nothing has none.
+writes the item `without_logging`, and records the entry itself, without the galleries among its values, with the titles
+and what happened to its images (`actions::values::record`, which entities use too). The item's own title is the one it
+stores. An edit of the image alone has an entry too, with no changed value (`log_empty_changes`); an edit that changes
+nothing has none.
 
 The [activity log](activity-log.md#how-an-entry-is-shown) page shows them as “Demo User added **Dune** `Book`”, with the
 values it starts with, or “edited”, with what changed in each value. An entity has the values associated with it, like
@@ -763,13 +770,13 @@ item](activity-log.md#retention). An item without entries, like those of the dem
 
 ## What item types do with items
 
-- **Deleting an item type deletes its items,** every user's, in the same transaction, through the foreign key's
-  cascade. Its confirmation says how many: “Its properties and its 12 books will be deleted too.” The type's
-  `deleted` entry in the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)). The
-  files of their images go once it's committed (see [images](images.md#deleting)).
+- **Deleting an item type deletes its items,** every user's, in the same transaction, through the foreign key's cascade.
+  Its confirmation says how many: “Its properties and its 12 books will be deleted too.” The type's `deleted` entry in
+  the activity log records that number (see [deleting a type](item-types.md#deleting-a-type)). The files of their images
+  go once it's committed (see [images](images.md#deleting)).
 - **A property that items use can't be deleted, nor change kind or entity type,** while any item, of any user, has a
   value for it, nor lose **Several values** while an item has several. Renaming it stays allowed, since `values` holds
-  its id.
+  its id. A gallery is the exception: it [can be deleted](item-types.md#deleting-a-gallery), with its images.
 - **A property that no longer associates the same value with its entities deletes those values,** in every user's items,
   after a confirmation. The entities stay (see [deleting the values](item-types.md#deleting-the-values)).
 

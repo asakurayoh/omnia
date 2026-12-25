@@ -48,7 +48,7 @@ development only.
 | --- | --- | --- |
 | Web server | `./omnia` | Serves the application |
 | Queue worker | `./omnia queue:work` | Sends the emails: sign-in codes and email changes |
-| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year, except those of the items and entities that still exist. Downloads, every week, the table that places the hyphens of ISBNs, from `www.isbn-international.org`; without access to that site, Omnia keeps the table it has |
+| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests, the images sent for a gallery more than a day ago and never saved, and activity log entries older than a year, except those of the items and entities that still exist. Downloads, every week, the table that places the hyphens of ISBNs, from `www.isbn-international.org`; without access to that site, Omnia keeps the table it has |
 
 ## Environment variables
 

@@ -11,12 +11,16 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use spatie_activitylog::without_logging;
 
+use crate::actions::galleries::Galleries;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Image, Item, ItemType, PropertyValues, SentValues, StoredTitles, Titles, User, as_stored_now};
+use crate::models::{
+    Item, ItemType, PropertyKind, PropertyValues, SentValues, StoredTitles, Titles, User, as_stored_now,
+    gallery_images, without_galleries,
+};
 
 /// What an edit of several items does to their property.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -38,7 +42,8 @@ pub struct PropertyEdit {
 }
 
 /// A new item of the type `item_type_id` in the user's collection. Without a file in `image`, it gets a copy of the
-/// image of `copy_image_from`, another of the user's items.
+/// image of `copy_image_from`, another of the user's items. Its galleries can have copies of the images of those of
+/// `values.copied_from`, the same way.
 pub async fn create(
     user: &User,
     item_type_id: Ulid,
@@ -53,13 +58,27 @@ pub async fn create(
         let titles = Titles::hold().await?;
         // Locked where an edit locks its item, but refused only once the values are right.
         let original = match (&image, copy_image_from) {
-            (ImageChange::Keep, Some(id)) => Some(image_to_copy(user, id).await?),
+            (ImageChange::Keep, Some(id)) => Some(to_copy(user, id).await?.and_then(|item| item.image)),
             _ => None,
         };
-        let values = values::checked(&item_type.properties, values).await?;
+        let original_values = match values.copied_from {
+            Some(id) => to_copy(user, id).await?.map(|item| item.values.0),
+            None => None,
+        };
+        let galleries = Galleries::hold(
+            &item_type.properties,
+            &values,
+            PropertyValues::new(),
+            original_values.unwrap_or_default(),
+        )
+        .await?;
+        let mut values = values::checked(&item_type.properties, values, &galleries).await?;
         let StoredTitles { title, sort_title } = titles.of(&item_type, &values).await?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let (image, image_event) = images::apply(image, None).await?;
+        let mut logged = images::logged(image_event);
+        // On the heap, as every step of a save adds to the stack.
+        logged.extend(Box::pin(galleries.apply(&mut values)).await?);
 
         let mut item = without_logging(async {
             create!(Item {
@@ -74,23 +93,21 @@ pub async fn create(
         })
         .await?;
         load_type(&mut item).await?;
-        record(&item, "created", None, image_event).await?;
+        record(&item, "created", None, logged).await?;
 
         Ok(item)
     })
     .await
 }
 
-/// The image of an item of the user, under a lock that keeps its files in place until the end of the transaction.
-/// Someone else's item is as good as none.
-async fn image_to_copy(user: &User, id: Ulid) -> laravel::Result<Option<Image>> {
-    let item = Item::query()
+/// An item of the user whose images are copied, under a lock that keeps their files in place until the end of the
+/// transaction. Someone else's item is as good as none.
+async fn to_copy(user: &User, id: Ulid) -> laravel::Result<Option<Item>> {
+    Item::query()
         .filter(Item::user_id.eq(user.id))
         .shared_lock()
         .find(id)
-        .await?;
-
-    Ok(item.and_then(|item| item.image))
+        .await
 }
 
 /// Replace the item's values, and make `image` to its image; its type never changes.
@@ -100,17 +117,27 @@ pub async fn update(item: &mut Item, values: SentValues, image: ImageChange) -> 
         let titles = Titles::hold().await?;
         *item = locked(item.id).await?;
         load_type(item).await?;
-        let values = values::checked(&item.item_type.properties, values).await?;
-        write(item, values, &titles, image).await
+        let properties = &item.item_type.properties;
+        let galleries = Galleries::hold(properties, &values, item.values.0.clone(), PropertyValues::new()).await?;
+        let values = values::checked(properties, values, &galleries).await?;
+        write(item, values, &titles, image, galleries).await
     })
     .await
 }
 
-/// Give the item `values`, once checked, with the title they make, and make `image` to its image. The caller holds the
-/// locks, and has loaded its type.
-async fn write(item: &mut Item, values: PropertyValues, titles: &Titles, image: ImageChange) -> laravel::Result<()> {
+/// Give the item `values`, once checked, with the title they make, the images of `galleries`, and make `image` to its
+/// image. The caller holds the locks, and has loaded its type. A new order of the images alone has no entry.
+async fn write(
+    item: &mut Item,
+    mut values: PropertyValues,
+    titles: &Titles,
+    image: ImageChange,
+    galleries: Galleries,
+) -> laravel::Result<()> {
     let StoredTitles { title, sort_title } = titles.of(&*item.item_type, &values).await?;
     let (image, image_event) = images::apply(image, item.image.clone()).await?;
+    let mut logged = images::logged(image_event);
+    logged.extend(Box::pin(galleries.apply(&mut values)).await?);
 
     let mut old = item.clone();
     old.values = as_stored_now(&item.item_type.properties, &item.values).into();
@@ -124,10 +151,10 @@ async fn write(item: &mut Item, values: PropertyValues, titles: &Titles, image: 
         .await
     })
     .await?;
-    if item.values == old.values && image_event.is_none() {
+    if logged.is_empty() && without_galleries(&item.values) == without_galleries(&old.values) {
         return Ok(());
     }
-    record(item, "updated", Some(&old), image_event).await
+    record(item, "updated", Some(&old), logged).await
 }
 
 /// Make the same change to one property of several items of the user, or to none of them. Only its value is checked: the
@@ -156,7 +183,8 @@ pub async fn update_many(user: &User, ids: &BTreeSet<Ulid>, edit: PropertyEdit) 
                 }
             }
             if values != current {
-                write(&mut item, values, &titles, ImageChange::Keep).await?;
+                let galleries = Galleries::kept(&item.values);
+                Box::pin(write(&mut item, values, &titles, ImageChange::Keep, galleries)).await?;
             }
         }
 
@@ -174,6 +202,10 @@ async fn checked_change(edit: &PropertyEdit, item_type: &ItemType) -> laravel::R
     else {
         invalid!("property_id" => "errors.property_not_common");
     };
+    // The same images can't be in several items.
+    if property.kind == PropertyKind::Gallery {
+        invalid!("property_id" => "errors.invalid");
+    }
     if edit.action == PropertyAction::Add && !property.multiple {
         invalid!("action" => "errors.invalid");
     }
@@ -182,7 +214,7 @@ async fn checked_change(edit: &PropertyEdit, item_type: &ItemType) -> laravel::R
     let mut asked = property.clone();
     asked.id = edit.property;
     asked.required |= edit.action != PropertyAction::Empty;
-    let mut values = values::checked(&[asked], edit.values.clone()).await?;
+    let mut values = values::checked(&[asked], edit.values.clone(), &Galleries::default()).await?;
 
     Ok((property.id, values.remove(&edit.property)))
 }
@@ -209,8 +241,8 @@ pub async fn delete(item: Item) -> laravel::Result<()> {
     db::transaction(async move |_| {
         let mut item = locked(item.id).await?;
         load_type(&mut item).await?;
-        record(&item, "deleted", None, None).await?;
-        images::delete_after_commit(item.image.clone()).await?;
+        record(&item, "deleted", None, Map::new()).await?;
+        images::delete_after_commit(item.images()).await?;
         without_logging(item.delete()).await
     })
     .await
@@ -221,9 +253,9 @@ pub async fn delete_many(user: &User, ids: &BTreeSet<Ulid>) -> laravel::Result<(
     db::transaction(async move |_| {
         let (_, items) = lock_many(user, ids).await?;
         for item in &items {
-            record(item, "deleted", None, None).await?;
+            record(item, "deleted", None, Map::new()).await?;
         }
-        images::delete_after_commit(items.into_iter().filter_map(|item| item.image)).await?;
+        images::delete_after_commit(items.iter().flat_map(Item::images)).await?;
         Item::owned_among(user, ids).delete().await?;
 
         Ok(())
@@ -271,6 +303,16 @@ pub async fn regenerate_image(id: Ulid) -> laravel::Result<Regeneration> {
     .await
 }
 
+/// The same for the image `image` of one of its galleries.
+pub async fn regenerate_gallery_image(id: Ulid, image: Ulid) -> laravel::Result<Regeneration> {
+    db::transaction(async move |_| {
+        let item = Item::query().shared_lock().find(id).await?;
+
+        images::regenerate(item.and_then(|item| gallery_images(&item.values).find(|kept| kept.id == image))).await
+    })
+    .await
+}
+
 /// The type with its properties, which can't change until the end of the transaction, since `replace_properties` locks
 /// the type: the values are checked against them.
 async fn locked_type(id: Ulid) -> laravel::Result<Option<ItemType>> {
@@ -292,12 +334,7 @@ async fn load_type(item: &mut Item) -> laravel::Result<()> {
 }
 
 /// Log the write with the title of the item, and with the entities it has and those of its `old` values.
-async fn record(
-    item: &Item,
-    event: &str,
-    old: Option<&Item>,
-    image_event: Option<&'static str>,
-) -> laravel::Result<()> {
+async fn record(item: &Item, event: &str, old: Option<&Item>, images: Map<String, Value>) -> laravel::Result<()> {
     let properties = &item.item_type.properties;
 
     values::record(
@@ -305,9 +342,9 @@ async fn record(
         event,
         old,
         properties,
-        |written| &written.values,
+        |written| &mut written.values,
         item.title.as_deref(),
-        image_event,
+        images,
     )
     .await
 }

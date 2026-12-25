@@ -22,13 +22,19 @@ export function lostValues(saved: Property[], drafts: PropertyDraft[], counts: R
     });
 }
 
-/** The numbers of items or entities whose values the server refused to delete, by property id: its `link_values` errors. */
-export function refusedCounts(errors: Record<string, string | undefined>): Record<string, number> {
-    const prefix = 'link_values.';
+/**
+ * How many of something the server refused to delete, by property id: its errors under `link_values`, for the items or
+ * entities whose values would go, or under `images`, for the images of a gallery.
+ */
+export function refusedCounts(
+    errors: Record<string, string | undefined>,
+    field: 'link_values' | 'images' = 'link_values',
+): Record<string, number> {
+    const prefix = `${field}.`;
 
     return Object.fromEntries(
         Object.entries(errors)
-            .filter(([field]) => field.startsWith(prefix))
-            .map(([field, count]) => [field.slice(prefix.length), Number(count)]),
+            .filter(([path]) => path.startsWith(prefix))
+            .map(([path, count]) => [path.slice(prefix.length), Number(count)]),
     );
 }

@@ -39,6 +39,8 @@ pub async fn update(
         values: SentValues {
             fields: HashMap::from([(form.property_id.to_string(), value)]),
             accepted: form.accept_format.into_iter().collect(),
+            sender: None,
+            copied_from: None,
         },
     };
     items::update_many(&user, &BTreeSet::from_iter(form.ids), edit).await?;

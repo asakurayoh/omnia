@@ -1,3 +1,5 @@
+import { isGallery } from '@/lib/galleries';
+import { savedImage } from '@/lib/images';
 import type { Locale, Translate } from '@/lib/i18n';
 import {
     type CardValues,
@@ -187,7 +189,9 @@ function mapLinks<T>(
         properties.flatMap((property) => {
             const links = values[property.id];
 
-            return Array.isArray(links) ? [[property.id, show(links, property)]] : [];
+            return Array.isArray(links) && !isGallery(links) && property.kind !== 'gallery'
+                ? [[property.id, show(links, property)]]
+                : [];
         }),
     );
 }
@@ -221,12 +225,18 @@ export function withDetails(
     entityOf: ShownEntityOf,
     formats: Formats,
     fields: CardFields = {},
+    path = '',
 ): CardValues {
+    const galleries = Object.entries(values).flatMap(([id, value]) =>
+        isGallery(value) ? [[id, { images: value.map((image) => savedImage(path, image)) }]] : [],
+    );
+
     return {
         ...shownTexts(properties, values, formats, uncopiedHyphen),
         ...mapLinks(properties, values, (links, { id, entity_type_id: type, link_value: linkValue }) =>
             linkSegments(links, type, entityOf, formats, linkValue, fields[id], id),
         ),
+        ...(Object.fromEntries(galleries) as CardValues),
     };
 }
 

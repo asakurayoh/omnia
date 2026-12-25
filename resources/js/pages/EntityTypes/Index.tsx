@@ -15,6 +15,8 @@ type Props = {
     linkValueEntityCounts: Record<string, number>;
     /** How precise the dates of the entities are, by property id; properties without any are left out. */
     dateEntityCounts: Record<string, DateUses[]>;
+    /** How many images each gallery has, by property id; properties without any are left out. */
+    galleryImageCounts: Record<string, number>;
     /** The names of the item types with a property that links to each type, by entity type id. */
     linkedItemTypes: Record<string, string[]>;
     /** Those of the other entity types, the same way. */
@@ -34,6 +36,7 @@ export default function EntityTypes({
     severalValuesEntityCounts,
     linkValueEntityCounts,
     dateEntityCounts,
+    galleryImageCounts,
     linkedItemTypes,
     linkedEntityTypes,
     showingTypes,
@@ -54,6 +57,7 @@ export default function EntityTypes({
         severalValuesCounts: severalValuesEntityCounts,
         linkValueCounts: linkValueEntityCounts,
         dateUses: dateEntityCounts,
+        imageCounts: galleryImageCounts,
     };
 
     return (

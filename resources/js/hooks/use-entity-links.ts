@@ -27,8 +27,11 @@ export type EntityLinks = {
     nameOf: NameOf;
     /** The values of an item or an entity with its entities, as titles show them. */
     named: (properties: Property[], values: StoredValues) => TitleValues;
-    /** The values with its entities and what is associated with them, as its card shows them, by their `fields`. */
-    detailed: (properties: Property[], values: StoredValues, fields?: CardFields) => CardValues;
+    /**
+     * The values with its entities and what is associated with them, as its card shows them, by their `fields`, and the
+     * images of its galleries, under its address, `path`.
+     */
+    detailed: (properties: Property[], values: StoredValues, fields?: CardFields, path?: string) => CardValues;
     /** The heading of an entity; `others` are entities it links to that the page may not know. */
     headingOf: (entity: Entity, others?: LinkedEntities) => Heading;
     /** Keeps an entity chosen in a field, or just added, which the page has only once something saved links to it. */
@@ -72,8 +75,8 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
         typeOf,
         nameOf,
         named: (properties, values) => withTitles(properties, values, entityWith(), formats),
-        detailed: (properties, values, fields) =>
-            withDetails(properties, values, entityWith(uncopiedHyphen), formats, fields),
+        detailed: (properties, values, fields, path) =>
+            withDetails(properties, values, entityWith(uncopiedHyphen), formats, fields, path),
         headingOf,
         remember,
     };

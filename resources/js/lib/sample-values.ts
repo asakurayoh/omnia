@@ -1,3 +1,4 @@
+import type { ShownGallery } from '@/lib/galleries';
 import { linkSegments } from '@/lib/entity-links';
 import { fieldChoices } from '@/lib/entity-fields';
 import type { CardValues, ShownEntity, TitleValues } from '@/lib/item-header';
@@ -6,8 +7,13 @@ import { cutDate } from '@/lib/dates';
 import { type Formats, formatValue } from '@/lib/formats';
 import type { EntityType, ItemValue, LinkValue, LinkValueKind, PropertyKind, PropertyRules, WebAddress } from '@/types';
 
-/** The example values of a preview, by kind of property. */
-export type Examples = Record<PropertyKind, (string | boolean | WebAddress)[]>;
+/** The example values of a preview, by kind of property. A gallery has the same everywhere: `galleryExample`. */
+export type Examples = Record<Exclude<PropertyKind, 'gallery'>, (string | boolean | WebAddress)[]>;
+
+/** Six images of various proportions, as grey tiles like the image of an item: enough for the one that counts the others. */
+const galleryExample: ShownGallery = {
+    images: [3 / 4, 4 / 3, 1, 3 / 4, 4 / 3, 1].map((ratio) => ({ src: '', width: ratio * 1000, height: 1000 })),
+};
 
 /**
  * The examples of an item, for the previews of the header and of the card layout, from the demo data's Dune
@@ -73,7 +79,7 @@ const formatExample = '9782070368228';
 
 /**
  * Fixed example values, by property key: the nth property of a kind gets the nth example of that kind, and a text with
- * a format an example of it. A date is as precise as its property asks.
+ * a format an example of it. A date is as precise as its property asks. A gallery has none: no title shows it.
  */
 export function sampleValues(
     properties: { key: string; kind: PropertyKind; rules?: PropertyRules | null }[],
@@ -84,6 +90,7 @@ export function sampleValues(
     const values: Record<string, string | boolean | WebAddress> = {};
 
     for (const property of properties) {
+        if (property.kind === 'gallery') continue;
         if (property.rules?.format) {
             values[property.key] = formatValue(property, formatExample, formats);
             continue;
@@ -164,5 +171,9 @@ export function withCardValues(
         return [[key, linkSegments(links, null, entityOf, formats, linkValue, fields[key])]];
     });
 
-    return { ...titleValues, ...Object.fromEntries(entities) };
+    const galleries = properties
+        .filter(({ kind }) => kind === 'gallery')
+        .map(({ key }): [string, ShownGallery] => [key, galleryExample]);
+
+    return { ...titleValues, ...Object.fromEntries(entities), ...Object.fromEntries(galleries) };
 }

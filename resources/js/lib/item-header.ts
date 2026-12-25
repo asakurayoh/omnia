@@ -1,5 +1,6 @@
 import type { Translate } from '@/lib/i18n';
 import type { FieldChoices } from '@/lib/entity-fields';
+import { isShownGallery, type ShownGallery } from '@/lib/galleries';
 import { addressText, isWebAddress } from '@/lib/web-address';
 import { capitalize, lowercaseName } from '@/lib/text';
 import type { EntityField, HeaderEntry, HeaderTemplate, PropertyKind, PropertyRules, WebAddress } from '@/types';
@@ -45,8 +46,11 @@ export type EntityRef = { id: string; property: string; isValue?: boolean };
 /** The same values for a title and a subtitle, with the entities of each property: see `withTitles`. */
 export type TitleValues = Record<string, Values[string] | ShownEntity[]>;
 
-/** The same values for the rest of a card, with the entities of each property ready to show: see `withDetails`. */
-export type CardValues = Record<string, Values[string] | Segment[]>;
+/**
+ * The same values for the rest of a card, with the entities of each property and the images of the galleries ready to
+ * show: see `withDetails`.
+ */
+export type CardValues = Record<string, Values[string] | Segment[] | ShownGallery>;
 
 /**
  * A piece of a title, a subtitle or the entities of a card; a secondary one shows smaller and paler (`HeaderText`).
@@ -130,6 +134,7 @@ export function joinEntries(entries: Segment[][]): Segment[] {
 /** Whether the property has a value: see `Values`. */
 export function hasValue(values: TitleValues | CardValues, key: string): boolean {
     const value = values[key];
+    if (isShownGallery(value)) return value.images.length > 0;
 
     return Array.isArray(value) ? value.length > 0 : textOf(value) !== null;
 }

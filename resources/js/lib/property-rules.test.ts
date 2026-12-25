@@ -70,3 +70,20 @@ describe('the rules of the property dialog', () => {
         expect(rulesErrors('text', draft, readable)).toEqual({});
     });
 });
+
+describe('the maximum of a gallery', () => {
+    const errors = (max_images: string) => rulesErrors('gallery', { ...rulesDraftOf(null), max_images }, () => false);
+
+    it('is 10 until another one is typed', () => {
+        expect(rulesOf('gallery', rulesDraftOf(null))).toEqual({ max_images: 10 });
+        expect(rulesOf('gallery', { ...rulesDraftOf(null), max_images: '' })).toEqual({ max_images: 10 });
+        expect(rulesOf('gallery', { ...rulesDraftOf(null), max_images: '5' })).toEqual({ max_images: 5 });
+        expect(rulesOf('text', rulesDraftOf(null))).toBeNull();
+    });
+
+    it('is a whole number from 1 to 50', () => {
+        expect([errors('1'), errors('50')]).toEqual([{}, {}]);
+        for (const most of ['0', '51']) expect(errors(most)).toEqual({ max_images: 'errors.between?min=1&max=50' });
+        expect(errors('2.5')).toEqual({ max_images: 'errors.whole_number' });
+    });
+});

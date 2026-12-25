@@ -152,18 +152,19 @@ impl ItemType {
     /// in a transaction, as `actions::item_types` does: a field that fails returns the validation error after earlier
     /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones. A change
     /// that no longer fits the values associated with the entities of a property deletes them, once `delete_values`
-    /// accepts as many. A property that is shared takes everything but whether it's required from the shared one, and a
-    /// field with `share` makes one of it.
+    /// accepts as many, and deleting a gallery deletes its images, once `delete_images` does. A property that is shared
+    /// takes everything but whether it's required from the shared one, and a field with `share` makes one of it.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[AcceptedDeletion],
+        delete_images: &[AcceptedDeletion],
     ) -> laravel::Result<SavedProperties> {
         let existing = self.properties().order_by(ItemTypeProperty::position).get().await?;
         SharedProperty::fill(&mut fields, &existing).await?;
         self.check_shared_slugs(&fields)?;
-        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
+        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values, delete_images).await?;
         saved.titles = self.forget_properties_gone().await?;
 
         Ok(saved)

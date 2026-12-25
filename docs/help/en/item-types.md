@@ -37,11 +37,11 @@ are for, see [Item types, properties and items](concepts.md).
    them there, the cards show only their header.
 9. Select **Create**.
 
-If you go back to **Properties** and remove a property, or change its type to **Long text**, **Yes/No** or **Link**, the
-header drops it; when no template is left, the suggested header comes back. The header also drops the [fields chosen for
-an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity type**, and so does
-the card layout. The card layout keeps its properties where you put them, even renamed: a property you remove leaves the
-card, and a property you add goes to **Available properties**.
+If you go back to **Properties** and remove a property, or change its type to **Long text**, **Yes/No**, **Link** or
+**Gallery**, the header drops it; when no template is left, the suggested header comes back. The header also drops the
+[fields chosen for an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same **Entity
+type**, and so does the card layout. The card layout keeps its properties where you put them, even renamed: a property
+you remove leaves the card, and a property you add goes to **Available properties**.
 
 ## Set up the header
 
@@ -155,8 +155,8 @@ you stay on the header.
 
 ### When no property can be the title
 
-If the type has only **Long text**, **Yes/No** and **Link** properties, the step has no template and items show
-“Untitled book”. Add a **Text**, **Number**, **Date** or **Entity** property to the type to give its items a title.
+If the type has only **Long text**, **Yes/No**, **Link** and **Gallery** properties, the step has no template and items
+show “Untitled book”. Add a **Text**, **Number**, **Date** or **Entity** property to the type to give its items a title.
 
 ## Set up the card layout
 
@@ -171,7 +171,7 @@ properties the card layout places under them. The **Layout** step and dialog hav
 Each property is in exactly one place. Drag it by its grip from **Available properties** into an area, from one area to
 another, or back; drag it within an area to reorder it. With the keyboard, move to its grip with Tab, press Space or
 Enter to pick it up, move it with the arrow keys, then press Space or Enter to drop it, or Escape to cancel. **Available
-properties** keeps the order of the type’s properties.
+properties** keeps the order of the type’s properties. A **Gallery** only goes in the area across the card.
 
 For example, books with Publisher in the left column, Read in the right one and Summary across the card:
 
@@ -216,15 +216,16 @@ publisher, then its City with the prefix `· `, Good Omens shows “Publisher: G
 
 Select **Preview**, at the right of **Card**: it shows an item’s card with example values, the same as for the header,
 like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. An **Entity** shows the
-fields chosen for the card. A property that associates a value with each entity also shows an example of it, in
-parentheses. The grey rectangle at the left is where an item’s image goes. Select **Close** to return to the layout.
+fields chosen for the card, and a **Gallery** grey tiles in place of its images. A property that associates a value with
+each entity also shows an example of it, in parentheses. The grey rectangle at the left is where an item’s image goes.
+Select **Close** to return to the layout.
 
 ### When the properties change
 
 A property you add to the type goes to **Available properties**. A property you delete leaves the card. A property whose
-type changes stays where it is, and so does a property you rename or reorder: the order of the properties only orders
-**Available properties**. An **Entity** property whose **Type** or **Entity type** changes loses the fields chosen for
-it: the **Properties** dialog warns you before you save.
+type changes stays where it is, unless it was in a column and becomes a **Gallery**. A property you rename or reorder
+stays too: the order of the properties only orders **Available properties**. An **Entity** property whose **Type** or
+**Entity type** changes loses the fields chosen for it: the **Properties** dialog warns you before you save.
 
 ## Choose what the lists sort by
 
@@ -276,8 +277,8 @@ The card’s **Configure** menu opens the rest, each in its own dialog:
 
 ### Delete a property used in the header
 
-When you delete a property that the header uses, or change its type to **Long text**, **Yes/No** or **Link**, which
-can’t be in a title or a subtitle:
+When you delete a property that the header uses, or change its type to **Long text**, **Yes/No**, **Link** or
+**Gallery**, which can’t be in a title or a subtitle:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.
@@ -288,11 +289,12 @@ Renaming a property, or changing its slug, doesn’t change the header.
 
 ### Delete or change a property that items use
 
-While at least one item, in anyone’s collection, has a value for a property, Omnia refuses to delete the property or
-to change its type, since those values would be lost. A small dialog says why, with the number of items, like
-“Author can’t be deleted” and “12 books have a value for it.” It opens over the **Properties** dialog when you delete
-the property, and over the property’s dialog when you save a new type. Select **OK** to close it: nothing changes. You
-can still rename the property, or change its slug: the items keep their values.
+While at least one item, in anyone’s collection, has a value for a property, Omnia refuses to delete the property,
+unless it’s a **Gallery** (see the end of this section), or to change its type, since those values would be lost. A
+small dialog says why, with the number of items, like “Author can’t be deleted” and “12 books have a value for it.” It
+opens over the **Properties** dialog when you delete the property, and over the property’s dialog when you save a new
+type. Select **OK** to close it: nothing changes. You can still rename the property, or change its slug: the items keep
+their values.
 
 The same goes for the **Entity type** of an **Entity** property. You can uncheck its **Several values** as long as no
 item has more than one; otherwise, the dialog says how many do, like “3 books have several.” It’s the same for the
@@ -310,6 +312,10 @@ how many items have some: select **Save and delete** to delete these values, for
 the properties. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. The
 entities stay on the items. Deleted values can’t be recovered. Changing the **Value label**, or its format, lengths,
 limits and precision, deletes nothing.
+
+You can delete a **Gallery** even while items have images in it. When you save the properties, Omnia says how many
+images go: select **Save and delete** to delete them, for every user, or **Cancel** to go back to the properties.
+Deleted images can’t be recovered. The **Type** of a **Gallery** can’t change as long as an item has an image in it.
 
 ## Share a property between item types
 

@@ -1,25 +1,35 @@
+import { isGallery } from '@/lib/galleries';
 import type { Translate } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
 import { formatError, isFormatError, maxTextLength, ruleError } from '@/lib/property-rules';
 import { addressText, isWebAddress, maxAddressLength, typedUrl } from '@/lib/web-address';
-import type { ItemValue, Property, PropertyKind, StoredLink, WebAddress } from '@/types';
+import type { ItemValue, Property, PropertyKind, SavedImage, StoredLink, WebAddress } from '@/types';
 
 /**
  * The value of each field as the form of an item or an entity holds it: the text typed, even for a number, `yes`, `no`
- * or `null` (not set) for a yes/no, both texts of a web address, the id of an entity or `null`, or a row for each entity
- * when a property takes several.
+ * or `null` (not set) for a yes/no, both texts of a web address, the id of an entity or `null`, or a row for each
+ * entity when a property takes several. A gallery has its images, those just sent included.
  */
 export type Draft = Record<string, DraftValue>;
 
-export type DraftValue = string | null | AddressDraft | LinkDraft[];
+export type DraftValue = string | null | AddressDraft | LinkDraft[] | GalleryDraft;
 
 export type AddressDraft = Required<WebAddress>;
 
 /** A row of a property that takes several entities: `value` is what it associates with this one, if anything. */
 export type LinkDraft = { key: string; entity: string; value: string | null };
 
-/** The values of an item or an entity, as the server sends them and takes them. */
-export type StoredValues = Record<string, ItemValue | WebAddress | StoredLink[] | null>;
+export type GalleryDraft = { images: SavedImage[] };
+
+export function isGalleryDraft(value: DraftValue): value is GalleryDraft {
+    return typeof value === 'object' && value !== null && 'images' in value;
+}
+
+/**
+ * The values of an item or an entity, as the server sends them and takes them. It sends the images of a gallery, and
+ * takes their ids.
+ */
+export type StoredValues = Record<string, ItemValue | WebAddress | StoredLink[] | SavedImage[] | null>;
 
 /** A link in its full shape, whichever one it's stored in. */
 export function readLink(link: StoredLink): { entity: string; value?: ItemValue } {
@@ -54,9 +64,10 @@ export function draftOf(properties: Property[], values: StoredValues): Draft {
         properties.map(({ id, kind, multiple, link_value }) => {
             const value = values[id];
             if (kind === 'url') return [id, { url: '', text: '', ...(isWebAddress(value) ? value : {}) }];
+            if (kind === 'gallery') return [id, { images: isGallery(value) ? value : [] }];
             if (kind !== 'entity') return [id, draftOfValue(kind, typeof value === 'object' ? null : value)];
 
-            const links = (Array.isArray(value) ? value : []).map(readLink);
+            const links = (Array.isArray(value) && !isGallery(value) ? value : []).map(readLink);
             if (!multiple) return [id, draftOfValue(kind, links[0]?.entity)];
 
             return [
@@ -77,6 +88,8 @@ export function valuesOf(properties: Property[], draft: Draft): StoredValues {
         properties.map(({ id, kind, link_value }) => {
             const field = draft[id] ?? null;
             if (isWebAddress(field)) return [id, addressOfDraft(field)];
+            if (isGalleryDraft(field))
+                return [id, field.images.length > 0 ? field.images.map((image) => image.id) : null];
             if (!Array.isArray(field)) {
                 const value = valueOfDraft(kind, field);
 
@@ -188,7 +201,7 @@ export function draftErrors(
             const value = values[property.id];
             if (isWebAddress(value)) return addressErrors(property.id, value);
             const { link_value: linkValue } = property;
-            const rows = Array.isArray(value) ? value.map(readLink) : [];
+            const rows = Array.isArray(value) && !isGallery(value) ? value.map(readLink) : [];
             const ofRows = linkValue
                 ? rows.flatMap((link, row) => check(linkInputName(property.id, row), linkValue, link.value))
                 : [];

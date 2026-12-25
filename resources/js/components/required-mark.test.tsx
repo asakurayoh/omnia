@@ -31,7 +31,7 @@ describe('the label of a field', () => {
 });
 
 describe('the control of a property', () => {
-    const control = (kind: Exclude<PropertyKind, 'url' | 'entity'>, required: boolean) =>
+    const control = (kind: Exclude<PropertyKind, 'url' | 'entity' | 'gallery'>, required: boolean) =>
         renderToStaticMarkup(
             <PropertyControl
                 property={{ kind, required }}

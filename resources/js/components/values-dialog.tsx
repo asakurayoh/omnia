@@ -251,6 +251,9 @@ function ValuesForm({
     const { shake, ...shaking } = useShake();
     const level = useFormLevel();
     const [isReadingImage, setIsReadingImage] = useState(false);
+    /** The galleries, by property, with an image on its way. */
+    const [sending, setSending] = useState<string[]>([]);
+    const isWaiting = isReadingImage || sending.length > 0;
     const formElement = useRef<HTMLFormElement>(null);
     const fields = useRef<HTMLDivElement>(null);
     /** How it's being saved, which “Add anyway” goes on with. */
@@ -267,6 +270,16 @@ function ValuesForm({
     const setImage = (file: File | null, remove = false) => {
         form.setData((data) => ({ ...data, image: file, remove_image: remove }));
         form.clearErrors('image');
+    };
+    const gallery = {
+        path: source ? `${path}/${source.id}` : '',
+        onSending: (property: string, isSending: boolean) =>
+            setSending((others) => {
+                const rest = others.filter((id) => id !== property);
+                if (isSending) return [...rest, property];
+
+                return rest.length === others.length ? others : rest;
+            }),
     };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
@@ -285,7 +298,7 @@ function ValuesForm({
 
     /** Saves what was typed, unless it has an error; `adding` is what the form opens on again, instead of closing. */
     const saveIfValid = (adding?: AddingNext) => {
-        if (isReadingImage) return;
+        if (isWaiting) return;
         next.current = adding;
 
         const { elements } = formElement.current!;
@@ -319,6 +332,9 @@ function ValuesForm({
                 ...(record && form.data.remove_image ? { remove_image: true } : {}),
                 ...(original?.image && hasImage && !form.data.image && !form.data.remove_image
                     ? { copy_image_from: original.id }
+                    : {}),
+                ...(original && properties.some(({ kind }) => kind === 'gallery')
+                    ? { copy_galleries_from: original.id }
                     : {}),
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
             },
@@ -371,6 +387,7 @@ function ValuesForm({
                                 id={`value-${level}-${property.id}`}
                                 fields={valueFields}
                                 beside={!hasImage}
+                                gallery={gallery}
                             />
                         ))}
                     </FieldGroup>
@@ -381,14 +398,14 @@ function ValuesForm({
                     <AddButton
                         type={type}
                         withImage={hasImage}
-                        disabled={form.processing || isReadingImage}
+                        disabled={form.processing || isWaiting}
                         onAddNext={saveIfValid}
                         {...shaking}
                     />
                 ) : (
                     <Button
                         type="submit"
-                        disabled={form.processing || isReadingImage || (!!record && !form.isDirty)}
+                        disabled={form.processing || isWaiting || (!!record && !form.isDirty)}
                         {...shaking}
                     >
                         {t(record ? 'common.save' : 'common.add')}
@@ -400,7 +417,7 @@ function ValuesForm({
                 existing={duplicate}
                 type={type}
                 editing={!!record}
-                disabled={isReadingImage}
+                disabled={isWaiting}
                 onClose={() => form.clearErrors('duplicate' as keyof typeof form.errors)}
                 onAccept={() => save(true)}
             />

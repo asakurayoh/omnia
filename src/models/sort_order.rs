@@ -95,7 +95,8 @@ impl SortBy {
             | PropertyKind::LongText
             | PropertyKind::Number
             | PropertyKind::Url
-            | PropertyKind::Entity => SortDirection::Asc,
+            | PropertyKind::Entity
+            | PropertyKind::Gallery => SortDirection::Asc,
         }
     }
 
@@ -110,7 +111,8 @@ impl SortBy {
         let id = id.to_string();
 
         match kind {
-            PropertyKind::Text | PropertyKind::LongText | PropertyKind::Url => {
+            // A gallery is never compared: it isn't sortable.
+            PropertyKind::Text | PropertyKind::LongText | PropertyKind::Url | PropertyKind::Gallery => {
                 vec![db::raw!(r#"("values" ->> {id}::text) COLLATE natural_order"#)]
             }
             PropertyKind::Number => vec![db::raw!(

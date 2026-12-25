@@ -194,8 +194,15 @@ export function sentenceOf(entry: ActivityEntry, author: string, t: Translate): 
     });
 }
 
-/** What changed in one field: its old and new values, or what happened to the image. */
-export type FieldChange = { key: string; label: string } & ({ parts: Part[] } | { image: ImageEvent });
+/** How many images a gallery gained and lost. */
+export type GalleryCounts = { added: number; removed: number };
+
+/** What changed in one field: its old and new values, or what happened to the image or to those of a gallery. */
+export type FieldChange = { key: string; label: string } & (
+    | { parts: Part[] }
+    | { image: ImageEvent }
+    | { gallery: GalleryCounts }
+);
 
 /** What is under the sentence: the values that changed, then what else the entry recorded. */
 export function details(
@@ -330,6 +337,15 @@ export function details(
         }
     }
 
+    for (const [id, counts] of Object.entries(record(props.galleries))) {
+        const label = record(props.labels)[id];
+        const { added, removed } = record(counts);
+        changes.push({
+            key: id,
+            label: typeof label === 'string' ? label : id,
+            gallery: { added: Number(added), removed: Number(removed) },
+        });
+    }
     if (isImageEvent(props.image)) {
         changes.push({ key: 'image', label: t('activity.field_image'), image: props.image });
     }

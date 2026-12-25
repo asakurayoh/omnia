@@ -62,7 +62,7 @@ pub async fn create(
             layout,
         })
         .await?;
-        entity_type.save_properties(properties, ids, &[]).await?;
+        entity_type.save_properties(properties, ids, &[], &[]).await?;
 
         Ok(entity_type)
     })
@@ -122,13 +122,15 @@ pub async fn update(
 
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
-/// that deletes the values of more entities than `delete_values` accepts is refused. A property that another type
-/// shows, in its header or on its cards, and that is deleted or no longer fits there, leaves them too, which needs the
-/// property's id in `remove_fields`. The entities, and the items, get the titles that all this makes.
+/// that deletes the values of more entities than `delete_values` accepts is refused, and so is the deletion of a
+/// gallery with more images than `delete_images` does. A property that another type shows, in its header or on its
+/// cards, and that is deleted or no longer fits there, leaves them too, which needs the property's id in
+/// `remove_fields`. The entities, and the items, get the titles that all this makes.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
     properties: Vec<PropertyFields>,
     delete_values: &[AcceptedDeletion],
+    delete_images: &[AcceptedDeletion],
     remove_fields: &[Ulid],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
@@ -136,7 +138,10 @@ pub async fn replace_properties(
         ItemType::hold_linking_to(entity_type.id).await?;
         lock_with_others(entity_type).await?;
         let choices = FieldChoices::of([entity_type.id]).await?;
-        let saved = entity_type.save_properties(properties, [], delete_values).await?;
+        let saved = entity_type
+            .save_properties(properties, [], delete_values, delete_images)
+            .await?;
+        images::delete_after_commit(saved.deleted_images).await?;
         let mut retitled = forget_fields_gone(entity_type, &choices, remove_fields).await?;
 
         let titles = Titles::read().await?;
@@ -297,7 +302,8 @@ pub async fn delete(mut entity_type: EntityType) -> laravel::Result<()> {
             invalid!("entity_type" => "errors.entity_type_in_shared_property");
         }
 
-        let images = Entity::hold_images_of(entity_type.id).await?;
+        let mut images = Entity::hold_images_of(entity_type.id).await?;
+        images.extend(Entity::gallery_images_of(entity_type.id).await?);
         entity_type.load_count(EntityType::entities).await?;
         let properties = entity_type.properties().order_by(EntityTypeProperty::position);
         for property in properties.get().await? {

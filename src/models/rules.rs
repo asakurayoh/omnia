@@ -1,6 +1,6 @@
 //! What an administrator requires of the values of a property: the format of a text, how long it is, the limits of a
-//! number, or how precise a date is. `resources/js/lib/property-rules.ts` applies the same rules in the browser; the
-//! formats of both are tested against `tests/fixtures/text-formats.json`.
+//! number, how precise a date is, or how many images a gallery takes. `resources/js/lib/property-rules.ts` applies the
+//! same rules in the browser; the formats of both are tested against `tests/fixtures/text-formats.json`.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -37,7 +37,17 @@ pub struct PropertyRules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[validate(invalid = "errors.invalid")]
     pub precision: Option<DatePrecision>,
+    /// The most images of a gallery, which always has a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[validate(invalid = "errors.invalid")]
+    pub max_images: Option<u32>,
 }
+
+/// The most images of a gallery, unless its administrator says otherwise.
+const DEFAULT_IMAGES: u32 = 10;
+
+/// The highest limit that an administrator can choose.
+const MOST_IMAGES: u32 = 50;
 
 /// The largest whole number that JavaScript holds exactly.
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
@@ -65,6 +75,10 @@ impl PropertyRules {
                 precision: self.precision,
                 ..Self::default()
             },
+            PropertyKind::Gallery => Self {
+                max_images: Some(self.most_images()),
+                ..Self::default()
+            },
             PropertyKind::Boolean | PropertyKind::Url | PropertyKind::Entity => Self::default(),
         };
 
@@ -85,6 +99,9 @@ impl PropertyRules {
                 errors.extend(outside(Some(1), max).map(|message| (name, message)));
             }
         }
+        if self.max_images.is_some_and(|most| !(1..=MOST_IMAGES).contains(&most)) {
+            errors.extend(outside(Some(1), Some(MOST_IMAGES.into())).map(|message| ("max_images", message)));
+        }
         for (name, limit) in [("min", self.min), ("max", self.max)] {
             if limit.is_some_and(|limit| limit.unsigned_abs() > MAX_SAFE_INTEGER) {
                 errors.push((name, "errors.invalid".into()));
@@ -100,6 +117,11 @@ impl PropertyRules {
         }
 
         errors
+    }
+
+    /// The most images of a gallery with these rules.
+    pub fn most_images(&self) -> u32 {
+        self.max_images.unwrap_or(DEFAULT_IMAGES)
     }
 
     /// The error of a number outside the limits.

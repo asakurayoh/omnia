@@ -30,11 +30,13 @@ Sous la phrase, chaque valeur changée a sa ligne :
 - l’ancienne valeur est barrée sur fond rouge, et la nouvelle suit une flèche, sur fond vert. Une valeur ajoutée ou
   retirée s’affiche seule;
 - dans un texte, seuls les mots changés sont colorés, sauf s’il a été presque entièrement réécrit. Dans une liste, comme
-  les auteurs d’un livre, seuls ceux qui ont changé le sont; « (nouvel ordre) » indique qu’ils ont seulement
-  été déplacés;
+  les auteurs d’un livre, seuls ceux qui ont changé le sont; « (nouvel ordre) » indique qu’ils ont seulement été
+  déplacés;
 - une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même;
-- un item ou une entité qui vient d’être ajouté montre toutes ses valeurs de départ. L’entrée d’une suppression
-  n’en montre aucune.
+- une galerie indique combien d’images elle a gagnées et perdues, comme « 2 images ajoutées, 1 retirée », mais pas un
+  nouvel ordre seul;
+- un item ou une entité qui vient d’être ajouté montre toutes ses valeurs de départ. L’entrée d’une suppression n’en
+  montre aucune.
 
 ## Le filtrer
 

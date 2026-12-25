@@ -8,10 +8,10 @@ import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
 import { cn } from '@/lib/utils';
 
-const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
+export const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
 
 /** While the field is shown, a file dropped beside its dialog does nothing, rather than opening in place of the page. */
-function useNoDropBeside() {
+export function useNoDropBeside() {
     useEffect(() => {
         const refuse = (event: DragEvent) => {
             // The dialog already took it.
@@ -43,6 +43,11 @@ function useDialogDrop(field: RefObject<HTMLElement | null>, onDrop: (file: File
 
         const over = (event: DragEvent) => {
             if (!holdsFile(event)) return;
+            // A gallery of the form takes it.
+            if (event.defaultPrevented) {
+                setDragging(false);
+                return;
+            }
             event.preventDefault();
             event.dataTransfer!.dropEffect = 'copy';
             setDragging(true);
@@ -52,7 +57,7 @@ function useDialogDrop(field: RefObject<HTMLElement | null>, onDrop: (file: File
             if (!dialog.contains(event.relatedTarget as Node | null)) setDragging(false);
         };
         const take = (event: DragEvent) => {
-            if (!holdsFile(event)) return;
+            if (!holdsFile(event) || event.defaultPrevented) return;
             event.preventDefault();
             setDragging(false);
             drop(event.dataTransfer!.files[0]);

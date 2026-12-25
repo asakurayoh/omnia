@@ -19,9 +19,17 @@ const PER_PAGE: u64 = 50;
 /// The changes of a history sent at once.
 const HISTORY_PER_PAGE: u64 = 30;
 
-/// What a history needs of an entry's properties: the names its values had, what happened to the image, and the title of
-/// an entity merged into it.
-const HISTORY_PROPERTIES: [&str; 6] = ["labels", "entities", "link_values", "dates", "image", "merged"];
+/// What a history needs of an entry's properties: the names its values had, what happened to its images, and the title
+/// of an entity merged into it.
+const HISTORY_PROPERTIES: [&str; 7] = [
+    "labels",
+    "entities",
+    "link_values",
+    "dates",
+    "image",
+    "galleries",
+    "merged",
+];
 
 /// The logs that the application writes, which the page filters by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

@@ -5,7 +5,7 @@ use laravel::str::Ulid;
 use laravel::validation::InvalidInput;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{EntityField, FieldChoices, NamedProperty, TypeProperty};
+use crate::models::{EntityField, FieldChoices, NamedProperty, PropertyKind, TypeProperty};
 
 /// Which properties an item's card shows under its header, and where: two columns side by side, then an area across
 /// the card. Properties are named by id, which stays the same when they're renamed; a property in no area isn't on the
@@ -35,11 +35,18 @@ impl ItemTypeLayout {
         self.fields.values().flatten()
     }
 
-    /// The layout without the properties that aren't in `properties`, nor the fields that aren't in `choices` for the
-    /// entity type of their property, or `None` once nothing is placed.
+    /// The layout without the properties that aren't in `properties`, nor the galleries of its columns, nor the fields
+    /// that aren't in `choices` for the entity type of their property, or `None` once nothing is placed.
     pub fn keeping(mut self, properties: &[impl TypeProperty], choices: &FieldChoices) -> Option<Self> {
         for area in self.areas_mut() {
             keep(area, properties);
+        }
+        for column in [&mut self.left, &mut self.right] {
+            column.retain(|id| {
+                properties
+                    .iter()
+                    .any(|property| property.id() == *id && fits_column(property.kind()))
+            });
         }
         keep_fields(&mut self.fields, properties, choices);
 
@@ -69,6 +76,11 @@ impl EntityTypeLayout {
 
         (!self.list.is_empty()).then_some(self)
     }
+}
+
+/// Whether a property of this kind may be in a column of an item's card: a gallery needs the whole width.
+fn fits_column(kind: PropertyKind) -> bool {
+    kind != PropertyKind::Gallery
 }
 
 fn keep_fields(
@@ -110,8 +122,8 @@ pub struct LayoutFields {
 
 impl LayoutFields {
     /// The layout with its slugs replaced by the ids of the type's `properties`, or `None` when nothing is placed.
-    /// Every property of any kind may be placed, once on the whole card. The fields of a placed one must be in
-    /// `choices`, for the entity type it links to.
+    /// Every property may be placed, once on the whole card, but a gallery only in the wide area. The fields of a
+    /// placed one must be in `choices`, for the entity type it links to.
     pub fn resolve(
         self,
         properties: &[NamedProperty<'_>],
@@ -119,8 +131,8 @@ impl LayoutFields {
     ) -> laravel::Result<Option<ItemTypeLayout>> {
         let mut placement = Placement::new(properties);
         let layout = ItemTypeLayout {
-            left: placement.area("layout.left", &self.left),
-            right: placement.area("layout.right", &self.right),
+            left: placement.column("layout.left", &self.left),
+            right: placement.column("layout.right", &self.right),
             wide: placement.area("layout.wide", &self.wide),
             fields: placement.fields("layout.fields", self.fields, choices),
         };
@@ -175,6 +187,19 @@ impl<'a> Placement<'a> {
             placed: HashSet::new(),
             errors: InvalidInput::new(),
         }
+    }
+
+    /// [`Self::area`] for a column, where some kinds don't fit.
+    fn column(&mut self, path: &str, slugs: &[String]) -> Vec<Ulid> {
+        for (position, slug) in slugs.iter().enumerate() {
+            let property = self.properties.iter().find(|property| property.slug == slug);
+            if property.is_some_and(|property| !fits_column(property.kind)) {
+                self.errors
+                    .add(format!("{path}.{position}"), "errors.layout_gallery_column");
+            }
+        }
+
+        self.area(path, slugs)
     }
 
     /// The ids of an area's `slugs`. Their errors go to `path`, followed by their position.

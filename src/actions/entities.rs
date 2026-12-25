@@ -8,20 +8,22 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
-use serde_json::json;
+use serde_json::{Map, Value, json};
 use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log::Entry;
+use crate::actions::galleries::Galleries;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
 use crate::models::{
-    Entity, EntityType, Image, Item, ItemType, LogName, Merge, SavedView, SentValues, StoredTitles, Titles,
-    as_stored_now,
+    Entity, EntityType, Item, ItemType, LogName, Merge, PropertyValues, SavedView, SentValues, StoredTitles, Titles,
+    as_stored_now, gallery_images, without_galleries,
 };
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
 /// refused (see [`refuse_duplicate`]). Without a file in `image`, it gets a copy of the image of the entity
-/// `copy_image_from`, or none when its type doesn't allow one.
+/// `copy_image_from`, or none when its type doesn't allow one. Its galleries can have copies of the images of those of
+/// the entity `values.copied_from`.
 pub async fn create(
     entity_type_id: Ulid,
     values: SentValues,
@@ -36,10 +38,23 @@ pub async fn create(
         };
         // Locked where an edit locks its entity, but refused only once the values are right.
         let original = match (&image, copy_image_from) {
-            (ImageChange::Keep, Some(id)) if entity_type.allows_image => Some(image_to_copy(entity_type.id, id).await?),
+            (ImageChange::Keep, Some(id)) if entity_type.allows_image => {
+                Some(to_copy(entity_type.id, id).await?.and_then(|entity| entity.image))
+            }
             _ => None,
         };
-        let values = values::checked(&entity_type.properties, values).await?;
+        let original_values = match values.copied_from {
+            Some(id) => to_copy(entity_type.id, id).await?.map(|entity| entity.values.0),
+            None => None,
+        };
+        let galleries = Galleries::hold(
+            &entity_type.properties,
+            &values,
+            PropertyValues::new(),
+            original_values.unwrap_or_default(),
+        )
+        .await?;
+        let mut values = values::checked(&entity_type.properties, values, &galleries).await?;
         refuse_image_not_allowed(entity_type, &image)?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let StoredTitles { title, sort_title } = titles.of(entity_type, &values).await?;
@@ -47,6 +62,9 @@ pub async fn create(
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
         }
         let (image, image_event) = images::apply(image, None).await?;
+        let mut logged = images::logged(image_event);
+        // On the heap, as every step of a save adds to the stack.
+        logged.extend(Box::pin(galleries.apply(&mut values)).await?);
 
         // The created entity comes back without its type, which the entry names: it's logged once loaded.
         let mut entity = without_logging(async {
@@ -61,23 +79,22 @@ pub async fn create(
         })
         .await?;
         load_type(&mut entity).await?;
-        record(&entity, "created", None, image_event).await?;
+        record(&entity, "created", None, logged).await?;
 
         Ok(entity)
     })
     .await
 }
 
-/// The image of an entity of the type, which every user sees, under a lock that keeps its files in place until the end of
-/// the transaction. One of another type is as good as none: its lock could come out of the order of [`Titles`].
-async fn image_to_copy(entity_type: Ulid, id: Ulid) -> laravel::Result<Option<Image>> {
-    let entity = Entity::query()
+/// An entity of the type, which every user sees, whose images are copied, under a lock that keeps their files in place
+/// until the end of the transaction. One of another type is as good as none: its lock could come out of the order of
+/// [`Titles`].
+async fn to_copy(entity_type: Ulid, id: Ulid) -> laravel::Result<Option<Entity>> {
+    Entity::query()
         .filter(Entity::entity_type_id.eq(entity_type))
         .shared_lock()
         .find(id)
-        .await?;
-
-    Ok(entity.and_then(|entity| entity.image))
+        .await
 }
 
 /// Replace the entity's values and apply `image` to its image; its type never changes. Unless `accept_duplicate`, a new
@@ -95,13 +112,18 @@ pub async fn update(
         // or two edits at once would each replace the same image, and leave the files of one behind.
         *entity = Entity::lock(entity.id).await?;
         load_type(entity).await?;
-        let values = values::checked(&entity.entity_type.properties, values).await?;
+        let properties = &entity.entity_type.properties;
+        let galleries = Galleries::hold(properties, &values, entity.values.0.clone(), PropertyValues::new()).await?;
+        let mut values = values::checked(properties, values, &galleries).await?;
         refuse_image_not_allowed(&entity.entity_type, &image)?;
         let StoredTitles { title, sort_title } = titles.of(&*entity.entity_type, &values).await?;
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
         }
         let (image, image_event) = images::apply(image, entity.image.clone()).await?;
+        let mut logged = images::logged(image_event);
+        // On the heap, as every step of a save adds to the stack.
+        logged.extend(Box::pin(galleries.apply(&mut values)).await?);
 
         let mut old = entity.clone();
         old.values = as_stored_now(&entity.entity_type.properties, &entity.values).into();
@@ -119,10 +141,10 @@ pub async fn update(
         if entity.values != old.values || entity.title != old.title || entity.sort_title != old.sort_title {
             titles.refresh_showing(entity).await?;
         }
-        if entity.values == old.values && image_event.is_none() {
+        if logged.is_empty() && without_galleries(&entity.values) == without_galleries(&old.values) {
             return Ok(());
         }
-        record(entity, "updated", Some(&old), image_event).await
+        record(entity, "updated", Some(&old), logged).await
     })
     .await
 }
@@ -138,8 +160,8 @@ pub async fn delete(entity: Entity) -> laravel::Result<()> {
         }
 
         load_type(&mut entity).await?;
-        record(&entity, "deleted", None, None).await?;
-        images::delete_after_commit(entity.image.clone()).await?;
+        record(&entity, "deleted", None, Map::new()).await?;
+        images::delete_after_commit(entity.images()).await?;
         without_logging(entity.delete()).await
     })
     .await
@@ -204,7 +226,7 @@ pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
             }))
             .record()
             .await?;
-        images::delete_after_commit(deleted.image.clone()).await?;
+        images::delete_after_commit(deleted.images()).await?;
         without_logging(deleted.delete()).await
     })
     .await
@@ -217,6 +239,16 @@ pub async fn regenerate_image(id: Ulid) -> laravel::Result<Regeneration> {
         let entity = Entity::query().shared_lock().find(id).await?;
 
         images::regenerate(entity.and_then(|entity| entity.image)).await
+    })
+    .await
+}
+
+/// The same for the image `image` of one of its galleries.
+pub async fn regenerate_gallery_image(id: Ulid, image: Ulid) -> laravel::Result<Regeneration> {
+    db::transaction(async move |_| {
+        let entity = Entity::query().shared_lock().find(id).await?;
+
+        images::regenerate(entity.and_then(|entity| gallery_images(&entity.values).find(|kept| kept.id == image))).await
     })
     .await
 }
@@ -249,12 +281,7 @@ async fn load_type(entity: &mut Entity) -> laravel::Result<()> {
 }
 
 /// Log the write with the title of the entity, and with the entities it links to and those of its `old` values.
-async fn record(
-    entity: &Entity,
-    event: &str,
-    old: Option<&Entity>,
-    image_event: Option<&'static str>,
-) -> laravel::Result<()> {
+async fn record(entity: &Entity, event: &str, old: Option<&Entity>, images: Map<String, Value>) -> laravel::Result<()> {
     let properties = &entity.entity_type.properties;
 
     values::record(
@@ -262,9 +289,9 @@ async fn record(
         event,
         old,
         properties,
-        |written| &written.values,
+        |written| &mut written.values,
         entity.title.as_deref(),
-        image_event,
+        images,
     )
     .await
 }

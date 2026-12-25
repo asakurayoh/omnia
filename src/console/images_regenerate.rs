@@ -4,26 +4,41 @@ use laravel::console::{Console, command};
 use laravel::stream::TryStreamExt;
 
 use crate::actions::images::Regeneration;
-use crate::actions::{entities, items};
-use crate::models::{Entity, Item};
+use crate::actions::{entities, galleries, items};
+use crate::models::{Entity, Item, SentImage, gallery_images};
 
 /// Make the reduced images of every image again from their originals, while Omnia runs or not.
 #[command("images:regenerate")]
 pub async fn images_regenerate(console: &mut Console) -> laravel::Result<u8> {
     let mut counts = Counts::default();
 
-    let mut with_image = Item::with_image();
-    while let Some(item) = with_image.try_next().await? {
+    let mut with_images = Item::with_images();
+    while let Some(item) = with_images.try_next().await? {
         let regeneration = items::regenerate_image(item.id).await?;
-        let name = format_args!("Item {} ({}, of {})", item.id, item.item_type.singular, item.user.email);
-        counts.add(regeneration, name, console);
+        let name = format!("Item {} ({}, of {})", item.id, item.item_type.singular, item.user.email);
+        counts.add(regeneration, &name, console);
+        for image in gallery_images(&item.values) {
+            let regeneration = items::regenerate_gallery_image(item.id, image.id).await?;
+            counts.add(regeneration, &name, console);
+        }
     }
 
-    let mut with_image = Entity::with_image();
-    while let Some(entity) = with_image.try_next().await? {
+    let mut with_images = Entity::with_images();
+    while let Some(entity) = with_images.try_next().await? {
         let regeneration = entities::regenerate_image(entity.id).await?;
-        let name = format_args!("Entity {} ({})", entity.id, entity.entity_type.singular);
-        counts.add(regeneration, name, console);
+        let name = format!("Entity {} ({})", entity.id, entity.entity_type.singular);
+        counts.add(regeneration, &name, console);
+        for image in gallery_images(&entity.values) {
+            let regeneration = entities::regenerate_gallery_image(entity.id, image.id).await?;
+            counts.add(regeneration, &name, console);
+        }
+    }
+
+    // Those sent for a gallery whose form may still be saved.
+    let mut waiting = SentImage::query().lazy_by_id(100);
+    while let Some(sent) = waiting.try_next().await? {
+        let regeneration = galleries::regenerate_sent(sent.id).await?;
+        counts.add(regeneration, format_args!("Image {}, not saved yet", sent.id), console);
     }
 
     let Counts { regenerated, failed } = counts;

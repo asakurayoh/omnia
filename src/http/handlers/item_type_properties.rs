@@ -17,13 +17,23 @@ pub struct UpdateItemTypeProperties {
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
     delete_values: Vec<AcceptedDeletion>,
+    /// How many images may go with each gallery that is deleted, by property.
+    #[serde(default)]
+    #[validate(max_items(100).message("errors.invalid"))]
+    delete_images: Vec<AcceptedDeletion>,
 }
 
 pub async fn update(
     mut item_type: ItemType,
     Valid(form): Valid<UpdateItemTypeProperties>,
 ) -> laravel::Result<Redirect> {
-    item_types::replace_properties(&mut item_type, form.properties, &form.delete_values).await?;
+    item_types::replace_properties(
+        &mut item_type,
+        form.properties,
+        &form.delete_values,
+        &form.delete_images,
+    )
+    .await?;
 
     toast::success_naming("types.properties_saved", &item_type.plural)?;
 

@@ -74,12 +74,12 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 - **Both** also take `accept_format`, the values to [save despite their format](items.md#saving-despite-the-format), and
   `image`, a file, and editing takes `remove_image` (see [saving an image](images.md#saving)). A file for a type that
   doesn't [allow an image](entity-types.md#allowing-an-image) is `errors.invalid` on `image`.
-- **Adding** also takes `copy_image_from`, for [a copy](items.md#copying-an-item). When the type doesn't allow an image,
-  it is ignored: the copy has none.
+- **Adding** also takes `copy_image_from` and `copy_galleries_from`, for [a copy](items.md#copying-an-item). When the
+  type doesn't allow an image, the first is ignored: the copy has none.
 - **Editing** redirects back to the page the user was on (`Redirect::back`).
 - **Deleting** redirects to the list of the type, as the user left it: from that list, by the `Referer`; from the page
-  of the entity, by `back`, the address of the list it was opened from (see [the way back](items.md#the-way-back)).
-  A page of the list that the deletion emptied leads to the last one.
+  of the entity, by `back`, the address of the list it was opened from (see [the way back](items.md#the-way-back)). A
+  page of the list that the deletion emptied leads to the last one.
 - **Deleting** without `manage entity types` answers `403` (`EntityPolicy::delete`), and an entity in use is
   [refused](#deleting-an-entity).
 - **Merging** answers `403` the same way, and redirects back too. `with` is the id of the other entity, the one that
@@ -206,7 +206,8 @@ their `itemCounts` and `entityCounts`, like [those of the page](#routes). A link
   it, are computed again, and so are those of the entity kept when it lost a link.
 - **The [views](items.md#views)** that every user saved with a filter on the other one look for the entity kept
   (`SavedView::merge_links`).
-- **The files of the other entity's [image](images.md#deleting)** are deleted once the transaction is committed.
+- **The files of the other entity's [image and galleries](images.md#deleting)** are deleted once the transaction is
+  committed.
 
 **The locks** are taken in this order: every item type, every entity type, the two entities by id, then the rows to
 rewrite, by id. A save shares the lock on its type first, then locks its item and the entities that it links to. So once
@@ -300,9 +301,9 @@ which stays plain text there.
 ## Activity log
 
 Entities have their own log, `entities` (`LogName::Entities`), with the events and properties of the [items'
-log](items.md#activity-log): `title`, `entity_type_id`, `singular`, `gender`, `labels`, `image`, `link_values` and
-`entities`, the titles of the entities it links to. A change of the type's header, or of an entity [that the title
-shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
+log](items.md#activity-log): `title`, `entity_type_id`, `singular`, `gender`, `labels`, `image`, `galleries`,
+`link_values` and `entities`, the titles of the entities it links to. A change of the type's header, or of an entity
+[that the title shows](#titles-made-of-other-entities), is one entry, not one for each title that follows.
 
 [Merging two entities](#merging-two-entities) is a single `merged` entry, about the entity kept, without any for the one
 deleted nor for the items and entities whose links changed. It has the `title`, the `entity_type_id`, the `singular` and
@@ -320,7 +321,7 @@ entity](activity-log.md#retention).
 
 As for [item types](items.md#what-item-types-do-with-items), deleting a type deletes its entities, after a confirmation
 that counts them, unless a property of another type [links to it or uses it as a
-value](entity-types.md#deleting-a-type), and a property that entities have a value for can't be deleted nor change kind
-or entity type. `GET /entity-types` sends the numbers that the messages need (see [its props](entity-types.md#routes)).
-Deleting an entity, merging it into another or deleting its type also deletes the files of the images (see
-[images](images.md#deleting)).
+value](entity-types.md#deleting-a-type), and a property that entities have a value for can't be deleted, unless it's a
+[gallery](item-types.md#deleting-a-gallery), nor change kind or entity type. `GET /entity-types` sends the numbers that
+the messages need (see [its props](entity-types.md#routes)). Deleting an entity, merging it into another or deleting its
+type also deletes the files of the images (see [images](images.md#deleting)).

@@ -43,8 +43,8 @@ entities there: see [Add and edit entities](entities.md).
 9. Select **Create**.
 
 You can go back a step at any time without losing what you filled in. A property you remove leaves the header and the
-card; one you change to **Long text**, **Yes/No** or **Link** leaves the header only. The fields chosen for an
-**Entity** go when its **Entity type** changes. When no template is left, the suggested header comes back. A property
+card; one you change to **Long text**, **Yes/No**, **Link** or **Gallery** leaves the header only. The fields chosen for
+an **Entity** go when its **Entity type** changes. When no template is left, the suggested header comes back. A property
 you add goes to **Available properties**.
 
 ## Set up the header
@@ -84,8 +84,8 @@ With his nationality empty, he would use template 2. When no template can be use
 
 When the last template has an optional property, a warning says that some entities may show “Untitled author”: generate
 its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
-**Yes/No** and **Link** properties, no property can be the title: add a **Text**, **Number** or **Date** property, or an
-**Entity** that links to another type.
+**Yes/No**, **Link** and **Gallery** properties, no property can be the title: add a **Text**, **Number** or **Date**
+property, or an **Entity** that links to another type.
 
 ## Choose what the lists sort by
 
@@ -157,8 +157,9 @@ Drag a property by its grip from **Available properties** into the card, or back
 With the keyboard, move to its grip with Tab, press Space or Enter to pick it up, move it with the up and down arrow
 keys, then press Space or Enter to drop it, or Escape to cancel.
 
-The card shows the properties in the order of the list, those with a value only. A **Long text** goes under its label;
-the others sit beside theirs. Select **Preview**, at the right of **Card**, to see a card with example values.
+The card shows the properties in the order of the list, those with a value only. A **Long text** and a **Gallery** go
+under their label; the others sit beside theirs. Select **Preview**, at the right of **Card**, to see a card with
+example values.
 
 ## Change an entity type
 
@@ -166,10 +167,10 @@ On the type’s card, **Edit** opens its definition: names, gender, slug, image 
 its slug: change the slug yourself if needed. A new slug changes the address of the type’s page: links to the old one
 stop working.
 
-You can turn **Allow an image** on or off at any time. Turning it off deletes the images that the type’s entities have.
-When there are some, Omnia first says how many: select **Turn off and delete** to go on, or **Cancel** to go back to the
-form. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. Deleted images
-can’t be recovered.
+You can turn **Allow an image** on or off at any time. Turning it off deletes the images that the type’s entities have,
+but not those of their galleries. When any entity has one, Omnia first says how many images go: select **Turn off and
+delete** to go on, or **Cancel** to go back to the form. If that number has grown in the meantime, nothing is saved and
+Omnia asks again with the new one. Deleted images can’t be recovered.
 
 You can turn **Dedicated page** on or off at any time too. Turning it off deletes nothing: the pages of the entities,
 and the links to them, come back when you turn it on again.
@@ -177,18 +178,23 @@ and the links to them, come back when you turn it on again.
 The card’s **Configure** menu opens **Properties**, **Header**, **Sort title** and **Layout**, each in its own dialog.
 Nothing changes until you select **Save**, which stays disabled until you change something.
 
-A property that entities have a value for can’t be deleted, nor change **Type** or **Entity type**: a small dialog says
-how many use it. You can still rename it. **Several values** can’t be unchecked either while an entity has more than
-one, and the **Precision** of a **Date** can’t be fixed while entities have dates with another one.
+A property that entities have a value for can’t be deleted, unless it’s a **Gallery** (see below), nor change **Type**
+or **Entity type**: a small dialog says how many use it. You can still rename it. **Several values** can’t be unchecked
+either while an entity has more than one, and the **Precision** of a **Date** can’t be fixed while entities have dates
+with another one.
 
 When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s **Value kind** or
 **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says how many entities
-have some: select **Save and delete** to delete these values, or **Cancel** to go back to the properties. If that
-number has grown in the meantime, nothing is saved and Omnia asks again with the new one. The entities stay linked.
-Deleted values can’t be recovered.
+have some: select **Save and delete** to delete these values, or **Cancel** to go back to the properties. If that number
+has grown in the meantime, nothing is saved and Omnia asks again with the new one. The entities stay linked. Deleted
+values can’t be recovered.
+
+You can delete a **Gallery** even while entities have images in it. When you save the properties, Omnia says how many
+images go: select **Save and delete** to delete them, or **Cancel** to go back to the properties. Deleted images can’t
+be recovered.
 
 When you delete a property that the header uses, or change it so that it can’t be in a title or a subtitle, because its
-type becomes **Long text**, **Yes/No** or **Link**, or because it now links to its own entity type:
+type becomes **Long text**, **Yes/No**, **Link** or **Gallery**, or because it now links to its own entity type:
 
 - If the property is the whole title of a template, Omnia refuses in a small dialog that names the templates. Select
   **OK**, add another property to their titles in **Header**, then try again.
@@ -202,8 +208,8 @@ them too, or **Cancel** to go back to the properties.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 
-A property leaves the sort title when you delete it, change its type to **Long text** or **Link**, check **Several
-values** or link it to its own entity type. The dialog warns you before you save.
+A property leaves the sort title when you delete it, change its type to **Long text**, **Link** or **Gallery**, check
+**Several values** or link it to its own entity type. The dialog warns you before you save.
 
 Changing the header, or the format of a property in it, renames the type’s entities at once, and their list follows
 their new titles, unless a [sort title](#choose-what-the-lists-sort-by) orders it another way. The items and the other

@@ -3,19 +3,27 @@
 
 use std::collections::{HashMap, HashSet};
 
+use laravel::db::Json;
 use laravel::str::Ulid;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityModel;
 
-use crate::actions::{activity_log, images};
+use crate::actions::activity_log;
+use crate::actions::galleries::Galleries;
 use crate::models::{
     Entity, Link, LinkValue, PropertyKind, PropertyValues, SentValues, TypeProperty, ValueError, entity_id, entity_ids,
-    is_empty, resolve_values,
+    is_empty, resolve_values, without_galleries,
 };
 
 /// The values of the form, once checked. The entities they link to can't be deleted until the end of the transaction.
-pub async fn checked<P: TypeProperty>(properties: &[P], sent: SentValues) -> laravel::Result<PropertyValues> {
-    let SentValues { fields, accepted } = sent;
+/// The images of its galleries come from `galleries`, which makes their files once the caller has checked everything
+/// else.
+pub async fn checked<P: TypeProperty>(
+    properties: &[P],
+    sent: SentValues,
+    galleries: &Galleries,
+) -> laravel::Result<PropertyValues> {
+    let SentValues { fields, accepted, .. } = sent;
     let ids: Vec<Ulid> = properties
         .iter()
         .filter_map(|property| Some(property.entities_in(fields.get(&property.id().to_string())?)))
@@ -25,6 +33,7 @@ pub async fn checked<P: TypeProperty>(properties: &[P], sent: SentValues) -> lar
 
     resolve_values(properties, fields, |property, value| match property.kind() {
         PropertyKind::Entity => checked_links(property, &value, &types, &accepted),
+        PropertyKind::Gallery => galleries.checked(property, &value),
         kind => {
             let accepts_format = accepted.contains(&property.id().to_string());
 
@@ -102,21 +111,27 @@ fn checked_link(
 }
 
 /// Log the write of `record` with the title it has now, and those of the entities of its values, those before included,
-/// so that the entry still reads once they're renamed or gone, and with what happened to its image.
-pub async fn record<M: ActivityModel, P: TypeProperty>(
+/// so that the entry still reads once they're renamed or gone, and with what happened to its images, in `images`: its
+/// galleries are left out of its values.
+pub async fn record<M: ActivityModel + Clone, P: TypeProperty>(
     record: &M,
     event: &str,
     old: Option<&M>,
     properties: &[P],
-    values_of: impl Fn(&M) -> &PropertyValues,
+    values_of: impl Fn(&mut M) -> &mut Json<PropertyValues>,
     title: Option<&str>,
-    image_event: Option<&'static str>,
+    images: Map<String, Value>,
 ) -> laravel::Result<()> {
-    let ids: Vec<Ulid> = [Some(record), old]
-        .into_iter()
-        .flatten()
-        .flat_map(|written| entity_ids(properties, values_of(written)))
-        .collect();
+    let mut ids = Vec::new();
+    let mut logged = |written: &M| {
+        let mut written = written.clone();
+        let values = values_of(&mut written);
+        *values = without_galleries(values).into();
+        ids.extend(entity_ids(properties, values));
+
+        written
+    };
+    let (record, old) = (logged(record), old.map(&mut logged));
     let mut entities = Map::new();
     for entity in Entity::query()
         .with(Entity::entity_type)
@@ -128,11 +143,12 @@ pub async fn record<M: ActivityModel, P: TypeProperty>(
         entities.insert(entity.id.to_string(), name);
     }
 
-    let mut properties = images::logged(image_event);
+    let mut properties = images;
     properties.insert("title".into(), title.into());
     if !entities.is_empty() {
         properties.insert("entities".into(), entities.into());
     }
 
-    activity_log::record_event(record, event, old, properties).await
+    // On the heap, as every step of a save adds to the stack.
+    Box::pin(activity_log::record_event(&record, event, old.as_ref(), properties)).await
 }

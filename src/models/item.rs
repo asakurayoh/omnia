@@ -12,10 +12,11 @@ use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
+use crate::models::gallery::values_for_page;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues,
-    SortOrder, User, records, values,
+    SortOrder, User, gallery_images, gallery_of, records, values,
 };
 
 /// The most items that one action takes, like `mostSelected` in `resources/js/lib/item-selection.ts`.
@@ -28,6 +29,7 @@ pub struct Item {
     #[serde(skip)]
     pub user_id: u64,
     pub item_type_id: Ulid,
+    #[serde(serialize_with = "values_for_page")]
     pub values: Json<PropertyValues>,
     /// The title its type's header gives it (`Titles`); `None` when it's untitled. The page renders its own.
     #[serde(skip)]
@@ -47,6 +49,11 @@ pub struct Item {
 }
 
 impl Item {
+    /// Its image, then those of its galleries.
+    pub fn images(&self) -> impl Iterator<Item = Image> {
+        self.image.iter().cloned().chain(gallery_images(&self.values))
+    }
+
     /// A page of the user's items that match the `filters`, in this `order`; only those of `item_type`, and those that
     /// name `entity`, when they are given. The links to its other pages keep the filters, the entity and the order.
     pub async fn of(
@@ -138,7 +145,7 @@ impl Item {
         values::counts(rows)
     }
 
-    /// The images of the items of a type, every user's.
+    /// The images of the items of a type, every user's, those of their galleries included.
     pub async fn images_of(item_type: Ulid) -> laravel::Result<Vec<Image>> {
         let images = Self::query()
             .filter(Self::item_type_id.eq(item_type))
@@ -146,15 +153,18 @@ impl Item {
             .pluck(Self::image)
             .await?;
 
-        Ok(images.into_iter().flatten().collect())
+        let of_galleries = records::ITEMS.gallery_images(item_type, None).await?;
+
+        Ok(images.into_iter().flatten().chain(of_galleries).collect())
     }
 
-    /// The items with an image, every user's, with their type and their user; read a page at a time.
-    pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
+    /// The items with an image, or one in a gallery, every user's, with their type and their user; read a page at a
+    /// time.
+    pub fn with_images() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
         Self::query()
             .with(Self::item_type)
             .with(Self::user)
-            .filter(Self::image.is_not_null())
+            .filter(Self::image.is_not_null() | records::ITEMS.has_gallery())
             .lazy_by_id(100)
     }
 
@@ -235,8 +245,8 @@ pub struct SelectedItem {
 impl From<Item> for SelectedItem {
     fn from(item: Item) -> Self {
         let mut links = item.values.0;
-        // Only links are lists.
-        links.retain(|_, value| value.is_array());
+        // Only links and galleries are lists.
+        links.retain(|_, value| value.is_array() && gallery_of(value).is_empty());
 
         Self {
             id: item.id,

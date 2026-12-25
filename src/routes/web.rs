@@ -7,8 +7,8 @@ use crate::http::handlers::{
     entity_type_layouts, entity_type_order, entity_type_properties, entity_type_sort_titles, entity_types,
     general_settings, google_sessions, google_settings, help_pages, item_histories, item_images, item_selections,
     item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_type_sort_titles, item_types,
-    items, login_codes, pending_emails, profile, profile_themes, saved_views, sessions, settings, setup, setup_tokens,
-    shared_properties, shared_property_sharing, sort_orders,
+    items, login_codes, pending_emails, profile, profile_themes, saved_views, sent_images, sessions, settings, setup,
+    setup_tokens, shared_properties, shared_property_sharing, sort_orders,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
@@ -106,6 +106,7 @@ pub fn routes(route: &mut Router) {
             route.post("/saved-views", saved_views::store);
             route.put("/saved-views/{saved_view}", saved_views::update);
             route.delete("/saved-views/{saved_view}", saved_views::destroy);
+            route.post("/sent-images", sent_images::store);
             route.post("/items", items::store);
             // Before `/items/{item}`, which would take them for an item.
             route.put("/items/bulk", bulk_items::update);

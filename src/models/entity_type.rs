@@ -160,23 +160,24 @@ impl EntityType {
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. The values of the entities prevent the same
-    /// changes as for an item type (see `ItemType::save_properties`), `delete_values` included; no property can be
-    /// shared. The header drops the properties deleted or no longer fit for it, unless that leaves a template without a
-    /// title, the sort title those that no longer fit it, and the layout the properties deleted; the header and the
-    /// layout drop the fields that the entities no longer have. A new property isn't placed. Run it in a transaction,
-    /// as `actions::entity_types` does: a field that fails returns the validation error after earlier fields were
-    /// written. New properties take their ids from `new_ids`, in their order, then fresh ones.
+    /// changes as for an item type (see `ItemType::save_properties`), `delete_values` and `delete_images` included; no
+    /// property can be shared. The header drops the properties deleted or no longer fit for it, unless that leaves a
+    /// template without a title, the sort title those that no longer fit it, and the layout the properties deleted; the
+    /// header and the layout drop the fields that the entities no longer have. A new property isn't placed. Run it in a
+    /// transaction, as `actions::entity_types` does: a field that fails returns the validation error after earlier
+    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
         new_ids: impl IntoIterator<Item = Ulid>,
         delete_values: &[AcceptedDeletion],
+        delete_images: &[AcceptedDeletion],
     ) -> laravel::Result<SavedProperties> {
         if let Some(index) = fields.iter().position(PropertyFields::is_shared) {
             invalid!(format!("properties.{index}.shared_property_id") => "errors.invalid");
         }
         let existing = self.properties().order_by(EntityTypeProperty::position).get().await?;
-        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
+        let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values, delete_images).await?;
         saved.titles = self.forget_properties_gone().await?;
 
         Ok(saved)

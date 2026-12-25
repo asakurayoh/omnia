@@ -153,7 +153,7 @@ async fn delete(folder: &str) {
 }
 
 /// Check and save a new image. Its files go if the current transaction rolls back. Refusals are errors on `image`.
-async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
+pub(super) async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
     let format = image::guess_format(&contents).ok();
     let Some((format, extension)) = format.and_then(|format| Some((format, extension(format)?))) else {
         invalid!("image" => "errors.image_type");
@@ -184,7 +184,7 @@ async fn store(contents: Vec<u8>) -> laravel::Result<Image> {
 /// Copy the files of `original` to a new image, so that deleting one leaves the other whole. They go if the current
 /// transaction rolls back. The copy lacks the files that `original` lacks: `images:regenerate` reports both, or makes
 /// their reduced images again.
-async fn copy(original: &Image) -> laravel::Result<Image> {
+pub(super) async fn copy(original: &Image) -> laravel::Result<Image> {
     let image = Image {
         id: str::ulid(),
         ..original.clone()
