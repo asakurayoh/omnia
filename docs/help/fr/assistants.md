@@ -14,7 +14,7 @@ qu’aucun administrateur n’a activé les assistants.
 ## Connecter un assistant
 
 1. Ouvrez **Assistants** et copiez l’adresse.
-2. Dans votre assistant, ajoutez un connecteur, parfois appelé serveur MCP, et collez l’adresse.
+2. [Ajoutez Omnia dans votre assistant](#ajouter-omnia-dans-votre-assistant), avec cette adresse.
 3. L’assistant ouvre Omnia dans votre navigateur. Connectez-vous si Omnia vous le demande.
 4. Vérifiez le nom de l’assistant, votre compte et le site où vous retournez. Si vous n’avez pas lancé cette connexion
    vous-même, sélectionnez **Annuler**.
@@ -27,6 +27,62 @@ assistant qui s’exécute sur votre ordinateur, comme Claude Code, peut aussi u
 Si Omnia affiche **Cet assistant ne peut pas se connecter**, suivez la raison donnée. Omnia accepte seulement les
 assistants qui s’identifient par un document public sur Internet, comme le fait Claude; les autres ne peuvent pas se
 connecter.
+
+## Ajouter Omnia dans votre assistant
+
+Remplacez `https://omnia.example.com/mcp` par l’adresse copiée dans **Assistants**.
+
+### Claude (web, ordinateur et mobile)
+
+Votre Omnia doit être sur Internet, en HTTPS, sur le port 443.
+
+1. Dans [claude.ai](https://claude.ai/customize/connectors), ouvrez **Customize > Connectors**.
+2. Sélectionnez **Add**, puis **Add custom connector**.
+3. Collez l’adresse, puis sélectionnez **Continue**.
+4. Gardez **OAuth** et **Claude’s OAuth client (CIMD)**.
+5. Sélectionnez **Add**, puis **Connect**.
+
+Avec un forfait Team ou Enterprise, un propriétaire doit d’abord ajouter le connecteur pour l’organisation.
+
+### Claude Code
+
+```sh
+claude mcp add --scope user --transport http omnia https://omnia.example.com/mcp
+claude mcp login omnia
+```
+
+### Codex
+
+Il faut la version 0.148.0 ou une version plus récente.
+
+```sh
+codex mcp add omnia --url https://omnia.example.com/mcp
+codex mcp login omnia
+```
+
+Dans l’application ou l’extension, ouvrez **MCP servers > Add server > Streamable HTTP**. Collez l’adresse, enregistrez,
+redémarrez, puis sélectionnez **Authenticate**.
+
+### ChatGPT
+
+Votre Omnia doit être sur Internet, en HTTPS.
+
+1. Ouvrez [chatgpt.com/plugins](https://chatgpt.com/plugins).
+2. Sélectionnez **+**, puis **Add custom MCP server**.
+3. Collez l’adresse dans **Server URL** et choisissez **OAuth**.
+4. Acceptez l’avertissement, sélectionnez **Create as a plugin**, puis installez-le.
+5. Dans une conversation, tapez `@` et choisissez Omnia.
+
+### VS Code (GitHub Copilot)
+
+1. Dans la palette de commandes, lancez **MCP: Add Server**.
+2. Choisissez **HTTP**, collez l’adresse et nommez le serveur `omnia`.
+3. Acceptez la connexion quand VS Code la demande.
+
+### Autres assistants
+
+Cherchez « serveur MCP distant » ou « HTTP » dans ses réglages. Il doit prendre en charge **CIMD** (*Client ID Metadata
+Documents*). Sinon, il ne peut pas se connecter à Omnia.
 
 ## Ce qu’il peut faire
 
