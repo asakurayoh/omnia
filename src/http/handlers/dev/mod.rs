@@ -12,6 +12,7 @@ pub mod demo_data;
 pub mod google_settings;
 pub mod locale;
 pub mod login_codes;
+pub mod logs;
 pub mod mail_previews;
 pub mod resets;
 pub mod sessions;

@@ -1,5 +1,6 @@
 import {
     ArrowUpDownIcon,
+    BotIcon,
     GitMergeIcon,
     HistoryIcon,
     KeyRoundIcon,
@@ -56,6 +57,8 @@ const eventIcons: Record<string, LucideIcon> = {
     email_change_confirmed: MailIcon,
     email_change_reverted: MailIcon,
     email_replaced: MailIcon,
+    assistant_connected: BotIcon,
+    assistant_disconnected: BotIcon,
 };
 
 export function iconOf(event: string | null): LucideIcon {

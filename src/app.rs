@@ -68,6 +68,7 @@ pub fn configure() -> ApplicationBuilder {
             routing
                 .web(routes::web::routes)
                 .routes(routes::installation::routes)
+                .routes(routes::mcp::routes)
                 .health("/up");
 
             if DevToolbar::enabled(config) {

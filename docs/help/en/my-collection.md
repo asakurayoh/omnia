@@ -282,6 +282,7 @@ The changes are grouped by day, newest first:
   words that changed are colored, unless almost all of it was rewritten.
 - **Added** shows the values the item started with.
 - An image shows as **Added**, **Replaced** or **Removed**, without the image itself.
+- **Through Claude**, under a change, means that you made it with that [AI assistant](assistants.md).
 
 When there are many changes, select **Show more**, at the bottom, for the older ones. The history can’t bring back an
 old value: to use it again, [edit the item](#edit-an-item).
