@@ -35,7 +35,8 @@ It has three versions:
 
 - **In a header, the logo is the O of “Omnia”** (`Wordmark`): 32 px high, 12 px from the top and from the bottom, it
   almost touches the “mnia” that follows, in 16 px. The links share the baseline of “mnia”, so they sit a little below
-  the center; the buttons and the avatar stay centered. Screen readers get the whole name, not the drawing.
+  the center; the menu button stays centered, and [the avatar](#the-header) comes near the links. Screen readers get the
+  whole name, not the drawing.
 - **On a page without a header, the logo is alone above the title,** 60 px high: signing in, the code, setup's steps
   (`logo` of `AuthCard`) and the page [without a connection](deployment.md#without-a-connection).
 - **The shadow goes under the O,** drawn first and reaching 6 units past the edge of the hole: if their edges only
@@ -99,6 +100,9 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
 - **The avatar shows a user icon, or the [picture the user chose](profile.md#the-picture)** (`UserAvatar`), never
   initials. The icon also shows while a picture loads and when it can't. Whatever it shows, its button is named
   **Account** for screen readers.
+- **The avatar is a squircle with a thin border,** 32 px wide (the `squircle` utility, in `resources/css/app.css`). A
+  browser that can't draw the shape gives it round corners. From `lg` up, it sits 4 px below the center of the header,
+  near the links, which share the low baseline of the name. Below `lg`, there are no links and it stays in the center.
 - **What administrators define gets one link, to a page that lists it,** not one link each nor a dropdown, since their
   number has no limit: **Entities** leads to a card per entity type, with its number of entities (see [the list of the
   types](entities.md#the-list-of-the-types)). With nothing to list, the link doesn't show.
@@ -210,13 +214,13 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
     disabled, and Enter in a field doesn't send the form either. The button works again, under the usual rules, once the
     image or its error shows, or as soon as the image is removed or restored. With several files chosen in a row, it
     waits for the last one. **Add anyway** and **Save anyway**, in the question about a duplicate, wait too.
-- **The picture of a user** is the exception to an image always being whole: a circle shows only the visible area that
-  the user chose, and a Gravatar is cropped around its center. Neither is ever stretched. The form shows the image
-  whole, 192 px wide, darker outside a circle that the user moves, and resizes by its corners (`ImageField` with
-  `area`), and says so in a muted sentence under it. Without an image, the dashed box is a square of the same width,
-  on a phone too. Only the box, or the image in its place, takes a dropped file: a file dropped elsewhere on the page
-  does nothing. **Restore the previous image** is at the right, under the square or the image, on a phone too.
-  The round picture can't be dragged.
+- **The picture of a user** is the exception to an image always being whole: a [squircle](#the-header) shows only the
+  visible area that the user chose, and a Gravatar is cropped around its center. Neither is ever stretched. The form
+  shows the image whole, 192 px wide, darker outside a frame of the same shape that the user moves, and resizes by its
+  corners (`ImageField` with `area`), and says so in a muted sentence under it. Without an image, the dashed box is a
+  square of the same width, on a phone too. Only the box, or the image in its place, takes a dropped file: a file
+  dropped elsewhere on the page does nothing. **Restore the previous image** is at the right, under the square or the
+  image, on a phone too. The preview can't be dragged.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.

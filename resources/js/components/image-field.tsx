@@ -1,8 +1,8 @@
 import { RefreshCwIcon, Trash2Icon, Undo2Icon, UploadIcon } from 'lucide-react';
 import { type ComponentProps, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
+import { AreaCropper } from '@/components/ui/area-cropper';
 import { Button } from '@/components/ui/button';
-import { CircleCropper } from '@/components/ui/circle-cropper';
 import { FieldError } from '@/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
@@ -256,7 +256,7 @@ export function ImageField({
                             style={imageSize(shown, area ? 24 : undefined)}
                         >
                             {area && onAreaChange ? (
-                                <CircleCropper key={shown.src} image={shown} area={area} onAreaChange={onAreaChange} />
+                                <AreaCropper key={shown.src} image={shown} area={area} onAreaChange={onAreaChange} />
                             ) : (
                                 <img {...shown} alt="" draggable={false} className="size-full" />
                             )}

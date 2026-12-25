@@ -5,13 +5,13 @@ order: 4
 
 # Change your profile or theme
 
-Your profile holds your name, the email address you sign in with and your picture. Select the round button, at the top
+Your profile holds your name, the email address you sign in with and your picture. Select the account button, at the top
 right: it shows a user icon, or the picture you chose. In its menu, **Profile** opens your profile, and the **Theme**
 row sets the theme you see Omnia in.
 
 ## Choose a light or dark theme
 
-Select the round button, at the top right. The **Theme** row shows three icons. Select one:
+Select the account button, at the top right. The **Theme** row shows three icons. Select one:
 
 - **System** (a monitor) follows your device: Omnia turns dark when your computer or phone does. This is the theme
   every account starts with.
@@ -32,14 +32,14 @@ Type the new name and select **Save**. It changes at once.
 
 ## Choose your picture
 
-The round button at the top right shows your picture. Only you see it. In your profile, under **Picture**, select one of
-these, then **Save**:
+The account button at the top right shows your picture. Only you see it. In your profile, under **Picture**, select one
+of these, then **Save**:
 
 - **Icon**: the user icon, the same for everyone. Every account starts with it.
 - **Gravatar**: the picture that [gravatar.com](https://gravatar.com) has for your email address.
 - **My image**: an image that you upload.
 
-The large circle shows what you selected. The button at the top right changes once you save.
+The large preview shows what you selected. The button at the top right changes once you save.
 
 ### Use your Gravatar
 
@@ -57,13 +57,13 @@ never select **Gravatar**, it receives nothing.
 
 1. Select **My image**, then choose an image. On a computer, you can also drop it on the dashed square, or on the
    image already there to replace it. It can be a JPEG, a PNG, a WebP or an AVIF, of 10 MB at most.
-2. Move the circle over the part of the image to show, and resize it by its corners, down to a third of the image’s
-   shorter side. With a keyboard, Tab reaches the circle, then each corner, and the arrows move them, faster with Shift.
+2. Move the frame over the part of the image to show, and resize it by its corners, down to a third of the image’s
+   shorter side. With a keyboard, Tab reaches the frame, then each corner, and the arrows move them, faster with Shift.
 3. Select **Save**.
 
-You can move the circle again later, without uploading the image again. Under the image, the first button replaces it
-and the bin removes it, once you save. If you go back to **Icon** or **Gravatar**, Omnia keeps your image and its
-circle, so that you can return to them. To delete the image, select the bin, then another picture, then **Save**.
+You can move the frame again later, without uploading the image again. Under the image, the first button replaces it and
+the bin removes it, once you save. If you go back to **Icon** or **Gravatar**, Omnia keeps your image and its frame, so
+that you can return to them. To delete the image, select the bin, then another picture, then **Save**.
 
 ## Change your email address
 

@@ -257,7 +257,13 @@ function AccountButton({ user, ...props }: { user: User } & Omit<ComponentProps<
     const t = useTranslation();
 
     return (
-        <Button variant="ghost" size="icon" aria-label={t('nav.account')} {...props} className="rounded-full">
+        <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('nav.account')}
+            {...props}
+            className="squircle! lg:translate-y-1"
+        >
             <UserAvatar picture={pictureOf(user)} size={32} />
         </Button>
     );

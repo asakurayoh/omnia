@@ -107,7 +107,7 @@ The button of the account menu shows what the user chose. Three columns of `user
 | --- | --- |
 | `picture` | The `Picture` enum, next to `User`: `icon`, the default, `gravatar` or `image` |
 | `image` | Their own image, as an item has one (see [Images](images.md)) |
-| `image_crop` | The visible area of the image, an `ImageCrop`: `x`, `y` and `size`, the square around the circle, in pixels of the original once upright |
+| `image_crop` | The visible area of the image, an `ImageCrop`: `x`, `y` and `size`, the square around the frame, in pixels of the original once upright |
 
 `HandleInertiaRequests` shares them in `auth.user`, with the address of the Gravatar. `UserAvatar`
 (`resources/js/components/user-avatar.tsx`) draws them, in the header and in the preview of the profile. The user icon
@@ -127,7 +127,7 @@ The form (`PictureCard`, in `resources/js/components/profile/picture-card.tsx`) 
 while **My image** is selected, but a removal always.
 
 No file is made for the visible area. `placeOf` (`resources/js/lib/image-area.ts`) places a reduced image behind the
-circle with CSS, so changing the area is instant.
+frame with CSS, so changing the area is instant.
 
 ### Gravatar
 

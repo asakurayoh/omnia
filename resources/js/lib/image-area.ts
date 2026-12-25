@@ -38,7 +38,7 @@ export function toShown({ x, y, size }: ImageArea, image: Size): ImageArea {
     return { x: Math.round(x / scale), y: Math.round(y / scale), size: Math.round(size / scale) };
 }
 
-/** Where the whole image goes so that only `area` shows in a round frame, in percentages of that frame. */
+/** Where the whole image goes so that only `area` shows in its frame, in percentages of that frame. */
 export function placeOf({ x, y, size }: ImageArea, { width, height }: Size) {
     const share = (length: number) => `${(length / size) * 100}%`;
 

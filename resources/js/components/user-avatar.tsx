@@ -17,7 +17,7 @@ export function pictureOf({ picture, gravatar, image, image_crop: area }: User):
 }
 
 /**
- * A user's picture in a circle of `size` pixels, from the edge of the circle to the other, never stretched. The user
+ * A user's picture in a squircle of `size` pixels, from one edge to the other, border included, never stretched. The user
  * icon shows while it loads and when it can't be loaded.
  */
 export function UserAvatar({
@@ -41,7 +41,7 @@ export function UserAvatar({
                 <AvatarImage
                     src={picture.image.src}
                     srcSet={picture.image.srcSet}
-                    // The whole image is wider than the circle, which only shows its visible area.
+                    // The whole image is wider than the frame, which only shows its visible area.
                     sizes={picture.image.srcSet && `${Math.ceil((size * picture.image.width) / picture.area.size)}px`}
                     alt=""
                     draggable={false}

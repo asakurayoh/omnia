@@ -12,7 +12,7 @@ import type { ShownImage } from '@/lib/images';
 import { cn } from '@/lib/utils';
 import type { ImageArea } from '@/types';
 
-/** Inside the corners of the square around the circle, so that the edges of the image never cut them. */
+/** Inside the corners of the square around the frame, so that the edges of the image never cut them. */
 const handles = [
     { position: 'nw', label: 'image.area_top_left', className: '' },
     { position: 'ne', label: 'image.area_top_right', className: '-translate-x-full' },
@@ -21,11 +21,11 @@ const handles = [
 ] as const;
 
 /**
- * The whole image, darker outside a circle that the user moves and resizes, with a mouse, a finger or the keyboard. It
+ * The whole image, darker outside a frame that the user moves and resizes, with a mouse, a finger or the keyboard. It
  * fills its place, which has the proportions of the image. UI SDK marks its image cropper experimental: only this file
  * uses it. `area` is where it starts; give another image another `key`.
  */
-export function CircleCropper({
+export function AreaCropper({
     image,
     area,
     onAreaChange,
@@ -43,7 +43,6 @@ export function CircleCropper({
             // One file, and not the best for the screen: the area is in its pixels.
             src={image.src}
             aspectRatio={1}
-            shape="circle"
             maxZoom={maxZoom}
             defaultCrop={{ x, y, width: size, height: size }}
             onCropChange={(crop, details) => {
@@ -62,7 +61,7 @@ export function CircleCropper({
                     // The library says these in English.
                     aria-roledescription={t('image.area_role')}
                     aria-valuetext={t('image.area_position', { size: area.size, x: area.x, y: area.y })}
-                    className="rounded-full border-2 border-white shadow-[0_0_0_100rem_rgb(0_0_0/0.55)] outline-none focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-sky-400"
+                    className="squircle border-2 border-white shadow-[0_0_0_100rem_rgb(0_0_0/0.55)] outline-none focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-sky-400"
                 />
                 {handles.map(({ position, label, className }) => (
                     <ImageCropperHandle

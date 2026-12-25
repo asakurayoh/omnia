@@ -35,9 +35,9 @@ asks first.
 
 ## Assistants
 
-**Enable** adds **Assistants** to everyone’s menu, under the round button at the top right. Each user then chooses which
-assistant to connect, and whether it may write. An assistant on the Internet, like claude.ai, can only reach Omnia if
-Omnia is on the Internet too, over HTTPS.
+**Enable** adds **Assistants** to everyone’s menu, under the account button at the top right. Each user then chooses
+which assistant to connect, and whether it may write. An assistant on the Internet, like claude.ai, can only reach Omnia
+if Omnia is on the Internet too, over HTTPS.
 
 **Disable** asks first. Every connected assistant loses access at once. The connections are kept, and work again if you
 enable assistants later.

@@ -169,9 +169,9 @@ before it loads.
 
 `ImageField` (`resources/js/components/image-field.tsx`) is the image of any form, by the [Images](design.md#images)
 rule. It takes the chosen file, the saved image and what to do when they change, and knows nothing of items either. With
-`area` and `onAreaChange`, the user also moves and resizes a circle over the image, its visible area (`CircleCropper`,
+`area` and `onAreaChange`, the user also moves and resizes a frame over the image, its visible area (`AreaCropper`,
 the only file that uses UI SDK's experimental image cropper). A chosen file is then reduced to 384 px wide in the
-browser first, like a saved one, so that an arrow key moves the circle as far over any image. It takes a file dropped
+browser first, like a saved one, so that an arrow key moves the frame as far over any image. It takes a file dropped
 anywhere on the dialog around it, or, with `onAreaChange`, only on its box or its image. It listens on that DOM element
 (`useFileDrop`): with React's events, a file dropped on the form of an entity opened from an item's form would also
 change the item's image, since that form is inside the item's in the React tree. It ignores an image dragged from the

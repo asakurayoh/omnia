@@ -6,12 +6,12 @@ order: 4
 # Modifier son profil ou son thème
 
 Votre profil contient votre nom, l’adresse courriel avec laquelle vous vous connectez et votre photo. Sélectionnez le
-bouton rond, en haut à droite : il montre une icône d’utilisateur, ou la photo que vous avez choisie. Dans son menu,
-**Profil** ouvre votre profil, et la ligne **Thème** règle le thème dans lequel vous voyez Omnia.
+bouton du compte, en haut à droite : il montre une icône d’utilisateur, ou la photo que vous avez choisie. Dans son
+menu, **Profil** ouvre votre profil, et la ligne **Thème** règle le thème dans lequel vous voyez Omnia.
 
 ## Choisir un thème clair ou sombre
 
-Sélectionnez le bouton rond, en haut à droite. La ligne **Thème** montre trois icônes. Sélectionnez-en une :
+Sélectionnez le bouton du compte, en haut à droite. La ligne **Thème** montre trois icônes. Sélectionnez-en une :
 
 - **Système** (un écran) suit votre appareil : Omnia passe au sombre quand votre ordinateur ou votre téléphone le fait.
   C’est le thème de départ de chaque compte.
@@ -33,14 +33,14 @@ Tapez le nouveau nom et sélectionnez **Enregistrer**. Il change aussitôt.
 
 ## Choisir sa photo
 
-Le bouton rond, en haut à droite, montre votre photo. Vous seul la voyez. Dans votre profil, sous **Photo**,
+Le bouton du compte, en haut à droite, montre votre photo. Vous seul la voyez. Dans votre profil, sous **Photo**,
 sélectionnez un de ces choix, puis **Enregistrer** :
 
 - **Icône** : l’icône d’utilisateur, la même pour tout le monde. C’est le choix de départ de chaque compte.
 - **Gravatar** : la photo que [gravatar.com](https://gravatar.com) associe à votre adresse courriel.
 - **Mon image** : une image que vous téléversez.
 
-Le grand cercle montre ce que vous avez sélectionné. Le bouton en haut à droite change une fois le choix enregistré.
+Le grand aperçu montre ce que vous avez sélectionné. Le bouton en haut à droite change une fois le choix enregistré.
 
 ### Utiliser son Gravatar
 
@@ -59,15 +59,15 @@ réseau, ni rien sur votre appareil. Si vous ne sélectionnez jamais **Gravatar*
 1. Sélectionnez **Mon image**, puis choisissez une image. Sur un ordinateur, vous pouvez aussi la déposer sur le
    carré en pointillés, ou sur l’image déjà là pour la remplacer. Ce peut être un JPEG, un PNG, un WebP ou un AVIF, de
    10 Mo au maximum.
-2. Déplacez le cercle sur la partie de l’image à montrer, et redimensionnez-le par ses coins, jusqu’au tiers du plus
-   petit côté de l’image. Au clavier, la touche Tab atteint le cercle, puis chaque coin, et les flèches les déplacent,
+2. Déplacez le cadre sur la partie de l’image à montrer, et redimensionnez-le par ses coins, jusqu’au tiers du plus
+   petit côté de l’image. Au clavier, la touche Tab atteint le cadre, puis chaque coin, et les flèches les déplacent,
    plus vite avec Maj.
 3. Sélectionnez **Enregistrer**.
 
-Vous pouvez déplacer le cercle plus tard, sans téléverser l’image de nouveau. Sous l’image, le premier bouton la
-remplace et la corbeille la retire, une fois le changement enregistré. Si vous revenez à **Icône** ou à **Gravatar**,
-Omnia garde votre image et son cercle, pour que vous puissiez y revenir. Pour supprimer l’image, sélectionnez la
-corbeille, puis une autre photo, puis **Enregistrer**.
+Vous pouvez déplacer le cadre plus tard, sans téléverser l’image de nouveau. Sous l’image, le premier bouton la remplace
+et la corbeille la retire, une fois le changement enregistré. Si vous revenez à **Icône** ou à **Gravatar**, Omnia garde
+votre image et son cadre, pour que vous puissiez y revenir. Pour supprimer l’image, sélectionnez la corbeille, puis une
+autre photo, puis **Enregistrer**.
 
 ## Changer son adresse courriel
 

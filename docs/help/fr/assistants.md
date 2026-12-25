@@ -8,7 +8,7 @@ order: 7
 Un assistant IA, comme Claude, peut chercher dans votre collection et répondre à vos questions : « Quels livres ai-je
 ajoutés cette année? » Si vous le lui permettez, il peut aussi ajouter et modifier des items.
 
-**Assistants** se trouve dans le menu du bouton rond, en haut à droite. Si vous ne le voyez pas, c’est qu’aucun
+**Assistants** se trouve dans le menu du bouton du compte, en haut à droite. Si vous ne le voyez pas, c’est qu’aucun
 administrateur n’a activé les assistants.
 
 ## Connecter un assistant

@@ -16,7 +16,7 @@ pub struct Image {
     pub height: u32,
 }
 
-/// The part of an image that shows in a circle: the square around it, in pixels of the original once upright.
+/// The part of an image that shows in a frame: the square around it, in pixels of the original once upright.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Validate, db::Json)]
 pub struct ImageCrop {
     #[validate(invalid = "errors.invalid")]
