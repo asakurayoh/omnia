@@ -183,7 +183,7 @@ suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par la
 
 Les items s’affichent du plus récent au plus ancien, une carte chacun. Une carte montre :
 
-- l’image de l’item, entière, à gauche, ou un carré gris s’il n’en a pas;
+- l’image de l’item, entière, à gauche, ou un rectangle gris s’il n’en a pas;
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
   d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
   afficher, la carte indique « Livre sans titre »;

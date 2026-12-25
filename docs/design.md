@@ -137,8 +137,9 @@ whole, the links and the avatar menu.
 - **The image of a form** is an `ImageField` (`resources/js/components/image-field.tsx`): in a column of 128 px at the
   left of the fields from a tablet up, above them on a phone. It never has a visible label nor shows the file's name;
   its group and its icon buttons have accessible names, and the buttons a tooltip.
-  - Without an image, a dashed box takes one, dropped or chosen, and says what is accepted. On a device with a coarse
-    pointer, whatever its width, it only offers to choose.
+  - Without an image, a dashed box takes one, dropped or chosen, and says what is accepted. From a tablet up, it is in
+    the 5:7 format, like a missing image, and grows if its text needs more height; on a phone, it is wide and low. On a
+    device with a coarse pointer, whatever its width, it only offers to choose.
   - The whole dialog takes a dropped file: its title, its fields, its margins and its buttons. Dragging a file over any
     part of it says “Drop the image” in the box or over the image, and nothing else in the dialog changes. After the
     drop, the image scrolls into view. A file dropped outside the dialog does nothing.
@@ -155,8 +156,12 @@ whole, the links and the avatar menu.
     image or its error shows, or as soon as the image is removed or restored. With several files chosen in a row, it
     waits for the last one. **Add anyway** and **Save anyway**, in the question about a duplicate, wait too.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
-  card. An image always shows whole, never cropped, 192 px high at most. Without one, a grey square with an icon keeps
-  the texts of all the cards aligned. Its `alt` is empty, since the title beside it says what it is.
+  card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
+  says what it is. Without one, a missing image keeps the texts of all the cards aligned.
+- **A missing image** is a grey rectangle with an icon, in the 5:7 format, taller than wide like most covers
+  (`MissingImage`, in `resources/js/components/missing-image.tsx`). It fills the width it is given, and the size of its
+  icon can change (`iconClassName`). Use it wherever a page keeps the place of an image that is missing, never a copy of
+  its classes; a form shows its dashed box instead.
 
 ## Cards and headings
 

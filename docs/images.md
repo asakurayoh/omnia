@@ -165,8 +165,8 @@ It takes a file dropped anywhere on the dialog around it, through listeners on t
 (`useDialogDrop`): with React's events, a file dropped on the form of an entity opened from an item's form would also
 change the item's image, since that form is inside the item's in the React tree.
 `ValuesDialog` shows it for an item, and for an entity whose type allows an image. `ItemImage`
-(`resources/js/components/items/item-image.tsx`) shows the image of a card, or a grey square. An entity's image shows
-only in its form for now.
+(`resources/js/components/items/item-image.tsx`) shows the image of a card, or, without one, the grey rectangle of
+`MissingImage` (`resources/js/components/missing-image.tsx`). An entity's image shows only in its form for now.
 
 ## Tests
 

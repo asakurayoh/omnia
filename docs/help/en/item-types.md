@@ -215,7 +215,7 @@ publisher, then its City with the prefix `· `, Good Omens shows “Publisher: G
 Select **Preview**, at the right of **Card**: it shows an item’s card with example values, the same as for the header,
 like Dune by Frank Herbert, Chilton Books for a publisher, a two-paragraph summary and Yes. An **Entity** shows the
 fields chosen for the card. A property that associates a value with each entity also shows an example of it, in
-parentheses. The grey square at the left is where an item’s image goes. Select **Close** to return to the layout.
+parentheses. The grey rectangle at the left is where an item’s image goes. Select **Close** to return to the layout.
 
 ### When the properties change
 
