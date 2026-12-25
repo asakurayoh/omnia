@@ -15,9 +15,10 @@ old key is back or `google:disable` and `setup:token --regenerate` erase or repl
 | `google_client_id` | The Google OAuth client ID; Google sign-in is off without it |
 | `google_client_secret` | Encrypted. The Google OAuth client secret |
 | `google_domain` | Optional. Only accounts of this Google Workspace domain may sign in with Google |
+| `assistants_enabled` | Whether users can connect [AI assistants](mcp.md). `false` by default |
 
-Changes to the language and to the Google client are recorded in the [activity log](activity-log.md), without the
-secret.
+Changes to the language, to the Google client and to the assistants are recorded in the [activity log](activity-log.md),
+without the secret.
 
 Code that must work whatever the key never loads the row: `Setting::saved()` reads it without decrypting anything,
 `Setting::lock_saved()` does the same and locks it until the transaction ends, and `Setting::row()` is the query to
@@ -61,6 +62,9 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   - **Disable** (`DELETE /settings/google`, `google_settings::destroy`) erases the client ID, secret and domain after a
     confirmation dialog. The dialog warns that without working email nobody can sign in afterwards. It ends with a
     `settings.google_turned_off` toast, and the badge turns back to **Not configured**.
+- **Assistants** (`PUT /settings/assistants`, `assistant_settings::update`): whether users can connect [AI
+  assistants](mcp.md), **Enabled** or **Disabled** on the badge. **Enable** saves at once; **Disable** asks first, since
+  it locks out every connected assistant. The connections are kept. Both end with a toast.
 
 ## Checking the Google credentials
 

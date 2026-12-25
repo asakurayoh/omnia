@@ -41,7 +41,8 @@ Omnia changes your address only once you prove you can read the new one.
 2. Open the email at the new address and select its link, within an hour.
 3. On the page that opens, check the name of the account and the new address, then select **Confirm**.
 
-You are then signed out everywhere. Sign in again with the new address. If you sign in with Google, use the Google
+You are then signed out everywhere, and your [AI assistants](assistants.md) are disconnected. Sign in again with the new
+address. If you sign in with Google, use the Google
 account of the new address.
 
 To give up before confirming, select **Cancel the change** in your profile. Asking for another address replaces the
@@ -55,4 +56,4 @@ When someone asks to change your address, Omnia also warns your current address.
 2. On the page that opens, select **Put back my email**.
 
 Your old address is back, any change waiting for confirmation is cancelled, and every session on your account ends,
-including the one that asked for the change. Sign in again.
+including the one that asked for the change. Every AI assistant is disconnected. Sign in again.

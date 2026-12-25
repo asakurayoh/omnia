@@ -1,5 +1,6 @@
 mod activity;
 mod activity_filters;
+mod assistant;
 mod email_change;
 mod entity;
 mod entity_field;
@@ -28,12 +29,13 @@ mod web_address;
 
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, History, LogName};
 pub use activity_filters::{ActivityAction, ActivityFilters};
+pub use assistant::{Assistant, AssistantCode, AssistantPolicy, AssistantReview};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
 pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
-pub use filters::{NumberFilter, PropertyFilters, SentFilters};
+pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters};
 pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
 pub use image::Image;
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};

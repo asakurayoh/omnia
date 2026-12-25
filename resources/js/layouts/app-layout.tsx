@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { BotIcon, CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
 import { type ComponentProps, type Key, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { Wordmark } from '@/components/logo';
@@ -242,10 +242,15 @@ function PhoneMenu({
 type AccountLink = { href: string; label: TranslationKey; icon: LucideIcon; method?: 'post' };
 
 /** What the avatar opens, in a menu from `lg` up and in a panel below: these, the theme, then logging out. */
-const accountPages: AccountLink[] = [
-    { href: '/profile', label: 'nav.profile', icon: UserIcon },
-    { href: '/help', label: 'nav.help', icon: CircleHelpIcon },
-];
+function useAccountPages(): AccountLink[] {
+    const { hasAssistants } = usePage<SharedProps>().props;
+
+    return [
+        { href: '/profile', label: 'nav.profile', icon: UserIcon },
+        ...(hasAssistants ? [{ href: '/assistants', label: 'assistants.title', icon: BotIcon } as const] : []),
+        { href: '/help', label: 'nav.help', icon: CircleHelpIcon },
+    ];
+}
 const logOut: AccountLink = { href: '/logout', label: 'nav.logout', icon: LogOutIcon, method: 'post' };
 
 function AccountButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
@@ -277,6 +282,7 @@ function AccountMenuLink({ link: { href, label, icon: Icon, method } }: { link: 
 }
 
 function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
+    const pages = useAccountPages();
     const [open, setOpen] = useMenuOpen(pageKey);
 
     return (
@@ -289,7 +295,7 @@ function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    {accountPages.map((link) => (
+                    {pages.map((link) => (
                         <AccountMenuLink key={link.href} link={link} />
                     ))}
                 </DropdownMenuGroup>
@@ -305,6 +311,7 @@ function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
 function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
     const { url } = usePage();
     const t = useTranslation();
+    const pages = useAccountPages();
     const [open, setOpen] = useMenuOpen(pageKey);
     const themeLabelId = useId();
     const row = ({ href, label, method }: AccountLink) => (
@@ -324,7 +331,7 @@ function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
             open={open}
             onOpenChange={setOpen}
         >
-            {accountPages.map(row)}
+            {pages.map(row)}
             <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 px-4">
                 <span id={themeLabelId} className="font-medium">
                     {t('theme.label')}

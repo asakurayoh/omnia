@@ -8,8 +8,8 @@ but everything you collect — hence the name.
 > [!NOTE]
 > Omnia is at an early stage. What works today: first-run setup, sign-in with Google or a one-time code, an admin
 > settings page, item types and entity types with their properties, a collection to add, copy, edit and delete items
-> in, with a page per item type, shared entities, like authors, that items link to, and filters on the properties of a
-> list. Sorting and searching come next.
+> in, with a page per item type, shared entities, like authors, that items link to, filters on the properties of a
+> list, and AI assistants that read and fill a collection. Sorting and searching come next.
 
 ## Quick start
 
@@ -42,7 +42,7 @@ account menu, for each user's permissions, and to signed-out visitors for the pu
   [Add and edit entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
   [Change your name, email or theme](docs/help/en/profile.md), [Install Omnia on your
-  device](docs/help/en/install-on-device.md)
+  device](docs/help/en/install-on-device.md), [Connect an AI assistant](docs/help/en/assistants.md)
 - [Manage item types](docs/help/en/item-types.md), [Manage entity types](docs/help/en/entity-types.md), [Property
   types](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md), [Turn on Google
   sign-in](docs/help/en/google.md), [Activity log](docs/help/en/activity-log.md)
@@ -72,6 +72,7 @@ How the application works:
 - [Images](docs/images.md): how uploaded images are checked, reduced, stored, shown, made again and deleted
 - [Activity log](docs/activity-log.md): who signed in and changed what, the admin page to read it, and the history of an
   item or an entity
+- [AI assistants](docs/mcp.md): the MCP server, how an assistant connects, reads and writes
 - [Localization](docs/localization.md): English and French
 - [Interface design rules](docs/design.md): fields, images, dialogs, lists, tables and feedback
 

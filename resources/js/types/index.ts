@@ -38,6 +38,8 @@ export type SharedProps = {
     collectionMenu: CollectionMenuEntry[];
     /** Whether an entity type exists, which shows the Entities link; `false` for visitors. */
     hasEntityTypes: boolean;
+    /** Whether users can connect AI assistants, which shows the Assistants link; `false` for visitors. */
+    hasAssistants: boolean;
     /** Where the hyphens of an ISBN go; visitors have none. */
     isbnRanges?: IsbnRanges;
 };

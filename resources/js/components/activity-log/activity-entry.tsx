@@ -10,6 +10,7 @@ import { entityName, linksText } from '@/lib/entity-links';
 import { locales, type Locale, type Translate, type TranslationKey } from '@/lib/i18n';
 import { readLink } from '@/lib/item-values';
 import { filterableByDefault } from '@/lib/property-filters';
+import { startsWithVowel } from '@/lib/text';
 import { themes } from '@/lib/theme';
 import { addressText, isWebAddress } from '@/lib/web-address';
 import type { ActivityChanges, ActivityEntry, LinkValue, LoggedChange, PropertyKind, StoredLink } from '@/types';
@@ -40,6 +41,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
     google_domain: 'settings.domain',
+    assistants_enabled: 'assistants.title',
 };
 
 const valueLabels: Record<string, Record<string, TranslationKey>> = {
@@ -69,6 +71,14 @@ const sentences: Record<string, TranslationKey> = {
     'user.email_replaced': 'activity.email_replaced',
     'security.signed_in': 'activity.signed_in',
     'security.signed_out': 'activity.signed_out',
+    'security.assistant_connected': 'activity.assistant_connected',
+    'security.assistant_disconnected': 'activity.assistant_disconnected',
+};
+
+/** Why an assistant was disconnected, when its user didn't ask. */
+const disconnectionReasons: Record<string, TranslationKey> = {
+    token_reused: 'activity.assistant_token_reused',
+    unused: 'activity.assistant_unused',
 };
 
 /** An item, an entity or a property is added; what defines them, and a user, is created. */
@@ -408,6 +418,17 @@ export function details(
         props.entities > 0
     ) {
         notes.push(t('activity.entities_deleted', { count: props.entities }));
+    }
+
+    if (entry.event === 'assistant_connected') {
+        notes.push(t(props.can_write ? 'assistants.read_write' : 'assistants.read_only'));
+    }
+    const reason = disconnectionReasons[String(props.reason)];
+    if (reason) notes.push(t(reason));
+    if (typeof props.user === 'string') notes.push(t('activity.assistant_account', { name: props.user }));
+    if (typeof props.assistant === 'string') {
+        const key = startsWithVowel(props.assistant, t.locale) ? 'activity.through_vowel' : 'activity.through';
+        notes.push(t(key, { name: props.assistant }));
     }
 
     if (typeof props.email === 'string') {

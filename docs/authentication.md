@@ -20,6 +20,8 @@ Routes live in `src/routes/web.rs`, but for those of the installation, in `insta
 | `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
 | `/help`, `/help/{page}` | `redirect_to_setup`, and `sign_in_for_restricted_help` on `/help/{page}` | anyone for public pages; guests sign in for the others ([help pages](help-pages.md#routes)) |
 | `/manifest.webmanifest`, `/sw.js`, `/offline` | none, not even a session | anyone ([installing Omnia](deployment.md#installing-omnia)) |
+| `/assistants`, `/oauth/authorize` | `redirect_to_setup`, `require_assistants`, `Authenticate` | signed-in users, once [AI assistants](mcp.md) are enabled |
+| `/mcp`, `/oauth/token`, `/.well-known/oauth-*` | `require_assistants`, no session; the `AssistantTokens` guard on `/mcp` | [AI assistants](mcp.md#routes), with their tokens |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
 Admin pages also check a permission with a policy (see [permissions](permissions.md)).
@@ -55,6 +57,8 @@ what the header's links need:
 - `collectionMenu`, the `plural` and `slug` of every item type, in the administrators' order, and the `count` of the
   user's items of that type, for the [pages of their collection](items.md#the-page); empty for guests;
 - `hasEntityTypes`, whether an entity type exists, for the [Entities link](entities.md#the-list-of-the-types); `false`
+  for guests;
+- `hasAssistants`, whether [AI assistants](mcp.md) are enabled, for the **Assistants** link of the account menu; `false`
   for guests.
 
 Signed-in users also get `isbnRanges`, once: see [the table of ISBNs](item-types.md#the-table-of-isbns).

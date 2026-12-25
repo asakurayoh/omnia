@@ -25,7 +25,8 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
 - **Uploaded images** are files, on the disk `FILESYSTEM_DISK` names: `local` by default, in
   `storage/app/private/images/`. Keep `storage/` from one release to the next and back it up with the database (see
   [images](images.md)). Several servers must share that folder: the build has no `s3` disk, which
-  would take the `s3` feature of `laravel-rust`. A reverse proxy must let forms of 12 MB through.
+  would take the `s3` feature of `laravel-rust`. A reverse proxy must let forms of 12 MB through, which also
+  covers the files that an [AI assistant](mcp.md) sends.
 - **Compression and browser cache.** Omnia compresses its responses itself, with gzip, so the reverse proxy
   doesn't have to (`CompressionLayer`, in `src/app.rs`). The browser keeps the files of `public/build/assets/` for a
   year without asking again (`keep_built_assets`, in `src/http/middleware/assets.rs`): their names change with their
@@ -51,7 +52,11 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   [activity log](activity-log.md#retention) entries older than a year, except the history of the items and
   entities that still exist. Every week, it also updates the [table of
   ISBNs](item-types.md#updating-the-table), for which it needs to reach `www.isbn-international.org`.
-  `./omnia schedule:list` shows the tasks.
+  `./omnia schedule:list` shows the tasks. Every hour, it also cleans up after the [AI assistants](mcp.md#cleaning-up).
+- **AI assistants** are off until an administrator enables them. A hosted one, like claude.ai, must reach `APP_URL` from
+  the Internet, over HTTPS. Omnia itself must reach the Internet over HTTPS, without a proxy, to open the document that
+  says who an assistant is (see [connecting](mcp.md#connecting)). `LOG_LEVEL=info,rmcp=warn` in `.env.example` keeps the
+  SDK of the MCP server from writing three lines per message.
 - **Never `db:seed`.** It installs the application with the [demo administrator](dev-toolbar.md#demo-data), with
   demo item types, entity types, entities and items in their collection, instead of yours, skipping setup.
 - Google sign-in is not configured in the environment: an administrator enters the OAuth client in the

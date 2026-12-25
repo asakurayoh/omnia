@@ -187,6 +187,41 @@ const en = {
     'help.sections.administration': 'Administration',
     'help.sections.installation': 'Installation and server',
 
+    'assistants.title': 'Assistants',
+    'assistants.description': 'AI assistants that can use your collection. They act as you, and follow the same rules.',
+    'assistants.address': 'Address to give to the assistant',
+    'assistants.address_description':
+        'Add it to the assistant as a connector. It then opens Omnia, which asks you to approve it.',
+    'assistants.empty_title': 'No connected assistants',
+    'assistants.empty_description': 'An assistant will show here once you have approved it.',
+    'assistants.read_only': 'Read only',
+    'assistants.read_write': 'Read and write',
+    'assistants.last_used_today': 'Last used today at {time}',
+    'assistants.last_used_on': 'Last used on {date}',
+    'assistants.disconnect': 'Disconnect',
+    'assistants.disconnect_label': 'Disconnect {name}',
+    'assistants.disconnect_title': 'Disconnect {name}?',
+    'assistants.disconnect_description':
+        '{name} loses access to your collection at once. To use it again, you will have to connect it and approve it again.',
+    'assistants.disconnected': '{name} disconnected.',
+    'assistants.connect_tab': 'Connect {name}',
+    'assistants.connect_title': 'Connect {name} to Omnia?',
+    'assistants.connect_description': '{name} asks to use your collection as {user} ({email}).',
+    'assistants.right_read': 'Read my collection',
+    'assistants.right_read_description': 'Search and open your items, and the entities everyone shares.',
+    'assistants.right_write': 'Add and edit items',
+    'assistants.right_write_description':
+        'Also add entities, like a missing author. It must show you each change and wait for your approval. It can never delete.',
+    'assistants.connect': 'Connect',
+    'assistants.goes_back': 'You go back to {site}. You can disconnect it at any time from the Assistants page.',
+    'assistants.goes_back_local':
+        'You go back to an application on this computer. If you didn’t just start this connection from it, cancel. You can disconnect it at any time from the Assistants page.',
+    'assistants.refused_title': 'This assistant can’t connect',
+    'assistants.unknown_assistant':
+        'Omnia can’t verify who it is. Try again from the assistant, or check that it can connect without a client ID.',
+    'assistants.foreign_address':
+        'It asks to send you to an address that isn’t its own. Omnia sent nothing there. If a link brought you here, don’t trust it.',
+
     'collection.title': 'My collection',
     'collection.no_item_types_create':
         'Before adding items to your collection, create an item type, like books or records, with the properties its items have.',
@@ -664,6 +699,16 @@ const en = {
         'Users will then sign in with a code sent by email. If email delivery doesn’t work on this server, nobody will be able to sign in.',
     'settings.google_saved': 'Google sign-in saved.',
     'settings.google_turned_off': 'Google sign-in disabled.',
+    'settings.assistants_description': 'Let users connect AI assistants, like Claude, to their own collection.',
+    'settings.assistants_on': 'Enabled',
+    'settings.assistants_off': 'Disabled',
+    'settings.assistants_turn_on': 'Enable',
+    'settings.assistants_turn_off': 'Disable',
+    'settings.assistants_turn_off_title': 'Disable assistants?',
+    'settings.assistants_turn_off_description':
+        'Every connected assistant loses access at once. Their connections are kept, and work again if you enable assistants later.',
+    'settings.assistants_enabled': 'Assistants enabled.',
+    'settings.assistants_disabled': 'Assistants disabled.',
     'history.label': 'History',
     'history.title': 'History of {name}',
     'history.title_vowel': 'History of {name}',
@@ -679,7 +724,7 @@ const en = {
     'history.show_more': 'Show more',
     'activity.title': 'Activity log',
     'activity.description':
-        'Who did what in the application: sign-ins, users and their emails, settings, item types, items, entity types and entities. Kept for a year, or as long as the item or the entity exists.',
+        'Who did what in the application: sign-ins, connected assistants, users and their emails, settings, item types, items, entity types and entities. Kept for a year, or as long as the item or the entity exists.',
     'activity.filter_log': 'Log',
     'activity.results_one': '{count} activity',
     'activity.results_other': '{count} activities',
@@ -720,6 +765,13 @@ const en = {
     'activity.user_updated': '{author} edited their profile',
     'activity.signed_in': '{author} signed in',
     'activity.signed_out': '{author} signed out',
+    'activity.assistant_connected': '{author} connected {name}',
+    'activity.assistant_disconnected': '{author} disconnected {name}',
+    'activity.assistant_token_reused': 'One of its tokens was used twice, which means it may have been copied',
+    'activity.assistant_unused': 'Unused for 90 days',
+    'activity.assistant_account': 'Account: {name}',
+    'activity.through': 'Through {name}',
+    'activity.through_vowel': 'Through {name}',
     'activity.email_change_requested': '{author} asked to change their email',
     'activity.email_change_cancelled': '{author} cancelled their email change',
     'activity.email_change_confirmed': '{author} confirmed their new email',
@@ -998,6 +1050,43 @@ const fr: Record<TranslationKey, string> = {
     'help.sections.using': 'Utiliser Omnia',
     'help.sections.administration': 'Administration',
     'help.sections.installation': 'Installation et serveur',
+
+    'assistants.title': 'Assistants',
+    'assistants.description':
+        'Les assistants IA qui peuvent utiliser votre collection. Ils agissent en votre nom et suivent les mêmes règles.',
+    'assistants.address': 'Adresse à donner à l’assistant',
+    'assistants.address_description':
+        'Ajoutez-la à l’assistant comme connecteur. Il ouvre ensuite Omnia, qui vous demande de l’approuver.',
+    'assistants.empty_title': 'Aucun assistant connecté',
+    'assistants.empty_description': 'Un assistant s’affichera ici une fois que vous l’aurez approuvé.',
+    'assistants.read_only': 'Lecture seule',
+    'assistants.read_write': 'Lecture et écriture',
+    'assistants.last_used_today': 'Utilisé aujourd’hui à {time}',
+    'assistants.last_used_on': 'Utilisé le {date}',
+    'assistants.disconnect': 'Déconnecter',
+    'assistants.disconnect_label': 'Déconnecter {name}',
+    'assistants.disconnect_title': 'Déconnecter {name}?',
+    'assistants.disconnect_description':
+        '{name} perd aussitôt l’accès à votre collection. Pour l’utiliser à nouveau, il faudra le connecter et l’approuver encore.',
+    'assistants.disconnected': '{name} déconnecté.',
+    'assistants.connect_tab': 'Connecter {name}',
+    'assistants.connect_title': 'Connecter {name} à Omnia?',
+    'assistants.connect_description': '{name} demande à utiliser votre collection en tant que {user} ({email}).',
+    'assistants.right_read': 'Lire ma collection',
+    'assistants.right_read_description': 'Chercher et ouvrir vos items, et les entités que tout le monde partage.',
+    'assistants.right_write': 'Ajouter et modifier des items',
+    'assistants.right_write_description':
+        'Ajouter aussi des entités, comme un auteur manquant. Il doit vous montrer chaque modification et attendre votre approbation. Il ne peut jamais rien supprimer.',
+    'assistants.connect': 'Connecter',
+    'assistants.goes_back':
+        'Vous retournez à {site}. Vous pouvez le déconnecter en tout temps depuis la page Assistants.',
+    'assistants.goes_back_local':
+        'Vous retournez à une application sur cet ordinateur. Si vous ne venez pas d’y lancer cette connexion, annulez. Vous pouvez le déconnecter en tout temps depuis la page Assistants.',
+    'assistants.refused_title': 'Cet assistant ne peut pas se connecter',
+    'assistants.unknown_assistant':
+        'Omnia ne peut pas vérifier qui il est. Réessayez depuis l’assistant, ou vérifiez qu’il peut se connecter sans ID client.',
+    'assistants.foreign_address':
+        'Il demande de vous envoyer à une adresse qui n’est pas la sienne. Omnia n’y a rien envoyé. Si un lien vous a mené ici, ne vous y fiez pas.',
 
     'collection.title': 'Ma collection',
     'collection.no_item_types_create':
@@ -1487,6 +1576,17 @@ const fr: Record<TranslationKey, string> = {
         'Les utilisateurs se connecteront alors avec un code envoyé par courriel. Si l’envoi de courriels ne fonctionne pas sur ce serveur, personne ne pourra se connecter.',
     'settings.google_saved': 'Connexion Google enregistrée.',
     'settings.google_turned_off': 'Connexion Google désactivée.',
+    'settings.assistants_description':
+        'Permettre aux utilisateurs de connecter des assistants IA, comme Claude, à leur propre collection.',
+    'settings.assistants_on': 'Activés',
+    'settings.assistants_off': 'Désactivés',
+    'settings.assistants_turn_on': 'Activer',
+    'settings.assistants_turn_off': 'Désactiver',
+    'settings.assistants_turn_off_title': 'Désactiver les assistants?',
+    'settings.assistants_turn_off_description':
+        'Tous les assistants connectés perdent aussitôt leur accès. Leurs connexions sont conservées et fonctionneront à nouveau si vous réactivez les assistants.',
+    'settings.assistants_enabled': 'Assistants activés.',
+    'settings.assistants_disabled': 'Assistants désactivés.',
     'history.label': 'Historique',
     'history.title': 'Historique de {name}',
     'history.title_vowel': 'Historique d’{name}',
@@ -1502,7 +1602,7 @@ const fr: Record<TranslationKey, string> = {
     'history.show_more': 'Afficher plus',
     'activity.title': 'Journal d’activité',
     'activity.description':
-        'Qui a fait quoi dans l’application : connexions, utilisateurs et leurs courriels, paramètres, types d’items, items, types d’entités et entités. Conservé un an, ou tant que l’item ou l’entité existe.',
+        'Qui a fait quoi dans l’application : connexions, assistants connectés, utilisateurs et leurs courriels, paramètres, types d’items, items, types d’entités et entités. Conservé un an, ou tant que l’item ou l’entité existe.',
     'activity.filter_log': 'Journal',
     'activity.results_one': '{count} activité',
     'activity.results_other': '{count} activités',
@@ -1543,6 +1643,13 @@ const fr: Record<TranslationKey, string> = {
     'activity.user_updated': '{author} a modifié son profil',
     'activity.signed_in': '{author} a ouvert une session',
     'activity.signed_out': '{author} a fermé sa session',
+    'activity.assistant_connected': '{author} a connecté {name}',
+    'activity.assistant_disconnected': '{author} a déconnecté {name}',
+    'activity.assistant_token_reused': 'Un de ses jetons a servi deux fois : il a peut-être été copié',
+    'activity.assistant_unused': 'Inutilisé depuis 90 jours',
+    'activity.assistant_account': 'Compte : {name}',
+    'activity.through': 'Par l’entremise de {name}',
+    'activity.through_vowel': 'Par l’entremise d’{name}',
     'activity.email_change_requested': '{author} a demandé à changer son courriel',
     'activity.email_change_cancelled': '{author} a annulé son changement de courriel',
     'activity.email_change_confirmed': '{author} a confirmé son nouveau courriel',
