@@ -1,4 +1,4 @@
-import { CopyIcon, EllipsisVerticalIcon, HistoryIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, EllipsisVerticalIcon, GitMergeIcon, HistoryIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslation } from '@/lib/i18n';
 
 type Props = {
@@ -15,13 +16,15 @@ type Props = {
     name: string;
     onEdit: () => void;
     onCopy: () => void;
+    /** Left out for those who can't merge, which deletes one of the two. */
+    onMerge?: () => void;
     onShowHistory: () => void;
     /** Left out for those who can't delete. */
     onDelete?: () => void;
 };
 
 /** The actions of an entity's row: side by side or, on a phone, a pencil and a menu with the others. */
-export function EntityActions({ name, onEdit, onCopy, onShowHistory, onDelete }: Props) {
+export function EntityActions({ name, onEdit, onCopy, onMerge, onShowHistory, onDelete }: Props) {
     const t = useTranslation();
 
     return (
@@ -40,6 +43,24 @@ export function EntityActions({ name, onEdit, onCopy, onShowHistory, onDelete }:
                 >
                     <CopyIcon />
                 </Button>
+                {onMerge && (
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={t('entities.merge_title', { name })}
+                                    onClick={onMerge}
+                                    className="text-muted-foreground size-8"
+                                />
+                            }
+                        >
+                            <GitMergeIcon />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">{t('entities.merge')}</TooltipContent>
+                    </Tooltip>
+                )}
                 <HistoryButton name={name} onClick={onShowHistory} />
                 {onDelete && (
                     <Button
@@ -81,6 +102,12 @@ export function EntityActions({ name, onEdit, onCopy, onShowHistory, onDelete }:
                             <CopyIcon />
                             {t('common.copy')}
                         </DropdownMenuItem>
+                        {onMerge && (
+                            <DropdownMenuItem onSelect={onMerge}>
+                                <GitMergeIcon />
+                                {t('entities.merge')}
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onSelect={onShowHistory}>
                             <HistoryIcon />
                             {t('history.label')}

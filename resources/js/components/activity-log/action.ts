@@ -1,5 +1,6 @@
 import {
     ArrowUpDownIcon,
+    GitMergeIcon,
     HistoryIcon,
     KeyRoundIcon,
     LogOutIcon,
@@ -47,6 +48,7 @@ const actionIcons: Record<Action, LucideIcon> = {
 const eventIcons: Record<string, LucideIcon> = {
     signed_in: KeyRoundIcon,
     signed_out: LogOutIcon,
+    merged: GitMergeIcon,
     reordered: ArrowUpDownIcon,
     properties_reordered: ArrowUpDownIcon,
     email_change_requested: MailIcon,

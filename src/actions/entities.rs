@@ -8,11 +8,16 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::validation::invalid;
+use serde_json::json;
 use spatie_activitylog::without_logging;
 
+use crate::actions::activity_log::Entry;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Entity, EntityType, Image, IsbnRanges, Item, LinkedEntities, SentValues, Titles, as_stored_now};
+use crate::models::{
+    Entity, EntityType, Image, IsbnRanges, Item, ItemType, LinkedEntities, LogName, Merge, SentValues, Titles,
+    as_stored_now,
+};
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
 /// refused (see [`refuse_duplicate`]). Without a file in `image`, it gets a copy of the image of the entity
@@ -130,6 +135,63 @@ pub async fn delete(entity: Entity) -> laravel::Result<()> {
         record(&entity, "deleted", None, None).await?;
         images::delete_after_commit(entity.image.clone()).await?;
         without_logging(entity.delete()).await
+    })
+    .await
+}
+
+/// The entity `id`, once it can be merged with `entity`: another one of the same type.
+pub async fn other_to_merge(entity: &Entity, id: Ulid) -> laravel::Result<Entity> {
+    match Entity::find(id).await? {
+        Some(other) if other.id != entity.id && other.entity_type_id == entity.entity_type_id => Ok(other),
+        _ => invalid!("with" => "errors.entity_to_merge"),
+    }
+}
+
+/// Merge the entity `other` into `entity`: every link to it, in the items of every user and in the other entities, leads
+/// to `entity`, which doesn't change but for its own links to `other`, then `other` is deleted. The activity log has a
+/// single entry, about `entity`.
+pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        // A save locks its type before an item, or an entity, and those it links to: with every type locked, none is
+        // under way, so that the two never wait for each other.
+        ItemType::lock_all().await?;
+        EntityType::lock_all().await?;
+        let ids = [entity.id, other];
+        Entity::query()
+            .filter(Entity::id.is_in(ids))
+            .order_by(Entity::id)
+            .lock_for_update()
+            .get()
+            .await?;
+        let mut kept = Entity::find_or_fail(entity.id).await?;
+        let deleted = other_to_merge(&kept, other).await?;
+
+        let merge = Merge {
+            kept: kept.id,
+            deleted: deleted.id,
+        };
+        let items = Item::merge_links(merge).await?;
+        let entities = Entity::merge_links(merge).await?;
+        // Its title is that of those that showed the other one.
+        Titles::read().await?.refresh_showing(&kept).await?;
+
+        load_type(&mut kept).await?;
+        let entity_type = &kept.entity_type;
+        Entry::new(LogName::Entities, "merged")
+            .about(&kept)
+            .with(json!({
+                "title": kept.title,
+                "entity_type_id": entity_type.id,
+                "singular": entity_type.singular,
+                "gender": entity_type.gender,
+                "merged": { "title": deleted.title, "singular": entity_type.singular },
+                "items_changed": items,
+                "entities_changed": entities,
+            }))
+            .record()
+            .await?;
+        images::delete_after_commit(deleted.image.clone()).await?;
+        without_logging(deleted.delete()).await
     })
     .await
 }

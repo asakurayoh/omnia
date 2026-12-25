@@ -3,10 +3,10 @@
 
 use std::collections::HashMap;
 
-use laravel::db::{self, AssertSqlSafe};
+use laravel::db::{self, AssertSqlSafe, Json, col};
 use laravel::str::Ulid;
 
-use crate::models::values;
+use crate::models::{Merge, PropertyValues, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -34,6 +34,9 @@ pub(super) static ENTITIES: Records = Records {
 
 /// The JSON path, from a property's links, of the values associated with their entities.
 const LINK_VALUES: &str = "$[*].value";
+
+/// How many items, or entities, a merge reads and locks at once.
+const BATCH: usize = 500;
 
 /// How many items, or entities, use each property, by property id; only properties that some use are there.
 #[derive(Debug, Default)]
@@ -157,6 +160,41 @@ impl Records {
         db::raw!(AssertSqlSafe(format!(
             r#"{table}."values" @> ANY (ARRAY(SELECT shape FROM ({shapes}) AS shapes))"#
         )))
+    }
+
+    /// Make every link to the entity that `merge` deletes lead to the one it keeps, and return how many now name that one
+    /// instead. `properties` are those of every type. The rows are locked by id. Their `updated_at` stays: it
+    /// isn't an edit of them.
+    pub async fn merge(&self, merge: Merge, properties: &[impl TypeProperty + Sync]) -> laravel::Result<u64> {
+        let table = self.table;
+        let mut changed = 0;
+        let mut after = String::new();
+        loop {
+            let rows = db::table(table)
+                .select(["id", "values"])
+                .filter(self.naming(merge.deleted))
+                .filter(col("id").ne(merge.deleted))
+                .filter(col("id").gt(&after))
+                .order_by("id")
+                .limit(BATCH as u64)
+                .lock_for_update()
+                .get::<(Ulid, Json<PropertyValues>)>()
+                .await?;
+            let Some((last, _)) = rows.last() else {
+                return Ok(changed);
+            };
+            after = last.to_string();
+
+            for (id, mut values) in rows {
+                merge.apply(id, properties, &mut values);
+                db::table(table)
+                    .filter(col("id").eq(id))
+                    .update(db::values! { values: values })
+                    .await?;
+                // The entity kept only loses its links to the other one.
+                changed += u64::from(id != merge.kept);
+            }
+        }
     }
 
     /// The query of each `shape` that the id of each `entity` can have in the values.

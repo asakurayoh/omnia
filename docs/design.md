@@ -213,12 +213,17 @@ A web address that a user entered shows on a card, and in its preview, as a `Web
   inner one `container={bodyContainer()}` (`resources/js/lib/utils.ts`, the page's body): its form stays out of the
   outer one, and its text doesn't take the color of a muted description, like the Google sign-in dialog's steps. When
   both hold a form, also stop the inner one's submit event, which still bubbles up the React tree.
+- **A choice between two records shown whole,** like which of two entities to keep, is two bordered cards side by side,
+  one above the other on a phone. Each is a native radio button with its label around the whole card, so that a click
+  anywhere chooses it. The one chosen has a darker border, and a badge on each says what becomes of it (`MergeDialog`,
+  in `resources/js/components/entities/merge-dialog.tsx`).
 
 ### Buttons of an edit dialog
 
 An edit dialog changes something in one go, like the Google settings dialog.
 
-- The primary action comes first, then **Cancel**, aligned left.
+- The primary action comes first, then **Cancel**, aligned left. It is in red when it leads to a deletion, like
+  **Merge**.
 - On a phone they stack at full width, primary on top. `FormDialogFooter` lays them out.
 - When there are other ways to do the primary action, like **Add and copy**, an arrow joined to its button opens them in
   a menu, each with a muted line that explains it (`AddButton`, in `resources/js/components/items/add-button.tsx`). The
@@ -340,11 +345,12 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   need.
 - **A table whose rows have actions** puts them in a last column, at the right, close together: a small ghost button
   with its icon and label, like **Edit**, then the others as icon buttons, like **Copy** and a muted **History**, and
-  last the delete button, a muted bin icon. The column's header is for screen readers only (`sr-only`). The first column
-  takes the rest of the width; it shows a title in medium weight with its subtitle in muted text (`CardHeading` with
-  `inRow`), and breaks a long word (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of
-  reading width, `w-full max-w-prose` around the title, its button, the table and the page links, or beside its
-  [filters](#filters), like the entities.
+  last the delete button, a muted bin icon. An icon that is hard to guess, like that of **Merge**, has a tooltip. The
+  column's header is for screen readers only (`sr-only`). The first column takes the rest of the width; it shows a title
+  in medium weight with its subtitle in muted text (`CardHeading` with `inRow`), and breaks a long word
+  (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of reading width, `w-full
+  max-w-prose` around the title, its button, the table and the page links, or beside its [filters](#filters), like the
+  entities.
 - **On a phone, a row that can have more than two actions** keeps the first one, as its icon alone, like the pencil of
   **Edit**. A button with three vertical dots opens the others in a `DropdownMenu`, each with its icon and label, the
   destructive one last, in red. An action the user can't take isn't in it. `EntityActions`
@@ -377,9 +383,10 @@ grouped by day, newest first, on every screen size (`Days` and `Entry`, in `reso
   4.5:1 in both themes.
 - **Other details,** like an IP address, are small muted lines under the changes.
 - **The history of one item or entity** is the same list in a dialog (`HistoryDialog`). Its title names the item, so an
-  entry only says **Edited** or **Added**, in bold, then “by” its author in muted text for those who may know it. Older
-  entries load under the others with **Show more**, an outline button, rather than on another page. When there are none,
-  a muted sentence says so, as while they load; when they don't load, a sentence in red says it, over **Try again**.
+  entry only says **Edited**, **Added** or “Merged with” another entity, in bold, then “by” its author in muted text for
+  those who may know it. Older entries load under the others with **Show more**, an outline button, rather than on
+  another page. When there are none, a muted sentence says so, as while they load; when they don't load, a sentence in
+  red says it, over **Try again**.
 
 ## Feedback
 

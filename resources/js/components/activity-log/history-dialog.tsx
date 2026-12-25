@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { actionOf } from '@/components/activity-log/action';
+import { mergedTitle } from '@/components/activity-log/activity-entry';
 import { authorName } from '@/components/activity-log/author';
 import { Days } from '@/components/activity-log/days';
 import { Entry } from '@/components/activity-log/entry';
@@ -115,11 +116,11 @@ function Changes({ path }: { path: string }) {
 /** “**Edited** by Camille Roy”: the dialog's title already names what changed. */
 function Heading({ entry }: { entry: HistoryEntry }): ReactNode {
     const t = useTranslation();
-    const action = (
-        <strong className="font-semibold">
-            {t(actionOf(entry.event) === 'added' ? 'history.added' : 'history.edited')}
-        </strong>
-    );
+    const text =
+        entry.event === 'merged'
+            ? t('history.merged', { name: mergedTitle(entry, t) })
+            : t(actionOf(entry.event) === 'added' ? 'history.added' : 'history.edited');
+    const action = <strong className="font-semibold">{text}</strong>;
     if (!entry.author) return action;
 
     return (

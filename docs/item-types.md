@@ -458,7 +458,8 @@ uses the property.
 Every transaction takes its locks in the same order, so that none blocks another: the shared properties, by id, then the
 item types, by id (`ItemType::hold`), then the [entity types and their entities](entity-types.md#locks). A change of a
 shared property locks it and every type that uses it. A type's save takes a shared lock on the shared properties it
-names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile.
+names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile. A new order of the types,
+and a [merge of two entities](entities.md#merging-two-entities), lock every item type (`ItemType::lock_all`).
 
 ## Deleting a type
 

@@ -286,7 +286,10 @@ nothing:
   the value of a link (`Item::counts_by_entity`, `Entity::counts_by_entity`), and is
   [refused](entities.md#deleting-an-entity) when there are any.
 
-So whichever comes second sees what the first did. Both also apply to other users' items: the counts cover everyone's
+- **Merging two entities** locks every type first, so that no save is under way, then makes every link to the one
+  deleted lead to the other: see [merging](entities.md#merging-two-entities).
+
+So whichever comes second sees what the first did. They also apply to other users' items: the counts cover everyone's
 items, and never say whose they are.
 
 ### The items of an entity

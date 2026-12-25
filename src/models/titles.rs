@@ -169,7 +169,9 @@ impl Titles {
                 for entity in &entities {
                     let title = entity_type.title_of(&entity.values, &linked, &self.ranges);
                     if title != entity.title {
-                        update!(Entity::query().filter(Entity::id.eq(entity.id)) { title }).await?;
+                        // It follows from another entity or from the type: it isn't an edit of this one.
+                        let updated_at = entity.updated_at;
+                        update!(Entity::query().filter(Entity::id.eq(entity.id)) { title, updated_at }).await?;
                         renamed.push(entity.id);
                     }
                 }

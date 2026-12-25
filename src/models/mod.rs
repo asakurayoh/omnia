@@ -14,6 +14,7 @@ mod item_type;
 mod item_type_property;
 mod layout;
 mod link;
+mod merge;
 pub mod permissions;
 mod property;
 mod records;
@@ -41,6 +42,7 @@ pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
+pub use merge::Merge;
 pub use property::{
     AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty,
     named, named_fields,

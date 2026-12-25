@@ -146,6 +146,8 @@ async fn lock(item_type: &mut ItemType) -> laravel::Result<()> {
 /// the positions are written without model events.
 pub async fn reorder(ids: &[Ulid]) -> laravel::Result<()> {
     db::transaction(async |_| {
+        // Before writing them in another order.
+        ItemType::lock_all().await?;
         ItemType::reorder(ids).await?;
         Entry::new(LogName::ItemTypes, "reordered").record().await
     })

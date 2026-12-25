@@ -7,8 +7,8 @@ order: 6
 
 Les entités sont les personnes, les entreprises ou les lieux auxquels vos items se rapportent, comme des auteurs ou des
 éditeurs. Elles sont partagées : tous les utilisateurs voient les mêmes, peuvent en ajouter et peuvent toutes les
-modifier. Seuls les administrateurs les suppriment. Pour savoir en quoi elles diffèrent des items, voir
-[Types d’items, propriétés et items](concepts.md#types-dentités-et-entités).
+modifier. Seuls les administrateurs les suppriment ou les fusionnent. Pour savoir en quoi elles diffèrent des items,
+voir [Types d’items, propriétés et items](concepts.md#types-dentités-et-entités).
 
 ## Ouvrir une liste d’entités
 
@@ -80,6 +80,9 @@ majuscules, les accents et les espaces en trop ne comptent pas : « emile zola �
   pour vous.
 - C’en est une autre, comme deux auteurs qui portent le même nom : sélectionnez **Ajouter quand même**.
 
+Omnia ne remarque pas un nom écrit autrement, comme « Tolkien, J. R. R. » pour « J.R.R. Tolkien ». Les administrateurs
+peuvent [fusionner les deux](#fusionner-deux-entités) plus tard.
+
 Omnia le demande aussi quand vous modifiez une entité et lui donnez le nom d’une autre; le bouton est alors
 **Enregistrer quand même**.
 
@@ -117,6 +120,33 @@ item](my-collection.md#voir-lhistorique-dun-item). L’historique d’une entit�
 administrateurs qui peuvent consulter le journal d’activité. Il dure aussi longtemps que l’entité. Un changement apporté
 au type d’entité par un administrateur n’y figure pas.
 
+## Fusionner deux entités
+
+Quand le même auteur, le même éditeur ou une autre entité est là en double, comme « J.R.R. Tolkien » et
+« Tolkien, J. R. R. », fusionnez les deux : l’une est conservée, l’autre est supprimée, et tout ce qui utilisait celle-ci
+utilise ensuite l’entité conservée. Seuls les administrateurs qui gèrent les types d’entités peuvent le faire.
+
+1. Sur la ligne de l’entité à conserver, sélectionnez le bouton de fusion (deux cercles reliés par une courbe). Sur un
+   téléphone, sélectionnez les trois points, puis **Fusionner**.
+2. Dans **Fusionner avec**, cherchez l’autre entité. Les deux s’affichent, avec leurs valeurs et ce qui les utilise,
+   toutes collections confondues.
+3. Vérifiez laquelle porte la mention **Conservée**. Pour conserver plutôt l’autre, sélectionnez-la.
+4. Sélectionnez **Fusionner**, puis confirmez avec **Fusionner**. **Annuler** ramène à vos choix.
+
+C’est irréversible. Avant de confirmer, sachez que :
+
+- l’entité conservée ne change pas. Ce que l’autre est seule à contenir, comme une biographie ou une image, est perdu.
+  Pour le garder, ajoutez-le d’abord à l’entité conservée, avec **Modifier**. La boîte de dialogue ne montre pas les
+  images;
+- les items de tout le monde changent, pas seulement les vôtres. La boîte de dialogue indique combien d’items et
+  d’entités changeront;
+- un item qui avait les deux a une seule fois l’entité conservée, ou deux fois si chacune avait une valeur différente,
+  comme les deux rôles d’un acteur;
+- si l’une des deux était liée à l’autre, ce lien est retiré.
+
+Ensuite, l’[historique](#voir-lhistorique-dune-entité) de l’entité conservée indique
+« Fusionnée avec Tolkien, J. R. R. ».
+
 ## Supprimer une entité
 
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne;
@@ -127,6 +157,7 @@ Une entité que des items ou d’autres entités utilisent, même seulement comm
 d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent,
 toutes collections confondues. » ou, pour un pays, « 2 éditeurs l’utilisent. » Elle compte les items de tout le monde :
 elle peut donc refuser une entité dont la colonne **Items** indique 0. Sélectionnez **OK** : rien ne change. L’entité
-pourra être supprimée quand plus rien ne l’utilisera.
+pourra être supprimée quand plus rien ne l’utilisera. Si elle est là en double, [fusionnez plutôt les
+deux](#fusionner-deux-entités).
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.

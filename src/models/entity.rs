@@ -14,8 +14,8 @@ use spatie_permission::HasRoles;
 use crate::models::filters::{containing, indexed, narrowed};
 use crate::models::rules::searched_number;
 use crate::models::{
-    EntityType, Image, IsbnRanges, Item, ItemType, LinkedEntities, LinkedEntity, LogName, PropertyFilters,
-    PropertyUses, PropertyValues, User, entity_ids, permissions, records, shown_values, values,
+    EntityType, EntityTypeProperty, Image, IsbnRanges, Item, ItemType, LinkedEntities, LinkedEntity, LogName, Merge,
+    PropertyFilters, PropertyUses, PropertyValues, User, entity_ids, permissions, records, shown_values, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -270,9 +270,40 @@ impl Entity {
     pub async fn counts_by_entity(entities: &[Ulid]) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
         records::ENTITIES.counts_by_entity(entities, None).await
     }
+
+    /// The same for two entities of the type, whose properties are loaded, without what either links to the other: a
+    /// merge removes these links.
+    pub async fn counts_beside(
+        pair: [&Self; 2],
+        entity_type: &EntityType,
+    ) -> laravel::Result<HashMap<Ulid, HashMap<Ulid, u64>>> {
+        let mut counts = Self::counts_by_entity(&pair.map(|entity| entity.id)).await?;
+        let [first, second] = pair;
+        for (entity, other) in [(first, second), (second, first)] {
+            if entity_ids(&entity_type.properties, &other.values).contains(&entity.id)
+                && let Some(by_type) = counts.get_mut(&entity.id)
+                && let Some(count) = by_type.get_mut(&entity_type.id)
+            {
+                *count -= 1;
+                by_type.retain(|_, count| *count > 0);
+            }
+        }
+        counts.retain(|_, by_type| !by_type.is_empty());
+
+        Ok(counts)
+    }
+
+    /// Make every link of the other entities to the one that `merge` deletes lead to the one it keeps. Returns how many
+    /// changed.
+    pub async fn merge_links(merge: Merge) -> laravel::Result<u64> {
+        let properties = EntityTypeProperty::query().get().await?;
+
+        records::ENTITIES.merge(merge, &properties).await
+    }
 }
 
-/// Every signed-in user adds and edits entities; only those who manage entity types delete them.
+/// Every signed-in user adds and edits entities; only those who manage entity types delete them, or merge
+/// two, which deletes one.
 pub struct EntityPolicy;
 
 #[policy]

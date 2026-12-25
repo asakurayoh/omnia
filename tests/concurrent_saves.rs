@@ -10,10 +10,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
-use app::actions::{activity_log, entities, entity_types};
+use app::actions::{activity_log, entities, entity_types, items};
 use app::models::{
-    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, PropertyKind, PropertyRules, Setting, TextFormat,
-    User,
+    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType, PropertyKind, PropertyRules,
+    PropertyValues, Setting, TextFormat, User,
 };
 use app::testing::{
     GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, last_activity,
@@ -184,6 +184,88 @@ async fn no_link_is_left_to_an_entity_deleted_at_the_same_time(app: Application)
         let is_linked = !Entity::find_or_fail(publisher.id).await?.values.is_empty();
         assert_eq!(is_linked, Entity::find(deleted.id).await?.is_some());
     }
+
+    Ok(())
+}
+
+fn merges() -> Application {
+    app::testing::committing("merges")
+}
+
+#[laravel::test(app = merges)]
+async fn a_merge_leaves_no_link_to_the_entity_deleted_in_what_is_saved_at_the_same_time(
+    app: Application,
+) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (countries, publishers) = (entity_type("countries").await?, entity_type("publishers").await?);
+    let (country, name) = (link(&publishers, &countries).await?, name_of(&countries).await?);
+    save_title(&countries, &["name"]).await?;
+    save_title(&publishers, &["linked"]).await?;
+    let books = ItemType::factory().create().await?;
+    let origin = create!(books.properties() {
+        label: "Origin",
+        slug: "origin",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(countries.id),
+        position: 0,
+    })
+    .await?;
+    let user = User::factory().create().await?;
+    let mut saves = 0;
+
+    for round in 0..ROUNDS {
+        // Whichever has the smaller id is locked first.
+        let mut pair = [
+            add(&countries, [(&name, json!("Kept"))]).await?,
+            add(&countries, [(&name, json!("Kept"))]).await?,
+        ];
+        if round % 2 == 0 {
+            pair.reverse();
+        }
+        let [kept, deleted] = pair;
+        let link_to_deleted = json!([deleted.id]);
+        let values = || HashMap::from([(origin.id.to_string(), link_to_deleted.clone())]).into();
+        let mut book = create!(Item::factory() {
+            user_id: user.id,
+            item_type_id: books.id,
+            values: PropertyValues::from([(origin.id, link_to_deleted.clone())]),
+        })
+        .await?;
+        let publisher = add(&publishers, [(&country, link_to_deleted.clone())]).await?;
+
+        let (merged, item, added, entity) = join!(
+            async {
+                // Later each time, so that it falls at every step of the saves.
+                sleep((round % 12).milliseconds()).await;
+                as_console(entities::merge(kept.clone(), deleted.id)).await
+            },
+            as_console(items::update(&mut book, values(), ImageChange::Keep)),
+            as_console(items::create(&user, books.id, values(), ImageChange::Keep, None)),
+            edit(&publisher, [(&country, link_to_deleted.clone())]),
+        );
+        merged?;
+
+        // A save that comes second is refused like any that names an entity that is gone.
+        for saved in [item, added.map(|_| ()), entity] {
+            match saved {
+                Ok(()) => saves += 1,
+                Err(refusal) => assert!(
+                    format!("{refusal:?}").contains("errors.invalid"),
+                    "unexpected refusal: {refusal:?}"
+                ),
+            }
+        }
+        assert!(Entity::find(deleted.id).await?.is_none());
+        for item in Item::query().get().await? {
+            assert_eq!(item.values[&origin.id], json!([kept.id]), "round {round}");
+        }
+        let publisher = Entity::find_or_fail(publisher.id).await?;
+        assert_eq!(publisher.values[&country.id], json!([kept.id]), "round {round}");
+        assert_eq!(publisher.title.as_deref(), Some("Kept"));
+        Item::query().delete().await?;
+    }
+    assert!(saves > 0, "every save was refused");
 
     Ok(())
 }

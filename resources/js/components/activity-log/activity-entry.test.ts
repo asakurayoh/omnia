@@ -204,6 +204,22 @@ const rows: Row[] = [
         'Ada a retiré *Year* [Propriété partagée]',
     ],
     [
+        'merge',
+        'other',
+        {
+            log: 'entities',
+            subject_type: 'entity',
+            event: 'merged',
+            properties: {
+                title: 'J.R.R. Tolkien',
+                singular: 'Author',
+                merged: { title: 'Tolkien, J. R. R.', singular: 'Author' },
+            },
+        },
+        'Ada merged *J.R.R. Tolkien* with *Tolkien, J. R. R.* [Author]',
+        'Ada a fusionné *J.R.R. Tolkien* avec *Tolkien, J. R. R.* [Author]',
+    ],
+    [
         'order of the item types',
         'other',
         { log: 'item_types', subject_type: null, event: 'reordered' },
@@ -322,6 +338,20 @@ describe('sentenceOf and tagOf', () => {
 });
 
 describe('details', () => {
+    it('counts the items and the entities that a merge changed, but for none', () => {
+        const merged = (items: number, entities: number) =>
+            lines(
+                entry({
+                    subject_type: 'entity',
+                    event: 'merged',
+                    properties: { title: 'A', items_changed: items, entities_changed: entities },
+                }),
+            );
+
+        expect(merged(2, 1)).toEqual(['2 items changed', '1 entity changed']);
+        expect(merged(1, 0)).toEqual(['1 item changed']);
+    });
+
     it('shows what an added item starts with, and nothing of a deleted one', () => {
         const values = { title: 'Dune', year: 1965, read: false, author: ['frank'] };
         const properties = {
