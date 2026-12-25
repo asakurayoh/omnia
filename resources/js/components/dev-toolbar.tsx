@@ -4,6 +4,7 @@ import {
     CheckIcon,
     CopyIcon,
     DatabaseIcon,
+    ExternalLinkIcon,
     EyeOffIcon,
     HistoryIcon,
     InboxIcon,
@@ -12,6 +13,8 @@ import {
     type LucideIcon,
     MailIcon,
     RotateCcwIcon,
+    ScrollTextIcon,
+    SendIcon,
     ShieldCheckIcon,
     ShieldOffIcon,
     WrenchIcon,
@@ -187,9 +190,25 @@ export default function DevToolbar({
                                     </DropdownMenuItem>
                                 )}
                                 <SignInAs users={devToolbar.users} />
+                                {devToolbar.mailpitUrl && (
+                                    <DropdownMenuItem
+                                        render={
+                                            <a href={devToolbar.mailpitUrl} target="_blank" rel="noopener noreferrer" />
+                                        }
+                                    >
+                                        <SendIcon />
+                                        {t('dev_toolbar.sent_emails')}
+                                        <ExternalLinkIcon className="ml-auto" />
+                                        <span className="sr-only">({t('items.opens_in_new_tab')})</span>
+                                    </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem render={<Link href="/_dev/mail" />}>
                                     <InboxIcon />
-                                    {t('dev_toolbar.emails')}
+                                    {t('dev_toolbar.email_previews')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem render={<Link href="/_dev/logs" />}>
+                                    <ScrollTextIcon />
+                                    {t('dev_toolbar.logs')}
                                 </DropdownMenuItem>
                                 {devToolbar.google ? (
                                     <DropdownMenuItem
