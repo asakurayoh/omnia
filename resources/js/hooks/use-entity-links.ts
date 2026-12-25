@@ -48,6 +48,7 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
     const entityWith =
         (hyphen?: string, others: LinkedEntities = {}): ShownEntityOf =>
         (id, entityType) => ({
+            id,
             name: others[id] ? entityName(typeOf(entityType), others[id].title, t) : nameOf(id, entityType),
             values: shownTexts(
                 typeOf(entityType)?.properties ?? [],

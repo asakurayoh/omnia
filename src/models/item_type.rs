@@ -62,6 +62,11 @@ impl ItemType {
         Self::query().with(Self::properties_in_order()).find_or_fail(id).await
     }
 
+    /// The path of the page that lists the user's items of the type.
+    pub fn page(&self) -> String {
+        format!("/collection/{}", self.slug)
+    }
+
     /// The type's properties in their order, to load with it.
     pub fn properties_in_order() -> impl IntoEager<Self> {
         Self::properties.query(|properties| properties.order_by(ItemTypeProperty::position))

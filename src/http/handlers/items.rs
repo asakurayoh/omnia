@@ -1,15 +1,16 @@
+use std::slice;
+
 use laravel::http::UploadedFile;
-use laravel::inertia;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::url;
 use laravel::validation::ValidRequest;
 use serde_json::Value;
 
 use crate::actions::images::ImageChange;
 use crate::actions::items;
-use crate::models::{Item, ItemPolicy, ItemTypeProperty, List, ListPreference, User};
-use crate::support::{forms, pagination};
+use crate::models::{Entity, EntityType, Item, ItemPolicy, ItemType, ItemTypeProperty, List, ListPreference, User};
+use crate::support::{forms, pagination, way_back};
 
 /// A new item. Its values are checked against its type's properties by `actions::items`.
 #[laravel::input]
@@ -49,11 +50,11 @@ pub async fn store(
     // The page can open its form again on a copy of it.
     inertia::flash("added", item.without_relations())?;
 
-    let type_page = format!("/collection/{}", item.item_type.slug);
+    let type_page = item.item_type.page();
     let from_type_page = request
         .header("referer")
-        .and_then(|referer| referer.split('?').next())
-        .is_some_and(|page| page == url::to(&type_page));
+        .and_then(|referer| way_back::to_one_of(&[&type_page], referer))
+        .is_some();
     let (path, list, properties) = if from_type_page {
         (&*type_page, List::Items(item.item_type_id), &*item.item_type.properties)
     } else {
@@ -62,6 +63,23 @@ pub async fn store(
     let order = ListPreference::order(&user, list, properties).await?;
 
     Ok(pagination::to_page(path, item.page(from_type_page, &order).await?))
+}
+
+/// The page of an item, for its owner, with its type and the entities that it links to. Its form needs every entity type.
+pub async fn show(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Page> {
+    user.authorize(ItemPolicy::manage, &item).await?;
+    let item_type = ItemType::find_with_properties(item.item_type_id).await?;
+    let linked_entities = Entity::linked_to(slice::from_ref(&item), slice::from_ref(&item_type)).await?;
+
+    Ok(inertia::render(
+        "Items/Show",
+        props! {
+            item,
+            itemType => item_type,
+            entityTypes => EntityType::ordered().await?,
+            linkedEntities => linked_entities,
+        },
+    ))
 }
 
 #[laravel::input]
@@ -87,9 +105,22 @@ pub async fn update(mut item: Item, Valid(form): Valid<UpdateItem>) -> laravel::
     Ok(Redirect::back())
 }
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
-    user.authorize(ItemPolicy::manage, &item).await?;
+#[laravel::input]
+#[validate(authorize(ItemPolicy::manage, route))]
+pub struct DestroyItem {
+    /// The address of the list that the item's page was opened from, sent by that page alone.
+    back: Option<String>,
+}
+
+/// Redirects to the list that the item was deleted from: the one the user was on or, from the page of the item, which is
+/// gone, the one it was opened from. An address that isn't one of theirs leads to the list of its type.
+pub async fn destroy(item: Item, input: ValidRequest<DestroyItem>) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let type_page = ItemType::find_or_fail(item.item_type_id).await?.page();
     items::delete(item).await?;
 
-    Ok(Redirect::back())
+    let from = form.back.as_deref().or_else(|| request.header("referer"));
+    let list = way_back::to_one_of(&["/", &type_page], from.unwrap_or("/"));
+
+    Ok(Redirect::to(list.unwrap_or(type_page)))
 }

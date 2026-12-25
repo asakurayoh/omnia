@@ -41,13 +41,13 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
 | **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
 | **Precision** | For a **Date** only: what users choose (see [Precision of a date](#precision-of-a-date)) |
-| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text** and a **Link**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** only finds the empty ones or the filled ones. Without a filter, the property stays in the forms and on the cards, and its values are kept |
+| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text** and a **Link**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** only finds the empty ones or the filled ones. With a filter, the names of an **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of the page of an item type. Without a filter, the property stays in the forms and on the cards, and its values are kept |
 | **Default filter** | For a **Number** that is **Filterable** only: how its filter starts, in [the lists](my-collection.md#filter-a-list). **Exactly** looks for one value, like a number of players; **Between** looks from one to another, like years. Users can switch to the other one |
 | **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts by its name |
 | **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether something is said about each of the entities (see [A value for each entity](#a-value-for-each-entity)) |
 | **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
-| **Share with other item types** | For the property of an item type only: whether other item types can use it too |
+| **Share with other item types** | For the property of an item type only: whether other item types can use it too. The names of a shared **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of **All** |
 
 The formats, lengths and limits are optional, and so is the precision of a date, which has [its own
 rules](#precision-of-a-date). You can change a format, a length or a limit at any time, even once items or entities have

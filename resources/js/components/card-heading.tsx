@@ -7,24 +7,24 @@ import type { TypeHeader } from '@/types';
 
 /**
  * What names an item or an entity at the top of its card: its title and subtitle, from its type's header, or
- * “Untitled book” when no template is usable. `badge` shows beside the title. `inRow` makes it the text of a table's row
- * instead: smaller, and no heading.
+ * “Untitled book” when no template is usable. `badge` shows beside the title. `place` can also be a table's row, where
+ * it's smaller and no heading, or the page of the item, whose main heading it is.
  */
 export function CardHeading({
     singular,
     header,
     values,
     badge,
-    inRow,
+    place = 'card',
 }: {
     singular: string;
     header: TypeHeader;
     values: TitleValues;
     badge?: string;
-    inRow?: boolean;
+    place?: 'card' | 'row' | 'page';
 }) {
     const t = useTranslation();
-    const Title = inRow ? 'span' : 'h2';
+    const Title = ({ card: 'h2', row: 'span', page: 'h1' } as const)[place];
     const rendered = renderHeader(header.templates, values);
 
     return (
@@ -32,7 +32,7 @@ export function CardHeading({
             className={cn(
                 'flex min-w-0 gap-0.5 whitespace-pre-wrap',
                 // In a row, a long word breaks rather than widens the table, which would push the actions out.
-                inRow ? 'wrap-anywhere' : 'break-words',
+                place === 'row' ? 'wrap-anywhere' : 'break-words',
                 header.subtitle_position === 'above' ? 'flex-col-reverse' : 'flex-col',
             )}
         >
@@ -40,7 +40,7 @@ export function CardHeading({
                 <Title
                     className={cn(
                         'min-w-0',
-                        inRow ? 'font-medium' : 'text-base font-semibold',
+                        { card: 'text-base font-semibold', row: 'font-medium', page: 'text-2xl font-semibold' }[place],
                         !rendered && 'text-muted-foreground italic',
                     )}
                 >
@@ -49,7 +49,7 @@ export function CardHeading({
                 {badge && <Badge variant="secondary">{badge}</Badge>}
             </div>
             {rendered && rendered.subtitle.length > 0 && (
-                <p className="text-muted-foreground text-sm">
+                <p className={cn('text-muted-foreground', place !== 'page' && 'text-sm')}>
                     <HeaderText segments={rendered.subtitle} />
                 </p>
             )}

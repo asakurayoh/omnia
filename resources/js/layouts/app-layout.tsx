@@ -22,10 +22,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, collectionPlace, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import type { SharedProps, User } from '@/types';
+import type { ItemType, SharedProps, User } from '@/types';
 
 /** The avatar menu's Theme row: icon-only radio items, so the arrow keys reach them, that keep the menu open. */
 function ThemeChoices({ theme }: { theme: Theme }) {
@@ -355,9 +355,10 @@ function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
 /** `children` is the page, as Inertia renders it. */
 export default function AppLayout({ children }: { children: ReactElement }) {
     const {
-        props: { auth, collectionMenu, hasEntityTypes },
-        url,
-    } = usePage<SharedProps>();
+        props: { auth, collectionMenu, hasEntityTypes, itemType },
+        url: address,
+    } = usePage<SharedProps & { itemType?: ItemType }>();
+    const url = collectionPlace(address, itemType);
     const t = useTranslation();
     const user = auth.user;
     const marked = (link: Omit<HeaderLink, 'current'>): HeaderLink => ({

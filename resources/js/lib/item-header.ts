@@ -36,8 +36,11 @@ export type Zone = 'title' | 'subtitle';
  */
 export type Values = Record<string, string | number | boolean | WebAddress | null | undefined>;
 
-/** An entity as a title shows it: its name, or its values by property id. */
-export type ShownEntity = { name: string; values: Values };
+/** An entity as a title shows it: its name, or its values by property id. An example has no `id`. */
+export type ShownEntity = { id?: string; name: string; values: Values };
+
+/** An entity, with the key of the property that links to it. */
+export type EntityRef = { id: string; property: string };
 
 /** The same values for a title and a subtitle, with the entities of each property: see `withTitles`. */
 export type TitleValues = Record<string, Values[string] | ShownEntity[]>;
@@ -45,8 +48,11 @@ export type TitleValues = Record<string, Values[string] | ShownEntity[]>;
 /** The same values for the rest of a card, with the entities of each property ready to show: see `withDetails`. */
 export type CardValues = Record<string, Values[string] | Segment[]>;
 
-/** A piece of a title, a subtitle or the entities of a card; a secondary one shows smaller and paler (`HeaderText`). */
-export type Segment = { text: string; secondary: boolean };
+/**
+ * A piece of a title, a subtitle or the entities of a card; a secondary one shows smaller and paler (`HeaderText`).
+ * `entity` is there for the one that names an entity, which a page can make a link.
+ */
+export type Segment = { text: string; secondary: boolean; entity?: EntityRef };
 
 export type Rendered = { template: number; title: Segment[]; subtitle: Segment[] };
 
@@ -137,28 +143,58 @@ function textOf(value: Values[string]): string | null {
 
 /** Neighbors that look the same made one, without the empty ones. */
 function merged(segments: Segment[]): Segment[] {
-    return segments.reduce<Segment[]>((kept, { text, secondary }) => {
+    return segments.reduce<Segment[]>((kept, segment) => {
         const last = kept.at(-1);
-        if (text === '') return kept;
-        if (last?.secondary !== secondary) return [...kept, { text, secondary }];
+        if (segment.text === '') return kept;
+        if (last?.secondary !== segment.secondary || last.entity !== segment.entity) return [...kept, segment];
 
-        return [...kept.slice(0, -1), { text: last.text + text, secondary }];
+        return [...kept.slice(0, -1), { ...last, text: last.text + segment.text }];
     }, []);
 }
 
-/** The fields of an entity that have a value, or its name when none has. */
-export function renderEntity(
-    { name, values }: ShownEntity,
-    { fields, secondary }: Pick<HeaderEntry, 'fields' | 'secondary'>,
-): Segment[] {
-    const filled = fields.filter(({ property }) => hasValue(values, property));
-    if (filled.length === 0) return [{ text: name, secondary }];
-
-    return joinEntries(
-        filled.map((field) => [
-            { text: field.prefix + textOf(values[field.property]) + field.suffix, secondary: field.secondary },
-        ]),
+/**
+ * The segments of an entity, a single one of which names it: the first that isn't secondary, or else the first, without
+ * the spaces around it.
+ */
+function named(segments: Segment[], entity: EntityRef): Segment[] {
+    const shown = merged(segments);
+    const naming = Math.max(
+        shown.findIndex(({ text, secondary }) => !secondary && text.trim() !== ''),
+        0,
     );
+
+    return shown.flatMap((segment, index) => {
+        if (index !== naming) return [segment];
+        const text = segment.text.trim();
+        const start = segment.text.indexOf(text);
+
+        return [
+            { ...segment, text: segment.text.slice(0, start) },
+            { ...segment, text, entity },
+            { ...segment, text: segment.text.slice(start + text.length) },
+        ].filter(({ text }) => text !== '');
+    });
+}
+
+/** The fields of an entity of `property` that have a value, or its name when none has. */
+export function renderEntity(
+    { id, name, values }: ShownEntity,
+    { property, fields, secondary }: Pick<HeaderEntry, 'property' | 'fields' | 'secondary'>,
+): Segment[] {
+    const filled = fields.filter((field) => hasValue(values, field.property));
+    const shown =
+        filled.length === 0
+            ? [{ text: name, secondary }]
+            : joinEntries(
+                  filled.map((field) => [
+                      {
+                          text: field.prefix + textOf(values[field.property]) + field.suffix,
+                          secondary: field.secondary,
+                      },
+                  ]),
+              );
+
+    return id === undefined ? shown : named(shown, { id, property });
 }
 
 /** Entities already rendered, separated by commas, which are `secondary` or not. */

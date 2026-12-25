@@ -1,4 +1,5 @@
 import { readLink, type StoredValues } from '@/lib/item-values';
+import { forgetKeys } from '@/lib/tab-storage';
 import type { ItemType, Property, StoredLink } from '@/types';
 
 /** The most items that one action takes, like `MOST_AT_ONCE` in `src/models/item.rs`. */
@@ -45,9 +46,7 @@ export function storeSelection(key: string, ids: string[] | null) {
 
 /** Ends the selection of every list, for whoever signs in next in this tab. */
 export function forgetSelections() {
-    const keys = Object.keys(window.sessionStorage).filter((key) => key.startsWith(prefix));
-    for (const key of keys) window.sessionStorage.removeItem(key);
-    if (keys.length > 0) changed();
+    if (forgetKeys(prefix)) changed();
 }
 
 /**

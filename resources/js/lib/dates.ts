@@ -1,4 +1,4 @@
-import type { Locale } from '@/lib/i18n';
+import { dateLocales, type Locale } from '@/lib/i18n';
 import type { DatePrecision, DateUses, PropertyRules } from '@/types';
 
 /**
@@ -59,6 +59,18 @@ export function showDate(text: string, locale: Locale): string {
     if (locale === 'en') return `${monthName(month, locale)} ${day}, ${year}`;
 
     return `${day === 1 ? '1er' : day} ${monthName(month, locale)} ${year}`;
+}
+
+/** The day of a moment, in short, like “Mar 12, 2026” or « 12 mars 2026 ». The time zone is the browser's by default. */
+export function showDay(moment: string, locale: Locale, timeZone?: string): string {
+    const format = new Intl.DateTimeFormat(dateLocales[locale], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone,
+    });
+
+    return format.format(new Date(moment));
 }
 
 /**

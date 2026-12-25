@@ -1,21 +1,23 @@
-import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { Fragment } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import { CheckIcon, CopyIcon, Maximize2Icon, PencilIcon, PlusIcon } from 'lucide-react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
 import { CardHeading } from '@/components/card-heading';
+import { DeleteButton } from '@/components/delete-button';
 import { ItemImage } from '@/components/items/item-image';
+import { ItemProperties } from '@/components/items/item-properties';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ShownValue } from '@/components/shown-value';
 import { useTranslation } from '@/lib/i18n';
 import type { ShownImage } from '@/lib/images';
 import type { CardValues, TitleValues } from '@/lib/item-header';
-import { cardAreas } from '@/lib/item-layout';
 import { cn } from '@/lib/utils';
+import { rememberList } from '@/lib/way-back';
 import type { TypeHeader, ItemAreas, ItemType } from '@/types';
 
 /** An item of My collection: its card's content, then its actions. */
 export function ItemCard({
+    path,
     titleValues,
     values,
     image,
@@ -28,6 +30,8 @@ export function ItemCard({
     onShowHistory,
     onDelete,
 }: {
+    /** The address of its page. */
+    path: string;
     /** Its values as its title and subtitle show them, with the entities it links to alone. */
     titleValues: TitleValues;
     /** Its values as the rest of the card shows them, with those associated with its entities too. */
@@ -38,7 +42,7 @@ export function ItemCard({
     hideType?: boolean;
     /** Its title, which tells some of its buttons from those of the other cards. */
     name: string;
-    /** While the user selects items: whether this one is, with the button that changes it in place of the last two. */
+    /** While the user selects items: whether this one is, with the button that changes it in place of the last three. */
     selecting?: { selected: boolean; onToggle: () => void };
     onEdit: () => void;
     onCopy: () => void;
@@ -46,6 +50,7 @@ export function ItemCard({
     onDelete: () => void;
 }) {
     const t = useTranslation();
+    const { url } = usePage();
 
     return (
         <li>
@@ -63,8 +68,10 @@ export function ItemCard({
                 <div
                     className={cn(
                         'flex flex-wrap items-center gap-1 border-t px-3 py-2',
-                        // The longer button then stays beside the others on most phones, in French too.
-                        selecting && 'max-sm:gap-0.5 max-sm:*:gap-1.5 max-sm:*:px-1.5',
+                        // Every button then stays on one row on most phones, in French too.
+                        selecting
+                            ? 'max-sm:gap-0.5 max-sm:*:gap-1.5 max-sm:*:px-1.5'
+                            : 'max-sm:gap-0 max-sm:[&>button]:px-2',
                     )}
                 >
                     <Button variant="ghost" size="sm" onClick={onEdit}>
@@ -89,16 +96,17 @@ export function ItemCard({
                         </Button>
                     ) : (
                         <div className="ml-auto flex">
-                            <HistoryButton name={name} onClick={onShowHistory} />
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={t('common.delete')}
-                                onClick={onDelete}
-                                className="text-muted-foreground hover:text-destructive size-8"
+                                aria-label={t('items.open_name', { name })}
+                                render={<Link href={path} onClick={() => rememberList(path, url)} />}
+                                className="text-muted-foreground size-8"
                             >
-                                <Trash2Icon />
+                                <Maximize2Icon />
                             </Button>
+                            <HistoryButton name={name} onClick={onShowHistory} />
+                            <DeleteButton onClick={onDelete} />
                         </div>
                     )}
                 </div>
@@ -110,9 +118,7 @@ export function ItemCard({
 /**
  * What a card shows of an item, in My collection and in the Layout step's preview: its image at the left and, at the
  * right, its title and subtitle from its type's header, its type as a badge unless `hideType`, then the properties its
- * type's layout places, those with a value. The left and right columns sit side by side, then the wide area across the
- * card; on a narrow card, they stack. An empty area takes no space. Properties are referenced by the keys of `labels`,
- * `titleValues` and `values`.
+ * type's layout places (`ItemProperties`). Properties are referenced by the keys of `labels`, `titleValues` and `values`.
  */
 export function ItemCardContent({
     singular,
@@ -133,9 +139,6 @@ export function ItemCardContent({
     image?: ShownImage | null;
     hideType?: boolean;
 }) {
-    const shown = cardAreas(areas, values);
-    const columns = [shown.left, shown.right].filter((keys) => keys.length > 0);
-
     return (
         <div className="@container p-5">
             <div className="flex items-start gap-4 @sm:gap-5">
@@ -147,37 +150,7 @@ export function ItemCardContent({
                         values={titleValues}
                         badge={hideType ? undefined : singular}
                     />
-                    {columns.length > 0 && (
-                        <div className={cn('grid gap-x-6 gap-y-1.5', columns.length === 2 && '@sm:grid-cols-2')}>
-                            {columns.map((keys) => (
-                                <dl
-                                    key={keys[0]}
-                                    className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-1.5 text-sm"
-                                >
-                                    {keys.map((key) => (
-                                        <Fragment key={key}>
-                                            <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                                            <dd className="break-words whitespace-pre-line">
-                                                <ShownValue value={values[key]} />
-                                            </dd>
-                                        </Fragment>
-                                    ))}
-                                </dl>
-                            ))}
-                        </div>
-                    )}
-                    {shown.wide.length > 0 && (
-                        <dl className="flex flex-col gap-3 text-sm">
-                            {shown.wide.map((key) => (
-                                <div key={key} className="flex flex-col gap-1">
-                                    <dt className="text-muted-foreground">{labels.get(key)}</dt>
-                                    <dd className="break-words whitespace-pre-line">
-                                        <ShownValue value={values[key]} />
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    )}
+                    <ItemProperties areas={areas} labels={labels} values={values} />
                 </div>
             </div>
         </div>

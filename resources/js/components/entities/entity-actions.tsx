@@ -1,6 +1,7 @@
 import { CopyIcon, EllipsisVerticalIcon, GitMergeIcon, HistoryIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
+import { DeleteButton } from '@/components/delete-button';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -62,17 +63,7 @@ export function EntityActions({ name, onEdit, onCopy, onMerge, onShowHistory, on
                     </Tooltip>
                 )}
                 <HistoryButton name={name} onClick={onShowHistory} />
-                {onDelete && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('items.delete_name', { name })}
-                        onClick={onDelete}
-                        className="text-muted-foreground hover:text-destructive size-8"
-                    >
-                        <Trash2Icon />
-                    </Button>
-                )}
+                {onDelete && <DeleteButton label={t('items.delete_name', { name })} onClick={onDelete} />}
             </div>
             <div className="flex items-center justify-end md:hidden">
                 <Button

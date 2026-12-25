@@ -106,6 +106,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/items/bulk", bulk_items::destroy);
             route.get("/items/selection", item_selections::index);
             route.post("/items/selection", item_selections::show);
+            route.get("/items/{item}", items::show);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);
             route.get("/items/{item}/history", item_histories::show);

@@ -9,3 +9,4 @@ pub mod pagination;
 pub mod reduced_images;
 pub mod toast;
 pub mod typography;
+pub mod way_back;

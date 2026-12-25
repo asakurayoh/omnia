@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, collectionPlace, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
 import type { User } from '@/types';
 
 const user = (permissions: User['permissions']): User => ({
@@ -60,6 +60,14 @@ describe('isCollectionPage', () => {
         expect(isCollectionPage('/?page=2')).toBe(true);
         expect(isCollectionPage('/collection/books?page=2')).toBe(true);
         expect(isCollectionPage('/entities/authors')).toBe(false);
+    });
+});
+
+describe('collectionPlace', () => {
+    it('puts the page of an item under that of its type', () => {
+        expect(collectionPlace('/items/01j', { slug: 'books' })).toBe('/collection/books');
+        expect(collectionPlace('/item-types', { slug: 'books' })).toBe('/item-types');
+        expect(collectionPlace('/items/01j', undefined)).toBe('/items/01j');
     });
 });
 

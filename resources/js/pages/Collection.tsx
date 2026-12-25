@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/history-dialog';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { EntityHrefContext } from '@/components/entities/entity-link';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
@@ -16,14 +17,16 @@ import { SelectionBar, SelectionBox } from '@/components/items/selection-panel';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import { rememberDeleted, useDeletedItems } from '@/hooks/use-deleted-items';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import { useItemSelection } from '@/hooks/use-item-selection';
 import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import { untitled } from '@/lib/item-header';
+import { type EntityRef, untitled } from '@/lib/item-header';
 import { commonProperties, type SelectedItem } from '@/lib/item-selection';
+import { entityListHref } from '@/lib/property-filters';
 import type {
     AppliedFilters,
     Entity,
@@ -102,6 +105,10 @@ export default function Collection({
             },
         ];
     });
+    useDeletedItems(
+        items.data.map(({ id }) => id),
+        () => router.reload(),
+    );
     const selection = useItemSelection(itemTypeId, shownItems, items.total);
     const [bulkEditing, setBulkEditing] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState<SelectedItem[] | null>(null);
@@ -150,6 +157,7 @@ export default function Collection({
             data: { ids: selected.map(({ id }) => id) },
             preserveScroll: true,
             onSuccess: () => {
+                rememberDeleted(selected.map(({ id }) => id));
                 selection.stop();
                 toast.success(
                     t(`selection.deleted_${countForm(kind, selected.length, t)}`, { items: counted(selected) }),
@@ -189,8 +197,15 @@ export default function Collection({
             {entityFilter}
         </>
     );
+    const properties = new Map(itemTypes.flatMap(({ properties }) => properties).map((one) => [one.id, one]));
+    /** An entity of a card narrows the list to it alone. */
+    const entityHref = ({ id, property }: EntityRef) => {
+        const linking = properties.get(property);
+
+        return linking && entityListHref(shownType, linking, id, sort);
+    };
     const list = (
-        <>
+        <EntityHrefContext value={entityHref}>
             <ul className="flex flex-col gap-4">
                 {items.data.map((item) => {
                     const itemType = types.get(item.item_type_id);
@@ -200,6 +215,7 @@ export default function Collection({
                     return (
                         <ItemCard
                             key={item.id}
+                            path={`/items/${item.id}`}
                             titleValues={titleValuesOf(item, itemType)}
                             values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
                             image={item.image && savedImage(`/items/${item.id}`, item.image)}
@@ -223,13 +239,16 @@ export default function Collection({
                 })}
             </ul>
             <Pagination paginator={items} preserveScroll={false} />
-        </>
+        </EntityHrefContext>
     );
 
     const remove = ({ item, itemType }: DeleteTarget) =>
         router.delete(`/items/${item.id}`, {
             preserveScroll: true,
-            onSuccess: () => toastItem('deleted', itemType, titleValuesOf(item, itemType), t),
+            onSuccess: () => {
+                rememberDeleted([item.id]);
+                toastItem('deleted', itemType, titleValuesOf(item, itemType), t);
+            },
         });
 
     return (

@@ -1,4 +1,4 @@
-import type { AppliedFilter, AppliedFilters, NumberFilter, Presence, Property, PropertyKind } from '@/types';
+import type { AppliedFilter, AppliedFilters, NumberFilter, Presence, Property, PropertyKind, SortOrder } from '@/types';
 
 /**
  * The filters of a list, one per filterable property: what their fields hold, and what the address says of them. The
@@ -145,4 +145,25 @@ export function draftIn(property: Property, draft: FilterDraft, mode: FilterMode
     const isRange = typeof byValue === 'object' && 'mode' in byValue;
 
     return isRange && (mode === 'exactly' || mode === 'between') ? withMode(byValue, mode) : byValue;
+}
+
+/**
+ * Where an entity of `property` leads from the list of an item type, or from that of every item without `type`: to the
+ * first page of the same list, in the same order, limited to that entity alone. The list of a type needs a filter for
+ * the property, and that of every item a shared one; otherwise the entity leads nowhere.
+ */
+export function entityListHref(
+    type: { slug: string } | undefined,
+    property: Property,
+    entity: string,
+    { by, direction }: SortOrder,
+): string | undefined {
+    if (type ? !isFilterable(property) : !property.shared_property_id) return undefined;
+    const query = new URLSearchParams({
+        [type ? `filters[${property.slug}]` : 'entity']: entity,
+        sort: by,
+        direction,
+    });
+
+    return `${type ? `/collection/${type.slug}` : '/'}?${query}`;
 }

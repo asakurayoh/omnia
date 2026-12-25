@@ -133,7 +133,7 @@ export default function Entities({
                         <TableRow key={entity.id}>
                             <TableCell className="align-top whitespace-normal">
                                 <CardHeading
-                                    inRow
+                                    place="row"
                                     singular={entityType.singular}
                                     header={entityType.header}
                                     values={titleValues(entity)}

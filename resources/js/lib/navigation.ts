@@ -43,6 +43,11 @@ export function isCurrentPage(url: string, href: string): boolean {
     return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 }
 
+/** The place in the collection of the page at `url`: that of an item is under the page of its type. */
+export function collectionPlace(url: string, itemType: { slug: string } | undefined): string {
+    return itemType && isCurrentPage(url, '/items') ? `/collection/${itemType.slug}` : url;
+}
+
 /** Whether the page at `url` is one of the collection's: every item, or those of a type. */
 export function isCollectionPage(url: string): boolean {
     return isCurrentPage(url, '/') || isCurrentPage(url, '/collection');

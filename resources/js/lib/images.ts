@@ -36,9 +36,9 @@ export function savedImage(path: string, { id, width, height }: SavedImage): Sho
     };
 }
 
-/** An image as wide as its place, up to 12rem high, in its proportions: whole, and in place before it loads. */
-export function imageSize({ width, height }: ShownImage) {
-    return { width: `min(100%, ${(12 * width) / height}rem)`, aspectRatio: `${width} / ${height}` };
+/** An image as wide as its place, up to `highest` rem, in its proportions: whole, and in place before it loads. */
+export function imageSize({ width, height }: ShownImage, highest = 12) {
+    return { width: `min(100%, ${(highest * width) / height}rem)`, aspectRatio: `${width} / ${height}` };
 }
 
 /** Whether `bytes`, the first of a file, are those of a JPEG, a PNG, a WebP or a still AVIF: its name can say anything. */

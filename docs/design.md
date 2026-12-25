@@ -110,8 +110,8 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 - **In the phone's menu, one separator** follows the item types, before the other links.
 - **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
   collection** is also marked on the page of an item type (`isCollectionPage`), and **Entities** on that of an entity
-  type. In the phone's menu, the current page's link is in bold on a muted background. Choosing a link closes the menu,
-  even the current page's.
+  type. The page of an item marks **My collection** and its type (`collectionPlace`). In the phone's menu, the current
+  page's link is in bold on a muted background. Choosing a link closes the menu, even the current page's.
 
 ## Fields
 
@@ -208,6 +208,8 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.
+- **The image of a [page of one record](#the-page-of-one-record)** also shows whole, or as a missing image, with an
+  empty `alt`. It's 260 px wide and 480 px high at most (`large`, on `ItemImage`).
 - **A missing image** is a grey rectangle with an icon, in the 5:7 format, taller than wide like most covers
   (`MissingImage`, in `resources/js/components/missing-image.tsx`). It fills the width it is given, and the size of its
   icon can change (`iconClassName`). Use it wherever a page keeps the place of an image that is missing, never a copy of
@@ -216,11 +218,36 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 ## Cards and headings
 
 - **`CardHeading` names an item or an entity** (`resources/js/components/card-heading.tsx`): the title in semibold on a
-  card, in medium weight in a [table's row](#tables), and the subtitle in small muted text.
+  card, in medium weight in a [table's row](#tables), and the subtitle in small muted text. `place` says where it is: on
+  the [page of the item](#the-page-of-one-record), it's the `h1`, in the size of any page's title.
 - **A secondary value is smaller and paler than the text around it:** 85% of its size, normal weight, muted
   (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
   smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
   tone or an opacity would go under it. Never put secondary text on a muted background, where it would too.
+- **Labels sit at the left of their values,** in columns, except the wide area of an item, whose labels go above. When
+  the left and right columns stack, their values still start at the same place (`ItemProperties`).
+
+## The page of one record
+
+`RecordPage` (`resources/js/components/record-page.tsx`) lays out the page of one thing, like an item:
+
+- **A link back** comes first, not a breadcrumb: a left chevron and the name of the list, in small muted text, like
+  **‹ Books** (`BackLink`). It leads to the list as the user left it. The title of the page isn't repeated beside it.
+- **The image is at the left,** and the rest at its right: the title and subtitle, then the properties under a line. On
+  a phone, everything stacks, the image first.
+- **The actions are at the bottom left,** under a line: **Edit**, an outline button, then the others as muted icons.
+  Editing stays on the page.
+- **The dates are at the bottom right,** in small muted text, short and without the time: **Added on Mar 12, 2026**,
+  then **Edited on Dec 23, 2026** when it's another day.
+
+## Links to entities
+
+The name of an entity that is a link, to its page or to what uses it, is an `EntityLink`
+(`resources/js/components/entities/entity-link.tsx`), on every page.
+
+- **It's discreet,** since a card has many: a thin, dotted, pale grey underline, solid and dark grey on hover and on
+  keyboard focus. The text keeps its color.
+- **It covers the name alone,** not the commas nor the secondary values around it.
 
 ## Links to other sites
 
@@ -311,9 +338,9 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each
   item with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
   **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`). An item's card is the exception, with
-  four actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their labels, and the
-  history and delete buttons at the right, as muted icons close together (`item-card.tsx`). While items are
-  [selected](#lists), a single button replaces these two.
+  five actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their labels, and at the
+  right the open, history and delete buttons, as muted icons close together (`item-card.tsx`). While items are
+  [selected](#lists), a single button replaces these three.
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.
@@ -368,8 +395,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   shows as a dashed outline.
 - **Selecting in a list,** like the items of **My collection**, starts with an outline **Select** button, before the one
   that adds. **Select** is hidden meanwhile. There are no checkboxes: each card has a **+ Select** button at the right
-  of its first actions, in place of its history and delete buttons. Once selected, it's **✓ Selected**, filled, and the
-  card has a dark border of 2 px. What was selected stays when the page, the filters or the order change.
+  of its first actions, in place of its open, history and delete buttons. Once selected, it's **✓ Selected**, filled,
+  and the card has a dark border of 2 px. What was selected stays when the page, the filters or the order change.
 - **What is selected and its actions** are in a bordered box at the top of the list's column, from `lg` up
   (`SelectionBox`, in `resources/js/components/items/selection-panel.tsx`): the count with **Done** at its right, each
   name with a cross that removes it, **Select all (9)** with the number of matches, then the actions, the destructive
@@ -436,7 +463,7 @@ doesn't.
   with its icon and label, like **Edit**, then the others as icon buttons, like **Copy** and a muted **History**, and
   last the delete button, a muted bin icon. An icon that is hard to guess, like that of **Merge**, has a tooltip. The
   column's header is for screen readers only (`sr-only`). The first column takes the rest of the width; it shows a title
-  in medium weight with its subtitle in muted text (`CardHeading` with `inRow`), and breaks a long word
+  in medium weight with its subtitle in muted text (`CardHeading` with `place="row"`), and breaks a long word
   (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of reading width, `w-full
   max-w-prose` around the title, its button, the table and the page links, or beside its [order](#sort-order) and its
   [filters](#filters), like the entities.

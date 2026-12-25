@@ -4,6 +4,7 @@ import { draftsFor } from '@/lib/filter-drafts';
 import {
     draftIn,
     draftsOf,
+    entityListHref,
     type FilterDrafts,
     filtersOf,
     isFilterable,
@@ -211,5 +212,39 @@ describe('withMode', () => {
         expect(withMode(from2018, 'exactly')).toEqual(range({ exactly: '2018' }));
         expect(withMode(range({ mode: 'between', to: '2020' }), 'exactly')).toEqual(range({ exactly: '2020' }));
         expect(withMode(from2018, 'between')).toBe(from2018);
+    });
+});
+
+describe('entityListHref', () => {
+    const books = { slug: 'books' };
+    const byYear = { by: 'year', direction: 'desc' } as const;
+    const author = property('author', 'entity');
+    const leadsTo = (href: string | undefined) => {
+        const [path, query] = href?.split('?') ?? [];
+
+        return { path, query: Object.fromEntries(new URLSearchParams(query)) };
+    };
+
+    it('filters the list of a type by the entity alone, in the same order', () => {
+        expect(leadsTo(entityListHref(books, author, 'frank', byYear))).toEqual({
+            path: '/collection/books',
+            query: { 'filters[author]': 'frank', sort: 'year', direction: 'desc' },
+        });
+    });
+
+    it('limits every item to those of the entity of a shared property, filterable or not', () => {
+        const shared = property('author', 'entity', { shared_property_id: 'shared', filterable: false });
+
+        expect(leadsTo(entityListHref(undefined, shared, 'frank', { by: 'title', direction: 'asc' }))).toEqual({
+            path: '/',
+            query: { entity: 'frank', sort: 'title', direction: 'asc' },
+        });
+    });
+
+    it('leads nowhere from a list that cannot be limited by the property', () => {
+        const unfiltered = property('author', 'entity', { shared_property_id: 'shared', filterable: false });
+
+        expect(entityListHref(books, unfiltered, 'frank', byYear)).toBeUndefined();
+        expect(entityListHref(undefined, author, 'frank', byYear)).toBeUndefined();
     });
 });

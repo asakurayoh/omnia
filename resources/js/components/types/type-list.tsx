@@ -10,9 +10,9 @@ import {
     PlusIcon,
     ShapesIcon,
     SlidersHorizontalIcon,
-    Trash2Icon,
 } from 'lucide-react';
 
+import { DeleteButton } from '@/components/delete-button';
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import { DragHandle } from '@/components/types/drag-handle';
 import { EmptyState } from '@/components/empty-state';
@@ -157,15 +157,7 @@ function TypeCard({
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('common.delete')}
-                        onClick={() => onDelete(type)}
-                        className="text-muted-foreground hover:text-destructive ml-auto size-8"
-                    >
-                        <Trash2Icon />
-                    </Button>
+                    <DeleteButton onClick={() => onDelete(type)} className="ml-auto" />
                 </div>
             </Card>
         </li>
