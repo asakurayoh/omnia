@@ -24,7 +24,7 @@ s’affichent en anglais.
 | `google:disable --force` | La même chose, sans confirmation |
 | `user:email <actuelle> <nouvelle>` | Donne la nouvelle adresse au compte qui utilise l’adresse actuelle, après une confirmation, pour une personne qui a perdu son courriel et ne peut plus se connecter. Délie son compte Google et le déconnecte partout. Voir [Reprendre l’accès à Omnia](recover-access.md#une-personne-a-perdu-son-courriel-ou-son-compte-google) |
 | `user:email <actuelle> <nouvelle> --force` | La même chose, sans confirmation |
-| `images:regenerate` | Refait les images réduites que les pages affichent, à partir des originaux, par exemple après avoir [restauré une sauvegarde](backup.md#restaurer) qui ne les contient pas. Peut s’exécuter pendant qu’Omnia est utilisé |
+| `images:regenerate` | Refait les images réduites que les pages affichent, à partir des originaux, par exemple après avoir [restauré une sauvegarde](backup.md#restaurer) qui ne les contient pas ou [mis Omnia à jour](install.md#mettre-omnia-à-jour). Peut s’exécuter pendant qu’Omnia est utilisé |
 | `isbn:update` | Télécharge dès maintenant la table qui place les traits d’union des ISBN, sans attendre le passage hebdomadaire du planificateur. Quand elle a changé, corrige les titres qui affichent un ISBN |
 | `migrate --force` | Met à jour les tables de la base de données, après une installation ou une mise à jour |
 | `key:generate --show` | Affiche une nouvelle clé de chiffrement, pour `APP_KEY` |

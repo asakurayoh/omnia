@@ -114,6 +114,9 @@ export type SortChoice = SortOrder & { label: string | null; kind: PropertyKind 
 /** The order of a list, and all those it can have. */
 export type ListSort = SortOrder & { choices: SortChoice[] };
 
+/** How a list of items shows them: as cards, or as a grid of images. */
+export type ListDisplay = 'list' | 'grid';
+
 /** Filters that the user named, those that still make sense, as the address holds them. */
 export type SavedView = { id: string; name: string; filters: AppliedFilters };
 

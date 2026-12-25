@@ -10,5 +10,5 @@ pub async fn show(
     entity: Entity,
     Params((_, id, width)): Params<(Ulid, Ulid, u32)>,
 ) -> laravel::Result<Response> {
-    reduced_images::respond(entity.images(), id, width)
+    reduced_images::respond(entity.images(), id, width).await
 }

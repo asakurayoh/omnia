@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
+import { imageAttributes, imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
 import { cn } from '@/lib/utils';
 
 export const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
@@ -211,7 +211,7 @@ export function ImageField({
                 <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
                     <div className="w-22 shrink-0 sm:w-32">
                         <div className="relative overflow-hidden rounded-md" style={imageSize(shown)}>
-                            <img {...shown} alt="" draggable={false} className="size-full" />
+                            <img {...imageAttributes(shown)} alt="" draggable={false} className="size-full" />
                             {dragging && (
                                 <div className="border-foreground bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md border p-1 text-center text-xs font-medium">
                                     <UploadIcon aria-hidden className="size-4" />

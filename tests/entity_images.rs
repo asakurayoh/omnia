@@ -185,7 +185,7 @@ async fn any_user_adds_replaces_and_removes_the_image_of_an_entity(app: Applicat
     assert_eq!(added.event.as_deref(), Some("created"));
     assert_eq!(added.properties["image"], json!("added"));
     assert_eq!(added.properties["singular"], json!("Author"));
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
     app.get("/entities/authors")
         .acting_as(&user)
         .await
@@ -210,7 +210,7 @@ async fn any_user_adds_replaces_and_removes_the_image_of_an_entity(app: Applicat
     let replaced = last_activity().await?;
     assert_eq!(replaced.properties["image"], json!("replaced"));
     let left = image_files().await?;
-    assert_eq!(left.len(), 4);
+    assert_eq!(left.len(), 5);
     assert!(
         left.iter().all(|file| file.starts_with(&format!("images/{second}/"))),
         "only the new image's files are left: {left:?}"
@@ -307,7 +307,7 @@ async fn a_duplicate_leaves_no_file_until_it_is_accepted_with_its_image(app: App
     post(&app, &user, &authors, "frank herbert", &[])
         .await
         .assert_invalid_messages(&[("duplicate", "Frank Herbert")]);
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
 
     // In a form with a file, Inertia sends `true` as `1`.
     post(&app, &user, &authors, "frank herbert", &[("accept_duplicate", "1")])
@@ -315,7 +315,7 @@ async fn a_duplicate_leaves_no_file_until_it_is_accepted_with_its_image(app: App
         .assert_redirect_to("/entities/authors");
     let second = named("frank herbert").await?;
     assert_ne!(image_of(&second).id, image_of(&first).id);
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
 
     let ursula = add(&app, &user, &authors, "Ursula K. Le Guin").await?;
     let before = image_files().await?;
@@ -375,7 +375,7 @@ async fn no_longer_allowing_an_image_deletes_them_once_confirmed(app: Applicatio
     let unchanged = EntityType::find_or_fail(authors.0.id).await?;
     assert!(unchanged.allows_image);
     assert_eq!(unchanged.plural, "Authors");
-    assert_eq!(image_files().await?.len(), 12);
+    assert_eq!(image_files().await?.len(), 15);
     assert_eq!(activities().await?.len(), entries);
 
     // An entity got an image after one deletion was accepted.
@@ -386,7 +386,7 @@ async fn no_longer_allowing_an_image_deletes_them_once_confirmed(app: Applicatio
         .await
         .assert_invalid_messages(&[("images", "2")]);
     assert!(EntityType::find_or_fail(authors.0.id).await?.allows_image);
-    assert_eq!(image_files().await?.len(), 12);
+    assert_eq!(image_files().await?.len(), 15);
     assert_eq!(activities().await?.len(), entries);
 
     off["delete_images"] = json!(2);
@@ -398,7 +398,7 @@ async fn no_longer_allowing_an_image_deletes_them_once_confirmed(app: Applicatio
     assert!(!EntityType::find_or_fail(authors.0.id).await?.allows_image);
     assert_eq!(Entity::find_or_fail(frank.id).await?.image, None);
     let left = image_files().await?;
-    assert_eq!(left.len(), 4);
+    assert_eq!(left.len(), 5);
     assert!(
         left.iter()
             .all(|file| file.starts_with(&format!("images/{}/", image_of(&chilton).id))),
@@ -505,13 +505,13 @@ async fn deleting_an_entity_or_its_type_deletes_the_files(app: Application) -> l
     let authors = entity_type("Authors", true).await?;
     let frank = add(&app, &admin, &authors, "Frank Herbert").await?;
     add(&app, &admin, &authors, "Isaac Asimov").await?;
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
 
     app.delete(format!("/entities/{}", frank.id))
         .acting_as(&admin)
         .await
         .assert_redirect_to("/entities/authors");
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
     assert_eq!(last_activity().await?.properties.get("image"), None);
 
     app.delete(format!("/entity-types/{}", authors.0.id))
@@ -600,7 +600,7 @@ async fn a_copy_asks_about_its_title_then_gets_its_own_image(app: Application) -
     assert_ne!(copied.id, frank.id);
     assert_ne!(image_of(&copied).id, image_of(&frank).id);
     assert_eq!(last_activity().await?.properties["image"], json!("added"));
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
 
     let admin = User::factory().admin().create().await?;
     app.delete(format!("/entities/{}", frank.id))
@@ -608,7 +608,7 @@ async fn a_copy_asks_about_its_title_then_gets_its_own_image(app: Application) -
         .await
         .assert_redirect_to("/entities/authors");
     let left = image_files().await?;
-    assert_eq!(left.len(), 4);
+    assert_eq!(left.len(), 5);
     assert!(
         left.iter()
             .all(|file| file.starts_with(&format!("images/{}/", image_of(&copied).id))),
@@ -642,7 +642,7 @@ async fn an_image_to_copy_that_is_gone_or_of_another_type_is_refused_unless_the_
         .await
         .assert_redirect_to("/entities/publishers");
     assert_eq!(named("Chilton Books").await?.image, None);
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
 
     Ok(())
 }

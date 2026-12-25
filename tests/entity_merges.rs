@@ -528,7 +528,7 @@ async fn only_the_files_of_the_entity_deleted_go(app: Application) -> laravel::R
     for _ in 0..100 {
         if image_files()
             .await
-            .is_ok_and(|left| left.len() == 4 && left.iter().all(|file| file.starts_with(&folder)))
+            .is_ok_and(|left| left.len() == 5 && left.iter().all(|file| file.starts_with(&folder)))
         {
             return Ok(());
         }

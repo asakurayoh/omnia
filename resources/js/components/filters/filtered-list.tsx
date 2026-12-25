@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { ListSort, SortOrder } from '@/types';
 
 /** A filter that applies: what its chip says, like “Year: 2018”, and what its cross does. */
@@ -26,6 +27,8 @@ type Props = {
     sorting?: { sort: ListSort; onChange: (order: SortOrder) => void };
     /** What goes at the top of the column, above the order. */
     aside?: ReactNode;
+    /** What goes at the end of the row of the filters and the order, below `lg`. */
+    rowEnd?: ReactNode;
     active: ActiveFilter[];
     /** Whether there is something to clear without any active filter. */
     clearable?: boolean;
@@ -47,6 +50,7 @@ export function FilteredList({
     fields,
     sorting,
     aside,
+    rowEnd,
     active,
     clearable = false,
     onClear,
@@ -82,41 +86,48 @@ export function FilteredList({
             <div className="flex w-full max-w-prose min-w-0 flex-col gap-6 lg:max-w-none">
                 {heading}
                 <div className="flex flex-wrap items-center gap-2 lg:hidden">
-                    {fields && (
-                        <Sheet side="right" open={open} onOpenChange={setOpen}>
-                            <SheetTrigger ref={trigger} render={<Button variant="outline" size="sm" />}>
-                                <ListFilterIcon />
-                                {t('filters.title')}
-                                {active.length > 0 && (
-                                    <Badge className="h-5 min-w-5 rounded-full px-1.5 tabular-nums">
-                                        {active.length}
-                                    </Badge>
-                                )}
-                            </SheetTrigger>
-                            <SheetContent closeLabel={t('common.close')} className="w-[88%] gap-0">
-                                <SheetHeader className="h-14 justify-center border-b px-5">
-                                    <SheetTitle>{t('filters.title')}</SheetTitle>
-                                </SheetHeader>
-                                <div className="min-h-0 flex-1 overflow-y-auto p-5">{fields}</div>
-                                <SheetFooter className="mt-0 flex-row flex-wrap border-t px-5 py-3">
-                                    <Button
-                                        ref={showButton}
-                                        onClick={() => setOpen(false)}
-                                        className="h-auto min-h-9 max-w-full whitespace-normal"
-                                    >
-                                        {t('filters.show', { results })}
-                                    </Button>
-                                    {canClear && (
-                                        <Button variant="ghost" onClick={clear}>
-                                            {t('filters.clear')}
-                                        </Button>
+                    {/* A single row, however narrow: the order is what shrinks. */}
+                    <div className={cn('flex max-w-full min-w-0 items-center gap-2', rowEnd && 'w-full')}>
+                        {fields && (
+                            <Sheet side="right" open={open} onOpenChange={setOpen}>
+                                <SheetTrigger
+                                    ref={trigger}
+                                    render={<Button variant="outline" size="sm" className="shrink-0" />}
+                                >
+                                    <ListFilterIcon />
+                                    {t('filters.title')}
+                                    {active.length > 0 && (
+                                        <Badge className="h-5 min-w-5 rounded-full px-1.5 tabular-nums">
+                                            {active.length}
+                                        </Badge>
                                     )}
-                                </SheetFooter>
-                                {announcement}
-                            </SheetContent>
-                        </Sheet>
-                    )}
-                    {sorting && <SortSelect {...sorting} />}
+                                </SheetTrigger>
+                                <SheetContent closeLabel={t('common.close')} className="w-[88%] gap-0">
+                                    <SheetHeader className="h-14 justify-center border-b px-5">
+                                        <SheetTitle>{t('filters.title')}</SheetTitle>
+                                    </SheetHeader>
+                                    <div className="min-h-0 flex-1 overflow-y-auto p-5">{fields}</div>
+                                    <SheetFooter className="mt-0 flex-row flex-wrap border-t px-5 py-3">
+                                        <Button
+                                            ref={showButton}
+                                            onClick={() => setOpen(false)}
+                                            className="h-auto min-h-9 max-w-full whitespace-normal"
+                                        >
+                                            {t('filters.show', { results })}
+                                        </Button>
+                                        {canClear && (
+                                            <Button variant="ghost" onClick={clear}>
+                                                {t('filters.clear')}
+                                            </Button>
+                                        )}
+                                    </SheetFooter>
+                                    {announcement}
+                                </SheetContent>
+                            </Sheet>
+                        )}
+                        {sorting && <SortSelect {...sorting} />}
+                        {rowEnd && <div className="ml-auto shrink-0">{rowEnd}</div>}
+                    </div>
                     {active.map(({ key, label, onRemove }) => (
                         <FilterChip
                             key={key}

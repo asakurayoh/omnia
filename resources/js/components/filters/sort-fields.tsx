@@ -58,7 +58,7 @@ export function SortFields({ sort, onChange }: Props) {
     );
 }
 
-/** The same in one small select, beside the button of the filters. It shrinks rather than widen its row. */
+/** The same in one small select, beside the button of the filters. It shrinks, with an ellipsis, to stay on its row. */
 export function SortSelect({ sort, onChange }: Props) {
     const t = useTranslation();
     const orders = everyOrder(sort, t);
@@ -72,7 +72,7 @@ export function SortSelect({ sort, onChange }: Props) {
                 if (order) onChange(order);
             }}
         >
-            <SelectTrigger aria-label={t('sort.by')} size="sm" className="max-w-full min-w-0">
+            <SelectTrigger aria-label={t('sort.by')} size="sm" className="min-w-0 *:data-[slot=select-value]:block">
                 <SelectValue className="block truncate" />
             </SelectTrigger>
             <Choices choices={orders} />

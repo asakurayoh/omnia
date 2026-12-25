@@ -40,12 +40,15 @@ export function EntityProperties({
     layout,
     properties,
     values,
+    name,
     large,
     className,
 }: {
     layout: string[];
     properties: Pick<LayoutProperty, 'key' | 'label' | 'kind'>[];
     values: CardValues;
+    /** The title of the entity, under the images of its galleries once they open larger; those of an example don't. */
+    name?: string;
     /** On the page of the entity, which shows every image of a gallery, larger. */
     large?: boolean;
     className?: string;
@@ -68,7 +71,7 @@ export function EntityProperties({
                 >
                     <dt className="text-muted-foreground">{label}</dt>
                     <dd className="break-words whitespace-pre-line">
-                        <ShownValue value={values[key]} large={large} />
+                        <ShownValue value={values[key]} label={label} name={name} large={large} />
                     </dd>
                 </div>
             ))}

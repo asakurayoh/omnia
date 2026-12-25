@@ -271,7 +271,11 @@ function SideCard({
             >
                 {properties.map((property) => (
                     <Line key={property.id} label={property.label}>
-                        {hasValue(side.values, property.id) ? <ShownValue value={side.values[property.id]} /> : '—'}
+                        {hasValue(side.values, property.id) ? (
+                            <ShownValue value={side.values[property.id]} label={property.label} name={side.name} />
+                        ) : (
+                            '—'
+                        )}
                     </Line>
                 ))}
                 <Line label={t('entities.merge_used_by')}>{side.users.text || t('entities.merge_unused')}</Line>

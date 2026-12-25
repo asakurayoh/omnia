@@ -16,9 +16,14 @@ use webp::Encoder;
 
 use crate::models::Image;
 
-/// The widths of the reduced images: a card's 128 px and 88 px, on screens of density 1, 2 and 3. A change of these, of
-/// the quality or of the format goes with the steps of `docs/images.md`, or browsers keep the images they have.
-pub const WIDTHS: [u32; 3] = [128, 256, 384];
+/// The widths of the reduced images: a card's 128 px and 88 px, on screens of density 1, 2 and 3, then [`LARGEST`]. A
+/// change of these, of the quality or of the format goes with the steps of `docs/images.md`, or browsers keep the images
+/// they have.
+pub const WIDTHS: [u32; 4] = [128, 256, 384, LARGEST];
+/// The width of the image that opens over a page, which no list loads.
+const LARGEST: u32 = 1280;
+/// The highest WebP there can be.
+const MAX_WEBP_HEIGHT: u32 = 16_383;
 
 const FOLDER: &str = "images";
 const MAX_BYTES: usize = 10 * 1024 * 1024;
@@ -402,8 +407,14 @@ fn is_whole_jpeg(contents: &[u8]) -> bool {
     }
 }
 
-/// The image at most `width` wide, in its proportions.
+/// The image at most `width` wide, in its proportions. [`LARGEST`] is narrower for an image that would be too high for a
+/// WebP: the other widths alone decide what is refused.
 fn reduce_to(image: &DynamicImage, width: u32) -> DynamicImage {
+    let width = if width == LARGEST {
+        width.min(widest_webp(image))
+    } else {
+        width
+    };
     if image.width() <= width {
         return image.clone();
     }
@@ -415,7 +426,15 @@ fn reduce_to(image: &DynamicImage, width: u32) -> DynamicImage {
     image.resize_exact(width, height, FilterType::Lanczos3)
 }
 
-/// `None` when it's too high for a WebP, 16,383 px at most.
+/// How wide the image can be before it's too high for a WebP.
+fn widest_webp(image: &DynamicImage) -> u32 {
+    let width = u64::from(image.width()) * u64::from(MAX_WEBP_HEIGHT) / u64::from(image.height());
+
+    // Never 0, for the narrowest images.
+    u32::try_from(width).unwrap_or(u32::MAX).max(1)
+}
+
+/// `None` when it's higher than [`MAX_WEBP_HEIGHT`].
 fn to_webp(image: &DynamicImage) -> Option<Vec<u8>> {
     let (width, height) = (image.width(), image.height());
     let encoder = match image {

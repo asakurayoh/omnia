@@ -180,7 +180,7 @@ fn assert_blue(pixel: &Rgb<u8>) {
 }
 
 #[laravel::test]
-async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Application) -> laravel::Result<()> {
+async fn an_image_is_kept_as_uploaded_and_reduced_to_each_width(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let user = User::factory().create().await?;
 
@@ -201,8 +201,9 @@ async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Applicati
         );
         disk.assert_contents(&format!("images/{}/original.{extension}", image.id), contents)
             .await;
-        for (width, height) in [(128, 192), (256, 384), (384, 576)] {
-            let reduced = storage::get(&format!("images/{}/{width}.webp", image.id)).await?;
+        // The original is narrower than the last one, so that file keeps its width.
+        for (file, width, height) in [(128, 128, 192), (256, 256, 384), (384, 384, 576), (1280, 800, 1200)] {
+            let reduced = storage::get(&format!("images/{}/{file}.webp", image.id)).await?;
             assert_eq!(image::guess_format(&reduced).ok(), Some(ImageFormat::WebP));
             let reduced = image::load_from_memory(&reduced).expect("a readable image");
             assert_eq!((reduced.width(), reduced.height()), (width, height));
@@ -217,6 +218,17 @@ async fn an_image_is_kept_as_uploaded_and_reduced_to_three_widths(app: Applicati
     let widest = storage::get(&format!("images/{}/384.webp", image_of(&item).id)).await?;
     let widest = image::load_from_memory(&widest).expect("a readable image");
     assert_eq!((widest.width(), widest.height()), (200, 100));
+
+    let (wide, _) = images::apply(ImageChange::Replace(picture(1600, 800, ImageFormat::Png)), None).await?;
+    let largest = storage::get(&format!("images/{}/1280.webp", wide.expect("an image").id)).await?;
+    let largest = image::load_from_memory(&largest).expect("a readable image");
+    assert_eq!((largest.width(), largest.height()), (1280, 640));
+
+    // One too high for a WebP at that width is narrower, rather than refused.
+    let (high, _) = images::apply(ImageChange::Replace(picture(400, 16_500, ImageFormat::Png)), None).await?;
+    let largest = storage::get(&format!("images/{}/1280.webp", high.expect("an image").id)).await?;
+    let largest = image::load_from_memory(&largest).expect("a readable image");
+    assert_eq!((largest.width(), largest.height()), (397, 16_377));
 
     app.get("/")
         .acting_as(&user)
@@ -374,7 +386,7 @@ async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: 
     let first = image_of(&item).id;
     let path = format!("/items/{}", item.id);
     assert_eq!(last_activity().await?.properties["image"], json!("added"));
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
 
     // An edit of the values alone.
     let title = item.values.keys().next().expect("a title").to_string();
@@ -405,7 +417,7 @@ async fn an_edit_keeps_replaces_or_removes_the_image_and_deletes_its_files(app: 
     assert_eq!(activity.properties["image"], json!("replaced"));
     assert_eq!(activity.properties["singular"], json!("Book"));
     let left = image_files().await?;
-    assert_eq!(left.len(), 4);
+    assert_eq!(left.len(), 5);
     assert!(
         left.iter().all(|file| file.starts_with(&format!("images/{second}/"))),
         "only the new image's files are left: {left:?}"
@@ -499,7 +511,7 @@ async fn a_save_that_fails_leaves_no_file_and_keeps_the_previous_image(_app: App
 
     let failed: laravel::Result<()> = laravel::db::transaction(async |_| {
         images::apply(ImageChange::Replace(contents.clone()), current.clone()).await?;
-        assert_eq!(image_files().await?.len(), 8);
+        assert_eq!(image_files().await?.len(), 10);
 
         Err(laravel::abort(500))
     })
@@ -525,7 +537,7 @@ async fn deleting_an_item_or_its_type_deletes_the_files(app: Application) -> lar
     assert_eq!(deleted.properties.get("image"), None);
 
     let foundation = add(&app, &user, picture(300, 300, ImageFormat::Png)).await?;
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
     item_types::delete(ItemType::find_or_fail(foundation.item_type_id).await?).await?;
     assert_eq!(Item::query().count().await?, 0);
     assert!(image_files().await?.is_empty());
@@ -542,17 +554,25 @@ async fn only_the_owner_gets_the_reduced_images_of_an_item(app: Application) -> 
     let id = image_of(&item).id;
     let path = format!("/items/{}/images/{id}", item.id);
 
-    app.get(format!("{path}/256"))
+    for width in images::WIDTHS {
+        let path = format!("{path}/{width}");
+        app.get(&path)
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_header("content-type", "image/webp")
+            .assert_header("cache-control", "private, max-age=31536000, immutable");
+        app.get(&path).acting_as(&other).await.assert_forbidden();
+        app.get(&path).await.assert_redirect_to("/login");
+    }
+
+    // One saved before a width existed has no such file until `images:regenerate`, and no browser keeps that answer.
+    storage::delete(&path_to(&item, "1280.webp")).await?;
+    app.get(format!("{path}/1280"))
         .acting_as(&user)
         .await
-        .assert_ok()
-        .assert_header("content-type", "image/webp")
-        .assert_header("cache-control", "private, max-age=31536000, immutable");
-    app.get(format!("{path}/256"))
-        .acting_as(&other)
-        .await
-        .assert_forbidden();
-    app.get(format!("{path}/256")).await.assert_redirect_to("/login");
+        .assert_not_found()
+        .assert_header_missing("cache-control");
 
     for missing in [
         format!("{path}/300"),
@@ -714,7 +734,7 @@ async fn a_copy_gets_its_own_files_which_outlive_the_original(app: Application) 
         (&original.extension, original.width, original.height)
     );
     assert_eq!(values(&copy)?, values(&dune)?);
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
     let entry = last_activity().await?;
     assert_eq!(entry.event.as_deref(), Some("created"));
     assert_eq!(entry.properties["image"], json!("added"));
@@ -728,7 +748,7 @@ async fn a_copy_gets_its_own_files_which_outlive_the_original(app: Application) 
         .acting_as(&user)
         .await
         .assert_redirect_to("/");
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
     let kept = storage::get_with_limit(&path_to(&copy, "original.jpg"), 10 * 1024 * 1024).await?;
     assert_eq!(kept, heavy);
     app.get(format!("/items/{}/images/{}/256", copy.id, copied.id))
@@ -785,7 +805,7 @@ async fn a_refused_or_failed_copy_leaves_no_file(app: Application) -> laravel::R
 
     let failed: laravel::Result<()> = laravel::db::transaction(async |_| {
         images::apply(ImageChange::Copy(image_of(&dune).clone()), None).await?;
-        assert_eq!(image_files().await?.len(), 8);
+        assert_eq!(image_files().await?.len(), 10);
 
         Err(laravel::abort(500))
     })
@@ -813,7 +833,7 @@ async fn a_file_wins_over_the_image_to_copy(app: Application) -> laravel::Result
 
     let added = Item::query().filter(Item::id.ne(dune.id)).first_or_fail().await?;
     assert_eq!((image_of(&added).width, image_of(&added).height), (200, 100));
-    assert_eq!(image_files().await?.len(), 8);
+    assert_eq!(image_files().await?.len(), 10);
 
     Ok(())
 }
@@ -827,7 +847,7 @@ async fn an_image_with_lost_files_is_copied_with_those_it_has(app: Application) 
 
     let copy = copy_of(&app, &user, &dune, dune.id).await?;
 
-    assert_eq!(image_files().await?.len(), 6);
+    assert_eq!(image_files().await?.len(), 8);
     assert!(image_files().await?.contains(&path_to(&copy, "original.png")));
 
     Ok(())

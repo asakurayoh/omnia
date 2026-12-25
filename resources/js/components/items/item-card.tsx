@@ -1,10 +1,12 @@
-import { CheckIcon, CopyIcon, Maximize2Icon, PencilIcon, PlusIcon } from 'lucide-react';
+import { CopyIcon, Maximize2Icon, PencilIcon } from 'lucide-react';
 
 import { HistoryButton } from '@/components/activity-log/history-button';
 import { CardHeading } from '@/components/card-heading';
 import { DeleteButton } from '@/components/delete-button';
 import { ItemImage } from '@/components/items/item-image';
 import { ItemProperties } from '@/components/items/item-properties';
+import { type Selecting, SelectButton } from '@/components/items/select-button';
+import type { OpenLarger } from '@/components/larger-image';
 import { RecordLink } from '@/components/record-link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,6 +27,7 @@ export function ItemCard({
     hideType,
     name,
     selecting,
+    onOpenImage,
     onEdit,
     onCopy,
     onShowHistory,
@@ -43,7 +46,9 @@ export function ItemCard({
     /** Its title, which tells some of its buttons from those of the other cards. */
     name: string;
     /** While the user selects items: whether this one is, with the button that changes it in place of the last three. */
-    selecting?: { selected: boolean; onToggle: () => void };
+    selecting?: Selecting;
+    /** Opens its image larger. */
+    onOpenImage: OpenLarger;
     onEdit: () => void;
     onCopy: () => void;
     onShowHistory: () => void;
@@ -63,6 +68,7 @@ export function ItemCard({
                     values={values}
                     image={image}
                     hideType={hideType}
+                    opening={{ name, onOpenImage }}
                 />
                 <div
                     className={cn(
@@ -82,17 +88,7 @@ export function ItemCard({
                         {t('common.copy')}
                     </Button>
                     {selecting ? (
-                        <Button
-                            variant={selecting.selected ? 'default' : 'outline'}
-                            size="sm"
-                            className="ml-auto"
-                            aria-pressed={selecting.selected}
-                            onClick={selecting.onToggle}
-                        >
-                            {selecting.selected ? <CheckIcon /> : <PlusIcon />}
-                            {t(selecting.selected ? 'selection.selected' : 'selection.select')}
-                            <span className="sr-only">{name}</span>
-                        </Button>
+                        <SelectButton {...selecting} name={name} className="ml-auto" />
                     ) : (
                         <div className="ml-auto flex">
                             <Button
@@ -128,6 +124,7 @@ export function ItemCardContent({
     values,
     image,
     hideType,
+    opening,
 }: {
     singular: string;
     header: TypeHeader;
@@ -137,11 +134,13 @@ export function ItemCardContent({
     values: CardValues;
     image?: ShownImage | null;
     hideType?: boolean;
+    /** On a real card, whose images open larger: the title of its item, and what opens its own image. */
+    opening?: { name: string; onOpenImage: OpenLarger };
 }) {
     return (
         <div className="@container p-5">
             <div className="flex items-start gap-4 @sm:gap-5">
-                <ItemImage image={image} />
+                <ItemImage image={image} larger={opening && { name: opening.name, onOpen: opening.onOpenImage }} />
                 <div className="@container flex min-w-0 flex-1 flex-col gap-4">
                     <CardHeading
                         singular={singular}
@@ -149,7 +148,7 @@ export function ItemCardContent({
                         values={titleValues}
                         badge={hideType ? undefined : singular}
                     />
-                    <ItemProperties areas={areas} labels={labels} values={values} />
+                    <ItemProperties areas={areas} labels={labels} values={values} name={opening?.name} />
                 </div>
             </div>
         </div>

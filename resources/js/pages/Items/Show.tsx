@@ -8,7 +8,7 @@ import { CardHeading } from '@/components/card-heading';
 import { DeleteButton } from '@/components/delete-button';
 import { EntityHrefContext } from '@/components/entities/entity-link';
 import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
-import { ItemImage } from '@/components/items/item-image';
+import { PageImage } from '@/components/items/item-image';
 import { ItemProperties } from '@/components/items/item-properties';
 import { itemTitle } from '@/components/items/item-title';
 import { RecordPage } from '@/components/record-page';
@@ -59,7 +59,7 @@ export default function Show({ item, itemType, entityTypes, linkedEntities, link
             <EntityHrefContext value={entityPages(entityTypes, itemType.properties)}>
                 <RecordPage
                     back={back}
-                    image={<ItemImage large image={item.image && savedImage(path, item.image)} />}
+                    image={<PageImage image={item.image && savedImage(path, item.image)} name={name} />}
                     heading={
                         <CardHeading
                             place="page"
@@ -89,6 +89,7 @@ export default function Show({ item, itemType, entityTypes, linkedEntities, link
                         large
                         areas={itemType.layout}
                         labels={labelsById(itemType.properties)}
+                        name={name}
                         values={links.detailed(itemType.properties, item.values, itemType.layout?.fields, path)}
                         className="border-t pt-6"
                     />

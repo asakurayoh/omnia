@@ -59,8 +59,9 @@ Lancez la commande aussi souvent que la sauvegarde de la base de données, aprè
 ou une entité a eu une image. Les originaux peuvent contenir le lieu où une photo a été prise : protégez cette copie
 autant que celle de la base de données.
 
-Seuls les originaux sont nécessaires : Omnia peut refaire les images réduites, `128.webp`, `256.webp` et `384.webp`.
-Pour les laisser de côté, ajoutez `--exclude=128.webp --exclude=256.webp --exclude=384.webp` avant `images`.
+Seuls les originaux sont nécessaires : Omnia peut refaire les images réduites, `128.webp`, `256.webp`, `384.webp` et
+`1280.webp`. Pour les laisser de côté, ajoutez
+`--exclude=128.webp --exclude=256.webp --exclude=384.webp --exclude=1280.webp` avant `images`.
 
 ## Sauvegarder le fichier .env
 

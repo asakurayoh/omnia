@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { imageSize, refusalOf, savedImage } from '@/lib/images';
+import { imageAttributes, imageSize, refusalOf, savedImage } from '@/lib/images';
 
 const file = (start: number[] | string, size = 100) => {
     const bytes = new Uint8Array(size);
@@ -56,6 +56,19 @@ describe('savedImage', () => {
         expect(src).toBe('/items/1/images/a/256?v=1');
         expect(srcSet).toBe('/items/1/images/a/128?v=1 128w, /items/1/images/a/256?v=1 200w');
         expect(savedImage('/items/1', { id: 'a', width: 60, height: 60 }).srcSet).toBe('/items/1/images/a/128?v=1 60w');
+    });
+});
+
+describe('the larger image', () => {
+    it('has an address of its own, out of what a page loads', () => {
+        const image = savedImage('/items/1', { id: 'a', width: 385, height: 100 });
+
+        expect(image.larger).toBe('/items/1/images/a/1280?v=1');
+        expect(JSON.stringify(imageAttributes(image))).not.toContain('1280');
+    });
+
+    it('is the widest reduced one when the original is no wider', () => {
+        expect(savedImage('/items/1', { id: 'a', width: 384, height: 100 }).larger).toBeUndefined();
     });
 });
 

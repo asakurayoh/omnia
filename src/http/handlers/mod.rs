@@ -33,6 +33,7 @@ pub mod item_type_properties;
 pub mod item_type_sort_titles;
 pub mod item_types;
 pub mod items;
+pub mod list_displays;
 pub mod login_codes;
 pub mod manifests;
 pub mod offline_pages;

@@ -11,7 +11,7 @@ import { EntityProperties } from '@/components/entities/entity-card';
 import { EntityHrefContext } from '@/components/entities/entity-link';
 import { LinkedEntityList } from '@/components/entities/linked-entity-list';
 import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
-import { ItemImage } from '@/components/items/item-image';
+import { PageImage } from '@/components/items/item-image';
 import { ItemList } from '@/components/items/item-list';
 import { itemTitle } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
@@ -97,9 +97,9 @@ export default function Show({
                     back={back}
                     image={
                         entityType.allows_image && (
-                            <ItemImage
-                                large
+                            <PageImage
                                 image={entity.image && savedImage(`/entities/${entity.id}`, entity.image)}
+                                name={name}
                             />
                         )
                     }
@@ -135,6 +135,7 @@ export default function Show({
                         large
                         layout={entityType.layout?.list ?? entityType.properties.map(({ id }) => id)}
                         properties={entityType.properties.map((property) => ({ ...property, key: property.id }))}
+                        name={name}
                         values={links.detailed(
                             entityType.properties,
                             entity.values,

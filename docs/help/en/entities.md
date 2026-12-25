@@ -97,7 +97,8 @@ An entity can have one image, like an author’s portrait, when its type allows 
 it as an item’s, which works the same way: see [Add an image](my-collection.md#add-an-image).
 
 Unlike an item’s, an entity’s image is shared: everyone can see it, replace it or remove it. It shows in the entity’s
-form and on [its page](#open-the-page-of-an-entity), not in the list nor on the items that use the entity.
+form and on [its page](#open-the-page-of-an-entity), not in the list nor on the items that use the entity. On its page,
+select it to [see it larger](my-collection.md#see-an-image-larger).
 
 A type can also have galleries, for several images: see [Add several images](my-collection.md#add-several-images). They
 are shared too, and show on the entity’s page.

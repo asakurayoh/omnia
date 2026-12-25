@@ -242,8 +242,8 @@ If the forms of both items are open at the same time, the last one you save deci
 
 ## Read your collection
 
-Items show one card each, starting with the last one added, unless you [sort the list](#sort-a-list) another way. A card
-shows:
+Items show one card each, starting with the last one added, unless you [sort the list](#sort-a-list) another way. To
+browse your images instead, [show them as a grid](#show-your-items-as-a-grid). A card shows:
 
 - the item’s image, whole, at the left, or a grey rectangle when it has none;
 - the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses which
@@ -255,7 +255,8 @@ shows:
 - the images of a gallery, in a single row, at the end of which a number like **+6** counts those that don’t fit. Select
   it to show them all in place.
 
-To see an item on its own, with a larger image, [open its page](#open-the-page-of-an-item).
+To see an image larger, [select it](#see-an-image-larger). To see an item on its own, [open its
+page](#open-the-page-of-an-item).
 
 An author or a publisher that is an entity shows by its current name: when someone renames it, your cards follow.
 Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. The card can also show other details of an
@@ -284,6 +285,28 @@ see [their items](#see-the-items-of-an-author-or-another-entity).
 The titles of the items [linked to this one](#link-an-item-to-others) are links with a dotted underline: select one to
 open its [page](#open-the-page-of-an-item).
 
+### Show your items as a grid
+
+Two joined icons switch between **List**, the cards, and **Grid**, the images with the title under each. They are at the
+right of the page’s title on a computer, and at the right of the order on a phone or a tablet.
+
+The grid has the same items, filters, order and pages as the list. An item without an image has a grey rectangle.
+Select an item to [open its page](#open-the-page-of-an-item), where you can edit or delete it.
+
+Omnia remembers your choice for each list, on all your devices. **All** and the page of each type can differ. The lists
+of entities have no grid.
+
+### See an image larger
+
+Select the image of a card, or an image of a gallery: it opens over the page, with the title of the item or the entity
+under it. It works on [the page of an item](#open-the-page-of-an-item) and on that of an entity too. In the grid,
+selecting an image opens the page of the item instead.
+
+- **To see another one,** use the arrows, the left and right arrow keys, or swipe on a touch screen. From a card, they go
+  through the images of the items on the page of the list. From a gallery, they stay in it, and the number under the
+  image says where you are, like “Photos · 2 of 10”. The image of the page of an item or of an entity is alone.
+- **To close it,** press Escape, or select the × or anywhere outside the image.
+
 ### Follow an author or another entity
 
 On the cards, a name with a dotted underline is a link, usually to the items that share it. Select it:
@@ -303,7 +326,8 @@ beside the name under the title.
 Each item has its own page, with its image in a larger size and the same properties as its card. A gallery shows all its
 images there, larger too.
 
-1. On the item’s card, select the open button (the two arrows), at the bottom right, before the clock.
+1. On the item’s card, select the open button (the two arrows), at the bottom right, before the clock. In [the
+   grid](#show-your-items-as-a-grid), select the item itself.
 2. To go back, select the name of the list above the image, like **‹ Books**. You find the list as you left it, with its
    filters, its order and its page.
 
@@ -486,6 +510,7 @@ First select the items, up to 500:
 
 1. On **All** or on the page of a type, select **Select**, beside the button that adds an item.
 2. On the card of each item, select **+ Select**, which becomes **✓ Selected**. Select it again to remove the item.
+   In [the grid](#show-your-items-as-a-grid), selecting anywhere on the item does the same.
    Meanwhile, the cards have no open, history or delete button.
 3. To add every item that matches the [filters](#filter-a-list), on every page, select **Select all**. When they are all
    selected already, it removes them instead.

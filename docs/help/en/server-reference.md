@@ -23,7 +23,7 @@ Run them in Omnia’s folder, as the `omnia` user that Omnia runs as: `sudo -u o
 | `google:disable --force` | The same, without confirmation |
 | `user:email <current> <new>` | Gives the account using the current address the new one, after a confirmation, for someone who lost their email and can’t sign in anymore. Unlinks its Google account and signs it out everywhere. See [Get back into Omnia](recover-access.md#someone-lost-their-email-or-google-account) |
 | `user:email <current> <new> --force` | The same, without confirmation |
-| `images:regenerate` | Makes again, from the originals, the reduced images that the pages show, for instance after [restoring a backup](backup.md#restore) without them. It can run while Omnia is in use |
+| `images:regenerate` | Makes again, from the originals, the reduced images that the pages show, for instance after [restoring a backup](backup.md#restore) without them or [updating Omnia](install.md#update-omnia). It can run while Omnia is in use |
 | `isbn:update` | Downloads the table that places the hyphens of ISBNs right away, instead of waiting for the scheduler’s weekly run. When it changed, corrects the titles that show an ISBN |
 | `migrate --force` | Updates the database’s tables, after installing or updating Omnia |
 | `key:generate --show` | Prints a new encryption key, for `APP_KEY` |
