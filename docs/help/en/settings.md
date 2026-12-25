@@ -25,6 +25,9 @@ updates.
 | **Client secret** | Its secret, stored encrypted. Once saved, leave it empty to keep it |
 | **Google Workspace domain** | Optional. Only accounts of this domain, like `example.com`, may sign in with Google |
 
+The **Client ID** and the **Client secret** get a `*` once any of the three fields is filled: Google sign-in needs both.
+A secret already saved has none.
+
 Under **Client credentials**, **How do I get these credentials?** opens the steps to create the OAuth client in the
 Google Cloud console, over the form. Step 5 shows the redirect URI to register at Google, with a **Copy** button; it
 comes from Omnia’s address on the server.

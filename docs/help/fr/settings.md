@@ -25,6 +25,9 @@ base de données d’Omnia : ils survivent donc aux mises à jour.
 | **Code secret du client** | Son code secret, enregistré chiffré. Une fois enregistré, laissez-le vide pour le conserver |
 | **Domaine Google Workspace** | Facultatif. Seuls les comptes de ce domaine, comme `example.com`, peuvent se connecter avec Google |
 
+L’**ID client** et le **Code secret du client** ont un `*` dès qu’un des trois champs est rempli : la connexion Google
+exige les deux. Un code secret déjà enregistré n’en a pas.
+
 Sous **Identifiants du client**, **Comment obtenir ces identifiants?** ouvre, par-dessus le formulaire, les étapes pour
 créer le client OAuth dans la console Google Cloud. L’étape 5 affiche l’URI de redirection à inscrire chez Google, avec
 un bouton **Copier**; il vient de l’adresse d’Omnia sur le serveur.

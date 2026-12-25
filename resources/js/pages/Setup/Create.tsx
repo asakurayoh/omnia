@@ -124,7 +124,9 @@ function LanguageStep({ t, locale, onLocaleChange, token, onTokenChange, tokenEr
                         </Field>
                         <Field data-invalid={!!tokenError}>
                             <div className="flex items-center gap-1.5">
-                                <FieldLabel htmlFor="token">{t('setup.token')}</FieldLabel>
+                                <FieldLabel htmlFor="token" required>
+                                    {t('setup.token')}
+                                </FieldLabel>
                                 <FieldHelp label={t('common.help')}>
                                     {t.rich('setup.token_help', {
                                         command: (
@@ -198,7 +200,9 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="token" value={token} />
                             <Field data-invalid={!!errors.name}>
-                                <FieldLabel htmlFor="name">{t('setup.name')}</FieldLabel>
+                                <FieldLabel htmlFor="name" required>
+                                    {t('setup.name')}
+                                </FieldLabel>
                                 <Input
                                     id="name"
                                     name="name"
@@ -214,7 +218,9 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
                                 <FieldError>{t.message(errors.name)}</FieldError>
                             </Field>
                             <Field data-invalid={!!errors.email}>
-                                <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
+                                <FieldLabel htmlFor="email" required>
+                                    {t('common.email')}
+                                </FieldLabel>
                                 <Input
                                     id="email"
                                     name="email"

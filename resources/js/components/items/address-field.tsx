@@ -10,12 +10,15 @@ import { domainOf, typedUrl } from '@/lib/web-address';
 /** The two fields of a web address: the address, and the text to show in its place, side by side when there is room. */
 export function AddressField({
     id,
+    required,
     value,
     onChange,
     errors,
 }: {
     /** The id of the address; the label of the property has the id `<id>-label`. */
     id: string;
+    /** Whether the address is, which the label of the property shows. */
+    required: boolean;
     value: AddressDraft;
     onChange: (value: AddressDraft) => void;
     /** Already translated. */
@@ -49,15 +52,15 @@ export function AddressField({
     return (
         <div className="@container/address min-w-0">
             <div className="grid gap-x-3 gap-y-2.5 @sm/address:grid-cols-2">
-                {part('url', id, t('items.address'), { inputMode: 'url', autoCapitalize: 'none', spellCheck: false })}
-                {part(
-                    'text',
-                    `${id}-text`,
-                    `${t('items.address_text')} – ${t('common.optional').toLocaleLowerCase()}`,
-                    {
-                        placeholder: url ? domainOf(url) : undefined,
-                    },
-                )}
+                {part('url', id, t('items.address'), {
+                    'aria-required': required,
+                    inputMode: 'url',
+                    autoCapitalize: 'none',
+                    spellCheck: false,
+                })}
+                {part('text', `${id}-text`, t('items.address_text'), {
+                    placeholder: url ? domainOf(url) : undefined,
+                })}
             </div>
         </div>
     );

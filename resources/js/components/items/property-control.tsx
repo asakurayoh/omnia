@@ -30,7 +30,7 @@ type Props = {
  */
 export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid, align }: Props) {
     const t = useTranslation();
-    const field = { id, 'aria-label': label, 'aria-invalid': invalid };
+    const field = { id, 'aria-label': label, 'aria-required': property.required, 'aria-invalid': invalid };
 
     switch (property.kind) {
         case 'entity':
@@ -41,6 +41,7 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     label={label}
                     value={value}
                     onChange={onChange}
+                    required={property.required}
                     invalid={invalid}
                 />
             );
@@ -52,6 +53,7 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                     value={value ?? ''}
                     onChange={onChange}
                     precision={property.rules?.precision}
+                    required={property.required}
                     invalid={invalid}
                     align={align}
                 />
@@ -95,6 +97,7 @@ export function PropertyControl({ property, id, name, label, value, onChange, on
                         onValueChange={(choice) => choice && onChange(choice === 'unset' ? null : choice)}
                         aria-label={label}
                         aria-labelledby={label ? undefined : `${id}-label`}
+                        aria-required={property.required}
                         aria-invalid={invalid}
                     >
                         {choices.map(({ choice, label }) => (

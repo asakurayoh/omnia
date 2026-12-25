@@ -119,17 +119,10 @@ export function ValueField({
             <FieldLabel
                 id={`${id}-label`}
                 htmlFor={property.kind === 'boolean' ? undefined : id}
+                required={property.required}
                 className={cn(beside && '@md/field-group:pt-2')}
             >
-                <span>
-                    {property.label}
-                    {!property.required && (
-                        <>
-                            {' '}
-                            <span className="text-muted-foreground font-normal">– {t('common.optional')}</span>
-                        </>
-                    )}
-                </span>
+                {property.label}
             </FieldLabel>
             {Array.isArray(value) ? (
                 <EntityRows
@@ -151,6 +144,7 @@ export function ValueField({
             ) : property.kind === 'url' ? (
                 <AddressField
                     id={id}
+                    required={property.required}
                     value={isWebAddress(value) ? value : { url: '', text: '' }}
                     onChange={(changed) => setValue(property.id, changed)}
                     errors={{

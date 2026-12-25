@@ -155,6 +155,9 @@ function GoogleSetting({ google }: { google: Google }) {
 function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }) {
     const t = useTranslation();
     const { shake, ...shaking } = useShake();
+    // Saved empty, the form leaves Google sign-in off; anything in it needs the whole client.
+    const [filled, setFilled] = useState(!!google.clientId || !!google.domain);
+    const secretRequired = filled && !google.hasSecret;
 
     return (
         <Form
@@ -164,6 +167,13 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
             onError={shake}
             // A new save hides a shake still playing, which then never ends on its own.
             onStart={shaking.onAnimationEnd}
+            onChange={(event) =>
+                setFilled(
+                    [...new FormData(event.currentTarget).values()].some(
+                        (value) => typeof value === 'string' && value.trim() !== '',
+                    ),
+                )
+            }
             className="flex min-h-0 flex-1 flex-col"
         >
             {({ errors, processing, isDirty }) => (
@@ -179,7 +189,9 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                                 </FieldDescription>
                                 <FieldGroup>
                                     <Field data-invalid={!!errors.client_id}>
-                                        <FieldLabel htmlFor="client_id">{t('settings.client_id')}</FieldLabel>
+                                        <FieldLabel htmlFor="client_id" required={filled}>
+                                            {t('settings.client_id')}
+                                        </FieldLabel>
                                         <Input
                                             id="client_id"
                                             name="client_id"
@@ -187,18 +199,22 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                                             autoComplete="off"
                                             spellCheck={false}
                                             className="font-mono"
+                                            aria-required={filled}
                                             aria-invalid={!!errors.client_id}
                                         />
                                         <FieldError>{t.message(errors.client_id)}</FieldError>
                                     </Field>
                                     <Field data-invalid={!!errors.client_secret}>
-                                        <FieldLabel htmlFor="client_secret">{t('settings.client_secret')}</FieldLabel>
+                                        <FieldLabel htmlFor="client_secret" required={secretRequired}>
+                                            {t('settings.client_secret')}
+                                        </FieldLabel>
                                         <Input
                                             id="client_secret"
                                             name="client_secret"
                                             type="password"
                                             autoComplete="off"
                                             placeholder={google.hasSecret ? '••••••••••••' : undefined}
+                                            aria-required={secretRequired}
                                             aria-invalid={!!errors.client_secret}
                                         />
                                         <FieldDescription>
@@ -209,14 +225,7 @@ function GoogleForm({ google, onSaved }: { google: Google; onSaved: () => void }
                                         <FieldError>{t.message(errors.client_secret)}</FieldError>
                                     </Field>
                                     <Field data-invalid={!!errors.domain}>
-                                        <FieldLabel htmlFor="domain">
-                                            <span>
-                                                {t('settings.domain')}{' '}
-                                                <span className="text-muted-foreground font-normal">
-                                                    – {t('common.optional')}
-                                                </span>
-                                            </span>
-                                        </FieldLabel>
+                                        <FieldLabel htmlFor="domain">{t('settings.domain')}</FieldLabel>
                                         <Input
                                             id="domain"
                                             name="domain"

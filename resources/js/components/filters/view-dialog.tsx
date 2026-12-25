@@ -60,7 +60,9 @@ function ViewForm({ target, onSaved }: { target: ViewDialogTarget; onSaved: () =
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
             <FormDialogBody>
                 <Field data-invalid={!!form.errors.name}>
-                    <FieldLabel htmlFor={id}>{t('views.name')}</FieldLabel>
+                    <FieldLabel htmlFor={id} required>
+                        {t('views.name')}
+                    </FieldLabel>
                     <Input
                         id={id}
                         value={form.data.name}
@@ -69,6 +71,7 @@ function ViewForm({ target, onSaved }: { target: ViewDialogTarget; onSaved: () =
                         maxLength={255}
                         autoComplete="off"
                         autoFocus
+                        aria-required
                         aria-invalid={!!form.errors.name}
                     />
                     <FieldError>{t.message(form.errors.name)}</FieldError>
