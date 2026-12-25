@@ -213,10 +213,10 @@ async fn fill() -> laravel::Result<User> {
                 "label": "Author", "slug": "author", "kind": "entity", "required": false,
                 "entity_type_id": authors.id, "multiple": true,
             },
-            { "label": "Year", "slug": "year", "kind": "number", "required": false },
+            { "label": "Year", "slug": "year", "kind": "number", "required": false, "sortable": true },
             {
                 "label": "Publisher", "slug": "publisher", "kind": "entity", "required": false,
-                "entity_type_id": publishers.id,
+                "entity_type_id": publishers.id, "sortable": true,
             },
             { "label": "Summary", "slug": "summary", "kind": "long_text", "required": false },
             { "label": "Read", "slug": "read", "kind": "boolean", "required": false },

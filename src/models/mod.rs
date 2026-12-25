@@ -16,6 +16,7 @@ mod item_type;
 mod item_type_property;
 mod layout;
 mod link;
+mod list_preference;
 mod merge;
 pub mod permissions;
 mod property;
@@ -23,6 +24,7 @@ mod records;
 mod rules;
 mod setting;
 mod shared_property;
+mod sort_order;
 mod titles;
 mod user;
 mod values;
@@ -38,7 +40,10 @@ pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
 pub use filters::{NumberFilter, PropertyFilters, SentFilters};
 pub use formats::Formats;
-pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
+pub use header::{
+    EntryFields, HeadedType, Header, HeaderEntry, HeaderFields, HeaderTemplate, Heading, SubtitlePosition,
+    TemplateFields,
+};
 pub use image::Image;
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
 pub use item::{Item, ItemFactory, ItemPolicy};
@@ -46,15 +51,17 @@ pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
+pub use list_preference::{List, ListPreference};
 pub use merge::Merge;
 pub use property::{
     AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty,
-    named, named_fields,
+    changes_format, named, named_fields,
 };
 pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
+pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};
 pub use titles::Titles;
 pub use user::{Theme, User, UserFactory};
 pub use values::{

@@ -242,5 +242,22 @@
         "values": { "name": "Dune", "born": "1965-08", "authors": ["frank"] },
         "entities": { "frank": { "title": "Frank Herbert", "values": { "born": "1920-10-08" } } },
         "title": "Dune (August 1965) by October 8, 1920"
+    },
+    {
+        "case": "the subtitle comes from the same template, with its affixes, formats and entities",
+        "templates": [
+            { "title": [{ "property": "number" }], "subtitle": [{ "property": "alias" }] },
+            {
+                "title": [{ "property": "name" }],
+                "subtitle": [
+                    { "property": "born", "prefix": "(", "suffix": ")" },
+                    { "property": "authors", "prefix": "by " }
+                ]
+            }
+        ],
+        "values": { "name": "Dune", "born": "1965-08", "authors": ["frank"] },
+        "entities": { "frank": { "title": "Frank Herbert", "values": {} } },
+        "title": "Dune",
+        "subtitle": "(August 1965) by Frank Herbert"
     }
 ]

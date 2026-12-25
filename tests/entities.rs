@@ -1,6 +1,6 @@
 use app::models::{
-    Entity, EntityType, EntityTypeProperty, Gender, Header, HeaderEntry, HeaderTemplate, LinkedEntities, LogName,
-    PropertyKind, User,
+    Entity, EntityType, EntityTypeProperty, Gender, Header, HeaderEntry, HeaderTemplate, Heading, LinkedEntities,
+    LogName, PropertyKind, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -64,9 +64,9 @@ async fn entity(
 ) -> laravel::Result<Entity> {
     let values = values_of(properties, values);
     let values: app::models::PropertyValues = serde_json::from_value(values)?;
-    let title = entity_type.header.title(&values, &LinkedEntities::new());
+    let Heading { title, subtitle } = entity_type.header.heading(&values, &LinkedEntities::new());
 
-    create!(Entity::factory() { entity_type_id: entity_type.id, values, title }).await
+    create!(Entity::factory() { entity_type_id: entity_type.id, values, title, subtitle }).await
 }
 
 /// Entities with only a name.
@@ -187,7 +187,7 @@ async fn a_type_shows_30_entities_per_page_in_order_across_pages(app: Applicatio
     app.get("/entities/authors?page=9")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/entities/authors?page=3");
+        .assert_redirect_to("/entities/authors?sort=title&direction=asc&page=3");
 
     Ok(())
 }

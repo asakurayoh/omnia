@@ -13,12 +13,12 @@ use spatie_permission::HasRoles;
 
 use crate::models::filters::{containing, indexed, narrowed};
 use crate::models::rules::searched_number;
+use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     EntityType, EntityTypeProperty, Formats, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, Merge,
-    PropertyFilters, PropertyUses, PropertyValues, User, entity_ids, permissions, records, shown_values, values,
+    PropertyFilters, PropertyUses, PropertyValues, SortOrder, User, entity_ids, permissions, records, shown_values,
+    values,
 };
-
-const PER_PAGE: u64 = 30;
 
 /// The most entities offered at once for a property.
 const OPTIONS: u64 = 20;
@@ -34,6 +34,9 @@ pub struct Entity {
     /// it's untitled. The page renders its own.
     #[serde(skip)]
     pub title: Option<String>,
+    /// The same for its subtitle, which sorts those of the same title.
+    #[serde(skip)]
+    pub subtitle: Option<String>,
     /// Only when its type allows one.
     #[serde(serialize_with = "Image::for_page")]
     pub image: Option<Image>,
@@ -45,23 +48,28 @@ pub struct Entity {
 }
 
 impl Entity {
-    /// A page of the type's entities that match the `filters`, in alphabetical order of their titles, untitled ones
-    /// last. The links to its other pages keep the filters.
-    pub async fn of(entity_type: &EntityType, filters: &PropertyFilters) -> laravel::Result<Paginator<Self>> {
+    /// A page of the type's entities that match the `filters`, in this `order`. The links to its other pages keep both.
+    pub async fn of(
+        entity_type: &EntityType,
+        filters: &PropertyFilters,
+        order: &SortOrder,
+    ) -> laravel::Result<Paginator<Self>> {
         let entities = Self::query().filter(Self::entity_type_id.eq(entity_type.id));
-
-        Ok(filters
+        let entities = filters
             .conditions()
-            .fold(entities, |entities, condition| entities.filter(condition))
-            .order_by(Self::title)
-            .order_by(Self::id)
+            .fold(entities, |entities, condition| entities.filter(condition));
+
+        Ok(order
+            .sort(entities)
             .paginate(PER_PAGE)
             .await?
-            .appends(filters.query()))
+            .appends(filters.query())
+            .appends(order.query()))
     }
 
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
-    /// the digits of a number, in alphabetical order; the first of them all without a search.
+    /// the digits of a number, in the order of their titles, then of their subtitles; the first of them all without a
+    /// search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
         // A title shows an ISBN with hyphens, but a card copies its digits only.
         let number = searched_number(search).map(|number| containing(&number));
@@ -76,15 +84,12 @@ impl Entity {
             narrowed("title_key", search, matches)
         });
 
-        Self::query()
+        let options = Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
             .filter(matches)
-            .filter(!Self::id.is_in(except))
-            .order_by(Self::title)
-            .order_by(Self::id)
-            .limit(OPTIONS)
-            .get()
-            .await
+            .filter(!Self::id.is_in(except));
+
+        SortOrder::title().sort(options).limit(OPTIONS).get().await
     }
 
     /// Each entity that `items` name, by id, with the only values the page needs: the fields that a header or a
@@ -176,21 +181,10 @@ impl Entity {
     }
 
     /// The page of `Entity::of` that holds the entity, without any filter.
-    pub async fn page(&self) -> laravel::Result<u64> {
-        let (id, entity_type) = (self.id.to_string(), self.entity_type_id.to_string());
-        let position: Option<i64> = db::query!(
-            "SELECT position
-             FROM (
-                 SELECT id, row_number() OVER (ORDER BY title, id) AS position
-                 FROM entities
-                 WHERE entity_type_id = {entity_type}
-             ) AS ranked
-             WHERE id = {id}"
-        )
-        .scalar()
-        .await?;
+    pub async fn page(&self, order: &SortOrder) -> laravel::Result<u64> {
+        let entities = Self::query().filter(Self::entity_type_id.eq(self.entity_type_id));
 
-        Ok(position.map_or(1, |position| position.unsigned_abs().div_ceil(PER_PAGE)))
+        order.page_of(self.id, entities).await
     }
 
     /// The title of another entity of the type that is the same as `title`, ignoring case, accents and extra spaces.

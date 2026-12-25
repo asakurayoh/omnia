@@ -5,8 +5,8 @@ use laravel::model::update;
 
 use crate::models::{EntityType, Locale, Setting, Titles};
 
-/// Show the application in another language, dates included: those in the titles of entities are stored in words. The
-/// locks keep the saves of entities waiting: a title in the former language would stay.
+/// Show the application in another language, dates included: those in the titles and the subtitles are stored in words.
+/// The locks keep the saves waiting: a title in the former language would stay.
 pub async fn change(locale: Locale) -> laravel::Result<()> {
     db::transaction(async move |_| {
         EntityType::lock_all().await?;

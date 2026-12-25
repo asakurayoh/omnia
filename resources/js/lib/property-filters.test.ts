@@ -7,6 +7,7 @@ import {
     filtersOf,
     isFilterable,
     isRefusedNumber,
+    isSortable,
     type RangeDraft,
     withMode,
 } from '@/lib/property-filters';
@@ -51,6 +52,23 @@ describe('isFilterable', () => {
         expect([...properties, property('summary', 'long_text'), property('site', 'url')].filter(isFilterable)).toEqual(
             properties,
         );
+    });
+});
+
+describe('isSortable', () => {
+    it('is only what the property says', () => {
+        expect(properties.some(isSortable)).toBe(false);
+        expect(properties.map((property) => ({ ...property, sortable: true })).every(isSortable)).toBe(true);
+    });
+
+    it('is never a long text, a web address, nor several entities', () => {
+        for (const refused of [
+            property('summary', 'long_text', { sortable: true }),
+            property('site', 'url', { sortable: true }),
+            property('authors', 'entity', { sortable: true, multiple: true }),
+        ]) {
+            expect(isSortable(refused)).toBe(false);
+        }
     });
 });
 

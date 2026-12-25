@@ -8,7 +8,8 @@ import { usePropertyFilters } from '@/hooks/use-property-filters';
 import { showDate } from '@/lib/dates';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { isFilterable } from '@/lib/property-filters';
-import type { AppliedFilter, AppliedFilters, Property, TypeName } from '@/types';
+import type { SortedList } from '@/lib/sort-order';
+import type { AppliedFilter, AppliedFilters, ListSort, Property, TypeName } from '@/types';
 
 /** What the chip of a filter says of it: “2018”, “from 2000”, “March 1965 – 1990”, “Yes” or “Frank Herbert”. */
 function wantedText(
@@ -41,69 +42,49 @@ type NameOf = EntityLinks['nameOf'];
 type Props = {
     /** The type of the list, unless it mixes several, which don't have the same properties. */
     type: (TypeName & { properties: Property[] }) | undefined;
+    list: SortedList;
     links: EntityLinks;
     applied: AppliedFilters;
+    sort: ListSort;
+    /** What else the address holds, which a filter or another order keeps. */
+    address?: Record<string, string>;
     /** How many match, on every page. */
     total: number;
     heading: ReactNode;
     children: ReactNode;
 };
 
-/** A list of items or entities, with a filter for each filterable property of their type. */
-export function PropertyFilteredList({ type, links, heading, children, ...props }: Props) {
-    const properties = (type?.properties ?? []).filter(isFilterable);
-    if (!type || properties.length === 0) {
-        return (
-            <div className="flex w-full max-w-prose flex-col gap-6">
-                {heading}
-                {children}
-            </div>
-        );
-    }
+/** A list of items or entities with its order, and a filter for each filterable property of their type. */
+export function PropertyFilteredList({ type, links, applied, total, heading, children, ...address }: Props) {
+    const t = useTranslation();
+    const filters = usePropertyFilters((type?.properties ?? []).filter(isFilterable), { applied, ...address });
+    const hasFilters = filters.properties.length > 0;
 
     return (
         <EntityLinksContext value={links}>
-            <Filtered {...props} type={type} links={links} properties={properties} heading={heading}>
+            <FilteredList
+                heading={heading}
+                sorting={{ sort: filters.sort, onChange: filters.sortBy }}
+                fields={hasFilters && <PropertyFilterFields filters={filters} />}
+                active={filters.properties.flatMap((property) => {
+                    const wanted = applied[property.slug];
+                    if (wanted === undefined) return [];
+                    const value = wantedText(property, wanted, t, links.nameOf);
+
+                    return [
+                        {
+                            key: property.id,
+                            label: t('filters.chip', { name: property.label, value }),
+                            onRemove: () => filters.remove(property),
+                        },
+                    ];
+                })}
+                onClear={filters.clear}
+                results={type && hasFilters ? countText(type, total, t) : undefined}
+                noMatch={type && total === 0 ? noMatchTitle(type, t) : null}
+            >
                 {children}
-            </Filtered>
+            </FilteredList>
         </EntityLinksContext>
-    );
-}
-
-function Filtered({
-    type,
-    links,
-    properties,
-    applied,
-    total,
-    heading,
-    children,
-}: Props & { type: TypeName; properties: Property[] }) {
-    const t = useTranslation();
-    const filters = usePropertyFilters(properties, applied);
-
-    return (
-        <FilteredList
-            heading={heading}
-            fields={<PropertyFilterFields filters={filters} />}
-            active={filters.properties.flatMap((property) => {
-                const wanted = applied[property.slug];
-                if (wanted === undefined) return [];
-                const value = wantedText(property, wanted, t, links.nameOf);
-
-                return [
-                    {
-                        key: property.id,
-                        label: t('filters.chip', { name: property.label, value }),
-                        onRemove: () => filters.remove(property),
-                    },
-                ];
-            })}
-            onClear={filters.clear}
-            results={countText(type, total, t)}
-            noMatch={total === 0 ? noMatchTitle(type, t) : null}
-        >
-            {children}
-        </FilteredList>
     );
 }

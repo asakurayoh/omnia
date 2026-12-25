@@ -1,5 +1,7 @@
 //! The properties that several item types share, each change saved in one transaction. What is common to these types is
-//! copied to the property of each, whose id never changes: no item, header or layout is rewritten.
+//! copied to the property of each, whose id never changes: no header, layout nor value is rewritten.
+
+use std::collections::HashSet;
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -10,7 +12,8 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log::{self, Entry};
 use crate::models::{
-    Item, ItemType, ItemTypeProperty, LogName, PropertyFields, RefusedChange, SharedProperty, TypeProperty,
+    Item, ItemType, ItemTypeProperty, LogName, PropertyFields, RefusedChange, SharedProperty, Titles, TypeProperty,
+    changes_format,
 };
 use crate::support::messages::naming;
 
@@ -59,6 +62,7 @@ pub async fn update(
                 .await?;
         }
 
+        let new_format = changes_format(shared.rules.as_ref(), fields.rules.as_ref());
         let old = shared.clone();
         without_logging(async { update!(shared { ..&fields }).await }).await?;
         let mut logged = Map::new();
@@ -71,11 +75,14 @@ pub async fn update(
             let (required, position) = (property.required, property.position);
             without_logging(property.save_fields(&fields, required, position)).await?;
         }
+        let mut retitled = HashSet::new();
         for mut item_type in item_types {
-            item_type.forget_properties_gone().await?;
+            if item_type.forget_properties_gone().await? || new_format {
+                retitled.insert(item_type.id);
+            }
         }
 
-        Ok(())
+        Titles::hold().await?.refresh_types(&retitled).await
     })
     .await
 }

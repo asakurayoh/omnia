@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
-use app::actions::{activity_log, entities, entity_types, items};
+use app::actions::{activity_log, entities, entity_types, item_types, items};
 use app::models::{
     Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType, PropertyKind, PropertyRules,
     PropertyValues, Setting, TextFormat, User,
@@ -49,6 +49,14 @@ fn loops() -> Application {
 
 fn mutual() -> Application {
     app::testing::committing("mutual")
+}
+
+fn subtitles() -> Application {
+    app::testing::committing("subtitles")
+}
+
+fn item_titles() -> Application {
+    app::testing::committing("item_titles")
 }
 
 fn isbns() -> Application {
@@ -372,6 +380,103 @@ async fn entities_that_link_to_each_other_are_saved_at_the_same_time(app: Applic
         second?;
 
         assert_eq!(json!(Entity::find_or_fail(person.id).await?.title), named);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = subtitles)]
+async fn entities_that_show_each_other_in_their_subtitles_are_saved_at_the_same_time(
+    app: Application,
+) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (people, places) = (entity_type("people").await?, entity_type("places").await?);
+    let (home, owner) = (link(&people, &places).await?, link(&places, &people).await?);
+    for entity_type in [&people, &places] {
+        let header = json!({
+            "subtitle_position": "below",
+            "templates": [{ "title": [{ "property": "name" }], "subtitle": [{ "property": "linked" }] }],
+        });
+        as_console(entity_types::replace_header(
+            &mut entity_type.clone(),
+            serde_json::from_value(header)?,
+        ))
+        .await?;
+    }
+    let (person_name, place_name) = (name_of(&people).await?, name_of(&places).await?);
+    let person = add(&people, [(&person_name, json!("Person"))]).await?;
+    let place = add(&places, [(&place_name, json!("Place"))]).await?;
+
+    for round in 0..ROUNDS {
+        let (person_named, place_named) = (format!("Person {round}"), format!("Place {round}"));
+        let (first, second) = join!(
+            edit(
+                &person,
+                [(&home, json!([place.id])), (&person_name, json!(person_named))]
+            ),
+            edit(
+                &place,
+                [(&owner, json!([person.id])), (&place_name, json!(place_named))]
+            ),
+        );
+        first?;
+        second?;
+
+        for (id, shown) in [(person.id, place_named), (place.id, person_named)] {
+            assert_eq!(Entity::find_or_fail(id).await?.subtitle, Some(shown));
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = item_titles)]
+async fn an_item_never_keeps_the_former_name_of_an_entity(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let user = User::factory().create().await?;
+    let authors = entity_type("authors").await?;
+    let name = name_of(&authors).await?;
+    save_title(&authors, &["name"]).await?;
+    let mut books = ItemType::factory().create().await?;
+    let author = create!(books.properties() {
+        label: "Author",
+        slug: "linked",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(authors.id),
+        position: 0,
+    })
+    .await?;
+    as_console(item_types::replace_header(&mut books, header(&["linked"])?)).await?;
+    let written = |id| HashMap::from([(author.id.to_string(), json!([id]))]);
+
+    for _ in 0..ROUNDS {
+        let renamed = add(&authors, [(&name, json!("Before"))]).await?;
+        let mut item = as_console(items::create(
+            &user,
+            books.id,
+            written(renamed.id).into(),
+            ImageChange::Keep,
+            None,
+        ))
+        .await?;
+        let (added, saved, name_saved) = join!(
+            as_console(items::create(
+                &user,
+                books.id,
+                written(renamed.id).into(),
+                ImageChange::Keep,
+                None,
+            )),
+            as_console(items::update(&mut item, written(renamed.id).into(), ImageChange::Keep)),
+            edit(&renamed, [(&name, json!("After"))]),
+        );
+        saved?;
+        name_saved?;
+
+        for id in [added?.id, item.id] {
+            assert_eq!(Item::find_or_fail(id).await?.title.as_deref(), Some("After"));
+        }
     }
 
     Ok(())

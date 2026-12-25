@@ -13,7 +13,12 @@ export function useFilterDrafts<Drafts, Applied>(
     applied: Applied,
     fields: FilterFields<Drafts, Applied>,
     queryOf: (filters: Applied) => Query,
-): { drafts: Drafts; apply: (changed: Drafts, typing?: boolean) => void } {
+): {
+    drafts: Drafts;
+    apply: (changed: Drafts, typing?: boolean) => void;
+    /** Asks for the list again with the same fields, once `queryOf` writes something else beside them. */
+    refresh: (queryOf: (filters: Applied) => Query) => void;
+} {
     const visit = useFilterVisit();
     const [drafts, setDrafts] = useState(() => fields.draftsOf(applied));
     /** The last filters asked for, until their page is there. */
@@ -28,16 +33,25 @@ export function useFilterDrafts<Drafts, Applied>(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
 
-    const apply = (changed: Drafts, typing?: boolean) => {
-        setDrafts(changed);
-        const filters = fields.filtersOf(changed);
-        if (sameFilters(filters, asked.current ?? applied)) return;
+    const ask = (filters: Applied, query: Query, typing?: boolean) => {
         asked.current = filters;
         const onFinish = () => {
             if (asked.current === filters) asked.current = undefined;
         };
-        visit(queryOf(filters), { typing, onFinish });
+        visit(query, { typing, onFinish });
     };
 
-    return { drafts, apply };
+    const apply = (changed: Drafts, typing?: boolean) => {
+        setDrafts(changed);
+        const filters = fields.filtersOf(changed);
+        if (sameFilters(filters, asked.current ?? applied)) return;
+        ask(filters, queryOf(filters), typing);
+    };
+
+    const refresh = (queryOf: (filters: Applied) => Query) => {
+        const filters = fields.filtersOf(drafts);
+        ask(filters, queryOf(filters));
+    };
+
+    return { drafts, apply, refresh };
 }

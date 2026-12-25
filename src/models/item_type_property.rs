@@ -40,6 +40,9 @@ pub struct ItemTypeProperty {
     /// How the filter of a number starts; the other kinds keep the default.
     #[default]
     pub default_filter: NumberFilter,
+    /// Whether the lists can be sorted by it.
+    #[default]
+    pub sortable: bool,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -70,6 +73,7 @@ impl ItemTypeProperty {
             rules: &fields.rules,
             filterable: fields.is_filterable(),
             default_filter: fields.default_filter,
+            sortable: fields.sortable,
             position,
         })
         .await
@@ -103,6 +107,10 @@ impl TypeProperty for ItemTypeProperty {
 
     fn filterable(&self) -> bool {
         self.filterable
+    }
+
+    fn sortable(&self) -> bool {
+        self.sortable
     }
 
     fn entity_type(&self) -> Option<Ulid> {
@@ -157,6 +165,7 @@ impl TypeProperty for ItemTypeProperty {
             link_value: fields.link_value,
             rules: fields.rules,
             default_filter: fields.default_filter,
+            sortable: fields.sortable,
             position,
         })
         .await?;
@@ -189,6 +198,7 @@ impl ActivityModel for ItemTypeProperty {
             "rules",
             "filterable",
             "default_filter",
+            "sortable",
         ])
     }
 

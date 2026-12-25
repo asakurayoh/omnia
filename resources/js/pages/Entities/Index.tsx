@@ -21,19 +21,20 @@ import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
-import type { AppliedFilters, Entity, EntityType, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, Entity, EntityType, ListSort, Paginator, SharedProps } from '@/types';
 
 type Props = {
     /** With its properties and header. */
     entityType: EntityType;
     /** Every entity type, with its properties and header, for the links of the form. */
     entityTypes: EntityType[];
-    /** In alphabetical order of their titles. */
+    /** In the order of `sort`. */
     entities: Paginator<Entity>;
     /** Those that `entities` link to, by id. */
     linkedEntities: LinkedEntities;
     /** Those that `entities` match. */
     filters: AppliedFilters;
+    sort: ListSort;
     /** How many of the user's own items use each entity of the page, by entity id, without those at 0. */
     ownItemCounts: Record<string, number>;
     /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
@@ -48,6 +49,7 @@ export default function Entities({
     entities,
     linkedEntities,
     filters,
+    sort,
     ownItemCounts,
     itemCounts,
     entityCounts,
@@ -189,7 +191,9 @@ export default function Entities({
                 <PropertyFilteredList
                     type={entityType}
                     links={links}
+                    list={{ entity_type_id: entityType.id }}
                     applied={filters}
+                    sort={sort}
                     total={entities.total}
                     heading={heading}
                 >

@@ -70,6 +70,8 @@ export type Property = {
     filterable?: boolean;
     /** How the filter of a number starts; the other kinds always have `exactly`. */
     default_filter?: NumberFilter;
+    /** Whether the lists can be sorted by it. */
+    sortable?: boolean;
     /** The shared property it uses, if any: all but `required` is then the same for every item type that uses it. */
     shared_property_id?: string | null;
 };
@@ -88,6 +90,17 @@ export type AppliedFilter = string | { from?: string; to?: string };
 
 /** By the slug of their property, in the order of the properties. */
 export type AppliedFilters = Record<string, AppliedFilter>;
+
+export type SortDirection = 'asc' | 'desc';
+
+/** `by` is `title`, `created` or a property, as the address names it. */
+export type SortOrder = { by: string; direction: SortDirection };
+
+/** What a list can be sorted by, with the direction it starts with; without a label, one of the fixed choices. */
+export type SortChoice = SortOrder & { label: string | null; kind: PropertyKind };
+
+/** The order of a list, and all those it can have. */
+export type ListSort = SortOrder & { choices: SortChoice[] };
 
 export type TextFormat = 'isbn' | 'barcode';
 

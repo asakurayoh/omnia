@@ -1,7 +1,7 @@
 //! The entities of each type, shared by every user. Each write loads the entity's type with its properties first: the
 //! values are checked against them, its header gives the title, and the activity log names them (see
-//! `Entity::before_activity_logged`). A write locks every entity type, then the entities its title shows, then the
-//! entity, or the one whose image a new one copies, then those whose title shows it (see `Titles`).
+//! `Entity::before_activity_logged`). A save locks every entity type, then the entity, or the one whose
+//! image a new one copies, then writes the titles that show it (see `Titles`).
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -15,8 +15,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
 use crate::models::{
-    Entity, EntityType, Formats, Image, Item, ItemType, LinkedEntities, LogName, Merge, SentValues, Titles,
-    as_stored_now,
+    Entity, EntityType, Heading, Image, Item, ItemType, LogName, Merge, SentValues, Titles, as_stored_now,
 };
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
@@ -30,11 +29,10 @@ pub async fn create(
     accept_duplicate: bool,
 ) -> laravel::Result<Entity> {
     db::transaction(async move |_| {
-        let titles = Titles::hold().await?;
+        let titles = Titles::lock().await?;
         let Some(entity_type) = titles.get(entity_type_id) else {
             invalid!("entity_type_id" => "errors.invalid");
         };
-        titles.hold_shown(entity_type, &values.fields).await?;
         // Locked where an edit locks its entity, but refused only once the values are right.
         let original = match (&image, copy_image_from) {
             (ImageChange::Keep, Some(id)) if entity_type.allows_image => Some(image_to_copy(entity_type.id, id).await?),
@@ -43,7 +41,7 @@ pub async fn create(
         let values = values::checked(&entity_type.properties, values).await?;
         refuse_image_not_allowed(entity_type, &image)?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
-        let title = titles.title(entity_type, &values).await?;
+        let Heading { title, subtitle } = titles.heading(entity_type, &values).await?;
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
         }
@@ -55,6 +53,7 @@ pub async fn create(
                 entity_type_id: entity_type.id,
                 values,
                 title,
+                subtitle,
                 image,
             })
             .await
@@ -81,8 +80,8 @@ async fn image_to_copy(entity_type: Ulid, id: Ulid) -> laravel::Result<Option<Im
 }
 
 /// Replace the entity's values and apply `image` to its image; its type never changes. Unless `accept_duplicate`, a new
-/// title that another one already has is refused (see [`refuse_duplicate`]). The entities whose title shows this one get
-/// theirs too, even when another already has it.
+/// title that another one already has is refused (see [`refuse_duplicate`]). The items and the entities whose title or
+/// subtitle shows this one get theirs too, even when another already has it.
 pub async fn update(
     entity: &mut Entity,
     values: SentValues,
@@ -90,17 +89,14 @@ pub async fn update(
     accept_duplicate: bool,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        let titles = Titles::hold().await?;
-        if let Some(entity_type) = titles.get(entity.entity_type_id) {
-            titles.hold_shown(entity_type, &values.fields).await?;
-        }
+        let titles = Titles::lock().await?;
         // Read again once its type is locked: a change of the header may just have given it another title. Locked too,
         // or two edits at once would each replace the same image, and leave the files of one behind.
         *entity = Entity::lock(entity.id).await?;
         load_type(entity).await?;
         let values = values::checked(&entity.entity_type.properties, values).await?;
         refuse_image_not_allowed(&entity.entity_type, &image)?;
-        let title = titles.title(&entity.entity_type, &values).await?;
+        let Heading { title, subtitle } = titles.heading(&*entity.entity_type, &values).await?;
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
         }
@@ -108,8 +104,17 @@ pub async fn update(
 
         let mut old = entity.clone();
         old.values = as_stored_now(&entity.entity_type.properties, &entity.values).into();
-        without_logging(async { update!(entity { values, title, image }).await }).await?;
-        // A title can show other values of the entity than its own title does.
+        without_logging(async {
+            update!(entity {
+                values,
+                title,
+                subtitle,
+                image
+            })
+            .await
+        })
+        .await?;
+        // A header can show other values of the entity than its own title does.
         if entity.values != old.values || entity.title != old.title {
             titles.refresh_showing(entity).await?;
         }
@@ -163,7 +168,7 @@ pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
             .lock_for_update()
             .get()
             .await?;
-        let mut kept = Entity::find_or_fail(entity.id).await?;
+        let kept = Entity::find_or_fail(entity.id).await?;
         let deleted = other_to_merge(&kept, other).await?;
 
         let merge = Merge {
@@ -172,9 +177,16 @@ pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
         };
         let items = Item::merge_links(merge).await?;
         let entities = Entity::merge_links(merge).await?;
+        let titles = Titles::read().await?;
+        let without_links = Entity::find_or_fail(kept.id).await?;
+        if without_links.values != kept.values {
+            // Its subtitle may have shown the other one.
+            titles.refresh_own(&without_links).await?;
+        }
         // Its title is that of those that showed the other one.
-        Titles::read().await?.refresh_showing(&kept).await?;
+        titles.refresh_showing(&kept).await?;
 
+        let mut kept = Entity::find_or_fail(kept.id).await?;
         load_type(&mut kept).await?;
         let entity_type = &kept.entity_type;
         Entry::new(LogName::Entities, "merged")
@@ -243,15 +255,13 @@ async fn record(
 ) -> laravel::Result<()> {
     let properties = &entity.entity_type.properties;
 
-    let title = |_: &LinkedEntities, _: &Formats| entity.title.clone();
-
     values::record(
         entity,
         event,
         old,
         properties,
         |written| &written.values,
-        title,
+        entity.title.as_deref(),
         image_event,
     )
     .await

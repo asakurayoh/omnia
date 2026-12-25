@@ -42,11 +42,12 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format, limits or a precision |
 | `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind, and it is always `false` for a `url` |
 | `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
+| `sortable` | Boolean, `false` by default: whether the lists can be [sorted](#sortable) by the property |
 | `position` | The order of the properties within their type |
 
 `shared_properties` (`app::models::SharedProperty`) has the `label`, `slug`, `kind`, `entity_type_id`, `multiple`,
-`link_value`, `rules`, `filterable` and `default_filter` of each [shared property](#shared-properties). Its slug isn't
-unique there, only in the types that use it.
+`link_value`, `rules`, `filterable`, `default_filter` and `sortable` of each [shared property](#shared-properties). Its
+slug isn't unique there, only in the types that use it.
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
@@ -214,7 +215,8 @@ in [items](items.md#rules-of-a-property).
 New rules change no value. A precision can't be fixed [while dates have another one](#when-items-use-a-property). The
 values that the other rules refuse stay, and show, until the next save of their item or entity, which must correct them.
 One refused for its format only can also stay as it is (see [saving despite the
-format](items.md#saving-despite-the-format)). A new format gives entities their new [titles](entities.md#the-title).
+format](items.md#saving-despite-the-format)). A new format gives items and entities their new
+[titles](entities.md#the-title).
 
 ### Precision of a date
 
@@ -234,7 +236,7 @@ doesn't say:
   and `showDate` (`resources/js/lib/dates.ts`) on the other. Both run the cases of `tests/fixtures/dates.json`: add
   yours there when you change a rule.
 - **The titles that show a date are computed again when the language changes** (`actions::language::change`), since
-  the title of an entity is [stored](entities.md#the-title).
+  the titles and the subtitles are [stored](entities.md#the-title).
 
 ### Formats
 
@@ -288,8 +290,8 @@ The [scheduler](help/en/server-reference.md#processes) runs it every week, and `
   and leaves the table and the titles as they were.
 - **The table is replaced only when its ranges changed,** whatever the date of the file. The first update always counts as
   a change.
-- **The [titles of entities](entities.md#the-title) that show an ISBN are computed again** in the same transaction,
-  under the [locks](entity-types.md#locks) that a change of a header takes. No stored ISBN changes.
+- **The [titles and the subtitles](entities.md#the-title) that show an ISBN are computed again** in the same
+  transaction, under the [locks](entity-types.md#locks) that a change of a header takes. No stored ISBN changes.
 
 To refresh the copy that Omnia ships with, run `ddev laravel isbn:update`, then replace the file with the table it saved:
 
@@ -405,6 +407,21 @@ which.
 `check_rules` resets it to `exactly` for the other kinds. A number that is no longer filterable keeps it, though the
 dialog hides it: the choice is back once the number is filterable again.
 
+## Sortable
+
+**Sortable** says whether the [lists](items.md#sort-order) can be sorted by a property. It's unchecked until an
+administrator checks it, whatever the kind, and `false` when a request leaves it out:
+
+| Kind | Sortable |
+| --- | --- |
+| `text`, `number`, `boolean`, `date` | When checked |
+| `entity` | When checked, but never with **Several values**, which have no single title to sort by |
+| `long_text`, `url` | Never |
+
+A property that can't be sortable has no checkbox (`canBeSortable`, in `resources/js/lib/property-filters.ts`), and
+`check_rules` makes it `false` whatever the request says (`PropertyKind::fits_sort`). So a property that starts to link
+to several entities loses it. The lists sorted by it go back to their first order.
+
 ## Shared properties
 
 A shared property is defined once, for any item type to use, like the **Year** of books, records and films. Its section
@@ -412,7 +429,7 @@ is under the types, on the same page; entity types share none.
 
 | Common to every type that uses it | Each type's own |
 | --- | --- |
-| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, **Filterable**, the default filter | **Required**, the order, the place in the header and on the card |
+| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, **Filterable**, the default filter, **Sortable** | **Required**, the order, the place in the header and on the card |
 
 Each type that uses it has a row in `item_type_properties`, with its own id and **a copy of what is common**. Items,
 headers and layouts only know that id, so sharing a property, adding it to a type or no longer sharing it rewrites none
@@ -487,10 +504,10 @@ uses the property.
 ### Locks
 
 Every transaction takes its locks in the same order, so that none blocks another: the shared properties, by id, then the
-item types, by id (`ItemType::hold`), then the [entity types and their entities](entity-types.md#locks). A change of a
-shared property locks it and every type that uses it. A type's save takes a shared lock on the shared properties it
-names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile. A new order of the types,
-and a [merge of two entities](entities.md#merging-two-entities), lock every item type (`ItemType::lock_all`).
+item types, by id (`ItemType::hold`), then the [entity types, the entities and the items](entity-types.md#locks). A
+change of a shared property locks it and every type that uses it. A type's save takes a shared lock on the shared
+properties it names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile. A new order of
+the types, and a [merge of two entities](entities.md#merging-two-entities), lock every item type (`ItemType::lock_all`).
 
 ## Deleting a type
 
@@ -617,8 +634,8 @@ and `ConvertEmptyStringsToNull` (`::except`); a new input that needs its spaces 
 
 `resources/js/lib/item-header.ts` holds the rendering and the fallback generator, shared by the header preview, the item
 cards of **My collection** (see [items](items.md#the-page)) and the [entities](entities.md#the-page-of-a-type), so they
-always agree. Its Vitest unit tests run with `ddev npm test`. The server renders titles too, to sort entities: a change
-of these rules also goes in `Header::title` (see [the title of an entity](entities.md#the-title)).
+always agree. Its Vitest unit tests run with `ddev npm test`. The server renders titles and subtitles too, to sort the
+lists: a change of these rules also goes in `Header::heading` (see [the title of an entity](entities.md#the-title)).
 
 - **Selection.** Templates are tried in order. A template is usable only when every property in its title and its
   subtitle has a value; the first usable one is rendered. When none is, the item shows “Untitled {singular}”
@@ -638,7 +655,7 @@ of these rules also goes in `Header::title` (see [the title of an entity](entiti
   the affixes of the entry are normal when it has fields. `HeaderText` (`resources/js/components/header-text.tsx`)
   formats them, on the cards, in the lists of entities and in the editor's preview and examples; its look is in the
   [design rules](design.md#cards-and-headings). Where a title is plain text, like a dialog's title, a picker's option or
-  a toast, `plainText` joins them. The server only makes plain text, so `Header::title` ignores `secondary`.
+  a toast, `plainText` joins them. The server only makes plain text, so `Header::heading` ignores `secondary`.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the

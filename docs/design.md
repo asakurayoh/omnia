@@ -337,8 +337,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the sentence and the button are enough.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
   button in the page header. It doesn't move when the list is reordered. A list with an order of its own is the
-  exception, newest first like **My collection** or alphabetical like the entities: a new item doesn't go at the end,
-  where the dashed box would sit, so a button in the page header, at the right of the title, adds instead
+  exception, like the lists that a user [sorts](#sort-order): a new item doesn't go at the end, where the dashed box
+  would sit, so a button in the page header, at the right of the title, adds instead
   (`flex flex-wrap items-end justify-between gap-4` around the `h1` and the button).
 - **Cards that lead to pages,** like the types on **Entities**, are each one whole link: a `Card` in a `Link`, with a
   muted chevron at its right and no button. A long name wraps.
@@ -366,10 +366,26 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   **Available properties**, keeps them compact. The item being dragged keeps its compact size, and its drop position
   shows as a dashed outline.
 
+## Sort order
+
+`FilteredList` also gives a list its order, when the user can change it: items and entities have one, the activity log
+doesn't.
+
+- **From `lg` up,** it's at the top of the column, above the [filters](#filters) and a separator, or alone for a list
+  without filters. Two selects are joined into one control with `ButtonGroup`: what to sort by takes two thirds, under
+  the **Sort by** label, then the direction, whose name is only for screen readers (`SortFields`).
+- **Below `lg`,** one small select at the right of the **Filters** button has every choice in both directions, without
+  group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). A long choice is cut with an ellipsis rather
+  than widen the page.
+- **The words fit what is sorted:** **A to Z**, **0 to 9**, **Newest** or **Oldest**, and for a yes/no the value that
+  comes first, **Yes** or **No**. Another choice starts in its usual direction, which is the first of the two.
+- **It applies at once,** goes back to the first page, stays in the address and in the page links, and is
+  [remembered](items.md#the-order-each-user-chose) for the next visits.
+
 ## Filters
 
 `FilteredList` (`resources/js/components/filters/filtered-list.tsx`) gives a list of cards, a table or
-[events](#events) its filters:
+[events](#events) its filters, under its [order](#sort-order) when it has one:
 
 - **From `lg` up,** they are in a column of 240 px at the right of the list, titled **Filters**, with **Clear all** once
   one is active. The list takes the rest of the width.
@@ -400,8 +416,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   column's header is for screen readers only (`sr-only`). The first column takes the rest of the width; it shows a title
   in medium weight with its subtitle in muted text (`CardHeading` with `inRow`), and breaks a long word
   (`wrap-anywhere`) rather than push the actions out. Such a list sits in a column of reading width, `w-full
-  max-w-prose` around the title, its button, the table and the page links, or beside its [filters](#filters), like the
-  entities.
+  max-w-prose` around the title, its button, the table and the page links, or beside its [order](#sort-order) and its
+  [filters](#filters), like the entities.
 - **On a phone, a row that can have more than two actions** keeps the first one, as its icon alone, like the pencil of
   **Edit**. A button with three vertical dots opens the others in a `DropdownMenu`, each with its icon and label, the
   destructive one last, in red. An action the user can't take isn't in it. `EntityActions`

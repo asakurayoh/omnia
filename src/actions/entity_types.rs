@@ -119,7 +119,7 @@ pub async fn update(
 /// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
 /// that deletes the values of more entities than `delete_values` accepts is refused. A property that another type
 /// shows, in its header or on its cards, and that is deleted or no longer fits there, leaves them too, which needs the
-/// property's id in `remove_fields`. The entities get the titles that all this makes.
+/// property's id in `remove_fields`. The entities, and the items, get the titles that all this makes.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
     properties: Vec<PropertyFields>,
@@ -162,8 +162,7 @@ pub async fn replace_properties(
 
 /// Take the fields that were in `choices` and that the type no longer offers out of the headers and the layouts of the
 /// item types and of the other entity types. It's refused unless `accepted` has them all, with an error on
-/// `shown_fields.<property id>`, so that the page asks before sending it again. Returns the entity types whose header
-/// changed.
+/// `shown_fields.<property id>`, so that the page asks before sending it again. Returns the types whose header changed.
 async fn forget_fields_gone(
     entity_type: &EntityType,
     choices: &FieldChoices,
@@ -198,10 +197,12 @@ async fn forget_fields_gone(
         return Err(refused.into());
     }
 
-    for mut item_type in item_types {
-        item_type.forget_properties_gone().await?;
-    }
     let mut changed = HashSet::new();
+    for mut item_type in item_types {
+        if item_type.forget_properties_gone().await? {
+            changed.insert(item_type.id);
+        }
+    }
     for mut entity_type in entity_types {
         if entity_type.forget_properties_gone().await? {
             changed.insert(entity_type.id);

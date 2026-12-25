@@ -38,6 +38,7 @@ const fieldLabels: Record<string, TranslationKey> = {
     precision: 'properties.precision',
     filterable: 'properties.filterable',
     default_filter: 'properties.default_filter',
+    sortable: 'properties.sortable',
     allows_image: 'entity_types.allows_image',
     locale: 'setup.language',
     google_client_id: 'activity.field_google_client_id',
@@ -387,6 +388,12 @@ export function details(
                 field: t(fieldLabels.default_filter),
                 value: value('default_filter', property.default_filter),
             }),
+        );
+    }
+
+    if (property.sortable === true) {
+        notes.push(
+            t('activity.field_value', { field: t(fieldLabels.sortable), value: value('sortable', property.sortable) }),
         );
     }
 

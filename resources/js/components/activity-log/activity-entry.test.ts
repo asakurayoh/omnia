@@ -616,6 +616,19 @@ describe('details', () => {
         expect(lines(added('exactly'))).toEqual([]);
     });
 
+    it('says whether a property is sortable when it changes, or when an added one is', () => {
+        const property = (fields: Partial<ActivityEntry>) =>
+            entry({ log: 'item_types', subject_type: 'item_type_property', ...fields });
+        const added = (sortable: boolean) =>
+            property({ event: 'created', changes: { attributes: { kind: 'text', sortable } } });
+
+        expect(lines(property({ changes: { old: { sortable: false }, attributes: { sortable: true } } }))).toEqual([
+            'Sortable: [-No-]{+Yes+}',
+        ]);
+        expect(lines(added(true))).toEqual(['Sortable: Yes']);
+        expect(lines(added(false))).toEqual([]);
+    });
+
     it('says whether a property is filterable when it changes, or when an added one isn’t as its kind usually is', () => {
         const property = (fields: Partial<ActivityEntry>) =>
             entry({ log: 'item_types', subject_type: 'item_type_property', ...fields });

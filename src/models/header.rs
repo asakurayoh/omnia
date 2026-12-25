@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use crate::models::entity_field::{check_affixes, join, value_text};
 use crate::models::values::is_empty;
-use crate::models::{EntityField, FieldChoices, Link, LinkedEntities, NamedProperty, PropertyValues, TypeProperty};
+use crate::models::{
+    EntityField, FieldChoices, Formats, Link, LinkedEntities, NamedProperty, PropertyValues, TypeProperty, shown_values,
+};
 use crate::support::messages::naming;
 
 /// How the items, or the entities, of a type present themselves: the first template whose properties all have a value
@@ -51,34 +53,76 @@ pub struct HeaderEntry {
     pub fields: Vec<EntityField>,
 }
 
-/// The most characters of a title, so that it fits in an index whatever its characters: PostgreSQL refuses an index
-/// entry over 2,704 bytes.
+/// The title and the subtitle of an item or an entity, as texts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Heading {
+    /// `None` when it's untitled.
+    pub title: Option<String>,
+    pub subtitle: Option<String>,
+}
+
+/// A type whose header gives its items, or its entities, their title and their subtitle.
+pub trait HeadedType {
+    type Property: TypeProperty;
+
+    fn id(&self) -> Ulid;
+    fn header(&self) -> &Header;
+
+    /// Its properties, which are loaded.
+    fn own_properties(&self) -> &[Self::Property];
+
+    /// What its header gives to an item or an entity with these `values`, which link to `linked`, in the formats of its
+    /// properties.
+    fn heading_of(&self, values: &PropertyValues, linked: &LinkedEntities, formats: &Formats) -> Heading {
+        self.header()
+            .heading(&shown_values(self.own_properties(), values, formats), linked)
+    }
+}
+
+/// The most characters of a title, or of a subtitle, so that it fits in an index whatever its characters: PostgreSQL
+/// refuses an index entry over 2,704 bytes.
 const TITLE_LENGTH: usize = 500;
 
 impl Header {
-    /// The title of an item or an entity with these `values`, which link to `entities`, from the first template
-    /// whose properties all have one, or `None` when it's untitled. The page renders it with the same rules, in
-    /// `resources/js/lib/item-header.ts`, but whole; both are tested against `tests/fixtures/header-titles.json`.
-    /// An untitled entity has no text here, so the title does without it, and there is none when nothing else is in it:
+    /// The title and the subtitle of an item or an entity with these `values`, which link to `entities`, from the first
+    /// template whose properties all have one; neither when none is usable. The page renders them with the same rules,
+    /// in `resources/js/lib/item-header.ts`, but whole; both are tested against `tests/fixtures/header-titles.json`. An
+    /// untitled entity has no text here, so the title does without it, and there is none when nothing else is in it:
     /// only the page can say “Untitled author”.
-    pub fn title(&self, values: &PropertyValues, entities: &LinkedEntities) -> Option<String> {
-        let template = self.templates.iter().find(|template| template.is_usable(values))?;
-        let title = join(
-            template
-                .title
-                .iter()
-                .filter_map(|entry| entry.text(values.get(&entry.property), entities)),
-        );
+    pub fn heading(&self, values: &PropertyValues, entities: &LinkedEntities) -> Heading {
+        let Some(template) = self.templates.iter().find(|template| template.is_usable(values)) else {
+            return Heading::default();
+        };
+        let text = |zone: &[HeaderEntry]| -> Option<String> {
+            let text = join(
+                zone.iter()
+                    .filter_map(|entry| entry.text(values.get(&entry.property), entities)),
+            );
 
-        (!title.is_empty()).then(|| title.chars().take(TITLE_LENGTH).collect())
+            (!text.is_empty()).then(|| text.chars().take(TITLE_LENGTH).collect())
+        };
+
+        Heading {
+            title: text(&template.title),
+            subtitle: text(&template.subtitle),
+        }
+    }
+
+    /// The entries of the titles and the subtitles of every template.
+    fn entries(&self) -> impl Iterator<Item = &HeaderEntry> {
+        self.templates
+            .iter()
+            .flat_map(|template| template.title.iter().chain(&template.subtitle))
     }
 
     /// The fields that the templates show of the entities they link to; one may be there several times.
     pub fn fields(&self) -> impl Iterator<Item = &EntityField> {
-        self.templates
-            .iter()
-            .flat_map(|template| template.title.iter().chain(&template.subtitle))
-            .flat_map(|entry| &entry.fields)
+        self.entries().flat_map(|entry| &entry.fields)
+    }
+
+    /// Whether a template has `property`.
+    pub fn shows(&self, property: Ulid) -> bool {
+        self.entries().any(|entry| entry.property == property)
     }
 
     /// Whether the title of a template has `property`.
@@ -89,9 +133,9 @@ impl Header {
             .any(|entry| entry.property == property)
     }
 
-    /// Whether the title of a template has one of `properties`, or shows one of an entity it links to.
-    pub fn titles_show_any(&self, properties: &HashSet<Ulid>) -> bool {
-        self.templates.iter().flat_map(|template| &template.title).any(|entry| {
+    /// Whether a template has one of `properties`, or shows one of an entity it links to.
+    pub fn shows_any(&self, properties: &HashSet<Ulid>) -> bool {
+        self.entries().any(|entry| {
             properties.contains(&entry.property)
                 || entry.fields.iter().any(|field| properties.contains(&field.property))
         })

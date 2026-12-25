@@ -28,15 +28,17 @@ const FILL = `
            jsonb_build_object(${author('name')}, name, ${author('birth-year')}, 1900 + n % 100), name, now(), now()
     FROM (SELECT n, CASE n WHEN 12345 THEN 'Zoltan Quixley' ELSE 'Author ' || md5(n::text) END AS name
           FROM generate_series(1, 20000) AS n) AS named;
-    INSERT INTO items (id, user_id, item_type_id, "values", created_at, updated_at)
+    INSERT INTO items (id, user_id, item_type_id, "values", title, subtitle, created_at, updated_at)
     SELECT ${id('item', 'n')}, CASE WHEN n % 10 = 0 THEN (SELECT max(id) FROM users) ELSE 1 END, (SELECT id FROM books),
            jsonb_build_object(
-               ${book('title')}, CASE n WHEN 54321 THEN 'Zanzibar Nights' ELSE 'Book ' || md5(n::text) END,
+               ${book('title')}, title,
                ${book('year')}, 1900 + n % 120,
                ${book('author')}, jsonb_build_array(${id('entity', '(n % 20000 + 1)')})
            ),
+           title, 'Author ' || md5((n % 20000 + 1)::text) || ' (' || 1900 + n % 120 || ')',
            now() - n * interval '1 minute', now()
-    FROM generate_series(1, 100000) AS n;
+    FROM (SELECT n, CASE n WHEN 54321 THEN 'Zanzibar Nights' ELSE 'Book ' || md5(n::text) END AS title
+          FROM generate_series(1, 100000) AS n) AS titled;
     VACUUM ANALYZE;`;
 
 const psql = (database, sql) =>
@@ -136,6 +138,11 @@ try {
     const pages = {
         'The collection': '/',
         'The items of a type': '/collection/books',
+        'The items of a type, by title': '/collection/books?sort=title',
+        'The items of a type, by title from Z': '/collection/books?sort=title&direction=desc',
+        'The items of a type, by year': '/collection/books?sort=year',
+        // The slowest order: the title of the entity of each item.
+        'The items of a type, by publisher': '/collection/books?sort=publisher',
         'The items of an entity': `/?entity=${entity}`,
         'A search for a text found in one item': '/collection/books?filters[title]=zanzibar',
         // The slowest search: no index for one letter, and every title is compared to its end.

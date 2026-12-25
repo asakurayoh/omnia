@@ -436,6 +436,66 @@ async fn the_titles_that_showed_the_entity_deleted_show_the_one_kept(app: Applic
 }
 
 #[laravel::test]
+async fn the_headings_stored_no_longer_show_the_entity_deleted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let (countries, name, _) = entity_type("Countries", None).await?;
+    let neighbour = create!(countries.properties() {
+        label: "Neighbour",
+        slug: "neighbour",
+        kind: PropertyKind::Entity,
+        required: false,
+        linked_entity_type_id: Some(countries.id),
+        multiple: true,
+        position: 1,
+    })
+    .await?;
+    let shows = |title: Ulid, subtitle: Ulid| -> laravel::Result<Header> {
+        let part = |property: Ulid| json!([{ "property": property, "prefix": "", "suffix": "" }]);
+
+        Ok(serde_json::from_value(json!({
+            "subtitle_position": "below",
+            "templates": [
+                { "title": part(title), "subtitle": part(subtitle) },
+                { "title": part(title), "subtitle": [] },
+            ],
+        }))?)
+    };
+    let header = shows(name, neighbour.id)?;
+    update!(EntityType::query().filter(EntityType::id.eq(countries.id)) { header }).await?;
+    let deleted = entity(&countries, "USA", [(name, json!("USA"))]).await?;
+    let kept = create!(Entity::factory() {
+        entity_type_id: countries.id,
+        title: Some("United States"),
+        subtitle: Some("USA"),
+        values: PropertyValues::from([(name, json!("United States")), (neighbour.id, json!([deleted.id]))]),
+    })
+    .await?;
+
+    let item_type = ItemType::factory().create().await?;
+    let link = item_link(&item_type, "country", &countries, None).await?;
+    let header = shows(link.id, link.id)?;
+    update!(ItemType::query().filter(ItemType::id.eq(item_type.id)) { header }).await?;
+    let item = create!(Item::factory() {
+        item_type_id: item_type.id,
+        title: Some("USA"),
+        subtitle: Some("USA"),
+        values: PropertyValues::from([(link.id, json!([deleted.id]))]),
+    })
+    .await?;
+
+    merge(&app, &admin, &kept, &deleted).await.assert_redirect();
+
+    let kept = Entity::find_or_fail(kept.id).await?;
+    assert_eq!(kept.title.as_deref(), Some("United States"));
+    assert_eq!(kept.subtitle, None);
+    let item = Item::find_or_fail(item.id).await?;
+    assert_eq!(item.title.as_deref(), Some("United States"));
+    assert_eq!(item.subtitle.as_deref(), Some("United States"));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn only_the_files_of_the_entity_deleted_go(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let admin = User::factory().admin().create().await?;

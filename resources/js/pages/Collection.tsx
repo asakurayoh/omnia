@@ -18,7 +18,7 @@ import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import type { AppliedFilters, Entity, EntityType, Item, ItemType, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, Entity, EntityType, Item, ItemType, ListSort, Paginator, SharedProps } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
 
@@ -31,12 +31,13 @@ type Props = {
     itemTypes: ItemType[];
     /** Every entity type, with its properties and header. */
     entityTypes: EntityType[];
-    /** A page of the user's items, newest first. */
+    /** A page of the user's items, in the order of `sort`. */
     items: Paginator<Item>;
     /** The entities of `items`, and `entity`, by id. */
     linkedEntities: LinkedEntities;
     /** Those that `items` match, on the page of a type. */
     filters: AppliedFilters;
+    sort: ListSort;
 };
 
 export default function Collection({
@@ -47,6 +48,7 @@ export default function Collection({
     items,
     linkedEntities,
     filters,
+    sort,
 }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, linkedEntities);
@@ -165,7 +167,10 @@ export default function Collection({
                 <PropertyFilteredList
                     type={shownType}
                     links={links}
+                    list={shownType ? { item_type_id: shownType.id } : {}}
                     applied={filters}
+                    sort={sort}
+                    address={entity ? { entity: entity.id } : undefined}
                     total={items.total}
                     heading={heading}
                 >
