@@ -55,8 +55,8 @@ never select **Gravatar**, it receives nothing.
 
 ### Use your own image
 
-1. Select **My image**, then choose an image. On a computer, you can also drop it anywhere on the **Picture** card. It
-   can be a JPEG, a PNG, a WebP or an AVIF, of 10 MB at most.
+1. Select **My image**, then choose an image. On a computer, you can also drop it on the dashed square, or on the
+   image already there to replace it. It can be a JPEG, a PNG, a WebP or an AVIF, of 10 MB at most.
 2. Move the circle over the part of the image to show, and resize it by its corners, down to a third of the image’s
    shorter side. With a keyboard, Tab reaches the circle, then each corner, and the arrows move them, faster with Shift.
 3. Select **Save**.

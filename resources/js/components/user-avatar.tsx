@@ -34,7 +34,9 @@ export function UserAvatar({
     return (
         // Another picture starts over, with the icon until it loads.
         <Avatar key={src} style={{ width: size, height: size }} onLoadingStatusChange={onLoadingStatusChange}>
-            {picture && 'gravatar' in picture && <AvatarImage src={picture.gravatar} alt="" className="object-cover" />}
+            {picture && 'gravatar' in picture && (
+                <AvatarImage src={picture.gravatar} alt="" draggable={false} className="object-cover" />
+            )}
             {picture && 'image' in picture && (
                 <AvatarImage
                     src={picture.image.src}
@@ -42,6 +44,7 @@ export function UserAvatar({
                     // The whole image is wider than the circle, which only shows its visible area.
                     sizes={picture.image.srcSet && `${Math.ceil((size * picture.image.width) / picture.area.size)}px`}
                     alt=""
+                    draggable={false}
                     className="absolute aspect-auto max-w-none"
                     style={placeOf(picture.area, picture.image)}
                 />

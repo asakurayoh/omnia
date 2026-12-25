@@ -196,7 +196,8 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
     device with a coarse pointer, whatever its width, it only offers to choose.
   - The whole dialog takes a dropped file: its title, its fields, its margins and its buttons. Dragging a file over any
     part of it says “Drop the image” in the box or over the image, and nothing else in the dialog changes. After the
-    drop, the image scrolls into view. A file dropped outside the dialog does nothing.
+    drop, the image scrolls into view. A file dropped outside the dialog does nothing, nor does an image dragged from
+    the page itself.
   - The chosen image shows at once, whole, before it is saved, with **Replace the image** and **Remove the image** under
     it, or at its right on a phone. Removing asks nothing: only saving the form makes it final.
   - Once the form replaces or removes the saved image, **Restore the previous image** brings that one back, whatever
@@ -212,8 +213,10 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
 - **The picture of a user** is the exception to an image always being whole: a circle shows only the visible area that
   the user chose, and a Gravatar is cropped around its center. Neither is ever stretched. The form shows the image
   whole, 192 px wide, darker outside a circle that the user moves, and resizes by its corners (`ImageField` with
-  `area`), and says so in a muted sentence under it. On the profile, the whole **Picture** card takes a dropped file,
-  which selects **My image**.
+  `area`), and says so in a muted sentence under it. Without an image, the dashed box is a square of the same width,
+  on a phone too. Only the box, or the image in its place, takes a dropped file: a file dropped elsewhere on the page
+  does nothing. **Restore the previous image** is at the right, under the square or the image, on a phone too.
+  The round picture can't be dragged.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.

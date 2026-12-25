@@ -93,7 +93,7 @@ function PictureForm({ user }: { user: User }) {
     const isMissing = picture === 'gravatar' && hasNoGravatar;
 
     return (
-        <Card data-image-drop>
+        <Card>
             <CardHeader>
                 <CardTitle id={titleId}>{t('profile.picture')}</CardTitle>
             </CardHeader>
@@ -137,8 +137,8 @@ function PictureForm({ user }: { user: User }) {
                                 name={t('profile.image')}
                                 description={t('profile.image_description')}
                             >
-                                {/* Hidden rather than gone: it takes an image dropped on the card at any time. */}
-                                <div className={showsImage ? (image ? 'mt-3' : 'mt-3 sm:w-32') : 'hidden'}>
+                                {/* Hidden rather than gone: it keeps the file chosen while another picture is selected. */}
+                                <div className={showsImage ? 'mt-3' : 'hidden'}>
                                     <ImageField
                                         file={file}
                                         saved={saved}

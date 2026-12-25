@@ -172,12 +172,13 @@ rule. It takes the chosen file, the saved image and what to do when they change,
 `area` and `onAreaChange`, the user also moves and resizes a circle over the image, its visible area (`CircleCropper`,
 the only file that uses UI SDK's experimental image cropper). A chosen file is then reduced to 384 px wide in the
 browser first, like a saved one, so that an arrow key moves the circle as far over any image. It takes a file dropped
-anywhere on the dialog around it, or on a page, on the element marked `data-image-drop`, through listeners on that DOM
-element (`useDialogDrop`): with React's events, a file dropped on the form of an entity opened from an item's form would
-also change the item's image, since that form is inside the item's in the React tree. `PictureCard` shows it on the
-profile. `ValuesDialog` shows it for an item, and for an entity whose type allows an image. `ItemImage`
-(`resources/js/components/items/item-image.tsx`) shows the image of a card, or, without one, the grey rectangle of
-`MissingImage` (`resources/js/components/missing-image.tsx`). An entity's image shows only in its form for now.
+anywhere on the dialog around it, or, with `onAreaChange`, only on its box or its image. It listens on that DOM element
+(`useFileDrop`): with React's events, a file dropped on the form of an entity opened from an item's form would also
+change the item's image, since that form is inside the item's in the React tree. It ignores an image dragged from the
+page itself, which browsers also give as a file. `PictureCard` shows it on the profile. `ValuesDialog` shows it for an
+item, and for an entity whose type allows an image. `ItemImage` (`resources/js/components/items/item-image.tsx`) shows
+the image of a card, or, without one, the grey rectangle of `MissingImage`
+(`resources/js/components/missing-image.tsx`). An entity's image shows only in its form for now.
 
 ## Tests
 

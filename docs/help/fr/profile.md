@@ -56,8 +56,9 @@ réseau, ni rien sur votre appareil. Si vous ne sélectionnez jamais **Gravatar*
 
 ### Utiliser sa propre image
 
-1. Sélectionnez **Mon image**, puis choisissez une image. Sur un ordinateur, vous pouvez aussi la déposer n’importe où
-   sur la carte **Photo**. Ce peut être un JPEG, un PNG, un WebP ou un AVIF, de 10 Mo au maximum.
+1. Sélectionnez **Mon image**, puis choisissez une image. Sur un ordinateur, vous pouvez aussi la déposer sur le
+   carré en pointillés, ou sur l’image déjà là pour la remplacer. Ce peut être un JPEG, un PNG, un WebP ou un AVIF, de
+   10 Mo au maximum.
 2. Déplacez le cercle sur la partie de l’image à montrer, et redimensionnez-le par ses coins, jusqu’au tiers du plus
    petit côté de l’image. Au clavier, la touche Tab atteint le cercle, puis chaque coin, et les flèches les déplacent,
    plus vite avec Maj.

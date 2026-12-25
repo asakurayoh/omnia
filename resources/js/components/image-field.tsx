@@ -12,11 +12,11 @@ import type { ImageArea } from '@/types';
 
 const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
 
-/** While the field is shown, a file dropped beside its dialog does nothing, rather than opening in place of the page. */
+/** While the field is shown, a file dropped beside its drop zone does nothing, rather than opening in place of the page. */
 function useNoDropBeside() {
     useEffect(() => {
         const refuse = (event: DragEvent) => {
-            // The dialog already took it.
+            // The drop zone already took it.
             if (event.defaultPrevented || !holdsFile(event)) return;
             event.preventDefault();
             if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
@@ -32,44 +32,68 @@ function useNoDropBeside() {
 }
 
 /**
- * Gives `onDrop` a file dropped anywhere on the dialog around `field`, or on the element marked `data-image-drop` on a
- * page, and tells whether one is dragged over it. It listens in the DOM: in the React tree, a dialog opened from this
- * one sits inside it, and its events would come here.
+ * Gives `onDrop` a file dropped on `zone`, or without one, anywhere on the dialog around `field`, and tells whether one
+ * is dragged over it. It listens in the DOM: in the React tree, a dialog opened from this one sits inside it, and its
+ * events would come here.
  */
-function useDialogDrop(field: RefObject<HTMLElement | null>, onDrop: (file: File | undefined) => void) {
+function useFileDrop(
+    field: RefObject<HTMLElement | null>,
+    zone: RefObject<HTMLElement | null> | null,
+    onDrop: (file: File | undefined) => void,
+) {
     const [dragging, setDragging] = useState(false);
     const drop = useEffectEvent(onDrop);
+    /** Browsers also give a file for an image dragged from the page itself. */
+    const isFromPage = useRef(false);
 
     useEffect(() => {
-        const dialog = field.current?.closest<HTMLElement>('[role="dialog"], [data-image-drop]');
-        if (!dialog) return;
+        const start = () => {
+            isFromPage.current = true;
+        };
+        const end = () => {
+            isFromPage.current = false;
+        };
+        window.addEventListener('dragstart', start);
+        window.addEventListener('dragend', end);
+        window.addEventListener('drop', end);
+
+        return () => {
+            window.removeEventListener('dragstart', start);
+            window.removeEventListener('dragend', end);
+            window.removeEventListener('drop', end);
+        };
+    }, []);
+
+    useEffect(() => {
+        const target = zone ? zone.current : field.current?.closest<HTMLElement>('[role="dialog"]');
+        if (!target) return;
 
         const over = (event: DragEvent) => {
-            if (!holdsFile(event)) return;
+            if (!holdsFile(event) || isFromPage.current) return;
             event.preventDefault();
             event.dataTransfer!.dropEffect = 'copy';
             setDragging(true);
         };
         const leave = (event: DragEvent) => {
-            // Also fires from one field of the dialog to the next.
-            if (!dialog.contains(event.relatedTarget as Node | null)) setDragging(false);
+            // Also fires from one element of the target to the next.
+            if (!target.contains(event.relatedTarget as Node | null)) setDragging(false);
         };
         const take = (event: DragEvent) => {
-            if (!holdsFile(event)) return;
+            if (!holdsFile(event) || isFromPage.current) return;
             event.preventDefault();
             setDragging(false);
             drop(event.dataTransfer!.files[0]);
         };
-        dialog.addEventListener('dragover', over);
-        dialog.addEventListener('dragleave', leave);
-        dialog.addEventListener('drop', take);
+        target.addEventListener('dragover', over);
+        target.addEventListener('dragleave', leave);
+        target.addEventListener('drop', take);
 
         return () => {
-            dialog.removeEventListener('dragover', over);
-            dialog.removeEventListener('dragleave', leave);
-            dialog.removeEventListener('drop', take);
+            target.removeEventListener('dragover', over);
+            target.removeEventListener('dragleave', leave);
+            target.removeEventListener('drop', take);
         };
-    }, [field]);
+    }, [field, zone]);
 
     return dragging;
 }
@@ -105,6 +129,7 @@ export function ImageField({
     onReading: (reading: boolean) => void;
     /** The visible area of the image, which the user then moves and resizes over it. */
     area?: ImageArea | null;
+    /** With it, the field is a square that alone takes a dropped file, rather than the dialog around it. */
     onAreaChange?: (area: ImageArea) => void;
     error?: string;
 }) {
@@ -113,6 +138,7 @@ export function ImageField({
     const field = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const box = useRef<HTMLButtonElement>(null);
+    const frame = useRef<HTMLDivElement>(null);
     const replace = useRef<HTMLButtonElement>(null);
     /** Tells the latest file chosen from one still being read. */
     const latest = useRef(0);
@@ -121,6 +147,7 @@ export function ImageField({
     const [filesRead, setFilesRead] = useState(0);
     const shown = file ? preview : saved;
     const hasImage = !!shown;
+    const isSquare = !!onAreaChange;
 
     useNoDropBeside();
 
@@ -190,10 +217,14 @@ export function ImageField({
 
     const openChooser = () => input.current?.click();
 
-    const dragging = useDialogDrop(field, choose);
+    const dragging = useFileDrop(field, isSquare ? (hasImage ? frame : box) : null, choose);
 
     const restoreButton = onRestore && (
-        <IconButton label={t('image.restore')} className="shrink-0 sm:ml-auto" onClick={restore}>
+        <IconButton
+            label={t('image.restore')}
+            className={cn('shrink-0', isSquare ? 'ml-auto' : 'sm:ml-auto')}
+            onClick={restore}
+        >
             <Undo2Icon />
         </IconButton>
     );
@@ -220,6 +251,7 @@ export function ImageField({
                 >
                     <div className={cn('shrink-0', area ? 'w-48' : 'w-22 sm:w-32')}>
                         <div
+                            ref={frame}
                             className="relative overflow-hidden rounded-md"
                             style={imageSize(shown, area ? 24 : undefined)}
                         >
@@ -253,14 +285,15 @@ export function ImageField({
                     </div>
                 </div>
             ) : (
-                <div className="flex items-center gap-2 sm:flex-col">
+                <div className={cn('flex gap-2', isSquare ? 'w-48 flex-col' : 'items-center sm:flex-col')}>
                     <button
                         ref={box}
                         type="button"
                         onClick={openChooser}
                         aria-describedby={error ? errorId : undefined}
                         className={cn(
-                            'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3 sm:aspect-5/7 sm:py-1 sm:text-xs',
+                            'hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1 rounded-md border border-input border-dashed px-1 py-4 text-center text-sm outline-none focus-visible:ring-3',
+                            isSquare ? 'aspect-square' : 'sm:aspect-5/7 sm:py-1 sm:text-xs',
                             error && 'border-destructive',
                             dragging && 'border-foreground bg-muted border-solid',
                         )}
