@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use spatie_activitylog::{Activity, Model, ModelKey};
 
 use crate::models::{AuthorFilter, EntityType, ItemType, LogName, User};
+use crate::support::time_zones;
 
 /// What an entry did, which gives its icon its color: the page decides it the same way, in `actionOf`
 /// (`resources/js/components/activity-log/action.ts`).
@@ -72,7 +73,7 @@ impl ActivityFilters {
         });
         self.author = self.author.filter(|author| AuthorFilter::parse(author).is_some());
 
-        self.tz = self.tz.filter(|name| TimeZone::get(name).is_ok());
+        self.tz = self.tz.filter(|name| time_zones::exists(name));
         let time_zone = self.time_zone();
         let known = |day: Option<Date>| day.filter(|day| limits(*day, &time_zone).is_some());
         self.date = known(self.date);
@@ -88,10 +89,7 @@ impl ActivityFilters {
     }
 
     fn time_zone(&self) -> TimeZone {
-        self.tz
-            .as_deref()
-            .and_then(|name| TimeZone::get(name).ok())
-            .unwrap_or(TimeZone::UTC)
+        time_zones::named(self.tz.as_deref())
     }
 
     /// The entries that match them all.
@@ -113,12 +111,14 @@ impl ActivityFilters {
 /// The start of a day and that of the next one, in this time zone: a day when the clocks change has 23 or 25 hours.
 /// `None` for the dates that the database or the calendar can't hold.
 fn limits(day: Date, time_zone: &TimeZone) -> Option<(Timestamp, Timestamp)> {
-    let start_of = |day: Date| Some(day.to_zoned_datetime(time_zone.clone()).ok()?.timestamp());
     if day.year() < 1 {
         return None;
     }
 
-    Some((start_of(day)?, start_of(day.tomorrow().ok()?)?))
+    Some((
+        time_zones::start_of(day, time_zone)?,
+        time_zones::start_of(day.tomorrow().ok()?, time_zone)?,
+    ))
 }
 
 /// What happened to the items or the entities of a type, to the type itself and to its properties. The entry of a

@@ -7,5 +7,6 @@ pub mod messages;
 pub mod network;
 pub mod pagination;
 pub mod reduced_images;
+pub mod time_zones;
 pub mod toast;
 pub mod typography;

@@ -22,7 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, isCollectionPage, isCurrentPage, isTab, mainLinks, statisticsLinks } from '@/lib/navigation';
 import { saveTheme, type Theme, themes } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { SharedProps, User } from '@/types';
@@ -62,9 +62,11 @@ function HeaderButton({ link: { href, label, current } }: { link: HeaderLink }) 
     );
 }
 
-/** The pages of My collection, under the header from `lg` up; below, the phone's menu has them. */
-function CollectionTabs({ links }: { links: HeaderLink[] }) {
-    const t = useTranslation();
+/**
+ * The pages of My collection, or of its statistics, under the header from `lg` up. Below, the phone's menu has the
+ * first, and a select in the page the others.
+ */
+function CollectionTabs({ label, links }: { label: string; links: HeaderLink[] }) {
     const row = useRef<HTMLDivElement>(null);
     const current = links.find((link) => link.current)?.href;
 
@@ -84,7 +86,7 @@ function CollectionTabs({ links }: { links: HeaderLink[] }) {
     }, [current]);
 
     return (
-        <nav aria-label={t('nav.collection')} className="hidden border-b lg:block">
+        <nav aria-label={label} className="hidden border-b lg:block">
             <div className="mx-auto max-w-5xl px-6">
                 <div ref={row} className="relative flex overflow-x-auto [scrollbar-width:thin]">
                     {links.map(({ href, label, current, count }) => (
@@ -369,6 +371,12 @@ export default function AppLayout({ children }: { children: ReactElement }) {
     );
     const onCollection = isCollectionPage(url);
     const collectionPages = collectionLinks(collectionMenu, t('nav.all_items')).map(marked);
+    const statisticsPages = isCurrentPage(url, '/statistics')
+        ? statisticsLinks(collectionMenu, t('nav.all_items'), url).map((link) => ({
+              ...link,
+              current: isTab(url, link.href),
+          }))
+        : [];
     // Unmounted from `lg` up, rather than closed, an open panel disappears without an animation when the window widens.
     const isWide = useMediaQuery('(width >= 64rem)');
 
@@ -406,7 +414,10 @@ export default function AppLayout({ children }: { children: ReactElement }) {
                     </div>
                 </div>
             </header>
-            {onCollection && collectionPages.length > 0 && <CollectionTabs links={collectionPages} />}
+            {onCollection && collectionPages.length > 0 && (
+                <CollectionTabs label={collection.label} links={collectionPages} />
+            )}
+            {statisticsPages.length > 0 && <CollectionTabs label={t('nav.statistics')} links={statisticsPages} />}
             <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">{children}</main>
         </div>
     );

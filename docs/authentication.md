@@ -53,7 +53,8 @@ Every page receives `auth.user`, with only `id`, `name`, `email` and `permission
 what the header's links need:
 
 - `collectionMenu`, the `plural` and `slug` of every item type, in the administrators' order, and the `count` of the
-  user's items of that type, for the [pages of their collection](items.md#the-page); empty for guests;
+  user's items of that type, for the [pages of their collection](items.md#the-page) and their
+  [statistics](statistics.md); empty for guests;
 - `hasEntityTypes`, whether an entity type exists, for the [Entities link](entities.md#the-list-of-the-types); `false`
   for guests.
 

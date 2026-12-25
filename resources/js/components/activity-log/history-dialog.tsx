@@ -7,9 +7,8 @@ import { Days } from '@/components/activity-log/days';
 import { Entry } from '@/components/activity-log/entry';
 import { historyTitle } from '@/components/activity-log/history-button';
 import { FormDialogBody, FormDialogContent } from '@/components/form-dialog';
-import { Button } from '@/components/ui/button';
+import { type LoadingStatus, ShowMoreButton } from '@/components/show-more-button';
 import { Dialog } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { useRetained } from '@/hooks/use-retained';
 import { fetchJson } from '@/lib/fetch-json';
 import { useTranslation } from '@/lib/i18n';
@@ -48,7 +47,7 @@ function loadPage(path: string, cursor: string | null, signal: AbortSignal): Pro
 function Changes({ path }: { path: string }) {
     const t = useTranslation();
     const [{ entries, next }, setLoaded] = useState<Page>({ entries: [], next: null });
-    const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
+    const [status, setStatus] = useState<LoadingStatus>('loading');
     const request = useRef<AbortController>(undefined);
     const list = useRef<HTMLDivElement>(null);
 
@@ -76,7 +75,6 @@ function Changes({ path }: { path: string }) {
 
     const isEmpty = entries.length === 0;
     const more = () => {
-        if (status === 'loading') return;
         // Nothing but the loading text shows then, without the button that has the focus.
         if (isEmpty) list.current?.focus({ preventScroll: true });
         void load(next);
@@ -97,18 +95,7 @@ function Changes({ path }: { path: string }) {
                     {t('history.load_failed')}
                 </p>
             )}
-            {(next || status === 'failed') && (
-                <Button
-                    variant="outline"
-                    // Not disabled while it loads, or it would lose the focus.
-                    aria-disabled={status === 'loading'}
-                    onClick={more}
-                    className="self-center"
-                >
-                    {status === 'loading' && <Spinner />}
-                    {t(status === 'failed' ? 'history.retry' : 'history.show_more')}
-                </Button>
-            )}
+            {(next || status === 'failed') && <ShowMoreButton status={status} onClick={more} className="self-center" />}
         </div>
     );
 }

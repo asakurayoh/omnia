@@ -23,6 +23,7 @@ mod records;
 mod rules;
 mod setting;
 mod shared_property;
+mod statistics;
 mod titles;
 mod user;
 mod values;
@@ -55,6 +56,7 @@ pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
+pub use statistics::{Added, AddedFilters, Chart, FrequentEntities, PropertyChart};
 pub use titles::Titles;
 pub use user::{Theme, User, UserFactory};
 pub use values::{
