@@ -1,9 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
+import { BotIcon, CircleHelpIcon, LogOutIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
 import { type ComponentProps, type Key, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { Wordmark } from '@/components/logo';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -19,6 +18,7 @@ import {
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { pictureOf, UserAvatar } from '@/components/user-avatar';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useMenuOpen } from '@/hooks/use-menu-open';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
@@ -244,22 +244,29 @@ function PhoneMenu({
 type AccountLink = { href: string; label: TranslationKey; icon: LucideIcon; method?: 'post' };
 
 /** What the avatar opens, in a menu from `lg` up and in a panel below: these, the theme, then logging out. */
-const accountPages: AccountLink[] = [
-    { href: '/profile', label: 'nav.profile', icon: UserIcon },
-    { href: '/help', label: 'nav.help', icon: CircleHelpIcon },
-];
+function useAccountPages(): AccountLink[] {
+    const { hasAssistants } = usePage<SharedProps>().props;
+
+    return [
+        { href: '/profile', label: 'nav.profile', icon: UserIcon },
+        ...(hasAssistants ? [{ href: '/assistants', label: 'assistants.title', icon: BotIcon } as const] : []),
+        { href: '/help', label: 'nav.help', icon: CircleHelpIcon },
+    ];
+}
 const logOut: AccountLink = { href: '/logout', label: 'nav.logout', icon: LogOutIcon, method: 'post' };
 
-function AccountButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
+function AccountButton({ user, ...props }: { user: User } & Omit<ComponentProps<typeof Button>, 'children'>) {
     const t = useTranslation();
 
     return (
-        <Button variant="ghost" size="icon" aria-label={t('nav.account')} {...props} className="rounded-full">
-            <Avatar>
-                <AvatarFallback>
-                    <UserIcon />
-                </AvatarFallback>
-            </Avatar>
+        <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('nav.account')}
+            {...props}
+            className="squircle! lg:translate-y-1"
+        >
+            <UserAvatar picture={pictureOf(user)} size={32} />
         </Button>
     );
 }
@@ -279,11 +286,12 @@ function AccountMenuLink({ link: { href, label, icon: Icon, method } }: { link: 
 }
 
 function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
+    const pages = useAccountPages();
     const [open, setOpen] = useMenuOpen(pageKey);
 
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
-            <DropdownMenuTrigger render={<AccountButton />} />
+            <DropdownMenuTrigger render={<AccountButton user={user} />} />
             <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="flex flex-col">
                     <span className="truncate">{user.name}</span>
@@ -291,7 +299,7 @@ function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    {accountPages.map((link) => (
+                    {pages.map((link) => (
                         <AccountMenuLink key={link.href} link={link} />
                     ))}
                 </DropdownMenuGroup>
@@ -307,6 +315,7 @@ function AccountMenu({ user, pageKey }: { user: User; pageKey: Key | null }) {
 function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
     const { url } = usePage();
     const t = useTranslation();
+    const pages = useAccountPages();
     const [open, setOpen] = useMenuOpen(pageKey);
     const themeLabelId = useId();
     const row = ({ href, label, method }: AccountLink) => (
@@ -319,14 +328,14 @@ function AccountPanel({ user, pageKey }: { user: User; pageKey: Key | null }) {
 
     return (
         <HeaderPanel
-            trigger={<SheetTrigger render={<AccountButton />} />}
+            trigger={<SheetTrigger render={<AccountButton user={user} />} />}
             title={user.name}
             description={user.email}
             closeLabel={t('nav.close_account')}
             open={open}
             onOpenChange={setOpen}
         >
-            {accountPages.map(row)}
+            {pages.map(row)}
             <div className="flex min-h-10 shrink-0 items-center justify-between gap-2 px-4">
                 <span id={themeLabelId} className="font-medium">
                     {t('theme.label')}

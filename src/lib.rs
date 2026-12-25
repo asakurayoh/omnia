@@ -6,6 +6,7 @@ pub mod diagnostics;
 pub mod help;
 pub mod http;
 pub mod mail;
+mod mcp;
 pub mod models;
 pub mod offline;
 pub mod routes;

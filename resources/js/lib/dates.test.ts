@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     cutDate,
-    type DateDraft,
-    dateOfDraft,
-    draftOfDate,
-    offeredYears,
+    monthAfter,
+    pageOfYear,
     precisionOf,
     refusedDates,
     showDate,
-    withParts,
+    typedYear,
+    writeDate,
 } from '@/lib/dates';
 import type { DatePrecision } from '@/types';
 
@@ -30,62 +29,47 @@ describe('a date', () => {
     });
 });
 
-describe('draftOfDate', () => {
-    it('opens on the day without a value, and on the precision of the value otherwise', () => {
-        expect(draftOfDate('')).toEqual({ precision: 'day' });
-        expect(draftOfDate('1965')).toEqual({ precision: 'year', year: 1965 });
-        expect(draftOfDate('1965-08')).toEqual({ precision: 'month', year: 1965, month: 8 });
-        expect(draftOfDate('1965-08-01')).toEqual({ precision: 'day', year: 1965, month: 8, day: 1 });
+describe('writeDate', () => {
+    it('writes only the parts that are known', () => {
+        expect(writeDate({ year: 1965 })).toBe('1965');
+        expect(writeDate({ year: 1965, month: 8 })).toBe('1965-08');
+        expect(writeDate({ year: 1965, month: 8, day: 1 })).toBe('1965-08-01');
     });
 
-    it('opens on the fixed precision whatever the value', () => {
-        expect(draftOfDate('', 'month').precision).toBe('month');
-        expect(draftOfDate('1965-08-01', 'year').precision).toBe('year');
+    it('gives an early year its four digits', () => {
+        expect(writeDate({ year: 476, month: 9 })).toBe('0476-09');
     });
 });
 
-describe('dateOfDraft', () => {
-    const day: DateDraft = { precision: 'day', year: 1965, month: 8, day: 31 };
-    const to = (precision: DatePrecision) => dateOfDraft({ ...day, precision });
-
-    it('is the date at each precision, whose more precise parts come back', () => {
-        expect([to('year'), to('month'), to('day')]).toEqual(['1965', '1965-08', '1965-08-31']);
+describe('monthAfter', () => {
+    it('goes on to the years around', () => {
+        expect(monthAfter({ year: 1965, month: 12 }, 1)).toEqual({ year: 1966, month: 1 });
+        expect(monthAfter({ year: 1965, month: 1 }, -1)).toEqual({ year: 1964, month: 12 });
+        expect(monthAfter({ year: 1965, month: 8 }, -12)).toEqual({ year: 1964, month: 8 });
     });
 
-    it('is nothing while a part is missing', () => {
-        expect(dateOfDraft({ precision: 'day', year: 1965, month: 8 })).toBeNull();
-        expect(dateOfDraft({ precision: 'month', year: 1965 })).toBeNull();
-        expect(dateOfDraft({ precision: 'year' })).toBeNull();
-    });
-
-    it('has the four digits of an early year', () => {
-        expect(dateOfDraft({ precision: 'month', year: 476, month: 9 })).toBe('0476-09');
-    });
-
-    it('forgets a day that another month or year doesn’t have', () => {
-        expect(dateOfDraft(withParts(day, { month: 7 }))).toBe('1965-07-31');
-        expect(withParts(day, { month: 9 })).toEqual({ precision: 'day', year: 1965, month: 9 });
-        expect(withParts({ precision: 'day', year: 1964, month: 2, day: 29 }, { year: 1965 }).day).toBeUndefined();
+    it('stops at the first and the last year', () => {
+        expect(monthAfter({ year: 1, month: 1 }, -1)).toBeNull();
+        expect(monthAfter({ year: 9999, month: 12 }, 1)).toBeNull();
+        expect(monthAfter({ year: 9999, month: 3 }, 12)).toBeNull();
     });
 });
 
-describe('offeredYears', () => {
-    it('goes from the years to come back to the first printed books, with the year chosen', () => {
-        const years = offeredYears('', 2026);
-        expect([years[0], years.at(-1)]).toEqual([2036, 1500]);
-        expect(offeredYears('', 2026, 476).at(-1)).toBe(476);
-        expect(offeredYears('', 2026, 1965)).toEqual(years);
+describe('pageOfYear', () => {
+    it('shows the year among the 12, within those a date can have', () => {
+        expect(pageOfYear(2026)).toBe(2019);
+        expect(pageOfYear(3)).toBe(1);
+        expect(pageOfYear(9999)).toBe(9988);
+    });
+});
+
+describe('typedYear', () => {
+    it('reads any year from 1 to 9999', () => {
+        expect(['1', '476', '0476', '9999'].map(typedYear)).toEqual([1, 476, 476, 9999]);
     });
 
-    it('starts with the year typed, then those that start the same way', () => {
-        expect(offeredYears('196', 2026)).toEqual([196, 1969, 1968, 1967, 1966, 1965, 1964, 1963, 1962, 1961, 1960]);
-        expect(offeredYears('1605', 2026)).toEqual([1605]);
-        expect(offeredYears('0476', 2026)).toEqual([476]);
-        expect(offeredYears('9999', 2026)).toEqual([9999]);
-    });
-
-    it('has none for what isn’t a year', () => {
-        for (const typed of ['0', '0000', 'abc', '19650', '-5']) expect(offeredYears(typed, 2026)).toEqual([]);
+    it('is nothing for what isn’t a year', () => {
+        for (const typed of ['', '0', '0000', 'abc', '19650', '-5']) expect(typedYear(typed)).toBeNull();
     });
 });
 

@@ -7,11 +7,13 @@ mod user_email;
 
 use laravel::schedule::{self, Schedule};
 
-use crate::actions::{activity_log, email_changes};
+use crate::actions::{activity_log, assistant_reviews, assistants, email_changes};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
     schedule.call(email_changes::prune).daily();
     schedule.call(activity_log::prune).daily();
+    schedule.call(assistants::prune).hourly();
+    schedule.call(assistant_reviews::prune).hourly();
     schedule.command("isbn:update").weekly().without_overlapping();
 }

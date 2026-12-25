@@ -10,14 +10,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
-use app::actions::{activity_log, entities, entity_types, items};
+use app::actions::{activity_log, assistants, entities, entity_types, items};
 use app::models::{
-    Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType, PropertyKind, PropertyRules,
-    PropertyValues, Setting, TextFormat, User,
+    Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType,
+    PropertyKind, PropertyRules, PropertyValues, Setting, TextFormat, User,
 };
+use app::support::tokens;
 use app::testing::{
-    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, last_activity,
-    request_change, revert_link, with_google,
+    ASSISTANT_CALLBACK, ASSISTANT_ID, GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file,
+    isbn_file_date, last_activity, request_change, revert_link, with_google,
 };
 use image::{ImageFormat, RgbImage};
 use laravel::auth::social::{self, Provider};
@@ -692,6 +693,56 @@ async fn a_google_sign_in_sent_twice_at_the_same_time_works_twice(app: Applicati
 
         first.assert_authenticated_as(&user);
         second.assert_authenticated_as(&user);
+    }
+
+    Ok(())
+}
+
+fn connections() -> Application {
+    app::testing::committing("connections")
+}
+
+#[laravel::test(app = connections)]
+async fn no_assistant_stays_connected_when_the_email_changes_at_the_same_time(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let mail = mail::fake();
+
+    for round in 0..ROUNDS {
+        let user = User::factory().create().await?;
+        let code = format!("code {round}");
+        create!(AssistantCode {
+            user_id: user.id,
+            hashed_code: tokens::hashed(&code),
+            client_id: ASSISTANT_ID,
+            client_name: "Claude",
+            redirect_uri: ASSISTANT_CALLBACK,
+            code_challenge: tokens::hashed("verifier"),
+            resource: "https://omnia.test/mcp",
+            can_write: true,
+            expires_at: laravel::now().plus(10.minutes()),
+        })
+        .await?;
+        let confirm = request_change(&app, &mail, &user, &format!("new{round}@example.com")).await;
+
+        let (connected, confirmed) = join!(
+            async {
+                // Later each time, so that it falls at every step of the change.
+                sleep(round.milliseconds()).await;
+                assistants::connect(assistants::Exchange {
+                    code: &code,
+                    client_id: ASSISTANT_ID,
+                    redirect_uri: ASSISTANT_CALLBACK,
+                    code_verifier: "verifier",
+                })
+                .await
+            },
+            app.post(&confirm),
+        );
+
+        connected?.ok();
+        confirmed.assert_redirect();
+        assert_eq!(Assistant::query().count().await?, 0, "round {round}");
+        assert_eq!(AssistantCode::query().count().await?, 0, "round {round}");
     }
 
     Ok(())

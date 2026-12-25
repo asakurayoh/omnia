@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use laravel::auth::{Access, policy};
 use laravel::db;
-use laravel::db::Json;
+use laravel::db::{Builder, Json};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::pagination::Paginator;
 use laravel::str::Ulid;
@@ -11,8 +11,8 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::{
-    DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues, User,
-    records, values,
+    DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
+    PropertyValues, User, records, values,
 };
 
 const PER_PAGE: u64 = 30;
@@ -45,6 +45,40 @@ impl Item {
         entity: Option<Ulid>,
         filters: &PropertyFilters,
     ) -> laravel::Result<Paginator<Self>> {
+        Ok(Self::matching(user, item_type, entity, filters)
+            .order_by(Self::created_at.desc())
+            .order_by(Self::id.desc())
+            .paginate(PER_PAGE)
+            .await?
+            .appends(filters.query())
+            .appends([("entity", entity)]))
+    }
+
+    /// The same page, the one numbered `page`, for an AI assistant, which can also ask for the `dates` of the items.
+    pub async fn search(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+        dates: &DateFilters,
+        page: u64,
+    ) -> laravel::Result<Paginator<Self>> {
+        Self::matching(user, item_type, entity, filters)
+            .filter(dates.added.condition(Self::created_at))
+            .filter(dates.edited.condition(Self::updated_at))
+            .order_by(Self::created_at.desc())
+            .order_by(Self::id.desc())
+            .paginate(PER_PAGE)
+            .page(page)
+            .await
+    }
+
+    fn matching(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+    ) -> Builder<Self> {
         let items = Self::query()
             .filter(Self::user_id.eq(user.id))
             .when_some(item_type, |items, item_type| {
@@ -52,15 +86,9 @@ impl Item {
             })
             .when_some(entity, |items, entity| items.filter(records::ITEMS.naming(entity)));
 
-        Ok(filters
+        filters
             .conditions()
             .fold(items, |items, condition| items.filter(condition))
-            .order_by(Self::created_at.desc())
-            .order_by(Self::id.desc())
-            .paginate(PER_PAGE)
-            .await?
-            .appends(filters.query())
-            .appends([("entity", entity)]))
     }
 
     /// How many items the user has of each type, by item type id; only types with such items are there.

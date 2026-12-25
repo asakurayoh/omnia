@@ -110,7 +110,7 @@ impl ActivityFilters {
 
 /// The start of a day and that of the next one, in this time zone: a day when the clocks change has 23 or 25 hours.
 /// `None` for the dates that the database or the calendar can't hold.
-fn limits(day: Date, time_zone: &TimeZone) -> Option<(Timestamp, Timestamp)> {
+pub(super) fn limits(day: Date, time_zone: &TimeZone) -> Option<(Timestamp, Timestamp)> {
     if day.year() < 1 {
         return None;
     }

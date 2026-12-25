@@ -7,7 +7,7 @@ order: 6
 
 **Statistiques**, dans l’en-tête de l’application, montre votre collection en chiffres : combien d’items vous avez,
 quand vous les avez ajoutés, et quels auteurs, quelles années ou quelles autres valeurs reviennent le plus. Sur un
-téléphone ou une tablette, ouvrez la page depuis le bouton de menu, à gauche de l’en-tête.
+téléphone ou une tablette, ouvrez la page depuis le bouton de menu, à droite de l’en-tête.
 
 La page compte seulement vos propres items, et vous seul la voyez. Elle sert à regarder : pour trouver les items
 derrière un nombre, [filtrez plutôt votre collection](my-collection.md#filtrer-une-liste).

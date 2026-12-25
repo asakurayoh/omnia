@@ -1,6 +1,8 @@
 pub mod codes;
+pub mod downloads;
 pub mod forms;
 pub mod honeypot;
+pub mod invisible;
 pub mod mail;
 pub mod mailpit;
 pub mod messages;
@@ -9,4 +11,5 @@ pub mod pagination;
 pub mod reduced_images;
 pub mod time_zones;
 pub mod toast;
+pub mod tokens;
 pub mod typography;

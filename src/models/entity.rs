@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::auth::policy;
 use laravel::db;
-use laravel::db::Json;
+use laravel::db::{Condition, Json};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::pagination::Paginator;
 use laravel::str::Ulid;
@@ -63,27 +63,36 @@ impl Entity {
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
     /// the digits of a number, in alphabetical order; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
-        // A title shows an ISBN with hyphens, but a card copies its digits only.
-        let number = searched_number(search).map(|number| containing(&number));
-        let search = search.trim();
-        let pattern = containing(search);
-        let matches = (!search.is_empty()).then(|| {
-            let matches = db::raw!(
-                "(title COLLATE ignore_case_accents LIKE {pattern} \
-                 OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
-            );
-
-            narrowed("title_key", search, matches)
-        });
-
         Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))
-            .filter(matches)
+            .filter(titled(search))
             .filter(!Self::id.is_in(except))
             .order_by(Self::title)
             .order_by(Self::id)
             .limit(OPTIONS)
             .get()
+            .await
+    }
+
+    /// A page of the type's entities whose title has `search` in it, as for `options`, and that match the `filters`, in
+    /// the order of `of`, for an AI assistant.
+    pub async fn search(
+        entity_type: &EntityType,
+        search: &str,
+        filters: &PropertyFilters,
+        page: u64,
+    ) -> laravel::Result<Paginator<Self>> {
+        let entities = Self::query()
+            .filter(Self::entity_type_id.eq(entity_type.id))
+            .filter(titled(search));
+
+        filters
+            .conditions()
+            .fold(entities, |entities, condition| entities.filter(condition))
+            .order_by(Self::title)
+            .order_by(Self::id)
+            .paginate(PER_PAGE)
+            .page(page)
             .await
     }
 
@@ -300,6 +309,23 @@ impl Entity {
 
         records::ENTITIES.merge(merge, &properties).await
     }
+}
+
+/// The entities whose title has `search` in it, or `None` for all of them without a search.
+fn titled(search: &str) -> Option<Condition> {
+    // A title shows an ISBN with hyphens, but a card copies its digits only.
+    let number = searched_number(search).map(|number| containing(&number));
+    let search = search.trim();
+    let pattern = containing(search);
+
+    (!search.is_empty()).then(|| {
+        let matches = db::raw!(
+            "(title COLLATE ignore_case_accents LIKE {pattern} \
+             OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
+        );
+
+        narrowed("title_key", search, matches)
+    })
 }
 
 /// Every signed-in user adds and edits entities; only those who manage entity types delete them, or merge

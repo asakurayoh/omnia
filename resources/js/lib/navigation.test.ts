@@ -8,6 +8,10 @@ const user = (permissions: User['permissions']): User => ({
     name: 'Demo User',
     email: 'demo@example.com',
     theme: 'system',
+    picture: 'icon',
+    image: null,
+    image_crop: null,
+    gravatar: '/profile/gravatar?v=1',
     permissions,
 });
 
