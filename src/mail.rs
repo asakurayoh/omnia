@@ -195,13 +195,13 @@ impl EmailChangeRequested {
     }
 }
 
-/// An email filled with made-up data, for the dev toolbar's inbox. Its id is the name of its view.
+/// An email filled with made-up data, for the dev toolbar's previews. Its id is the name of its view.
 pub struct Preview {
     pub id: &'static str,
     pub render: fn(Locale) -> laravel::Result<Email>,
 }
 
-/// Every email the application sends, so the inbox shows them all: add each new one here (see `docs/dev-toolbar.md`).
+/// Every email the application sends, so the previews show them all: add each new one here (see `docs/dev-toolbar.md`).
 pub const PREVIEWS: &[Preview] = &[
     Preview {
         id: "login-code",

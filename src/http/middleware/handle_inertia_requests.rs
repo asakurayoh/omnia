@@ -4,7 +4,7 @@ use laravel::task;
 use serde_json::{Value, json};
 
 use super::dev_toolbar::CHOICE;
-use crate::actions::setup;
+use crate::actions::{gravatar, setup};
 use crate::config::dev_toolbar::DevToolbar;
 use crate::http::handlers::login_codes;
 use crate::models::{EntityType, IsbnRanges, IsbnTable, Item, ItemType, Setting, User};
@@ -15,6 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let settings = Setting::current().await?;
         let user: Option<User> = request.user().await?;
+        let has_assistants = user.is_some() && settings.assistants_enabled;
         let dev_toolbar = dev_toolbar(request, &settings, user.is_some()).await?;
         let (user, collection_menu, has_entity_types, isbn_ranges) = match &user {
             Some(user) => {
@@ -34,6 +35,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             locale => settings.locale,
             auth => json!({ "user": user }),
             collectionMenu => collection_menu,
+            hasAssistants => has_assistants,
             hasEntityTypes => has_entity_types,
             if let Some(ranges) = isbn_ranges {
                 isbnRanges => ranges,
@@ -57,6 +59,10 @@ async fn user_props(user: &User) -> laravel::Result<Value> {
         "name": user.name,
         "email": user.email,
         "theme": user.theme,
+        "picture": user.picture,
+        "image": serde_json::to_value(user)?["image"],
+        "image_crop": user.image_crop,
+        "gravatar": gravatar::address(user),
         "permissions": permissions,
     }))
 }
@@ -89,7 +95,8 @@ async fn collection_menu(user: &User) -> laravel::Result<Vec<Value>> {
 
 /// What the dev toolbar needs, only where it's enabled: elsewhere its routes don't exist, and it stays hidden.
 async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> laravel::Result<Option<Value>> {
-    if !DevToolbar::enabled(&laravel::config()) {
+    let config = laravel::config();
+    if !DevToolbar::enabled(&config) {
         return Ok(None);
     }
 
@@ -105,6 +112,7 @@ async fn dev_toolbar(request: &Request, settings: &Setting, signed_in: bool) -> 
     Ok(Some(json!({
         "installed": installed,
         "google": settings.has_google(),
+        "mailpitUrl": DevToolbar::mailpit_url(&config),
         "loginEmail": session.and_then(|session| session.get::<String>(login_codes::EMAIL)),
         "choice": session.and_then(|session| session.get::<String>(CHOICE)),
         "users": users
