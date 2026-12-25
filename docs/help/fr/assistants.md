@@ -71,7 +71,7 @@ Votre Omnia doit être sur Internet, en HTTPS.
 2. Sélectionnez **+**, puis **Add custom MCP server**.
 3. Collez l’adresse dans **Server URL** et choisissez **OAuth**.
 4. Acceptez l’avertissement, sélectionnez **Create as a plugin**, puis installez-le.
-5. Dans une conversation, tapez `@` et choisissez Omnia.
+5. Une fois connecté, dans une conversation, tapez `@` et choisissez Omnia.
 
 ### VS Code (GitHub Copilot)
 
