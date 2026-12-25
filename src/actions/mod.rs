@@ -1,5 +1,6 @@
 pub mod activity_log;
 pub mod dev;
+pub mod dev_logs;
 pub mod diagnostics;
 pub mod email_changes;
 pub mod entities;

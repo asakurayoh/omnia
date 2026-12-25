@@ -27,7 +27,7 @@ Check, in this order:
 5. **Frontend.** Interface changes follow `docs/design.md`, and new server messages have keys in both dictionaries of
    `resources/js/lib/i18n.ts`.
 6. **Emails.** A new or changed mailable in `src/mail.rs` has its entry in `PREVIEWS`, with made-up data that looks
-   like real data, so the dev toolbar's inbox shows it.
+   like real data, so the dev toolbar's email previews show it.
 7. **Commit message**, if given: Conventional Commits (`<type>(<scope>): <imperative summary>`), and no
    `Co-Authored-By` or any other AI attribution.
 
