@@ -29,9 +29,10 @@ modifient ses entités : voir [Ajouter et modifier des entités](entities.md).
      logo d’un éditeur. L’option est désactivée au départ.
 3. Sélectionnez **Propriétés →**. Si un autre type d’entité utilise déjà le slug, Omnia le signale à cette étape.
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
-   si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, et
-   un **Nombre** peut avoir des limites. Une **Entité** demande aussi son **Type d’entité**. Les champs sont décrits
-   dans [Types de propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner.
+   si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, un
+   **Nombre** peut avoir des limites, et une **Date** peut toujours être une année, un mois ou un jour. Une **Entité**
+   demande aussi son **Type d’entité**. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez
+   les propriétés par leur poignée pour les ordonner.
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les entités de ce type seront nommées. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -64,8 +65,8 @@ Sans nationalité, il utiliserait le gabarit 2. Quand aucun gabarit ne peut serv
 titre ».
 
 - **Ajouter une propriété**, dans le **Titre** ou le **Sous-titre** d’un gabarit, propose les propriétés **Texte**,
-  **Nombre** et **Entité** que le gabarit n’utilise pas encore, sauf une propriété **Entité** qui mène au type lui-même.
-  Le titre en exige au moins une; le sous-titre peut rester vide.
+  **Nombre**, **Date** et **Entité** que le gabarit n’utilise pas encore, sauf une propriété **Entité** qui mène au type
+  lui-même. Le titre en exige au moins une; le sous-titre peut rester vide.
 - Glissez une propriété par sa poignée pour la réordonner, ou pour la déplacer vers l’autre zone du même gabarit.
   Sélectionnez son × pour la retirer.
 - L’icône à curseurs d’une propriété ajoute du texte autour de sa valeur : un **Préfixe**, un **Suffixe**, ou les deux,
@@ -85,7 +86,7 @@ titre ».
 Quand le dernier gabarit a une propriété facultative, un avertissement indique que certaines entités pourraient afficher
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
 obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, aucune ne peut servir de
-titre : ajoutez une propriété **Texte** ou **Nombre**, ou une **Entité** qui mène à un autre type.
+titre : ajoutez une propriété **Texte**, **Nombre** ou **Date**, ou une **Entité** qui mène à un autre type.
 
 ## Lier des entités à d’autres entités
 
@@ -101,10 +102,10 @@ type, comme un éditeur à celui qui le possède. Renommez le pays une seule foi
 4. Sélectionnez **Ajouter**, puis **Enregistrer**.
 
 Pour l’afficher dans l’en-tête, comme « Royaume-Uni · Europe » sous Gollancz, ajoutez la propriété au **Sous-titre**,
-puis sélectionnez son icône à curseurs. **Ajouter un champ** propose les propriétés **Texte** et **Nombre** du pays :
-choisissez son Nom, puis son Continent avec le préfixe `· `. Une entité affiche seulement les champs pour lesquels elle
-a une valeur; si elle n’en a aucune, elle affiche son titre. Sur la carte, dans **Disposition**, l’icône à curseurs fait
-de même.
+puis sélectionnez son icône à curseurs. **Ajouter un champ** propose les propriétés **Texte**, **Nombre** et **Date** du
+pays : choisissez son Nom, puis son Continent avec le préfixe `· `. Une entité affiche seulement les champs pour
+lesquels elle a une valeur; si elle n’en a aucune, elle affiche son titre. Sur la carte, dans **Disposition**, l’icône à
+curseurs fait de même.
 
 Le titre d’une entité ne peut pas dépendre de lui-même :
 
@@ -153,7 +154,8 @@ que vous n’avez rien changé.
 
 Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée, ni changer de **Type** ou de **Type
 d’entité** : une petite boîte de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer. **Plusieurs
-valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d’une.
+valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d’une, et la **Précision** d’une **Date** ne
+peut pas être fixée tant que des entités ont des dates d’une autre précision.
 
 Si vous décochez **Associer une valeur à chaque entité** ou **Plusieurs valeurs**, ou changez le **Type de la valeur**
 ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous enregistrez les propriétés, Omnia
@@ -172,8 +174,8 @@ maintenant à son propre type d’entité :
 
 Un type d’item, ou un autre type d’entité, peut aussi afficher la propriété, dans son en-tête ou sur ses cartes, comme
 la nationalité d’un auteur sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour
-un autre que **Texte** ou **Nombre**, Omnia nomme ces types au moment d’enregistrer. Sélectionnez **Enregistrer et
-retirer** pour en retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
+un autre que **Texte**, **Nombre** ou **Date**, Omnia nomme ces types au moment d’enregistrer. Sélectionnez
+**Enregistrer et retirer** pour en retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.
 

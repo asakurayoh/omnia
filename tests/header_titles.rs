@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
 use app::models::{
-    EntityField, EntityType, EntityTypeProperty, Header, HeaderEntry, HeaderTemplate, IsbnRanges, LinkedEntities,
-    LinkedEntity, PropertyKind, PropertyRules, PropertyValues, SubtitlePosition, TextFormat, shown_values,
+    EntityField, EntityType, EntityTypeProperty, Formats, Header, HeaderEntry, HeaderTemplate, IsbnRanges,
+    LinkedEntities, LinkedEntity, Locale, PropertyKind, PropertyRules, PropertyValues, SubtitlePosition, TextFormat,
+    shown_values,
 };
 use laravel::model::create;
 use laravel::str::{self, Ulid};
@@ -55,11 +56,11 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
     let cases: Vec<Case> = serde_json::from_str(include_str!("fixtures/header-titles.json")).expect("the cases");
     let mut entity_type = EntityType::factory().create().await?;
     let mut properties: HashMap<&str, EntityTypeProperty> = HashMap::new();
-    for (position, name) in (0..).zip(["name", "alias", "number", "authors"]) {
+    for (position, name) in (0..).zip(["name", "alias", "number", "born", "authors"]) {
         let property = create!(entity_type.properties() {
             label: name,
             slug: name,
-            kind: PropertyKind::Text,
+            kind: if name == "born" { PropertyKind::Date } else { PropertyKind::Text },
             required: false,
             position,
         })
@@ -88,6 +89,11 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
                     .collect(),
             })
             .collect()
+    };
+
+    let formats = Formats {
+        ranges: IsbnRanges::shipped().clone(),
+        locale: Locale::En,
     };
 
     for case in cases {
@@ -127,14 +133,14 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
             .map(|(name, entity)| {
                 let linked = LinkedEntity {
                     title: Some(entity.title),
-                    values: shown_values(&properties, &by_id(entity.values), IsbnRanges::shipped()),
+                    values: shown_values(&properties, &by_id(entity.values), &formats),
                 };
                 (entity_ids[name.as_str()], linked)
             })
             .collect();
         let title = entity_type
             .header
-            .title(&shown_values(&properties, &values, IsbnRanges::shipped()), &entities);
+            .title(&shown_values(&properties, &values, &formats), &entities);
 
         assert_eq!(title, case.title, "{}", case.case);
     }

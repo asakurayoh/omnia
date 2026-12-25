@@ -92,8 +92,9 @@ pub fn listed(can_write: bool) -> Vec<Tool> {
 fn prepare_changes() -> Tool {
     let values = json!({
         "type": "object",
-        "description": "By the slug of the property. A text, a long text or a date is a text; a number is a whole \
-                        number; a boolean is true or false; a url is { \"url\": …, \"text\": … }, whose text is \
+        "description": "By the slug of the property. A text or a long text is a text; a date is a text, only as \
+                        precise as it's known: \"1965\", \"1965-08\" or \"1965-08-01\"; a number is a whole number; a \
+                        boolean is true or false; a url is { \"url\": …, \"text\": … }, whose text is \
                         optional; an entity is a list of links, each the id of an entity, the `ref` of one added in \
                         this review, or { \"entity\": …, \"value\": … } when the property has a value of each link.",
     });

@@ -47,7 +47,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
         const field = document.getElementById(valueId(added.current));
 
         // A yes/no is several buttons, whose chosen one, or the first, takes the focus.
-        return field?.matches('input')
+        return field?.matches('input, button')
             ? field
             : (field?.querySelector<HTMLElement>('[tabindex="0"], button, input') ?? null);
     };
@@ -144,6 +144,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                                                 onChange={(changed) => change(key, { value: changed })}
                                                 onEdit={() => onEdit(index)}
                                                 invalid={isRefused(problem)}
+                                                align="end"
                                             />
                                         </div>
                                     )}

@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import { DragHandle } from '@/components/types/drag-handle';
+import { precisionRefusal } from '@/components/types/precision-refusal';
 import { kindOf, PropertyDialog } from '@/components/types/property-dialog';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -165,6 +166,17 @@ export function PropertyList({
         if (several) {
             return { title: t('properties.multiple_used_title', { name: property.label }), description: several };
         }
+
+        const precision =
+            saved &&
+            before &&
+            precisionRefusal(
+                property,
+                links?.dateUses[before.id] ?? [],
+                { one: lowercaseName(saved.singular), other: lowercaseName(saved.plural) },
+                t,
+            );
+        if (precision) return precision;
 
         const [marked] = withOwnType([property], saved?.id);
         const wholeTitle = fitsHeader(marked) ? undefined : wholeTitleOf(property);

@@ -16,6 +16,7 @@ pub mod images;
 pub mod isbn_table;
 pub mod item_types;
 pub mod items;
+pub mod language;
 pub mod login_codes;
 pub mod profile_pictures;
 pub mod security_log;

@@ -71,6 +71,10 @@ pub fn sentence(message: &str) -> String {
         ),
         "errors.at_least" => format!("it must be a number of at least {}.", parameter("min")),
         "errors.at_most" => format!("it must be a number of at most {}.", parameter("max")),
+        "errors.date" => "it must be a date that exists: \"1965\", \"1965-08\" or \"1965-08-01\".".into(),
+        "errors.date_year" => "it must be a year alone, like \"1965\".".into(),
+        "errors.date_month" => "it must be a month with its year, like \"1965-08\".".into(),
+        "errors.date_day" => "it must be a whole day, like \"1965-08-01\".".into(),
         "errors.min_length_one" | "errors.min_length_other" => {
             format!("it must have at least {} characters.", parameter("count"))
         }

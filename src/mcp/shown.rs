@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use crate::mcp::review::in_sentence;
 use crate::models::{
-    Entity, EntityType, Header, IsbnRanges, Item, ItemType, Link, LinkedEntities, PropertyKind, PropertyValues,
+    Entity, EntityType, Formats, Header, Item, ItemType, Link, LinkedEntities, PropertyKind, PropertyValues,
     TypeProperty, entity_id, entity_ids,
 };
 use crate::support::invisible::is_invisible;
@@ -15,7 +15,7 @@ use crate::support::invisible::is_invisible;
 pub struct Catalog {
     pub item_types: Vec<ItemType>,
     pub entity_types: Vec<EntityType>,
-    ranges: IsbnRanges,
+    formats: Formats,
 }
 
 impl Catalog {
@@ -23,7 +23,7 @@ impl Catalog {
         Ok(Self {
             item_types: ItemType::ordered().await?,
             entity_types: EntityType::ordered().await?,
-            ranges: IsbnRanges::current().await?,
+            formats: Formats::current().await?,
         })
     }
 
@@ -65,7 +65,7 @@ impl Catalog {
 
         let mut linked = LinkedEntities::new();
         for entity in Entity::query().filter(Entity::id.is_in(&ids)).get().await? {
-            let shown = entity.shown(self.type_of_entity(&entity)?, &self.ranges);
+            let shown = entity.shown(self.type_of_entity(&entity)?, &self.formats);
             linked.insert(entity.id, shown);
         }
 
@@ -74,7 +74,7 @@ impl Catalog {
 
     /// The title of an item, or `None` when it has none.
     pub fn title(&self, item: &Item, linked: &LinkedEntities) -> laravel::Result<Option<String>> {
-        Ok(self.type_of(item)?.title_of(&item.values, linked, &self.ranges))
+        Ok(self.type_of(item)?.title_of(&item.values, linked, &self.formats))
     }
 
     pub fn item(&self, item: &Item, linked: &LinkedEntities) -> laravel::Result<Value> {

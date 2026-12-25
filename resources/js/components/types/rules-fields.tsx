@@ -1,9 +1,10 @@
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cutDate, datePrecisions, showDate } from '@/lib/dates';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { type LimitName, limitsOf, maxTextLength, type RulesDraft } from '@/lib/property-rules';
-import type { PropertyKind, TextFormat } from '@/types';
+import type { DatePrecision, PropertyKind, TextFormat } from '@/types';
 
 type FormatChoice = TextFormat | 'any';
 
@@ -12,6 +13,11 @@ export const textFormats: { format: FormatChoice; label: TranslationKey; hint?: 
     { format: 'isbn', label: 'properties.format_isbn', hint: 'properties.format_isbn_hint' },
     { format: 'barcode', label: 'properties.format_barcode', hint: 'properties.format_barcode_hint' },
 ];
+
+type PrecisionChoice = DatePrecision | 'any';
+
+/** What the precisions of a date look like. */
+const exampleDate = '1965-08-01';
 
 export const limitLabels: Record<LimitName, TranslationKey> = {
     min_length: 'properties.min_length',
@@ -40,6 +46,14 @@ export function RulesFields({
 }) {
     const t = useTranslation();
     const limits = limitsOf(kind, value.format);
+    const precisions: { precision: PrecisionChoice; label: string; hint: string }[] = [
+        { precision: 'any', label: t('properties.precision_any'), hint: t('properties.precision_any_hint') },
+        ...datePrecisions.map((precision) => ({
+            precision,
+            label: t(`dates.${precision}`),
+            hint: showDate(cutDate(exampleDate, { precision }), t.locale),
+        })),
+    ];
     const placeholderOf = (name: LimitName) => {
         if (name === 'max_length' && kind === 'text') return String(maxTextLength);
 
@@ -64,6 +78,30 @@ export function RulesFields({
                                 <SelectItem key={format} value={format}>
                                     <span>{t(label)}</span>
                                     {hint && <span className="text-muted-foreground text-xs">{t(hint)}</span>}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+            )}
+            {kind === 'date' && (
+                <Field>
+                    <FieldLabel id={`${id}-precision`}>{t('properties.precision')}</FieldLabel>
+                    <Select<PrecisionChoice>
+                        value={value.precision ?? 'any'}
+                        onValueChange={(precision) =>
+                            onChange({ ...value, precision: precision === 'any' ? null : precision })
+                        }
+                        items={precisions.map(({ precision, label }) => ({ value: precision, label }))}
+                    >
+                        <SelectTrigger aria-labelledby={`${id}-precision`} className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {precisions.map(({ precision, label, hint }) => (
+                                <SelectItem key={precision} value={precision}>
+                                    <span>{label}</span>
+                                    <span className="text-muted-foreground text-xs">{hint}</span>
                                 </SelectItem>
                             ))}
                         </SelectContent>

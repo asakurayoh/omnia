@@ -81,12 +81,32 @@ Chaque champ dépend du type de sa propriété :
 | **Texte** | Une ligne | Jusqu’à 255 caractères, ou un numéro comme un ISBN ou un code-barres quand la propriété en demande un |
 | **Texte long** | Une zone pour des paragraphes | Toute longueur. Les sauts de ligne sont conservés |
 | **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
+| **Date** | Un bouton qui ouvre le choix de la date | Une année, un mois ou un jour, ou seulement ce que la propriété demande (voir [Choisir une date](#choisir-une-date)) |
 | **Lien** | **Adresse** et **Texte à afficher** | Une adresse `http` ou `https` d’au plus 2048 caractères, et un texte facultatif d’au plus 255 (voir [Ajouter une adresse web](#ajouter-une-adresse-web)) |
 | **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
 Une propriété peut aussi demander une certaine longueur, ou un nombre entre deux limites, comme une année entre 1450 et
 2100. Un ISBN ou un code-barres peut s’écrire avec ou sans espaces et traits d’union : Omnia l’affiche à sa façon.
+
+### Choisir une date
+
+Vous n’avez pas besoin de la date complète : une année suffit, ou un mois et son année.
+
+1. Sélectionnez le champ, qui montre la date choisie ou indique **Choisir une date**, ou bien **Choisir une année** ou
+   **Choisir un mois** quand la propriété demande seulement l’année ou le mois.
+2. Sélectionnez **Année**, **Mois** ou **Jour**, selon ce que vous savez de la date. Ces boutons n’y sont pas quand la
+   propriété demande toujours la même précision.
+3. Pour **Année**, sélectionnez l’année. Pour **Mois** ou **Jour**, sélectionnez l’année en haut pour en choisir une
+   autre et, pour **Jour**, le mois à côté. Les flèches mènent au mois, à l’année ou aux 12 années d’avant et d’après.
+4. Pour **Mois**, sélectionnez ensuite le mois. Pour **Jour**, sélectionnez le jour.
+
+Vous pouvez aussi taper l’année, dans la case au-dessus des années : toute année de 1 à 9999, comme 476. Appuyez ensuite
+sur Entrée ou, si le clavier de votre téléphone n’a pas cette touche, sélectionnez l’année sous la case : les années
+affichées suivent ce que vous tapez à partir du troisième chiffre.
+
+La date est choisie, et le choix se referme, dès que vous en sélectionnez la dernière partie. Pour vider le champ,
+sélectionnez le **×** à sa droite.
 
 ### Ajouter une adresse web
 
@@ -198,6 +218,8 @@ aussi montrer d’autres détails d’une entité, comme « Terry Pratchett · B
 modifications. La valeur remplie pour une entité la suit entre parenthèses, sauf dans le titre et le sous-titre; un
 Oui/Non affiche son libellé quand il vaut **Oui**, et rien autrement.
 
+Une date s’affiche en mots, avec la précision entrée, sans plus : « 1965 », « août 1965 » ou « 1er août 1965 ».
+
 Une adresse web s’affiche comme un lien, avec une icône qui indique qu’elle s’ouvre dans un nouvel onglet. Quand elle a
 son propre texte, sur un ordinateur, placez le pointeur dessus ou allez-y avec Tab pour voir le domaine où elle mène
 vraiment.
@@ -233,6 +255,7 @@ habituellement toutes, sauf les **Texte long**. Un **Lien** n’en a jamais. San
    | --- | --- |
    | **Texte**, **Texte long** | Une partie du texte; les majuscules et les accents ne comptent pas |
    | **Nombre** | **Exactement** un nombre, ou **Entre** deux. Choisissez à côté du nom de la propriété. Avec **Entre**, vous pouvez laisser un côté vide, comme à partir de 2000 |
+   | **Date** | Une période : **De** une date **À** une autre, toutes deux comprises. Vous pouvez en laisser une vide. Un item correspond quand une partie de sa date est dans la période : un livre de 1965 s’affiche à partir de mars 1965 |
    | **Oui/Non** | **Tout**, **Oui** ou **Non**. Un item laissé à **Non défini** s’affiche seulement avec **Tout** |
    | **Entité** | L’auteur, l’éditeur ou l’autre entité à trouver : écrivez une partie de son nom, puis sélectionnez-la |
 

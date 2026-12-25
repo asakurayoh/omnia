@@ -168,6 +168,13 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
+- **A date is a `DateField`** (`resources/js/components/dates/date-field.tsx`), never the browser's own date field,
+  which asks for a whole day: a button that shows the date in words, like **August 1965**, or **Choose a date**, **a
+  year** or **a month** by the precision of its property. Its popover opens over the page and pushes nothing, and closes
+  once the last part of the date is chosen. No list opens over that popover: the month and the year above the days are
+  buttons, which show the 12 months or 12 years in their place. An **×** in the field empties it, like the one of an
+  entity, only when there is a date. On a touch screen, opening the popover focuses none of its fields, which would open
+  the keyboard over it. The dates of the activity log's filter, which are always whole days, stay native fields.
 - **A choice whose options need a description is a list of radio buttons,** one under the other (`RadioGroup`, in
   `resources/js/components/ui/radio-group.tsx`), not a `SegmentedControl`, like the picture on the profile. Each has its
   name in medium weight and its description in muted text under it. The radio button lines up with the name, at the top,
@@ -394,7 +401,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
 - **Each filter has a label,** and a choice that filters nothing: an empty field, or **All**, like **All types**, first
   in a select (`FilterSelect`). A field whose filter can work in two ways, like **Exactly** or **Between**, has a small
-  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**.
+  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**
+  (`DateFilter` for a property).
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
   (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
   stays in the field.

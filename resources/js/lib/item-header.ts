@@ -31,8 +31,8 @@ export type Zone = 'title' | 'subtitle';
 
 /**
  * Values by property key. Only `null`, `undefined` and a text of nothing but spaces are empty: `0` and `false` are
- * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, and the
- * entities of an item apart: see `TitleValues` and `CardValues`. No title has a web address.
+ * values, as on the server (`is_empty` in `src/models/values.rs`). Texts are in the format of their property, dates in
+ * words, and the entities of an item apart: see `TitleValues` and `CardValues`. No title has a web address.
  */
 export type Values = Record<string, string | number | boolean | WebAddress | null | undefined>;
 
@@ -55,7 +55,7 @@ export type Rendered = { template: number; title: Segment[]; subtitle: Segment[]
  * whose titles would need each other.
  */
 export function fitsHeader({ kind, links_to_own_type }: Pick<HeaderProperty, 'kind' | 'links_to_own_type'>): boolean {
-    return kind === 'text' || kind === 'number' || (kind === 'entity' && !links_to_own_type);
+    return kind === 'text' || kind === 'number' || kind === 'date' || (kind === 'entity' && !links_to_own_type);
 }
 
 /** The properties of the entity type `ownType`, those that link to it marked so; an item type has none. */
@@ -303,14 +303,15 @@ export function insertFallbacks<T extends HeaderTemplate>(
 
 /**
  * The property a new header uses as its title: the first required text, else the first text, else the first number,
- * else the first entity.
+ * else the first entity, else the first date.
  */
 export function defaultTitleProperty(properties: HeaderProperty[]): HeaderProperty | undefined {
     return (
         properties.find((property) => property.kind === 'text' && property.required) ??
         properties.find((property) => property.kind === 'text') ??
         properties.find((property) => property.kind === 'number') ??
-        properties.find((property) => property.kind === 'entity' && fitsHeader(property))
+        properties.find((property) => property.kind === 'entity' && fitsHeader(property)) ??
+        properties.find((property) => property.kind === 'date')
     );
 }
 

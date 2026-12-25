@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import { DateFilter } from '@/components/filters/date-filter';
 import { FilterSelect } from '@/components/filters/filter-select';
 import { RangeFilter } from '@/components/filters/range-filter';
 import { EntityCombobox } from '@/components/items/entity-combobox';
@@ -27,7 +28,7 @@ export function PropertyFilterFields({ filters }: { filters: PropertyFilters }) 
 }
 
 function PropertyFilter({
-    property: { kind, label, entity_type_id: entityType },
+    property: { kind, label, entity_type_id: entityType, rules },
     draft,
     onChange,
 }: {
@@ -37,7 +38,13 @@ function PropertyFilter({
 }) {
     const t = useTranslation();
     const id = useId();
-    if (typeof draft !== 'string') return <RangeFilter label={label} value={draft} onChange={onChange} />;
+    if (typeof draft !== 'string') {
+        return 'mode' in draft ? (
+            <RangeFilter label={label} value={draft} onChange={onChange} />
+        ) : (
+            <DateFilter label={label} value={draft} onChange={onChange} precision={rules?.precision} />
+        );
+    }
 
     if (kind === 'boolean') {
         return (

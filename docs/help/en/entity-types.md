@@ -28,9 +28,9 @@ entities there: see [Add and edit entities](entities.md).
      It is off at first.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
-   **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, and a **Number** can have limits. An
-   **Entity** also asks for its **Entity type**. The fields are described in [Property types](property-kinds.md). Drag
-   the properties by their grip to order them.
+   **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, a **Number** can have limits, and a
+   **Date** can always be a year, a month or a day. An **Entity** also asks for its **Entity type**. The fields are
+   described in [Property types](property-kinds.md). Drag the properties by their grip to order them.
 5. Select **Header →**.
 6. Check how entities of this type will be named. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -61,7 +61,7 @@ For example, authors with two templates:
 
 With his nationality empty, he would use template 2. When no template can be used, the entity shows “Untitled author”.
 
-- **Add a property**, in a template’s **Title** or **Subtitle**, lists the **Text**, **Number** and **Entity**
+- **Add a property**, in a template’s **Title** or **Subtitle**, lists the **Text**, **Number**, **Date** and **Entity**
   properties the template doesn’t use yet, except an **Entity** property that links to the type itself. The title needs
   at least one; the subtitle may stay empty.
 - Drag a property by its grip to reorder it, or to move it to the other zone of the same template. Select its × to
@@ -81,7 +81,7 @@ With his nationality empty, he would use template 2. When no template can be use
 
 When the last template has an optional property, a warning says that some entities may show “Untitled author”: generate
 its fallbacks, or end the list with a template made only of required properties. If the type has only **Long text**,
-**Yes/No** and **Link** properties, no property can be the title: add a **Text** or **Number** property, or an
+**Yes/No** and **Link** properties, no property can be the title: add a **Text**, **Number** or **Date** property, or an
 **Entity** that links to another type.
 
 ## Link entities to other entities
@@ -97,9 +97,9 @@ type, like a publisher to the one that owns it. Rename the country once, and eve
 4. Select **Add**, then **Save**.
 
 To show it in the header, like “United Kingdom · Europe” under Gollancz, add the property to the **Subtitle**, then
-select its sliders icon. **Add a field** lists the **Text** and **Number** properties of the country: choose its Name,
-then its Continent with the prefix `· `. An entity shows only the fields it has a value for; with none, it shows its
-title. On the card, in **Layout**, the sliders icon does the same.
+select its sliders icon. **Add a field** lists the **Text**, **Number** and **Date** properties of the country: choose
+its Name, then its Continent with the prefix `· `. An entity shows only the fields it has a value for; with none, it
+shows its title. On the card, in **Layout**, the sliders icon does the same.
 
 The title of an entity can’t depend on itself:
 
@@ -144,7 +144,7 @@ until you select **Save**, which stays disabled until you change something.
 
 A property that entities have a value for can’t be deleted, nor change **Type** or **Entity type**: a small dialog says
 how many use it. You can still rename it. **Several values** can’t be unchecked either while an entity has more than
-one.
+one, and the **Precision** of a **Date** can’t be fixed while entities have dates with another one.
 
 When you uncheck **Associate a value with each entity** or **Several values**, or change the value’s **Value kind** or
 **Entity type**, the values already filled in no longer fit. When you save the properties, Omnia says how many entities
@@ -161,9 +161,9 @@ type becomes **Long text**, **Yes/No** or **Link**, or because it now links to i
   become identical are merged into one.
 
 An item type, or another entity type, can also show the property, in its header or on its cards, like the nationality of
-an author under the title of a book. When you delete such a property, or change its type to anything but **Text** or
-**Number**, Omnia names these types when you save. Select **Save and remove** to take the property out of them too, or
-**Cancel** to go back to the properties.
+an author under the title of a book. When you delete such a property, or change its type to anything but **Text**,
+**Number** or **Date**, Omnia names these types when you save. Select **Save and remove** to take the property out of
+them too, or **Cancel** to go back to the properties.
 
 A property you delete leaves the entity’s card too. A property you rename, or whose type you change, stays on it.
 

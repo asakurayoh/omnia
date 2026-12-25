@@ -1,6 +1,6 @@
-//! What an administrator requires of the values of a property: the format of a text, how long it is, or the limits of
-//! a number. `resources/js/lib/property-rules.ts` applies the same rules in the browser; the formats of both are
-//! tested against `tests/fixtures/text-formats.json`.
+//! What an administrator requires of the values of a property: the format of a text, how long it is, the limits of a
+//! number, or how precise a date is. `resources/js/lib/property-rules.ts` applies the same rules in the browser; the
+//! formats of both are tested against `tests/fixtures/text-formats.json`.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::property::TEXT_LENGTH;
 use crate::models::values::is_space;
-use crate::models::{IsbnRanges, PropertyKind};
+use crate::models::{DatePrecision, IsbnRanges, PartialDate, PropertyKind};
 
 /// The rules of a property, or of the value it associates with each entity. Each kind has its own: see
 /// [`PropertyRules::of_kind`].
@@ -33,6 +33,10 @@ pub struct PropertyRules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[validate(invalid = "errors.invalid")]
     pub max: Option<i64>,
+    /// How precise a date is; without one, each value chooses its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[validate(invalid = "errors.invalid")]
+    pub precision: Option<DatePrecision>,
 }
 
 /// The largest whole number that JavaScript holds exactly.
@@ -55,6 +59,10 @@ impl PropertyRules {
             PropertyKind::Number => Self {
                 min: self.min,
                 max: self.max,
+                ..Self::default()
+            },
+            PropertyKind::Date => Self {
+                precision: self.precision,
                 ..Self::default()
             },
             PropertyKind::Boolean | PropertyKind::Url | PropertyKind::Entity => Self::default(),
@@ -103,6 +111,14 @@ impl PropertyRules {
         }
 
         outside(self.min, self.max).map_or(Ok(()), Err)
+    }
+
+    /// The error of a date that has another precision than the one asked for.
+    pub(super) fn check_precision(&self, date: PartialDate) -> Result<(), String> {
+        match self.precision {
+            Some(precision) if precision != date.precision() => Err(precision.error().into()),
+            _ => Ok(()),
+        }
     }
 
     /// The error of a text with too few or too many characters.

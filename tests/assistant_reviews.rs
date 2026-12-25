@@ -6,8 +6,8 @@ use std::io::Cursor;
 use app::actions::images::ImageChange;
 use app::actions::{assistant_reviews, items};
 use app::models::{
-    AssistantReview, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemType, ItemTypeProperty,
-    PropertyKind, PropertyRules, SentValues, SubtitlePosition, TextFormat, User,
+    AssistantReview, DatePrecision, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemType,
+    ItemTypeProperty, PropertyKind, PropertyRules, SentValues, SubtitlePosition, TextFormat, User,
 };
 use app::testing::{activities, call_tool, connected_assistant, enable_assistants, image_files, mcp};
 use base64::Engine;
@@ -653,6 +653,40 @@ async fn refused_values_name_their_property(app: Application) -> laravel::Result
         assert!(refused.contains(line), "{line}\n{refused}");
     }
     assert_eq!(AssistantReview::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_date_is_as_precise_as_its_property_asks(app: Application) -> laravel::Result<()> {
+    let shelf = Shelf::new().await?;
+    create!(shelf.books.properties() {
+        label: "Published",
+        slug: "published",
+        kind: PropertyKind::Date,
+        required: false,
+        rules: Some(PropertyRules {
+            precision: Some(DatePrecision::Month),
+            ..PropertyRules::default()
+        }),
+        position: 5,
+    })
+    .await?;
+    let book = |published: &str| json!({ "items": [{ "type": "books", "values": { "title": "Dune", "published": published } }] });
+
+    for (published, reason) in [
+        ("1965", "it must be a month with its year"),
+        ("1965-13", "it must be a date that exists"),
+    ] {
+        let refused = shelf.prepare(&app, book(published)).await.expect_err("a refusal");
+        assert!(
+            refused.contains(&format!("Published (`published`): {reason}")),
+            "{refused}"
+        );
+    }
+
+    let (_, text) = shelf.prepare(&app, book("1965-08")).await.expect("a review");
+    assert!(text.contains("published 1965-08"), "{text}");
 
     Ok(())
 }

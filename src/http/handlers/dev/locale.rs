@@ -1,7 +1,7 @@
-use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::{Locale, Setting};
+use crate::actions::language;
+use crate::models::Locale;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -11,8 +11,7 @@ pub struct UpdateLocale {
 }
 
 pub async fn update(Valid(form): Valid<UpdateLocale>) -> laravel::Result<Redirect> {
-    let mut settings = Setting::current().await?;
-    update!(settings { locale: form.locale }).await?;
+    language::change(form.locale).await?;
 
     Ok(Redirect::back())
 }

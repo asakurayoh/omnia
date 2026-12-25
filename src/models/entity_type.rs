@@ -12,9 +12,8 @@ use spatie_permission::HasRoles;
 
 use crate::models::item_type::names_by;
 use crate::models::{
-    AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, Header,
-    IsbnRanges, LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions,
-    shown_values,
+    AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Formats, Gender, Header,
+    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions, shown_values,
 };
 use crate::models::{link, property};
 
@@ -165,9 +164,9 @@ impl EntityType {
 
     /// The title that the type's header gives to an entity with these `values`, which link to `linked`, in the formats
     /// of its properties, which are loaded.
-    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, ranges: &IsbnRanges) -> Option<String> {
+    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, formats: &Formats) -> Option<String> {
         self.header
-            .title(&shown_values(&self.properties, values, ranges), linked)
+            .title(&shown_values(&self.properties, values, formats), linked)
     }
 
     /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types

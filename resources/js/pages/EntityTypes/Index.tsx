@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { entityTypes as family } from '@/components/types/type-family';
 import { TypesPage } from '@/components/types/types-page';
 import { appLayout } from '@/layouts/page-layouts';
-import type { EntityType } from '@/types';
+import type { DateUses, EntityType } from '@/types';
 
 type Props = {
     entityTypes: EntityType[];
@@ -13,6 +13,8 @@ type Props = {
     severalValuesEntityCounts: Record<string, number>;
     /** How many entities associate a value with one of each property, the same way. */
     linkValueEntityCounts: Record<string, number>;
+    /** How precise the dates of the entities are, by property id; properties without any are left out. */
+    dateEntityCounts: Record<string, DateUses[]>;
     /** The names of the item types with a property that links to each type, by entity type id. */
     linkedItemTypes: Record<string, string[]>;
     /** Those of the other entity types, the same way. */
@@ -31,6 +33,7 @@ export default function EntityTypes({
     propertyEntityCounts,
     severalValuesEntityCounts,
     linkValueEntityCounts,
+    dateEntityCounts,
     linkedItemTypes,
     linkedEntityTypes,
     showingTypes,
@@ -50,6 +53,7 @@ export default function EntityTypes({
         entityTypes,
         severalValuesCounts: severalValuesEntityCounts,
         linkValueCounts: linkValueEntityCounts,
+        dateUses: dateEntityCounts,
     };
 
     return (

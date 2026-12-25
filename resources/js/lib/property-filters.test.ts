@@ -115,6 +115,27 @@ describe('draftsFor', () => {
     });
 });
 
+describe('the filter of a date', () => {
+    const bought = property('bought', 'date');
+
+    it('holds a period, whose ends can each be empty', () => {
+        expect(draftsOf([bought], {})).toEqual({ 'id-bought': { from: '', to: '' } });
+        expect(draftsOf([bought], { bought: { from: '1965-03' } })).toEqual({
+            'id-bought': { from: '1965-03', to: '' },
+        });
+        // Not a period, so nothing the server kept.
+        expect(draftsOf([bought], { bought: '1965' })).toEqual({ 'id-bought': { from: '', to: '' } });
+    });
+
+    it('leaves its empty ends out of the address', () => {
+        expect(filtersOf([bought], { 'id-bought': { from: '1965-03', to: '1990' } })).toEqual({
+            bought: { from: '1965-03', to: '1990' },
+        });
+        expect(filtersOf([bought], { 'id-bought': { from: '', to: '1990' } })).toEqual({ bought: { to: '1990' } });
+        expect(filtersOf([bought], { 'id-bought': { from: '', to: '' } })).toEqual({});
+    });
+});
+
 describe('isRefusedNumber', () => {
     it('accepts a whole number, or nothing', () => {
         expect(['', ' ', '1965', '-3'].some(isRefusedNumber)).toBe(false);

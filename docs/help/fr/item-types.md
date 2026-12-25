@@ -24,10 +24,11 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
 4. Ajoutez au moins une propriété : sélectionnez **Ajouter une propriété**, remplissez son **Libellé**, son **Type** et
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Une **Entité**, comme l’auteur d’un livre, demande aussi
    son **Type d’entité** et si elle accepte **Plusieurs valeurs**, chacune accompagnée ou non d’une valeur, comme le
-   rôle de chaque acteur dans un film. Un **Texte** peut demander un ISBN ou un code-barres, et un **Nombre** peut avoir
-   des limites. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez les propriétés par leur
-   poignée pour les ordonner. **Ajouter une propriété partagée** apparaît quand il y en a une à ajouter : voir [Partager
-   une propriété entre des types d’items](#partager-une-propriété-entre-des-types-ditems).
+   rôle de chaque acteur dans un film. Un **Texte** peut demander un ISBN ou un code-barres, un **Nombre** peut avoir
+   des limites, et une **Date** peut toujours être une année, un mois ou un jour. Les champs sont décrits dans [Types de
+   propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner. **Ajouter une propriété
+   partagée** apparaît quand il y en a une à ajouter : voir [Partager une propriété entre des types
+   d’items](#partager-une-propriété-entre-des-types-ditems).
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -66,9 +67,9 @@ gabarit ne peut servir, l’item affiche « Livre sans titre ».
 
 Chaque gabarit a deux zones, **Titre** et **Sous-titre**.
 
-- Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en
-  une. Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte**,
-  **Nombre** et **Entité** (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque
+- Pour ajouter une propriété à une zone, sélectionnez **Ajouter une propriété** dans cette zone, puis choisissez-en une.
+  Le menu ne propose que les propriétés que la zone peut encore recevoir : les propriétés **Texte**, **Nombre**,
+  **Date** et **Entité** (voir [Types de propriétés](property-kinds.md)) que le gabarit n’utilise pas encore, puisque
   chacune n’y figure qu’une fois. Quand il n’en reste aucune, le bouton est désactivé.
 - Le titre exige au moins une propriété. Le sous-titre peut rester vide.
 - Pour retirer une propriété, sélectionnez son ×. Pour les réordonner, glissez-les par leur poignée.
@@ -100,8 +101,8 @@ Nom des auteurs d’un livre, puis leur Nationalité avec le préfixe `· `, Goo
 Britannique, Neil Gaiman · Britannique ».
 
 1. Sur la propriété, dans sa zone, sélectionnez l’icône à curseurs.
-2. Sélectionnez **Ajouter un champ**, puis choisissez une propriété. Le menu propose les propriétés **Texte** et
-   **Nombre** du type d’entité qui n’y sont pas encore.
+2. Sélectionnez **Ajouter un champ**, puis choisissez une propriété. Le menu propose les propriétés **Texte**,
+   **Nombre** et **Date** du type d’entité qui n’y sont pas encore.
 3. Remplissez son **Préfixe** et son **Suffixe** au besoin. Le bouton à deux lettres A, avant son ×, rend le champ plus
    petit et plus pâle.
 4. Glissez les champs par leur poignée pour les ordonner. L’exemple sous la liste montre le résultat.
@@ -161,8 +162,8 @@ tant que vous restez sur l’en-tête.
 ### Quand aucune propriété ne peut servir de titre
 
 Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, l’étape n’a aucun gabarit, et les items
-affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre** ou **Entité** au type pour donner un titre à
-ses items.
+affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre**, **Date** ou **Entité** au type pour donner
+un titre à ses items.
 
 ## Configurer la disposition de la carte
 
@@ -211,7 +212,7 @@ Gollancz · Londres ».
 1. Glissez la propriété dans une zone de la carte. Elle a alors une icône à curseurs, à sa droite (**Champs de Éditeur**
    pour Éditeur).
 2. Sélectionnez cette icône, puis **Ajouter un champ**, et choisissez une propriété. Le menu propose les propriétés
-   **Texte** et **Nombre** du type d’entité qui n’y sont pas encore.
+   **Texte**, **Nombre** et **Date** du type d’entité qui n’y sont pas encore.
 3. Remplissez son **Préfixe** et son **Suffixe** au besoin. Le bouton à deux lettres A rend le champ plus petit et plus
    pâle.
 4. Glissez les champs par leur poignée pour les ordonner. L’exemple sous la liste montre le résultat.
@@ -279,7 +280,8 @@ ne change. Vous pouvez toujours renommer la propriété, ou changer son slug : l
 
 Il en va de même pour le **Type d’entité** d’une propriété **Entité**. Vous pouvez décocher **Plusieurs valeurs** tant
 qu’aucun item n’en a plus d’une; sinon, la boîte de dialogue indique combien en ont, comme « 3 livres en ont
-plusieurs. »
+plusieurs. » Il en va de même pour la **Précision** d’une **Date** : vous pouvez la fixer tant qu’aucun item n’a de date
+d’une autre précision (voir [Précision d’une date](property-kinds.md#précision-dune-date)).
 
 Si quelqu’un donne une valeur à la propriété dans un item pendant que votre boîte de dialogue **Propriétés** est
 ouverte, l’enregistrement est refusé dans le même genre de boîte de dialogue, intitulée « Les propriétés ne peuvent pas
@@ -292,7 +294,7 @@ enregistrez les propriétés, Omnia indique combien d’items en ont : sélectio
 supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propriétés. Si ce nombre a augmenté
 entre-temps, rien n’est enregistré et Omnia redemande une confirmation avec le nouveau. Les entités restent dans les
 items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur**, ou son format, ses
-longueurs et ses limites, ne supprime rien.
+longueurs, ses limites et sa précision, ne supprime rien.
 
 ## Partager une propriété entre des types d’items
 
@@ -301,8 +303,9 @@ définissez-la une seule fois et partagez-la. Un changement à son libellé ou �
 types qui l’utilisent.
 
 Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité, **Plusieurs valeurs**, la
-valeur de chaque entité, le format, les longueurs et les limites, le choix **Filtrable**, ainsi que le filtre par
-défaut. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés, son en-tête et sa carte.
+valeur de chaque entité, le format, les longueurs, les limites et la précision, le choix **Filtrable**, ainsi que le
+filtre par défaut. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés, son en-tête et sa
+carte.
 
 ### Créer une propriété partagée
 

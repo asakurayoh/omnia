@@ -6,7 +6,7 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { EntityType, Property, SharedProperty, TypeDefinition, TypeHeader } from '@/types';
+import type { DateUses, EntityType, Property, SharedProperty, TypeDefinition, TypeHeader } from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout with named areas. */
 export type ManagedType = TypeDefinition & {
@@ -40,6 +40,8 @@ export type PropertyLinks = {
     severalValuesCounts: Record<string, number>;
     /** How many associate a value with an entity of each property, the same way. */
     linkValueCounts: Record<string, number>;
+    /** How precise their dates for each property are, or those associated with its entities, the same way. */
+    dateUses: Record<string, DateUses[]>;
 };
 
 /** What item types can share. */

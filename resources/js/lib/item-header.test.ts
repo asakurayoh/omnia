@@ -24,7 +24,7 @@ import {
 } from '@/lib/item-header';
 import { shownTexts, withTitles } from '@/lib/entity-links';
 import type { StoredValues } from '@/lib/item-values';
-import { shippedIsbnRanges } from '@/lib/shipped-isbn-ranges';
+import { shippedFormats } from '@/lib/shipped-isbn-ranges';
 import type { HeaderEntry, HeaderTemplate, Property, TextFormat } from '@/types';
 
 import titleCases from '../../../tests/fixtures/header-titles.json';
@@ -62,9 +62,10 @@ const noFields = () => [];
 const normal = (text: string): Segment => ({ text, secondary: false });
 
 describe('fitsHeader', () => {
-    it('accepts text, numbers and entities only', () => {
+    it('accepts text, numbers, dates and entities only', () => {
         expect(fitsHeader({ kind: 'text' })).toBe(true);
         expect(fitsHeader({ kind: 'number' })).toBe(true);
+        expect(fitsHeader({ kind: 'date' })).toBe(true);
         expect(fitsHeader({ kind: 'entity' })).toBe(true);
         expect(fitsHeader({ kind: 'long_text' })).toBe(false);
         expect(fitsHeader({ kind: 'boolean' })).toBe(false);
@@ -213,11 +214,11 @@ describe('the titles the server renders too', () => {
     };
 
     it.each(titleCases as unknown as Case[])('$case', ({ templates, formats = {}, values, entities = {}, title }) => {
-        const properties = ['name', 'alias', 'number', 'authors'].map((id): Property => ({
+        const properties = ['name', 'alias', 'number', 'born', 'authors'].map((id): Property => ({
             id,
             label: id,
             slug: id,
-            kind: id === 'authors' ? 'entity' : 'text',
+            kind: id === 'authors' ? 'entity' : id === 'born' ? 'date' : 'text',
             required: false,
             rules: formats[id] && { format: formats[id] },
         }));
@@ -230,9 +231,9 @@ describe('the titles the server renders too', () => {
                 values,
                 (id) => ({
                     name: entities[id].title,
-                    values: shownTexts(properties, entities[id].values, shippedIsbnRanges),
+                    values: shownTexts(properties, entities[id].values, shippedFormats),
                 }),
-                shippedIsbnRanges,
+                shippedFormats,
             ),
         );
 

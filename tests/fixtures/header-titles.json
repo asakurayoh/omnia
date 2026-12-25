@@ -226,5 +226,21 @@
         "values": { "authors": ["frank"] },
         "entities": { "frank": { "title": "Frank", "values": { "number": 0, "alias": "9782070368228" } } },
         "title": "0 · 978-2-07-036822-8"
+    },
+    {
+        "case": "a date is in words, that of an entity too",
+        "templates": [
+            {
+                "title": [
+                    { "property": "name" },
+                    { "property": "born", "prefix": "(", "suffix": ")" },
+                    { "property": "authors", "prefix": "by ", "fields": [{ "property": "born" }] }
+                ],
+                "subtitle": []
+            }
+        ],
+        "values": { "name": "Dune", "born": "1965-08", "authors": ["frank"] },
+        "entities": { "frank": { "title": "Frank Herbert", "values": { "born": "1920-10-08" } } },
+        "title": "Dune (August 1965) by October 8, 1920"
     }
 ]

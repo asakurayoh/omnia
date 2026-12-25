@@ -3,7 +3,7 @@ import { useTypeFamily } from '@/components/types/type-family';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
-import { useIsbnRanges } from '@/hooks/use-isbn-ranges';
+import { useFormats } from '@/hooks/use-formats';
 import { useTranslation } from '@/lib/i18n';
 import type { Layout, LayoutProperty } from '@/lib/item-layout';
 import { sampleTitleValues, withCardValues } from '@/lib/sample-values';
@@ -26,8 +26,8 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
     const t = useTranslation();
     const { card, examples, links } = useTypeFamily();
     const name = lowercaseName(singular.trim());
-    const ranges = useIsbnRanges();
-    const titleValues = sampleTitleValues(properties, examples, ranges, links?.entityTypes);
+    const formats = useFormats();
+    const titleValues = sampleTitleValues(properties, examples, formats, links?.entityTypes);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -43,7 +43,7 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
                             areas: layout.areas,
                             properties,
                             titleValues,
-                            values: withCardValues(properties, titleValues, ranges, layout.fields),
+                            values: withCardValues(properties, titleValues, formats, layout.fields),
                         })}
                     </Card>
                 </FormDialogBody>

@@ -1,12 +1,14 @@
 mod activity;
 mod activity_filters;
 mod assistant;
+mod date;
 mod email_change;
 mod entity;
 mod entity_field;
 mod entity_type;
 mod entity_type_property;
 mod filters;
+mod formats;
 mod header;
 mod image;
 mod isbn;
@@ -30,12 +32,14 @@ mod web_address;
 pub use activity::{ActivityEntry, ActivityLogPolicy, Author, AuthorFilter, History, LogName};
 pub use activity_filters::{ActivityAction, ActivityFilters};
 pub use assistant::{Assistant, AssistantCode, AssistantPolicy, AssistantReview};
+pub use date::{DatePrecision, PartialDate};
 pub use email_change::EmailChange;
 pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
 pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
 pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters};
+pub use formats::Formats;
 pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
 pub use image::{Image, ImageCrop};
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
@@ -49,7 +53,7 @@ pub use property::{
     AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty,
     named, named_fields,
 };
-pub use records::PropertyUses;
+pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;

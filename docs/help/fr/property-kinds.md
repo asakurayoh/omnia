@@ -15,6 +15,7 @@ modifie.
 | **Texte long** | Des paragraphes | Une description, des notes | Non, trop long |
 | **Nombre** | Un nombre entier | Un nombre de pages, une année | Oui |
 | **Oui/Non** | Un choix entre oui et non | Lu, autographié, complet | Non |
+| **Date** | Une année, un mois ou un jour | La première publication d’un livre, la date de son achat | Oui |
 | **Lien** | Une adresse web, avec un texte facultatif à afficher à sa place | Le site d’un éditeur, une page sur l’item | Non |
 | **Entité** | Un lien vers une ou plusieurs entités partagées | Les auteurs d’un livre, le pays d’un éditeur | Oui, sauf si elle mène à des entités du même type |
 
@@ -41,6 +42,7 @@ remplissez-la.
 | **Validation/Format** | Pour un **Texte** seulement : ce que les utilisateurs peuvent écrire (voir [Formats](#formats)) |
 | **Longueur minimale**, **Longueur maximale** | Pour un **Texte long**, ou un **Texte** en **Texte libre** : combien de caractères il faut, et combien il peut y en avoir. Un **Texte** n’en a jamais plus de 255 |
 | **Minimum**, **Maximum** | Pour un **Nombre** seulement : le plus petit et le plus grand nombre acceptés, comme 1450 et 2100 pour une année |
+| **Précision** | Pour une **Date** seulement : ce que les utilisateurs choisissent (voir [Précision d’une date](#précision-dune-date)) |
 | **Filtrable** | Si [les listes](my-collection.md#filtrer-une-liste) ont un filtre pour la propriété. Coché au départ, sauf pour un **Texte long**. Choisir un autre **Type** le remet au choix habituel de ce type, sauf si vous l’avez modifié depuis l’ouverture de la boîte de dialogue. Un **Lien** n’a pas de filtre, donc pas ce champ. Sans filtre, la propriété reste dans les formulaires et sur les cartes, et ses valeurs sont conservées |
 | **Filtre par défaut** | Pour un **Nombre** **Filtrable** seulement : la façon dont son filtre commence, dans [les listes](my-collection.md#filtrer-une-liste). **Exactement** cherche une seule valeur, comme un nombre de joueurs; **Entre** cherche de l’une à l’autre, comme des années. Les utilisateurs peuvent passer à l’autre |
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item, ou une entité, peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
@@ -48,10 +50,11 @@ remplissez-la.
 | **Obligatoire** | Si la propriété doit avoir une valeur. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
 | **Partager avec d’autres types d’items** | Pour une propriété d’un type d’item seulement : si d’autres types d’items peuvent aussi l’utiliser |
 
-Les formats, les longueurs et les limites sont facultatifs. Vous pouvez les changer en tout temps, même quand des items
-ou des entités ont des valeurs : celles déjà là restent telles quelles. Celle qui ne respecte plus une longueur ou une
-limite doit être corrigée la prochaine fois que quelqu’un enregistre son item ou son entité. Celle qui n’est pas dans un
-nouveau format peut rester : son formulaire montre l’erreur, avec **Enregistrer malgré l’erreur** déjà coché.
+Les formats, les longueurs et les limites sont facultatifs, tout comme la précision d’une date, qui a [ses propres
+règles](#précision-dune-date). Vous pouvez changer un format, une longueur ou une limite en tout temps, même quand des
+items ou des entités ont des valeurs : celles déjà là restent telles quelles. Celle qui ne respecte plus une longueur ou
+une limite doit être corrigée la prochaine fois que quelqu’un enregistre son item ou son entité. Celle qui n’est pas
+dans un nouveau format peut rester : son formulaire montre l’erreur, avec **Enregistrer malgré l’erreur** déjà coché.
 
 ## Formats
 
@@ -70,6 +73,23 @@ Les traits d’union d’un ISBN sont à leurs places officielles, qui dépenden
 obtient de l’Agence internationale de l’ISBN, et les met à jour chaque semaine. Un ISBN que l’agence n’a pas attribué à
 un éditeur s’affiche sans traits d’union.
 
+## Précision d’une date
+
+Une date peut être connue en partie seulement, comme un livre publié en 1965. **Précision** fixe ce que les utilisateurs
+en donnent :
+
+| Précision | Ce que les utilisateurs choisissent | Comment elle s’affiche |
+| --- | --- | --- |
+| **Au choix dans le formulaire** | Une année, un mois ou un jour, pour chaque date | Avec la précision entrée, sans plus |
+| **Année** | Une année | 1965 |
+| **Mois** | Un mois et son année | août 1965 |
+| **Jour** | Une date complète | 1er août 1965 |
+
+Vous pouvez revenir à **Au choix dans le formulaire** en tout temps. Les trois autres ne peuvent pas être choisies tant
+que des items ou des entités ont des dates d’une autre précision : une petite boîte de dialogue en indique le nombre,
+comme « 5 livres ont une date plus précise : 3 au mois et 2 au jour ». Corrigez d’abord ces dates, ou gardez **Au choix
+dans le formulaire**.
+
 ## Une valeur pour chaque entité
 
 Un film n’a pas seulement des acteurs : chacun y joue un rôle. Avec **Associer une valeur à chaque entité**, les
@@ -78,8 +98,8 @@ utilisateurs remplissent ce rôle à côté de chaque acteur. Cette option a ses
 | Champ | Ce qu’il fait |
 | --- | --- |
 | **Libellé de la valeur** | Le nom de la valeur, comme « Rôle » |
-| **Type de la valeur** | **Texte**, **Nombre**, **Entité** ou **Oui/Non**. Une **Entité** demande aussi son **Type d’entité**, comme « Personnages » |
-| **Validation/Format**, longueurs et limites | Les mêmes que pour une propriété, selon le **Type de la valeur** |
+| **Type de la valeur** | **Texte**, **Nombre**, **Date**, **Entité** ou **Oui/Non**. Une **Entité** demande aussi son **Type d’entité**, comme « Personnages » |
+| **Validation/Format**, longueurs, limites et **Précision** | Les mêmes que pour une propriété, selon le **Type de la valeur** |
 | **Valeur obligatoire pour chaque entité** | Si chaque entité doit avoir une valeur |
 
 La valeur s’affiche sur la carte de l’item, entre parenthèses après l’entité : « Keanu Reeves (Neo, Thomas Anderson) ».
@@ -92,9 +112,9 @@ la page d’aide **Gérer les types d’items** ou **Gérer les types d’entit�
 ## Dans le formulaire
 
 Quand les utilisateurs ajoutent ou modifient un item ou une entité, chaque propriété est un champ, avec son **Libellé**,
-et son type détermine le champ et ce qu’il accepte : un nombre entier pour un **Nombre**, jusqu’à 255 caractères pour un
-**Texte**, selon le format, les longueurs et les limites que vous fixez. Voir [Gérer sa
-collection](my-collection.md#remplir-les-champs) pour le champ de chaque type.
+et son type détermine le champ et ce qu’il accepte : un nombre entier pour un **Nombre**, une année, un mois ou un jour
+pour une **Date**, jusqu’à 255 caractères pour un **Texte**, selon le format, les longueurs, les limites et la précision
+que vous fixez. Voir [Gérer sa collection](my-collection.md#remplir-les-champs) pour le champ de chaque type.
 
 Pour ajouter ou modifier des propriétés, voir la page d’aide **Gérer les types d’items** ou **Gérer les types
 d’entités**, selon ce que vous gérez.

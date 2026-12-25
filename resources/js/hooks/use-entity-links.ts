@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 
-import { useIsbnRanges } from '@/hooks/use-isbn-ranges';
+import { useFormats } from '@/hooks/use-formats';
 import {
     entityHeading,
     entityName,
@@ -14,7 +14,7 @@ import {
 } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import type { CardValues, TitleValues } from '@/lib/item-header';
-import type { IsbnRanges } from '@/lib/isbn';
+import type { Formats } from '@/lib/formats';
 import type { CardFields } from '@/lib/item-layout';
 import type { StoredValues } from '@/lib/item-values';
 import { uncopiedHyphen } from '@/lib/property-rules';
@@ -38,7 +38,7 @@ export type EntityLinks = {
 /** `entityTypes` have their properties; `linked` are the entities in use. */
 export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities): EntityLinks {
     const t = useTranslation();
-    const ranges = useIsbnRanges();
+    const formats = useFormats();
     const types = new Map(entityTypes.map((type) => [type.id, type]));
     const [chosen, setChosen] = useState<LinkedEntities>({});
 
@@ -53,7 +53,7 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
                 typeOf(entityType)?.properties ?? [],
                 // The page only has the values it shows itself: the header of an entity chosen may show others.
                 { ...others[id]?.values, ...chosen[id]?.values, ...linked[id]?.values },
-                ranges,
+                formats,
                 hyphen,
             ),
         });
@@ -61,7 +61,7 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
         const type = types.get(entity.entity_type_id);
 
         return type
-            ? entityHeading(type, entity, entityWith(undefined, others), ranges)
+            ? entityHeading(type, entity, entityWith(undefined, others), formats)
             : { title: null, subtitle: '' };
     };
     const remember: EntityLinks['remember'] = (entity, title = headingOf(entity).title) =>
@@ -70,20 +70,20 @@ export function useEntityLinks(entityTypes: EntityType[], linked: LinkedEntities
     return {
         typeOf,
         nameOf,
-        named: (properties, values) => withTitles(properties, values, entityWith(), ranges),
+        named: (properties, values) => withTitles(properties, values, entityWith(), formats),
         detailed: (properties, values, fields) =>
-            withDetails(properties, values, entityWith(uncopiedHyphen), ranges, fields),
+            withDetails(properties, values, entityWith(uncopiedHyphen), formats, fields),
         headingOf,
         remember,
     };
 }
 
 /** What a page without items nor entities has. */
-const noLinks = (ranges: IsbnRanges): EntityLinks => ({
+const noLinks = (formats: Formats): EntityLinks => ({
     typeOf: () => undefined,
     nameOf: (id) => id,
-    named: (properties, values) => shownTexts(properties, values, ranges),
-    detailed: (properties, values) => withDetails(properties, values, (id) => ({ name: id, values: {} }), ranges),
+    named: (properties, values) => shownTexts(properties, values, formats),
+    detailed: (properties, values) => withDetails(properties, values, (id) => ({ name: id, values: {} }), formats),
     headingOf: () => ({ title: null, subtitle: '' }),
     remember: () => {},
 });
@@ -91,7 +91,7 @@ const noLinks = (ranges: IsbnRanges): EntityLinks => ({
 export const EntityLinksContext = createContext<EntityLinks | null>(null);
 
 export function useLinkedEntities(): EntityLinks {
-    const ranges = useIsbnRanges();
+    const formats = useFormats();
 
-    return useContext(EntityLinksContext) ?? noLinks(ranges);
+    return useContext(EntityLinksContext) ?? noLinks(formats);
 }

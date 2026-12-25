@@ -74,12 +74,31 @@ Each field depends on the type of its property:
 | **Text** | A line | Up to 255 characters, or a number like an ISBN or a barcode when the property asks for one |
 | **Long text** | A box for paragraphs | Any length. Line breaks are kept |
 | **Number** | A number | A whole number, like `1965`: no decimals |
+| **Date** | A button that opens the choice of the date | A year, a month or a day, or only the one that the property asks for (see [Choose a date](#choose-a-date)) |
 | **Link** | **Address**, and **Text to show** | An `http` or `https` address of up to 2,048 characters, and an optional text of up to 255 (see [Add a web address](#add-a-web-address)) |
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
 A property can also ask for a certain length, or for a number within limits, like a year between 1450 and 2100. An ISBN
 or a barcode can be written with or without spaces and hyphens: Omnia shows it its own way.
+
+### Choose a date
+
+You don’t need the whole date: a year is enough, or a month and its year.
+
+1. Select the field, which shows the date chosen or says **Choose a date**, or **Choose a year** or **Choose a month**
+   when the property asks for one.
+2. Select **Year**, **Month** or **Day**, for what you know of the date. These buttons aren’t there when the property
+   always asks for the same one.
+3. For **Year**, select the year. For **Month** or **Day**, select the year at the top to choose another one, and for
+   **Day**, the month beside it. The arrows go to the month, the year or the 12 years before and after.
+4. For **Month**, then select the month. For **Day**, select the day.
+
+You can also type the year, in the box above the years: any year from 1 to 9999, like 476. Then press Enter or, if your
+phone’s keyboard has no such key, select the year under the box: the years shown follow what you type from the third
+digit.
+
+The date is chosen, and closed, once you select its last part. To empty the field, select the **×** at its right.
 
 ### Add a web address
 
@@ -184,6 +203,8 @@ entity, like “Terry Pratchett · British”, which follow its changes too. A v
 parentheses, but not in the title nor the subtitle; that of a Yes/No shows as its label when it’s **Yes**, and not at
 all otherwise.
 
+A date shows in words, only as precisely as it was entered: “1965”, “August 1965” or “August 1, 1965”.
+
 A web address shows as a link, with an icon that says it opens in a new tab. When it has its own text, on a computer,
 point to it or reach it with Tab to see the domain it really leads to.
 
@@ -214,6 +235,7 @@ any, since the types don’t have the same properties.
    | --- | --- |
    | **Text**, **Long text** | A part of the text; capital letters and accents don’t matter |
    | **Number** | **Exactly** one number, or **Between** two. Choose which beside the property’s name. With **Between**, you can leave one side empty, like from 2000 |
+   | **Date** | A period: **From** a date, **To** another, both included. You can leave one empty. An item matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
    | **Yes/No** | **All**, **Yes** or **No**. An item left on **Not set** shows only with **All** |
    | **Entity** | The author, publisher or other entity to find: type a part of its name, then select it |
 

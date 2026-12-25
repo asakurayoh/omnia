@@ -21,7 +21,15 @@ const HISTORY_PER_PAGE: u64 = 30;
 
 /// What a history needs of an entry's properties: the names its values had, what happened to the image, the title of an
 /// entity merged into it, and the AI assistant that wrote it.
-const HISTORY_PROPERTIES: [&str; 6] = ["labels", "entities", "link_values", "image", "merged", "assistant"];
+const HISTORY_PROPERTIES: [&str; 7] = [
+    "labels",
+    "entities",
+    "link_values",
+    "dates",
+    "image",
+    "merged",
+    "assistant",
+];
 
 /// The logs that the application writes, which the page filters by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

@@ -60,10 +60,10 @@ Each entry has:
   properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or entity has
   after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or `removed`), never
   the image itself, the titles of the `entities` it links to, as they were, and the label and kind of the values
-  associated with them (`link_values`). The `merged` entry has [properties of its own](entities.md#activity-log)
-  instead. Sign-in and sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email`
-  and the `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
-  (`google_unlinked`).
+  associated with them (`link_values`), and the ids of its date properties (`dates`), whose values the page shows in
+  words. The `merged` entry has [properties of its own](entities.md#activity-log) instead. Sign-in and sign-out entries
+  keep the `ip`. Email change entries are about their user, with the `old_email` and the `new_email`; a confirmed,
+  reverted or replaced email also says whether its Google account was unlinked (`google_unlinked`).
 - **The assistant,** for what an [AI assistant](mcp.md) does: `mcp::answer` runs the calls in
   `activity_log::through_assistant`, which adds its name, as `assistant`, to every item's and entity's entry. The author
   stays its user.
@@ -180,7 +180,7 @@ components of `resources/js/components/activity-log/`:
   removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost all
   of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities` marks
   those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web address
-  shows whole, after its text, and is never a link.
+  shows whole, after its text, and is never a link. A date shows whole too, in words.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
 - **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, the numbers
   of items and entities changed by a merge, or what a property that [links to
@@ -207,7 +207,7 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values`, `image`, `merged` and `assistant`
+- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `merged` and `assistant`
   (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A property that the dialog
   must show has to be added there; one that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the

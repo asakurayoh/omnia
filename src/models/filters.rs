@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::models::activity_filters::limits;
 use crate::models::rules::searched_number;
-use crate::models::{Entity, LinkedEntities, LinkedEntity, PropertyKind, TypeProperty};
+use crate::models::{Entity, LinkedEntities, LinkedEntity, PartialDate, PropertyKind, TypeProperty};
 
 /// How the filter of a number starts, before the user changes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -27,7 +27,8 @@ pub enum NumberFilter {
 }
 
 /// The filters of an address, by the slug of their property, like `?filters[year]=1965`,
-/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[read]=yes` or `?filters[author]=<id>`.
+/// `?filters[year][from]=1960&filters[year][to]=1969`, `?filters[bought][from]=2025-03`, `?filters[read]=yes` or
+/// `?filters[author]=<id>`.
 #[laravel::query]
 pub struct SentFilters {
     #[default]
@@ -102,8 +103,16 @@ struct PropertyFilter {
 enum Wanted {
     Containing(String),
     Exactly(i64),
-    Between { from: Option<i64>, to: Option<i64> },
+    Between {
+        from: Option<i64>,
+        to: Option<i64>,
+    },
     Boolean(bool),
+    /// From the first day of a date to the last one of another, both included.
+    During {
+        from: Option<PartialDate>,
+        to: Option<PartialDate>,
+    },
     LinkedTo(Ulid),
 }
 
@@ -133,12 +142,18 @@ impl Wanted {
                 "no" => Some(Self::Boolean(false)),
                 _ => None,
             },
+            (PropertyKind::Date, Value::Object(limits)) => {
+                let (from, to) = (date(limits.get("from")), date(limits.get("to")));
+
+                (from.is_some() || to.is_some()).then_some(Self::During { from, to })
+            }
             (PropertyKind::Entity, Value::String(id)) => id.parse().ok().map(Self::LinkedTo),
             (
                 PropertyKind::Text
                 | PropertyKind::LongText
                 | PropertyKind::Number
                 | PropertyKind::Boolean
+                | PropertyKind::Date
                 | PropertyKind::Url
                 | PropertyKind::Entity,
                 _,
@@ -159,15 +174,27 @@ impl Wanted {
         match self {
             Self::Containing(text) => json!(text),
             Self::Exactly(number) => json!(number.to_string()),
-            Self::Between { from, to } => [("from", from), ("to", to)]
-                .into_iter()
-                .filter_map(|(end, number)| Some((end.to_owned(), json!(number.as_ref()?.to_string()))))
-                .collect::<Map<_, _>>()
-                .into(),
+            Self::Between { from, to } => ends(*from, *to),
+            Self::During { from, to } => ends(*from, *to),
             Self::Boolean(yes) => json!(if *yes { "yes" } else { "no" }),
             Self::LinkedTo(entity) => json!(entity.to_string()),
         }
     }
+}
+
+/// The limits of a range, without the one that is missing.
+fn ends(from: Option<impl ToString>, to: Option<impl ToString>) -> Value {
+    let (from, to) = (from.map(|from| from.to_string()), to.map(|to| to.to_string()));
+
+    [("from", from), ("to", to)]
+        .into_iter()
+        .filter_map(|(end, limit)| Some((end.to_owned(), json!(limit?))))
+        .collect::<Map<_, _>>()
+        .into()
+}
+
+fn date(sent: Option<&Value>) -> Option<PartialDate> {
+    PartialDate::parse(sent?.as_str()?.trim())
 }
 
 fn number(sent: Option<&Value>) -> Option<i64> {
@@ -277,6 +304,7 @@ impl PropertyFilter {
             }
             Wanted::Exactly(number) => between(&property, Some(*number), Some(*number)).into(),
             Wanted::Between { from, to } => between(&property, *from, *to).into(),
+            Wanted::During { from, to } => overlapping(&property, *from, *to).into(),
             Wanted::Boolean(yes) => db::raw!(r#"("values" -> {property}::text) = to_jsonb({yes}::boolean)"#).into(),
             // The two shapes of a link, which the index on `values` finds: a plain id, and an object with or without
             // the value associated with the entity.
@@ -305,6 +333,24 @@ fn between(property: &str, from: Option<i64>, to: Option<i64>) -> db::Raw {
                    BETWEEN COALESCE({from}::bigint, '-Infinity'::numeric) AND COALESCE({to}::bigint, 'Infinity'::numeric)
                ELSE FALSE
            END"#
+    )
+}
+
+/// A date that covers a day of the period, so a year or a month matches when a part of it is in the period. The stored
+/// texts are in the order of their dates once completed with the first or the last day they cover: a last day that the
+/// month doesn't have, like February 31, still comes after its days and before the next month.
+fn overlapping(property: &str, from: Option<PartialDate>, to: Option<PartialDate>) -> db::Raw {
+    let property = property.to_owned();
+    let (from, to) = (from.map(|date| date.to_string()), to.map(|date| date.to_string()));
+
+    db::raw!(
+        r#"(SELECT ({from}::text IS NULL
+                       OR date || substr('9999-12-31', length(date) + 1)
+                           >= {from}::text || substr('0000-01-01', length({from}::text) + 1))
+                   AND ({to}::text IS NULL
+                       OR date || substr('0000-01-01', length(date) + 1)
+                           <= {to}::text || substr('9999-12-31', length({to}::text) + 1))
+            FROM (SELECT ("values" ->> {property}::text) COLLATE "C" AS date) AS dates)"#
     )
 }
 

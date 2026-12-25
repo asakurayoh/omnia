@@ -371,6 +371,15 @@ describe('details', () => {
         expect(lines(entry({ event: 'deleted', changes: { old: { values } }, properties }))).toEqual([]);
     });
 
+    it('shows dates in words, and replaces them whole', () => {
+        const changed = entry({
+            changes: { old: { values: { first: '1965' } }, attributes: { values: { first: '1965-08-01' } } },
+            properties: { labels: { first: 'First published' }, dates: ['first'] },
+        });
+
+        expect(lines(changed)).toEqual(['First published: [-1965-]{+August 1, 1965+}']);
+    });
+
     it('marks what changed in each value of an item', () => {
         const changed = entry({
             changes: {

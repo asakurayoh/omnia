@@ -8,8 +8,14 @@ import type { AppliedFilter, AppliedFilters, NumberFilter, Property, PropertyKin
 /** Both ways to filter a number keep what was typed, whichever shows. */
 export type RangeDraft = { mode: NumberFilter; exactly: string; from: string; to: string };
 
-/** What the field of a filter holds: a range for a number; otherwise a text, `yes` or `no`, or an id, empty without one. */
-export type FilterDraft = string | RangeDraft;
+/** The dates of a period, as they're stored: either can be empty. */
+export type PeriodDraft = { from: string; to: string };
+
+/**
+ * What the field of a filter holds: a range for a number, a period for a date; otherwise a text, `yes` or `no`, or an id,
+ * empty without one.
+ */
+export type FilterDraft = string | RangeDraft | PeriodDraft;
 
 /** By property id. */
 export type FilterDrafts = Record<string, FilterDraft>;
@@ -28,6 +34,7 @@ export function isFilterable({ kind, filterable }: Pick<Property, 'kind' | 'filt
 }
 
 function draftOf(property: Property, applied: AppliedFilter | undefined): FilterDraft {
+    if (property.kind === 'date') return { from: '', to: '', ...(typeof applied === 'object' && applied) };
     if (property.kind !== 'number') return typeof applied === 'string' ? applied : '';
     const empty = { exactly: '', from: '', to: '' };
     if (applied === undefined) return { ...empty, mode: property.default_filter ?? 'exactly' };
@@ -56,8 +63,14 @@ export function isRefusedNumber(text: string): boolean {
 
 function appliedOf(draft: FilterDraft): AppliedFilter | undefined {
     if (typeof draft === 'string') return draft.trim() || undefined;
+    if (!('mode' in draft)) return endsOf(draft.from || undefined, draft.to || undefined);
     if (draft.mode === 'exactly') return numberOf(draft.exactly);
-    const [from, to] = [numberOf(draft.from), numberOf(draft.to)];
+
+    return endsOf(numberOf(draft.from), numberOf(draft.to));
+}
+
+/** The limits of a range, without the one that is missing. */
+function endsOf(from: string | undefined, to: string | undefined): AppliedFilter | undefined {
     if (from === undefined && to === undefined) return undefined;
 
     return { ...(from !== undefined && { from }), ...(to !== undefined && { to }) };

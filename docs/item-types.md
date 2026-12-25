@@ -34,12 +34,12 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `shared_property_id` | The [shared property](#shared-properties) it uses, or `NULL`. A type uses each only once |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
-| `kind` | `text`, `long_text`, `number`, `boolean`, `url` or `entity` (`PropertyKind`) |
+| `kind` | `text`, `long_text`, `number`, `boolean`, `date`, `url` or `entity` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
-| `rules` | JSONB, nullable: [what its values must respect](#rules), like a format or limits |
+| `rules` | JSONB, nullable: [what its values must respect](#rules), like a format, limits or a precision |
 | `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind, and it is always `false` for a `url` |
 | `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
 | `position` | The order of the properties within their type |
@@ -71,14 +71,14 @@ which asks first. A last box, **New item type**, adds one; with no type yet, an 
 one.
 
 Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets `propertyItemCounts`:
-for each property that items use, the number of items, every user's, that have a value for it
-(`Item::property_uses`, which reads the three counts of this page in one query). A property without one is left out. The
-confirmation of a deletion and the Properties dialog word their messages with them (see [when items use a
-property](#when-items-use-a-property)). It also gets `severalValuesItemCounts`, the number of items with several
-entities in each property, `linkValueItemCounts`, the number with a [value for an
-entity](#a-value-for-each-entity) in each, and `entityTypes`, with their properties:
-the property dialog offers the types, and the header and layout editors their [fields](#fields-of-an-entity).
-`sharedProperties` lists the [shared properties](#shared-properties), oldest first, for their section under the types.
+for each property that items use, the number of items, every user's, that have a value for it (`Item::property_uses`,
+which reads the counts of this page). A property without one is left out. The confirmation of a deletion and the
+Properties dialog word their messages with them (see [when items use a property](#when-items-use-a-property)). It also
+gets `severalValuesItemCounts`, the number of items with several entities in each property, `linkValueItemCounts`, the
+number with a [value for an entity](#a-value-for-each-entity) in each, `dateItemCounts`, the number with dates of each
+[precision](#precision-of-a-date), and `entityTypes`, with their properties: the property dialog offers the types, and
+the header and layout editors their [fields](#fields-of-an-entity). `sharedProperties` lists the [shared
+properties](#shared-properties), oldest first, for their section under the types.
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -197,22 +197,44 @@ each entity](#a-value-for-each-entity), hold only what is set, so a property wit
 | `text` | `format`: `isbn` or `barcode`, left out for any text | **Validation/Format** |
 | `text` without a format, `long_text` | `min_length`, `max_length`: how many characters | **Minimum length**, **Maximum length** |
 | `number` | `min`, `max`: both are accepted values | **Minimum**, **Maximum** |
+| `date` | `precision`: `year`, `month` or `day`, left out when it's **Chosen in the form** | **Precision** |
 
 `ItemType::save_properties` drops the rules that the kind doesn't have, then refuses, under `properties.{i}.rules.` or
 `properties.{i}.link_value.rules.`:
 
 | Refused | Error on | Key |
 | --- | --- | --- |
-| An unknown format, or a limit that isn't a whole number or is past ±(2^53 − 1) | The rule | `errors.invalid` |
+| An unknown format or precision, or a limit that isn't a whole number or is past ±(2^53 − 1) | The rule | `errors.invalid` |
 | A length under 1, or over 255 for a text | The rule | `errors.between`, `errors.at_least` |
 | A minimum above the maximum | `min`, `min_length` | `errors.min_above_max` |
 
 The dialog checks the same (`rulesErrors`, in `resources/js/lib/property-rules.ts`). What the rules refuse in a value is
 in [items](items.md#rules-of-a-property).
 
-New rules change no value: the ones they refuse stay, and show, until the next save of their item or entity, which must
-correct them. One refused for its format only can also stay as it is (see [saving despite the
+New rules change no value. A precision can't be fixed [while dates have another one](#when-items-use-a-property). The
+values that the other rules refuse stay, and show, until the next save of their item or entity, which must correct them.
+One refused for its format only can also stay as it is (see [saving despite the
 format](items.md#saving-despite-the-format)). A new format gives entities their new [titles](entities.md#the-title).
+
+### Precision of a date
+
+A date is as precise as what is known of it: a year, a month or a day (`DatePrecision`, in `src/models/date.rs`). It is
+[stored](items.md#data) as it was entered, and shows in words, in the application's language, without anything it
+doesn't say:
+
+| Precision | Stored | In English | In French |
+| --- | --- | --- | --- |
+| `year` | `1965` | 1965 | 1965 |
+| `month` | `1965-08` | August 1965 | août 1965 |
+| `day` | `1965-08-01` | August 1, 1965 | 1er août 1965 |
+
+- **By default, each date chooses its own** (**Chosen in the form**). With a precision in the rules, the property takes
+  that one only.
+- **The server and the page both have the rules,** `PartialDate::parse` and `PartialDate::show` on one side, `parseDate`
+  and `showDate` (`resources/js/lib/dates.ts`) on the other. Both run the cases of `tests/fixtures/dates.json`: add
+  yours there when you change a rule.
+- **The titles that show a date are computed again when the language changes** (`actions::language::change`), since
+  the title of an entity is [stored](entities.md#the-title).
 
 ### Formats
 
@@ -251,7 +273,7 @@ An ISBN is split into its prefix, its group, its publisher, its title and its ch
   agency's file, `published_at`. Showing an ISBN never calls the network.
 - **The page gets the same table,** in the shared prop `isbnRanges`, for signed-in users only. It's an `inertia::once`
   prop, so the browser keeps it rather than getting it with every page. Its key has the version of the table, so the
-  first visit after an update gets the new one, and it expires after 7 days. `useIsbnRanges` reads it and `splitIsbn`
+  first visit after an update gets the new one, and it expires after 7 days. `useFormats` reads it and `splitIsbn`
   (`resources/js/lib/isbn.ts`) applies it.
 
 #### Updating the table
@@ -308,6 +330,8 @@ write:
 | Deleting the property | `properties` | `errors.property_in_use` |
 | Changing its kind | `properties.{i}.kind` | `errors.property_in_use` |
 | Changing its entity type | `properties.{i}.entity_type_id` | `errors.property_in_use` |
+| Fixing its [precision](#precision-of-a-date), while a date has another one | `properties.{i}.rules.precision` | `errors.property_precision` |
+| Fixing that of the dates associated with its entities, the same way | `properties.{i}.link_value.rules.precision` | `errors.property_precision` |
 
 Unchecking **Several values** is refused only while an item has several entities in the property, with
 `errors.property_has_several` on `properties.{i}.multiple`. So that no item gets such a value in the meantime,
@@ -316,10 +340,13 @@ Unchecking **Several values** is refused only while an item has several entities
 The Properties dialog refuses them first, in a [refusal dialog](design.md#feedback), with the number of items from
 `propertyItemCounts`: “Author can’t be deleted” or “The type of Year can’t change”, then “12 books have a value for
 it.”. For **Several values**, the number comes from `severalValuesItemCounts`: “Author can’t be limited to a single
-value”, then “3 books have several.”. When the server refuses all the same, because items got a value since the dialog
-opened, the refusal dialog is titled “The properties can’t be saved”, with the server's message as its description
-(`propertiesErrors`, in `resources/js/lib/property-errors.ts`, tells these refusals from the errors that show under the
-list). Renaming a property, label or slug, stays allowed, since items hold its id.
+value”, then “3 books have several.”. For a precision, it comes from `dateItemCounts`, which groups the items by the
+precisions of their dates, and the dialog says which ones they have (`precisionRefusal`): “The precision of First
+published can’t be set to Year”, then “5 books have a more precise date: 3 to the month and 2 to the day.”. Going back
+to **Chosen in the form** is never refused. When the server refuses all the same, because items got a value since the
+dialog opened, the refusal dialog is titled “The properties can’t be saved”, with the server's message as its
+description (`propertiesErrors`, in `resources/js/lib/property-errors.ts`, tells these refusals from the errors that
+show under the list). Renaming a property, label or slug, stays allowed, since items hold its id.
 
 ### Deleting the values
 
@@ -356,7 +383,7 @@ way, once no item has several entities: two rows of the same entity count as sev
 
 | Kind | Filterable |
 | --- | --- |
-| `text`, `number`, `boolean`, `entity` | Yes |
+| `text`, `number`, `boolean`, `date`, `entity` | Yes |
 | `long_text` | No, but it can be |
 | `url` | Never: the dialog has no checkbox |
 
@@ -437,7 +464,11 @@ that uses it. Its messages name the types that refuse:
 | A slug that another property of one of the types has | `property.slug` | `errors.slug_taken_in` |
 | Another kind or entity type, while items have a value for it | `property.kind`, `property.entity_type_id` | `errors.shared_property_in_use` |
 | A single value, while an item has several | `property.multiple` | `errors.shared_property_has_several` |
+| A precision, while an item has a date with another one | `property.rules.precision`, `property.link_value.rules.precision` | `errors.shared_property_precision` |
 | A kind that fits no title, for the whole title of a template | `property.kind` | `errors.shared_property_is_title` |
+
+The dialog refuses a precision first, as [for a type's own properties](#when-items-use-a-property), with the number of
+items of every type.
 
 What no longer fits leaves the headers and the cards, as when a type's own [properties
 change](#when-properties-change); the dialog gives notice first. A change that would [delete the values of
@@ -527,8 +558,8 @@ those of its entity type, in order, like an author's name and nationality: “Fr
 (`EntityField`, in `src/models/entity_field.rs`) has its own `prefix`, `suffix` and `secondary`, and shows only when the
 entity has a value for it.
 
-- **What can be a field:** a `text` or a `number`, as in a title. Fields go one level deep: they never show the entities
-  that an entity links to.
+- **What can be a field:** a `text`, a `number` or a `date`, as in a title. Fields go one level deep: they never show
+  the entities that an entity links to.
 - **The entry's own `prefix` and `suffix`** go once around all its entities. Its `secondary` doesn't apply, and is
   stored as `false`: the display is each field's.
 - **Fields never decide which template is used.** An entity whose fields are all empty shows its title.
@@ -550,6 +581,7 @@ Only short values fit a title or a subtitle:
 | --- | --- |
 | `text` | yes |
 | `number` | yes |
+| `date` | yes, [in words](#precision-of-a-date) |
 | `entity` | yes: the titles of the entities, or their [fields](#fields-of-an-entity), separated by commas |
 | `long_text` | no (too long) |
 | `boolean` | no |
@@ -657,9 +689,9 @@ when their title entries and their subtitle entries are the same, in the same or
 the suffix, the display and the fields.
 
 The default, which step 3 opens on, is one template whose title is the first required `text` property, otherwise the
-first `text`, otherwise the first `number`, otherwise the first `entity`, without affixes or subtitle, followed by its
-generated fallbacks if any. Its subtitle position is `below`. With no eligible property, it has no template, and items
-show “Untitled {singular}”.
+first `text`, otherwise the first `number`, otherwise the first `entity`, otherwise the first `date`, without affixes or
+subtitle, followed by its generated fallbacks if any. Its subtitle position is `below`. With no eligible property, it
+has no template, and items show “Untitled {singular}”.
 
 When the last template has an optional property, some items may use no template: the step warns about it.
 
@@ -797,11 +829,11 @@ why `@dnd-kit/dom` and `@dnd-kit/abstract` are direct dependencies.
 item without an [image](images.md): a type has no say in it. The examples, for both previews, the header's and the
 layout's, come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a
 kind gets the nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities,
-Dune's summary for a long text, Yes for a yes/no and a page of `example.com` for a web address. A text with a
-[format](#formats) gets a number in it instead. An entity has example values for its [fields](#fields-of-an-entity),
-like American for an author's nationality (`sampleTitleValues`). On the card, a property that [associates a
-value](#a-value-for-each-entity) with its entities also has one in parentheses, like the role Paul Atreides
-(`withCardValues`).
+Dune's summary for a long text, Yes for a yes/no, August 1, 1965 for a date, cut to its
+[precision](#precision-of-a-date), and a page of `example.com` for a web address. A text with a [format](#formats) gets
+a number in it instead. An entity has example values for its [fields](#fields-of-an-entity), like American for an
+author's nationality (`sampleTitleValues`). On the card, a property that [associates a value](#a-value-for-each-entity)
+with its entities also has one in parentheses, like the role Paul Atreides (`withCardValues`).
 
 The rules of the layout (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.
