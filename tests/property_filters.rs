@@ -473,7 +473,7 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
 }
 
 #[laravel::test]
-async fn a_number_property_says_how_its_filter_starts(app: Application) -> laravel::Result<()> {
+async fn a_number_or_a_date_says_how_its_filter_starts(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let authors = authors().await?;
     let (books, properties) = books(&authors).await?;
@@ -502,6 +502,13 @@ async fn a_number_property_says_how_its_filter_starts(app: Application) -> larav
         assert_eq!(
             last_activity().await?.attribute_changes,
             json!({ "old": { "default_filter": "exactly" }, "attributes": { "default_filter": "between" } })
+        );
+        save(json!({ "default_filter": "between", "kind": "date" }))
+            .await
+            .assert_redirect();
+        assert_eq!(
+            last_activity().await?.attribute_changes["attributes"],
+            json!({ "kind": "date" })
         );
         // Another kind has none.
         save(json!({ "default_filter": "between", "kind": "text" }))

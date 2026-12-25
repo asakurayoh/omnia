@@ -35,6 +35,7 @@ async fn the_toolbar_does_not_exist_unless_enabled(app: Application) -> laravel:
         .form([("locale", "fr")])
         .await
         .assert_not_found();
+    app.get("/_dev/logs").await.assert_not_found();
     app.get("/_dev/mail").await.assert_not_found();
     app.get("/_dev/mail/login-code").await.assert_not_found();
 
@@ -444,7 +445,7 @@ async fn guests_sign_in_as_any_user(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = app::testing::local)]
-async fn the_inbox_lists_every_email_in_the_application_language(app: Application) -> laravel::Result<()> {
+async fn the_previews_list_every_email_in_the_application_language(app: Application) -> laravel::Result<()> {
     let mut settings = Setting::current().await?;
     update!(settings { locale: Locale::Fr }).await?;
 

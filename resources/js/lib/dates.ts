@@ -61,53 +61,36 @@ export function showDate(text: string, locale: Locale): string {
     return `${day === 1 ? '1er' : day} ${monthName(month, locale)} ${year}`;
 }
 
-/**
- * What the popover of a date field holds: the precision to choose, and each part known so far. Parts more precise than
- * the precision are kept, so that going back to it finds them again.
- */
-export type DateDraft = { precision: DatePrecision } & Partial<DateParts>;
-
-/** What the popover opens on: the parts of the value, in the precision that is `fixed`, else its own, else the day. */
-export function draftOfDate(value: string, fixed?: DatePrecision | null): DateDraft {
-    return { precision: fixed ?? precisionOf(value) ?? 'day', ...parseDate(value) };
+/** The date as it's stored. */
+export function writeDate({ year, month, day }: DateParts): string {
+    return [year, month, day]
+        .filter((part) => part !== undefined)
+        .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0'))
+        .join('-');
 }
 
-/** The draft with other parts: a day that the new month doesn't have is forgotten. */
-export function withParts(draft: DateDraft, parts: Partial<DateParts>): DateDraft {
-    const { day, ...changed } = { ...draft, ...parts };
-    const isInMonth = day && changed.year && changed.month && day <= daysInMonth(changed.year, changed.month);
+/** The month that is `count` months after another one, or before it, or `null` when no date can have it. */
+export function monthAfter(
+    { year, month }: Required<Omit<DateParts, 'day'>>,
+    count: number,
+): Required<Omit<DateParts, 'day'>> | null {
+    const months = year * 12 + month - 1 + count;
+    const after = { year: Math.floor(months / 12), month: (months % 12) + 1 };
 
-    return isInMonth ? { ...changed, day } : changed;
+    return after.year >= firstYear && after.year <= lastYear ? after : null;
 }
 
-/** The date of the draft as it's stored, or `null` while a part of its precision is missing. */
-export function dateOfDraft({ precision, year, month, day }: DateDraft): string | null {
-    const parts = [year, month, day].slice(0, datePrecisions.indexOf(precision) + 1);
-    if (parts.some((part) => !part)) return null;
+/** How many years a date field shows at once. */
+export const yearsPerPage = 12;
 
-    return parts.map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0')).join('-');
+/** The first of the years shown around `year`, with more of those before it than after. */
+export function pageOfYear(year: number): number {
+    return Math.min(lastYear - yearsPerPage + 1, Math.max(firstYear, year - 7));
 }
 
-/** How far the list of years goes: some to come, and back to the first printed books. Any other can be typed. */
-const oldestOffered = 1500;
-const yearsToCome = 10;
-
-/**
- * The years to choose from, the latest first: every one that starts with the text typed, after the very year it says.
- * `chosen` is there even when it's out of the list.
- */
-export function offeredYears(typed: string, thisYear: number, chosen?: number): number[] {
-    const latest = thisYear + yearsToCome;
-    const years = Array.from({ length: latest - oldestOffered + 1 }, (_, index) => latest - index);
-    const text = typed.trim();
-    if (!text) {
-        return !chosen || years.includes(chosen) ? years : [...years, chosen].sort((a, b) => b - a);
-    }
-
-    const matching = years.filter((year) => String(year).startsWith(text));
-    const exact = /^\d{1,4}$/.test(text) ? Number(text) : 0;
-
-    return exact >= firstYear ? [exact, ...matching.filter((year) => year !== exact)] : matching;
+/** The year that a text says, or `null` when it isn't one. */
+export function typedYear(text: string): number | null {
+    return /^\d{1,4}$/.test(text) && Number(text) >= firstYear ? Number(text) : null;
 }
 
 /** How many items, or entities, have dates that a fixed precision would refuse, in all and by precision. */

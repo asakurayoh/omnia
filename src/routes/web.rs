@@ -2,15 +2,17 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, bulk_items, collection, collection_types, diagnostics, email_confirmations, email_reversions,
-    entities, entity_histories, entity_images, entity_lists, entity_merges, entity_options, entity_type_headers,
-    entity_type_layouts, entity_type_order, entity_type_properties, entity_types, general_settings, google_sessions,
-    google_settings, help_pages, item_histories, item_images, item_selections, item_type_headers, item_type_layouts,
-    item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile, profile_themes,
+    activity_log, assistant_authorizations, assistant_settings, assistants, bulk_items, collection, collection_types,
+    diagnostics, email_confirmations, email_reversions, entities, entity_histories, entity_images, entity_lists,
+    entity_merges, entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties,
+    entity_types, general_settings, google_sessions, google_settings, help_pages, item_histories, item_images,
+    item_selections, item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_types, items,
+    login_codes, pending_emails, profile, profile_gravatars, profile_images, profile_pictures, profile_themes,
     saved_views, sessions, settings, setup, setup_tokens, shared_properties, shared_property_sharing, sort_orders,
 };
 use crate::http::middleware::{
-    attribute_activity, protect_against_spam, redirect_to_setup, require_mail_delivery, sign_in_for_restricted_help,
+    attribute_activity, protect_against_spam, redirect_to_setup, require_assistants, require_mail_delivery,
+    sign_in_for_restricted_help,
 };
 
 pub fn routes(route: &mut Router) {
@@ -54,6 +56,16 @@ pub fn routes(route: &mut Router) {
             .get("/help/{page}", help_pages::show)
             .middleware(sign_in_for_restricted_help);
 
+        // Outside the group below: while assistants are off, these pages don't exist, even for a visitor.
+        route
+            .middleware((require_assistants, Authenticate, attribute_activity))
+            .group(|route| {
+                route.get("/assistants", assistants::index);
+                route.delete("/assistants/{assistant}", assistants::destroy);
+                route.get("/oauth/authorize", assistant_authorizations::create);
+                route.post("/oauth/authorize", assistant_authorizations::store);
+            });
+
         route.middleware((Authenticate, attribute_activity)).group(|route| {
             route.get("/", collection::show);
             route.get("/collection/{item_type:slug}", collection_types::show);
@@ -62,11 +74,15 @@ pub fn routes(route: &mut Router) {
             route.put("/profile", profile::update);
             route.delete("/profile/pending-email", pending_emails::destroy);
             route.put("/profile/theme", profile_themes::update);
+            route.put("/profile/picture", profile_pictures::update);
+            route.get("/profile/images/{image}/{width}", profile_images::show);
+            route.get("/profile/gravatar", profile_gravatars::show);
             route.get(crate::diagnostics::PATH, diagnostics::show);
             route.get("/settings", settings::edit);
             route.put("/settings/general", general_settings::update);
             route.put("/settings/google", google_settings::update);
             route.delete("/settings/google", google_settings::destroy);
+            route.put("/settings/assistants", assistant_settings::update);
             route.get("/item-types", item_types::index);
             route.post("/item-types", item_types::store).precognitive();
             route.put("/item-types/order", item_type_order::update);

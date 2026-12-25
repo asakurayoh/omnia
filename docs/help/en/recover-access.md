@@ -43,7 +43,7 @@ sudo -u omnia ./omnia user:email old@example.com new@example.com
 It names the account and asks for confirmation. Then:
 
 - the account signs in with the new address, by code or with the Google account of that address;
-- its Google account is unlinked, and it is signed out everywhere;
+- its Google account is unlinked, it is signed out everywhere, and its AI assistants are disconnected;
 - the links already emailed for it stop working, including the **It wasn’t me** links sent to the old address.
 
 Nothing changes when no account uses the first address, when the second isn’t a valid email address, or when an
