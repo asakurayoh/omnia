@@ -31,6 +31,7 @@ import type {
     Item,
     ItemType,
     ListSort,
+    ListViews,
     Paginator,
     SharedProps,
     StoredLink,
@@ -54,6 +55,8 @@ type Props = {
     /** Those that `items` match, on the page of a type. */
     filters: AppliedFilters;
     sort: ListSort;
+    /** The user's views of the list. */
+    views: ListViews;
 };
 
 export default function Collection({
@@ -65,6 +68,7 @@ export default function Collection({
     linkedEntities,
     filters,
     sort,
+    views,
 }: Props) {
     const t = useTranslation();
     const links = useEntityLinks(entityTypes, linkedEntities);
@@ -273,6 +277,7 @@ export default function Collection({
                     list={shownType ? { item_type_id: shownType.id } : {}}
                     applied={filters}
                     sort={sort}
+                    views={views}
                     address={entity ? { entity: entity.id } : undefined}
                     total={items.total}
                     heading={heading}

@@ -87,6 +87,7 @@ Some things are never recorded:
   as often as they like.
 - **What a [merge](entities.md#merging-two-entities) does to the items and entities that used the entity deleted,** and
   its deletion: the `merged` entry gives their numbers.
+- **The [views](items.md#views) that a user saves, renames or deletes:** nobody else sees them, and they change no item.
 - **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
   entered stays the same.
 - **Positions** in the changes: a new order gets its own entry instead.

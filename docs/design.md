@@ -388,8 +388,8 @@ doesn't.
   without filters. Two selects are joined into one control with `ButtonGroup`: what to sort by takes two thirds, under
   the **Sort by** label, then the direction, whose name is only for screen readers (`SortFields`).
 - **Below `lg`,** one small select at the right of the **Filters** button has every choice in both directions, without
-  group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). A long choice is cut with an ellipsis rather
-  than widen the page.
+  group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). A long choice is cut with an ellipsis once
+  chosen, rather than widen the page, and wraps in the open list (`Choices`).
 - **The words fit what is sorted:** **A to Z**, **0 to 9**, **Newest** or **Oldest**, and for a yes/no the value that
   comes first, **Yes** or **No**. Another choice starts in its usual direction, which is the first of the two.
 - **It applies at once,** goes back to the first page, stays in the address and in the page links, and is
@@ -401,7 +401,7 @@ doesn't.
 [events](#events) its filters, under its [order](#sort-order) when it has one:
 
 - **From `lg` up,** they are in a column of 240 px at the right of the list, titled **Filters**, with **Clear all** once
-  one is active. The list takes the rest of the width.
+  one is active or a [view](items.md#views) is chosen. The list takes the rest of the width.
 - **Below `lg`,** a **Filters** button under the page's title has the number of active ones. A chip follows for each,
   like “Year: from 2000”, whose cross removes it (`FilterChip`). The button opens a panel from the right (`Sheet`) with
   the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
@@ -413,6 +413,11 @@ doesn't.
   filter applies without anything in the field. The field stays in its place, greyed out and disabled, and says **No
   value** or **Any value**. A filter that is already a select has these among its choices instead: **Empty** and
   **Filled** for a link, **Not set** for a yes/no, whose **Yes** and **No** are its filled values.
+- **The [views](items.md#views) come first,** under the **Filters** title and above a thin line: a select of their names,
+  which says **Choose a view** without one chosen and is disabled without any view, joined to a **⋯** button with
+  `ButtonGroup` (`ViewField`). Its menu only offers what can be done: **Save as a view…** with filters and no view
+  chosen, **Rename…** and **Delete the view** with one chosen, otherwise a muted sentence that says to choose a filter
+  first. The dialog that saves shows the filters it keeps as chips without a cross (`FilterLabel`).
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
   (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
   stays in the field.

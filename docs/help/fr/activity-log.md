@@ -90,4 +90,4 @@ Certaines choses ne sont jamais consignées :
 - la configuration initiale d’Omnia, avec ses jetons de configuration et son premier administrateur;
 - les connexions refusées, qui sont plutôt dans les journaux du serveur;
 - les connexions mémorisées par le navigateur, et une connexion Google annulée par son utilisateur;
-- l’ordre que chaque utilisateur choisit pour ses listes.
+- l’ordre que chaque utilisateur choisit pour ses listes, et les vues qu’il enregistre, renomme ou supprime.

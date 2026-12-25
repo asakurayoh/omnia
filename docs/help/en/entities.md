@@ -43,7 +43,8 @@ authors. Fill in one or more: the list keeps the entities that match them all. O
 
 They work like those of your collection: see [Filter a list](my-collection.md#filter-a-list) for each kind of property,
 and [Find the items left to complete](my-collection.md#find-the-items-left-to-complete) for the entities where a
-property is empty.
+property is empty. You can also [save your filters as a view](my-collection.md#save-your-filters-as-a-view), which only
+you see.
 
 ## Add an entity
 
@@ -136,6 +137,7 @@ This can’t be undone. Before you confirm, know that:
   it, first add it to the entity kept, with **Edit**. The dialog doesn’t show images;
 - everyone’s items change, not only yours. The dialog says how many items and entities will;
 - an item that had both has the one kept once, or twice when each had a different value, like an actor’s two roles;
+- the [views](my-collection.md#save-your-filters-as-a-view) that filter by the other one then filter by the one kept;
 - if one of the two was linked to the other, that link is removed.
 
 The [history](#see-the-history-of-an-entity) of the entity kept then says “Merged with Tolkien, J. R. R.”

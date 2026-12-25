@@ -80,12 +80,13 @@ export function SortSelect({ sort, onChange }: Props) {
     );
 }
 
-function Choices<T extends string>({ choices }: { choices: Choice<T>[] }) {
+/** The list of a select, as wide as its longest choice, which wraps when it is very long. */
+export function Choices<T extends string>({ choices }: { choices: Choice<T>[] }) {
     return (
         <SelectContent align="start" alignItemWithTrigger={false} className="w-auto max-w-80 min-w-(--anchor-width)">
             {choices.map(({ value, label }) => (
                 <SelectItem key={value} value={value}>
-                    {label}
+                    <span className="wrap-anywhere whitespace-normal">{label}</span>
                 </SelectItem>
             ))}
         </SelectContent>

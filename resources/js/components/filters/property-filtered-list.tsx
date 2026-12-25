@@ -2,14 +2,16 @@ import type { ReactNode } from 'react';
 
 import { FilteredList } from '@/components/filters/filtered-list';
 import { PropertyFilterFields } from '@/components/filters/property-filter-fields';
+import { ViewField } from '@/components/filters/view-field';
 import { countText, noMatchTitle } from '@/components/items/item-title';
+import { Separator } from '@/components/ui/separator';
 import { EntityLinksContext, type EntityLinks } from '@/hooks/use-entity-links';
 import { usePropertyFilters } from '@/hooks/use-property-filters';
 import { showDate } from '@/lib/dates';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { isFilterable } from '@/lib/property-filters';
 import type { SortedList } from '@/lib/sort-order';
-import type { AppliedFilter, AppliedFilters, ListSort, Property, TypeName } from '@/types';
+import type { AppliedFilter, AppliedFilters, ListSort, ListViews, Property, TypeName } from '@/types';
 
 /** What the chip of a filter says of it: “2018”, “from 2000”, “March 1965 – 1990”, “Yes”, “Frank Herbert” or “empty”. */
 function wantedText(
@@ -47,6 +49,7 @@ type Props = {
     links: EntityLinks;
     applied: AppliedFilters;
     sort: ListSort;
+    views: ListViews;
     /** What else the address holds, which a filter or another order keeps. */
     address?: Record<string, string>;
     /** How many match, on every page. */
@@ -57,11 +60,27 @@ type Props = {
     children: ReactNode;
 };
 
-/** A list of items or entities with its order, and a filter for each filterable property of their type. */
+/**
+ * A list of items or entities with its order, a filter for each filterable property of their type, and the views that
+ * keep these filters.
+ */
 export function PropertyFilteredList({ type, links, applied, total, heading, aside, children, ...address }: Props) {
     const t = useTranslation();
     const filters = usePropertyFilters((type?.properties ?? []).filter(isFilterable), { applied, ...address });
     const hasFilters = filters.properties.length > 0;
+    const active = filters.properties.flatMap((property) => {
+        const wanted = applied[property.slug];
+        if (wanted === undefined) return [];
+        const value = wantedText(property, wanted, t, links.nameOf);
+
+        return [
+            {
+                key: property.id,
+                label: t('filters.chip', { name: property.label, value }),
+                onRemove: () => filters.remove(property),
+            },
+        ];
+    });
 
     return (
         <EntityLinksContext value={links}>
@@ -69,20 +88,25 @@ export function PropertyFilteredList({ type, links, applied, total, heading, asi
                 heading={heading}
                 aside={aside}
                 sorting={{ sort: filters.sort, onChange: filters.sortBy }}
-                fields={hasFilters && <PropertyFilterFields filters={filters} />}
-                active={filters.properties.flatMap((property) => {
-                    const wanted = applied[property.slug];
-                    if (wanted === undefined) return [];
-                    const value = wantedText(property, wanted, t, links.nameOf);
-
-                    return [
-                        {
-                            key: property.id,
-                            label: t('filters.chip', { name: property.label, value }),
-                            onRemove: () => filters.remove(property),
-                        },
-                    ];
-                })}
+                fields={
+                    type &&
+                    hasFilters && (
+                        <div className="flex flex-col gap-5">
+                            <ViewField
+                                type={type}
+                                list={address.list}
+                                views={filters.views}
+                                applied={applied}
+                                labels={active.map(({ label }) => label)}
+                                onChoose={filters.choose}
+                            />
+                            <Separator />
+                            <PropertyFilterFields filters={filters} />
+                        </div>
+                    )
+                }
+                active={active}
+                clearable={filters.views.chosen !== null}
                 onClear={filters.clear}
                 results={type && hasFilters ? countText(type, total, t) : undefined}
                 noMatch={type && total === 0 ? noMatchTitle(type, t) : null}

@@ -27,6 +27,8 @@ type Props = {
     /** What goes at the top of the column, above the order. */
     aside?: ReactNode;
     active: ActiveFilter[];
+    /** Whether there is something to clear without any active filter. */
+    clearable?: boolean;
     onClear: () => void;
     /** How many match, like “3 books”; only a list with filters says it. */
     results?: string;
@@ -46,6 +48,7 @@ export function FilteredList({
     sorting,
     aside,
     active,
+    clearable = false,
     onClear,
     results = '',
     noMatch,
@@ -53,6 +56,7 @@ export function FilteredList({
 }: Props) {
     const t = useTranslation();
     const titleId = useId();
+    const canClear = clearable || active.length > 0;
     const [open, setOpen] = useState(false);
     const title = useRef<HTMLHeadingElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
@@ -102,7 +106,7 @@ export function FilteredList({
                                     >
                                         {t('filters.show', { results })}
                                     </Button>
-                                    {active.length > 0 && (
+                                    {canClear && (
                                         <Button variant="ghost" onClick={clear}>
                                             {t('filters.clear')}
                                         </Button>
@@ -145,7 +149,7 @@ export function FilteredList({
                             <h2 id={titleId} ref={title} tabIndex={-1} className="text-sm font-semibold outline-none">
                                 {t('filters.title')}
                             </h2>
-                            {active.length > 0 && (
+                            {canClear && (
                                 <Button
                                     variant="ghost"
                                     size="sm"

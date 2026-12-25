@@ -10,8 +10,8 @@ use serde_json::Value;
 use crate::actions::entities;
 use crate::actions::images::ImageChange;
 use crate::models::{
-    Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, List, ListOrder, ListPreference, PropertyFilters,
-    SentFilters, SentOrder, User,
+    Entity, EntityPolicy, EntityType, EntityTypePolicy, Item, List, ListOrder, ListPreference, ListViews,
+    PropertyFilters, SentFilters, SentOrder, User,
 };
 use crate::support::{forms, pagination};
 
@@ -30,7 +30,10 @@ pub async fn index(
     let list = List::Entities(entity_type.id);
     let chosen = ListPreference::order(&user, list, &entity_type.properties).await?;
     let sort = ListOrder::of(&sent_order, chosen, list.default_order(), &entity_type.properties);
-    let entities = Entity::of(&entity_type, &filters, &sort.order).await?;
+    let views = ListViews::of(&user, list, &entity_type.properties, &sent, &filters).await?;
+    let entities = Entity::of(&entity_type, &filters, &sort.order)
+        .await?
+        .appends(views.query());
     if let Some(last_page) = pagination::past_the_end(&entities) {
         return Ok(last_page.into_response());
     }
@@ -55,6 +58,7 @@ pub async fn index(
             entities,
             filters,
             sort,
+            views,
             linkedEntities => linked_entities,
             ownItemCounts => own_item_counts,
             itemCounts => item_counts,

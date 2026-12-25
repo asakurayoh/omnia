@@ -12,6 +12,7 @@ pub mod item_types;
 pub mod items;
 pub mod language;
 pub mod login_codes;
+pub mod saved_views;
 pub mod security_log;
 pub mod setup;
 pub mod shared_properties;

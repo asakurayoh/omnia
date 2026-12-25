@@ -27,30 +27,19 @@ pub async fn update(
     Valid(form): Valid<UpdateSortOrder>,
 ) -> laravel::Result<NoContent> {
     let direction = Some(form.direction);
-    let (list, order) = match (form.item_type_id, form.entity_type_id) {
-        (None, None) => (
-            List::Collection,
-            SortOrder::named(&form.sort, direction, &[] as &[ItemTypeProperty]),
-        ),
-        (Some(id), None) => {
-            let mut item_type = ItemType::find_or_fail(id).await?;
-            item_type.load(ItemType::properties_in_order()).await?;
+    let list = List::of_type(form.item_type_id, form.entity_type_id)?;
+    let order = match list {
+        List::Collection => SortOrder::named(&form.sort, direction, &[] as &[ItemTypeProperty]),
+        List::Items(id) => {
+            let item_type = ItemType::find_with_properties(id).await?;
 
-            (
-                List::Items(id),
-                SortOrder::named(&form.sort, direction, &item_type.properties),
-            )
+            SortOrder::named(&form.sort, direction, &item_type.properties)
         }
-        (None, Some(id)) => {
-            let mut entity_type = EntityType::find_or_fail(id).await?;
-            entity_type.load(EntityType::properties_in_order()).await?;
+        List::Entities(id) => {
+            let entity_type = EntityType::find_with_properties(id).await?;
 
-            (
-                List::Entities(id),
-                SortOrder::named(&form.sort, direction, &entity_type.properties),
-            )
+            SortOrder::named(&form.sort, direction, &entity_type.properties)
         }
-        (Some(_), Some(_)) => invalid!("entity_type_id" => "errors.invalid"),
     };
     let Some(order) = order else {
         invalid!("sort" => "errors.invalid");

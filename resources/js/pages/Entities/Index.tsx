@@ -21,7 +21,7 @@ import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
-import type { AppliedFilters, Entity, EntityType, ListSort, Paginator, SharedProps } from '@/types';
+import type { AppliedFilters, Entity, EntityType, ListSort, ListViews, Paginator, SharedProps } from '@/types';
 
 type Props = {
     /** With its properties and header. */
@@ -35,6 +35,8 @@ type Props = {
     /** Those that `entities` match. */
     filters: AppliedFilters;
     sort: ListSort;
+    /** The user's views of the list. */
+    views: ListViews;
     /** How many of the user's own items use each entity of the page, by entity id, without those at 0. */
     ownItemCounts: Record<string, number>;
     /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
@@ -50,6 +52,7 @@ export default function Entities({
     linkedEntities,
     filters,
     sort,
+    views,
     ownItemCounts,
     itemCounts,
     entityCounts,
@@ -194,6 +197,7 @@ export default function Entities({
                     list={{ entity_type_id: entityType.id }}
                     applied={filters}
                     sort={sort}
+                    views={views}
                     total={entities.total}
                     heading={heading}
                 >

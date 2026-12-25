@@ -105,6 +105,12 @@ export type SortChoice = SortOrder & { label: string | null; kind: PropertyKind 
 /** The order of a list, and all those it can have. */
 export type ListSort = SortOrder & { choices: SortChoice[] };
 
+/** Filters that the user named, those that still make sense, as the address holds them. */
+export type SavedView = { id: string; name: string; filters: AppliedFilters };
+
+/** The user's views of a list, in alphabetical order, and the id of the one chosen. */
+export type ListViews = { chosen: string | null; choices: SavedView[] };
+
 export type TextFormat = 'isbn' | 'barcode';
 
 /** The last part of a date that is known. */

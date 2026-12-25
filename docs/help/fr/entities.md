@@ -46,7 +46,8 @@ téléphone ou une tablette, sélectionnez **Filtres**, sous le titre, pour les 
 
 Ils fonctionnent comme ceux de votre collection : voir [Filtrer une liste](my-collection.md#filtrer-une-liste) pour
 chaque sorte de propriété, et [Trouver les items à compléter](my-collection.md#trouver-les-items-à-compléter) pour les
-entités dont une propriété est vide.
+entités dont une propriété est vide. Vous pouvez aussi [enregistrer vos filtres comme
+vue](my-collection.md#enregistrer-vos-filtres-comme-vue), que personne d’autre ne voit.
 
 ## Ajouter une entité
 
@@ -151,6 +152,8 @@ C’est irréversible. Avant de confirmer, sachez que :
   d’entités changeront;
 - un item qui avait les deux a une seule fois l’entité conservée, ou deux fois si chacune avait une valeur différente,
   comme les deux rôles d’un acteur;
+- les [vues](my-collection.md#enregistrer-vos-filtres-comme-vue) qui filtraient selon l’autre entité
+  filtrent ensuite selon l’entité conservée;
 - si l’une des deux était liée à l’autre, ce lien est retiré.
 
 Ensuite, l’[historique](#voir-lhistorique-dune-entité) de l’entité conservée indique

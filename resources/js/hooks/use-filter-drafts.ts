@@ -18,6 +18,8 @@ export function useFilterDrafts<Drafts, Applied>(
     apply: (changed: Drafts, typing?: boolean) => void;
     /** Asks for the list again with the same fields, once `queryOf` writes something else beside them. */
     refresh: (queryOf: (filters: Applied) => Query) => void;
+    /** Fills the fields with other filters, and always asks for the list, even when only `query` tells it apart. */
+    replace: (filters: Applied, query: Query) => void;
 } {
     const visit = useFilterVisit();
     const [drafts, setDrafts] = useState(() => fields.draftsOf(applied));
@@ -53,5 +55,10 @@ export function useFilterDrafts<Drafts, Applied>(
         ask(filters, queryOf(filters));
     };
 
-    return { drafts, apply, refresh };
+    const replace = (filters: Applied, query: Query) => {
+        setDrafts(fields.draftsOf(filters));
+        ask(filters, query);
+    };
+
+    return { drafts, apply, refresh, replace };
 }

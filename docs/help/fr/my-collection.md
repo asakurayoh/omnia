@@ -307,12 +307,37 @@ choisissez **Non défini**, **Vide** ou **Rempli** dans leur champ.
 
 Une propriété **obligatoire** peut aussi être vide, dans un item enregistré avant qu’elle le soit.
 
+### Enregistrer vos filtres comme vue
+
+Une vue conserve sous un nom, comme « Non lus », les filtres que vous utilisez souvent, sur tous vos appareils. Chaque
+liste a ses propres vues, et personne d’autre ne voit les vôtres.
+
+Pour en enregistrer une :
+
+1. Remplissez les filtres.
+2. Sous **Filtres**, sélectionnez **⋯**, à côté de **Vue**, puis **Enregistrer comme vue…**.
+3. Entrez un nom. La fenêtre montre les filtres que la vue conserve. Deux vues d’une même liste ne peuvent pas avoir le
+   même nom, même avec d’autres majuscules.
+4. Sélectionnez **Enregistrer**.
+
+Pour l’utiliser, choisissez-la sous **Vue** : ses filtres remplacent ceux de la liste. L’[ordre](#trier-une-liste) ne
+change pas. Dès que vous modifiez un filtre, la liste revient à **Choisir une vue** et garde vos autres filtres. La vue
+elle-même reste comme vous l’avez enregistrée : pour conserver les nouveaux filtres, enregistrez-les comme une autre vue.
+
+Pour renommer ou supprimer une vue, choisissez-la, puis sélectionnez **⋯** et **Renommer…** ou **Supprimer la vue**. La
+suppression d’une vue demande une confirmation et ne change pas le contenu de la liste.
+
+Si un administrateur supprime une propriété ou la rend non filtrable, ou si une entité est supprimée, vos vues ignorent
+ce filtre et gardent les autres. Si un administrateur [fusionne](entities.md#fusionner-deux-entités) une entité avec une
+autre, vos vues filtrent selon l’entité conservée.
+
 ### Conserver ou partager une liste filtrée
 
 Les filtres figurent dans l’adresse : vous pouvez recharger la page ou l’ajouter à vos favoris. Une autre personne qui
-ouvre la même adresse voit ses propres items, pas les vôtres. Quand vous modifiez un item et qu’il ne correspond plus,
-il quitte la liste. Quand vous en ajoutez ou en copiez un, les filtres sont effacés, pour que vous
-voyiez le nouveau. L’[ordre](#trier-une-liste) reste.
+ouvre la même adresse voit ses propres items, pas les vôtres, et n’a pas accès à vos
+[vues](#enregistrer-vos-filtres-comme-vue). Quand vous modifiez un item et qu’il ne correspond plus, il quitte la liste.
+Quand vous en ajoutez ou en copiez un, les filtres sont effacés, pour que vous voyiez le nouveau.
+L’[ordre](#trier-une-liste) reste.
 
 ## Modifier un item
 

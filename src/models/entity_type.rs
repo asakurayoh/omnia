@@ -117,6 +117,11 @@ impl EntityType {
             .await
     }
 
+    /// The type with this `id`, with its properties in their order.
+    pub async fn find_with_properties(id: Ulid) -> laravel::Result<Self> {
+        Self::query().with(Self::properties_in_order()).find_or_fail(id).await
+    }
+
     /// The type's properties in their order, to load with it.
     pub fn properties_in_order() -> impl IntoEager<Self> {
         Self::properties.query(|properties| properties.order_by(EntityTypeProperty::position))

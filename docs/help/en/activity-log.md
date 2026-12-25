@@ -85,4 +85,4 @@ Some things are never recorded:
 - the setup of Omnia, with its setup tokens and its first administrator;
 - refused sign-ins, which are in the server’s logs instead;
 - sign-ins remembered by the browser, and a Google sign-in cancelled by its user;
-- the order each user chooses for their lists.
+- the order each user chooses for their lists, and the views they save, rename or delete.
