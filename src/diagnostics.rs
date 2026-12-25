@@ -123,17 +123,13 @@ fn preferred(header: &str) -> Option<Locale> {
 
 /// The page that shows `report`.
 pub fn page(report: &Report, stage: Stage, language: Language) -> laravel::Result<Response> {
-    let app = &laravel::config().app.name;
     let problems = report.problems();
     let say = |en: &str, fr: &str| language.say(en, fr);
 
     let title = if problems == 0 {
-        say(&format!("{app} is ready"), &format!("{app} est prêt"))
+        say("Omnia is ready", "Omnia est prêt")
     } else {
-        say(
-            &format!("{app} isn’t ready yet"),
-            &format!("{app} n’est pas encore prêt"),
-        )
+        say("Omnia isn’t ready yet", "Omnia n’est pas encore prêt")
     };
     let before_setup = stage == Stage::BeforeSetup;
     let summary = match problems {
@@ -153,11 +149,7 @@ pub fn page(report: &Report, stage: Stage, language: Language) -> laravel::Resul
         ),
     };
     let (button, link, icon) = if stage == Stage::Installed {
-        (
-            say(&format!("Back to {app}"), &format!("Retour à {app}")),
-            "/".to_owned(),
-            "",
-        )
+        (say("Back to Omnia", "Retour à Omnia"), "/".to_owned(), "")
     } else if problems == 0 {
         (
             say("Continue to setup", "Passer à la configuration"),

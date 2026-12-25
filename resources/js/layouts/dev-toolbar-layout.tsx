@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 
 import type { Revealed } from '@/components/dev-toolbar';
 import { Toaster } from '@/components/ui/sonner';
+import { useServiceWorker } from '@/hooks/use-service-worker';
 import { applyTheme } from '@/lib/theme';
 import type { SharedProps } from '@/types';
 
@@ -12,14 +13,15 @@ const DevToolbar = lazy(() => import('@/components/dev-toolbar'));
 /**
  * The layout around every page: the page, with its toasts, and the dev toolbar over it where the server enables it. It
  * also shows the signed-in user's theme, or the device's once signed out, since Inertia visits, like signing in or out,
- * don't run the root view's script again.
+ * don't run the root view's script again, and registers the service worker.
  */
 export function DevToolbarLayout({ children }: { children: ReactNode }) {
-    const { auth, devToolbar } = usePage<SharedProps>().props;
+    const { auth, devToolbar, locale } = usePage<SharedProps>().props;
     const userTheme = auth.user?.theme ?? null;
 
     const [revealed, setRevealed] = useState<Revealed | null>(null);
 
+    useServiceWorker(locale);
     useEffect(() => applyTheme(userTheme), [userTheme]);
 
     // Here rather than in the toolbar: a full page load flashes before the toolbar has loaded.

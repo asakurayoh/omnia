@@ -43,11 +43,10 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   it stable; when rotating, list the old key in `APP_PREVIOUS_KEYS`. If the old key is lost, `google:disable --force`
   and `setup:token --regenerate` erase or replace what it encrypted (see
   [Get back into Omnia](help/en/recover-access.md#the-encryption-key-was-lost-or-changed)).
-- **`APP_NAME`** is optional. Unset, `src/app.rs` names the application "Omnia" instead of the framework's "Laravel",
-  in the pages and in the emails' sender name (unless `MAIL_FROM_NAME` is set). The session cookie and the cache prefix
-  still follow the framework: `laravel_session` and `laravel_cache_` without `APP_NAME`. Changing the cookie's name
-  would sign every user out. Setting `APP_NAME` later also renames the cookie and the cache prefix, which signs
-  everyone out once.
+- **The name is always Omnia,** in the pages, the emails and the installed application: `src/app.rs` gives it to the
+  framework's configuration too. Only the emails' sender can have another one, with `MAIL_FROM_NAME`. The session cookie
+  and the cache prefix are the framework's `laravel_session` and `laravel_cache_`. An `APP_NAME` left in `.env` changes
+  no text, but still names both: removing it signs everyone out once.
 - **The scheduler** runs the daily cleanups of expired [email changes](profile.md) and of
   [activity log](activity-log.md#retention) entries older than a year, except the history of the items and
   entities that still exist. Every week, it also updates the [table of
@@ -57,3 +56,38 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   demo item types, entity types, entities and items in their collection, instead of yours, skipping setup.
 - Google sign-in is not configured in the environment: an administrator enters the OAuth client in the
   [settings](settings.md) page.
+
+## Installing Omnia
+
+A browser can install Omnia as an application, with its own icon and window (see the help, [Install Omnia on your
+device](help/en/install-on-device.md)). Nothing in the interface offers it. Browsers ask for HTTPS, except on
+`localhost`, both to install it and to run its service worker; without HTTPS, Omnia works in the browser all the same.
+
+These routes (`src/routes/installation.rs`) are public, answer before setup too, and start no session. They are served
+with `Cache-Control: no-cache`, so that a new version applies at once.
+
+| Route | What |
+| --- | --- |
+| `GET /manifest.webmanifest` | The name, the icons and the language of the installed application, which opens on `/` in a window of its own (`manifests::show`) |
+| `GET /sw.js` | The service worker, which shows the page below (`service_workers::show`) |
+| `GET /offline` | The page without a connection (`offline_pages::show`) |
+
+The icons are files in `public/`, made from the [logo](design.md#the-logo). `resources/views/app.html` links them, with
+the manifest.
+
+### Without a connection
+
+The service worker (`resources/views/service-worker.js`) keeps a single page on the device, the one that says there is
+no connection. It shows it only when opening or reloading a page can't reach the server. It handles no other request and
+keeps nothing else: no page, file, data nor image. An answer of the server, even an error, always shows as it is.
+
+The page (`resources/views/offline.html`, filled in by `src/offline.rs`) holds its styles, its logo and its texts, since
+nothing else can load, and names nobody.
+
+The script holds a hash of the page. When the page changes, with a new version or another language, the script changes
+too: the browser installs the new one, which takes over at once, keeps the new page and deletes the old one.
+`useServiceWorker` (`resources/js/hooks/use-service-worker.ts`) registers it on every page, and looks for a new one when
+the language changes; browsers look by themselves on each full page load.
+
+Inside Omnia, where links and forms don't load a page in full, a lost connection shows a [toast](design.md#feedback)
+instead.

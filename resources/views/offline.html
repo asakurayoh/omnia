@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#262626" media="(prefers-color-scheme: dark)">
+        <title>{{ title }}</title>
+        <style>
+            {# The colors of resources/css/app.css and the shapes of AuthCard and Button, written by hand: nothing else can
+               load without a connection. #}
+            :root {
+                color-scheme: light dark;
+                --background: oklch(1 0 0);
+                --foreground: oklch(0.145 0 0);
+                --primary: oklch(0.205 0 0);
+                --primary-foreground: oklch(0.985 0 0);
+                --muted: oklch(0.97 0 0);
+                --muted-foreground: oklch(0.556 0 0);
+                --border: oklch(0.922 0 0);
+                --ring: oklch(0.87 0 0);
+            }
+
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --background: oklch(0.145 0 0);
+                    --foreground: oklch(0.985 0 0);
+                    --primary: oklch(0.985 0 0);
+                    --primary-foreground: oklch(0.205 0 0);
+                    --muted: oklch(0.269 0 0);
+                    --muted-foreground: oklch(0.708 0 0);
+                    --border: oklch(0.269 0 0);
+                    --ring: oklch(0.439 0 0);
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+
+            body {
+                display: flex;
+                min-height: 100svh;
+                align-items: center;
+                justify-content: center;
+                padding: 1.5rem;
+                background: var(--muted);
+                color: var(--foreground);
+                font: 0.875rem/1.25rem ui-sans-serif, system-ui, sans-serif;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            main {
+                width: 100%;
+                max-width: 28rem;
+                padding: 2rem 1.5rem 1.5rem;
+                border: 1px solid var(--border);
+                border-radius: 0.875rem;
+                background: var(--background);
+                box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+                text-align: center;
+            }
+
+            svg {
+                display: block;
+                height: 3.75rem;
+                margin: 0 auto 1rem;
+                overflow: visible;
+                fill: currentColor;
+            }
+
+            h1 {
+                margin-bottom: 0.5rem;
+                font-size: 1.25rem;
+                font-weight: 600;
+                line-height: 1.25;
+            }
+
+            p {
+                margin-bottom: 1.5rem;
+                color: var(--muted-foreground);
+                text-wrap: balance;
+            }
+
+            a {
+                display: flex;
+                height: 2.25rem;
+                align-items: center;
+                justify-content: center;
+                border-radius: 0.5rem;
+                background: var(--primary);
+                color: var(--primary-foreground);
+                font-weight: 500;
+                text-decoration: none;
+            }
+
+            a:hover {
+                opacity: 0.9;
+            }
+
+            a:focus-visible {
+                outline: 3px solid var(--ring);
+                outline-offset: 1px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            {# The shapes of resources/js/components/logo.tsx. #}
+            <svg viewBox="108 76 296 360" aria-hidden="true">
+                <path fill-opacity="0.45" d="M292.3 106.4A94 143 8 1 0 313.5 370.1A88 137 8 1 1 292.3 106.4Z"/>
+                <path fill-rule="evenodd" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.1" vector-effect="non-scaling-stroke" d="M299.5 81.3A144 180 14 1 0 212.5 430.7A144 180 14 1 0 299.5 81.3ZM293.5 112.6A88 137 8 1 0 255.4 383.9A88 137 8 1 0 293.5 112.6Z"/>
+            </svg>
+            <h1>{{ title }}</h1>
+            <p>{{ message }}</p>
+            {# The page shows at the address that didn't open: an empty link opens it again. #}
+            <a href="">{{ retry }}</a>
+        </main>
+    </body>
+</html>

@@ -1,6 +1,7 @@
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle } from '@ui-sdk/react/toast';
 import { CircleAlertIcon, CircleCheckIcon, InfoIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
 import type * as React from 'react';
+import { useConnectionToast } from '@/hooks/use-connection-toast';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { cn } from '@/lib/utils';
 
@@ -19,6 +20,7 @@ function Toaster({
     className?: string;
 }) {
     useFlashToast();
+    useConnectionToast();
 
     return (
         <ToastRegion

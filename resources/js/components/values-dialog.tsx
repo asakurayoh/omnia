@@ -18,6 +18,7 @@ import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
+import { isConnectionLost, toastConnectionLost } from '@/lib/connection';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
 import { isUnreadable } from '@/lib/inputs';
@@ -217,7 +218,10 @@ function InPlaceForm(props: FormProps) {
                 props.onSaved(added);
             },
             onError: (errors) => onError(errors as Record<string, string>),
-        }).catch(() => toast.error(t('errors.unexpected')));
+        }).catch((error) => {
+            if (isConnectionLost(error)) toastConnectionLost(t);
+            else toast.error(t('errors.unexpected'));
+        });
     };
 
     return <ValuesForm {...props} form={form} send={send} />;

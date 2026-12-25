@@ -30,7 +30,6 @@ export type DevToolbar = {
 };
 
 export type SharedProps = {
-    appName: string;
     locale: Locale;
     auth: { user: User | null };
     status: string | null;

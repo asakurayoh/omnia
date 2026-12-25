@@ -1,7 +1,7 @@
 # Help pages
 
 The help is the documentation for the people who use, administer and install Omnia. Its pages are Markdown files in
-`docs/help/`, readable on the repository and, from the avatar menu's **Help**, in the application. Each signed-in user
+`docs/help/`, readable on the repository and, from the account menu's **Help**, in the application. Each signed-in user
 sees the pages their permissions allow, in the application's language; signed-out visitors read the public ones (see
 [routes](#routes)).
 
@@ -99,9 +99,9 @@ visitor may not read to `Authenticate`, which remembers the page and sends the v
 from `User::permission_names`, read on every request.
 
 Both pages use `helpLayout` (`resources/js/layouts/page-layouts.ts`), which picks the frame from the shared `auth.user`:
-[`appLayout`](design.md#the-header) for a user, and `GuestLayout`
-(`resources/js/layouts/auth-layout.tsx`) for a visitor, the sign-in pages' background with the application's name, which
-leads to the help index, and a **Sign in** button.
+[`appLayout`](design.md#the-header) for a user, and `GuestLayout` (`resources/js/layouts/auth-layout.tsx`) for a
+visitor, the sign-in pages' background with the name and its logo, which leads to the help index, and a **Sign in**
+button.
 
 `Help/Show` renders the HTML with Tailwind's typography plugin (`prose`), and sends clicks on links to other help pages
 through Inertia instead of reloading the application.

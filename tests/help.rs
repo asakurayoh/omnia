@@ -98,14 +98,15 @@ async fn users_without_permissions_see_the_pages_for_every_user(app: Application
         .component("Help/Index")
         .has_count("sections", 1)
         .equals("sections.0.key", "using")
-        .has_count("sections.0.pages", 6)
+        .has_count("sections.0.pages", 7)
         .equals("sections.0.pages.0.slug", "concepts")
         .equals("sections.0.pages.1.slug", "sign-in")
         .equals("sections.0.pages.1.title", "Sign in")
         .equals("sections.0.pages.2.slug", "how-sign-in-works")
         .equals("sections.0.pages.3.slug", "profile")
         .equals("sections.0.pages.4.slug", "my-collection")
-        .equals("sections.0.pages.5.slug", "entities");
+        .equals("sections.0.pages.5.slug", "entities")
+        .equals("sections.0.pages.6.slug", "install-on-device");
     app.get("/help/concepts")
         .acting_as(&user)
         .await

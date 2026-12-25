@@ -452,10 +452,7 @@ async fn the_inbox_lists_every_email_in_the_application_language(app: Applicatio
         .component("Dev/MailPreviews")
         .has_count("emails", PREVIEWS.len())
         .equals("emails.0.id", "login-code")
-        .equals(
-            "emails.0.subject",
-            format!("Votre code de connexion à {}", laravel::config().app.name),
-        )
+        .equals("emails.0.subject", "Votre code de connexion à Omnia")
         .equals("locale", "fr")
         .equals("format", "html");
 

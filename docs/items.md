@@ -349,11 +349,11 @@ name, the cards have no type badge, and the button, like **Add a book**, opens t
 it.
 
 The links to these pages, **All** then one per item type, each with how many items the user has, are tabs under the
-header from `lg` up, and a group of the phone's menu below (see the [header's rules](design.md#the-header)). Both take
-them from `collectionLinks` (`resources/js/lib/navigation.ts`), which reads `collectionMenu`, a [shared
-prop](authentication.md#shared-props), since the menu shows on every page. **All** has the sum of the types' counts
-(`Item::counts_by_type`, one query, for the signed-in user only). Without any item type, there are no tabs, and the menu
-has the single link **My collection**.
+header from `lg` up. Below, the phone's menu has them, with **My collection** in place of **All** (see the [header's
+rules](design.md#the-header)). Both take them from `collectionLinks` (`resources/js/lib/navigation.ts`), which reads
+`collectionMenu`, a [shared prop](authentication.md#shared-props), since the menu shows on every page. **All** has the
+sum of the types' counts (`Item::counts_by_type`, one query, for the signed-in user only). Without any item type, there
+are no tabs, and the menu has the single link **My collection**.
 
 The page holds the empty states, the button that adds, the dialog to choose a type when there are several, the list and
 its dialogs; the item form is `ValuesDialog` (`resources/js/components/values-dialog.tsx`), shared with

@@ -31,7 +31,6 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
 
         Ok(props! {
-            appName => laravel::config().app.name.clone(),
             locale => settings.locale,
             auth => json!({ "user": user }),
             collectionMenu => collection_menu,

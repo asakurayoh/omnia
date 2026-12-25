@@ -5,20 +5,21 @@ order: 4
 
 # Change your name, email or theme
 
-Your profile holds your name, the email address you sign in with and the theme you see Omnia in. In the menu under
-your initials, at the top right, **Profile** opens your name and email, and the **Theme** row sets the theme.
+Your profile holds your name, the email address you sign in with and the theme you see Omnia in. Select the user icon,
+at the top right: **Profile** opens your name and email, and the **Theme** row sets the theme.
 
 ## Choose a light or dark theme
 
-In the menu under your initials, the **Theme** row shows three icons. Select one:
+Select the user icon, at the top right. The **Theme** row shows three icons. Select one:
 
 - **System** (a monitor) follows your device: Omnia turns dark when your computer or phone does. This is the theme
   every account starts with.
 - **Light** (a sun) stays light, even when your device is in dark mode.
 - **Dark** (a moon) stays dark, even when your device is in light mode.
 
-The page changes at once and the menu stays open, so you can try another. With a keyboard, the Down and Up arrows reach
-the icons, Left and Right move between them, and Enter selects one.
+The page changes at once and the menu or the panel stays open, so you can try another. With a keyboard, in a wide
+window, the Down and Up arrows reach the icons, Left and Right move between them, and Enter selects one. In a narrow
+window, Tab reaches the icons, and Left and Right select one.
 
 The theme belongs to your account, not to your browser: signed in on another computer or phone, Omnia shows the theme
 you chose. Pages you see before signing in, like the sign-in page, follow your device, so they may be light after you

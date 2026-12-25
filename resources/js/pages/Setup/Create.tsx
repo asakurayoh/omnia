@@ -24,7 +24,7 @@ type Props = {
 };
 
 export default function Create({ completedEmail }: Props) {
-    const { appName, locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { locale: appLocale, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const [locale, setLocale] = useState<Locale>(appLocale);
     const [token, setToken] = useState('');
     const [administrator, setAdministrator] = useState<Administrator>({ name: '', email: '' });
@@ -51,11 +51,10 @@ export default function Create({ completedEmail }: Props) {
 
     return (
         <AuthShell>
-            <Head title={t('setup.title', { app: appName })} />
+            <Head title={t('setup.title')} />
             {step === 'language' && (
                 <LanguageStep
                     t={t}
-                    appName={appName}
                     locale={locale}
                     onLocaleChange={setLocale}
                     token={token}
@@ -74,14 +73,13 @@ export default function Create({ completedEmail }: Props) {
                     onBack={() => setStep('language')}
                 />
             )}
-            {step === 'done' && completedEmail && <DoneStep t={t} appName={appName} email={completedEmail} />}
+            {step === 'done' && completedEmail && <DoneStep t={t} email={completedEmail} />}
         </AuthShell>
     );
 }
 
 type LanguageStepProps = {
     t: Translate;
-    appName: string;
     locale: Locale;
     onLocaleChange: (locale: Locale) => void;
     token: string;
@@ -90,16 +88,7 @@ type LanguageStepProps = {
     onContinue: () => void;
 };
 
-function LanguageStep({
-    t,
-    appName,
-    locale,
-    onLocaleChange,
-    token,
-    onTokenChange,
-    tokenError,
-    onContinue,
-}: LanguageStepProps) {
+function LanguageStep({ t, locale, onLocaleChange, token, onTokenChange, tokenError, onContinue }: LanguageStepProps) {
     const [checking, setChecking] = useState(false);
     const { shake, ...shaking } = useShake();
 
@@ -121,7 +110,7 @@ function LanguageStep({
     };
 
     return (
-        <AuthCard eyebrow={t('setup.step', { step: 1, total: 2 })} title={t('setup.title', { app: appName })}>
+        <AuthCard logo eyebrow={t('setup.step', { step: 1, total: 2 })} title={t('setup.title')}>
             <CardContent>
                 <form onSubmit={submit}>
                     <FieldGroup>
@@ -185,6 +174,7 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
 
     return (
         <AuthCard
+            logo
             eyebrow={
                 <div className="relative w-full">
                     <Button
@@ -257,18 +247,17 @@ function AdministratorStep({ t, locale, token, administrator, onAdministratorCha
 
 type DoneStepProps = {
     t: Translate;
-    appName: string;
     email: string;
 };
 
-function DoneStep({ t, appName, email }: DoneStepProps) {
+function DoneStep({ t, email }: DoneStepProps) {
     return (
         <AuthCard
             icon={<CircleCheckIcon aria-hidden className="size-10" />}
             title={t('setup.done_title')}
             description={
                 <>
-                    <p>{t('setup.done_ready', { app: appName })}</p>
+                    <p>{t('setup.done_ready')}</p>
                     <p>
                         {t('setup.done_sign_in')}
                         <br />

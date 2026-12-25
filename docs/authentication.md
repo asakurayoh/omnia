@@ -10,7 +10,7 @@ session](profile.md#how-the-sessions-end) of the user.
 
 ## Who may see what
 
-Routes live in `src/routes/web.rs`, in these layers:
+Routes live in `src/routes/web.rs`, but for those of the installation, in `installation.rs`. They have these layers:
 
 | Routes | Middleware | Who |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Routes live in `src/routes/web.rs`, in these layers:
 | `POST /login`, `/login/code` | the same, `require_mail_delivery`, and `protect_against_spam` on `POST /login/code` | guests, when codes can be delivered |
 | `/email-confirmations/*`, `/email-reversions/*` | `redirect_to_setup`, `require_mail_delivery` | anyone with a signed link ([profile](profile.md#using-a-link)) |
 | `/help`, `/help/{page}` | `redirect_to_setup`, and `sign_in_for_restricted_help` on `/help/{page}` | anyone for public pages; guests sign in for the others ([help pages](help-pages.md#routes)) |
+| `/manifest.webmanifest`, `/sw.js`, `/offline` | none, not even a session | anyone ([installing Omnia](deployment.md#installing-omnia)) |
 | everything else | `redirect_to_setup`, `Authenticate` | signed-in users; guests go to `/login` |
 
 Admin pages also check a permission with a policy (see [permissions](permissions.md)).
@@ -48,8 +49,8 @@ link there.
 
 ## Shared props
 
-Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), `locale`,
-`appName`, the application's name, and what the header's links need:
+Every page receives `auth.user`, with only `id`, `name`, `email` and `permissions` (or `null` for guests), `locale`, and
+what the header's links need:
 
 - `collectionMenu`, the `plural` and `slug` of every item type, in the administrators' order, and the `count` of the
   user's items of that type, for the [pages of their collection](items.md#the-page); empty for guests;
@@ -58,9 +59,8 @@ Every page receives `auth.user`, with only `id`, `name`, `email` and `permission
 
 Signed-in users also get `isbnRanges`, once: see [the table of ISBNs](item-types.md#the-table-of-isbns).
 
-A page prop with the same key as a shared prop replaces it, which is why the application's name isn't shared as `name`:
-the profile page's own `name` would hide it. `collectionMenu` isn't `itemTypes`, a prop of some pages, for the same
-reason. `permissions` lists the names of every permission the user's roles give them (see
+A page prop with the same key as a shared prop replaces it, which is why `collectionMenu` isn't named `itemTypes`, a
+prop of some pages. `permissions` lists the names of every permission the user's roles give them (see
 [permissions](permissions.md)).
 
 ## One-time codes

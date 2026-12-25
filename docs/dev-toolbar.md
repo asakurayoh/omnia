@@ -28,7 +28,7 @@ values to copy) open over the dialog, and closing them goes back to it, with wha
 | Remove the Google client | With a Google client | Erases the Google client, like `google:disable`. |
 | Hide dev toolbar | Always | Hides the button for the session, then shows a toast with **Undo** and how to bring it back. On a computer, the menu shows its keys, `Alt+Shift+D` (`⌥⇧D` on Apple devices). |
 | Language | Always | Switches the application language. |
-| Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the avatar menu but without an entry in the activity log. Signed out, forces light or dark in this browser, or follows the device again. |
+| Theme | Always | Signed in, changes the user's [theme](profile.md#the-theme), like the account menu but without an entry in the activity log. Signed out, forces light or dark in this browser, or follows the device again. |
 | Clear the activity log | Always | Empties the [activity log](activity-log.md), the histories of items and entities included, after a confirmation, then says so in its dialog. |
 | Fill with demo data | Always | Empties the database and the uploaded images like Reset, Google client included, but keeps the language, then fills it with the [demo data](#demo-data) and signs in as its administrator, after a confirmation. |
 | Reset the application | Always | Empties the database and the uploaded images, signs everyone out, then shows a new setup token on `/setup`. |
@@ -42,7 +42,7 @@ Some behaviours to know:
   (`roles`, `permissions`, `role_has_permissions`); it doesn't rerun the migrations.** After editing a migration, still
   run `ddev laravel migrate:fresh`, which leaves the files of the [images](images.md#deleting) behind. Reset also sets
   the language back to English, the default.
-- **Signed in, the theme is the user's, on the server:** the toolbar saves it like the avatar menu, through
+- **Signed in, the theme is the user's, on the server:** the toolbar saves it like the account menu, through
   `PUT /_dev/theme`, so both always show the same choice. **Signed out, it is kept in the browser** (`omnia.theme` in local
   storage), to see the public pages in another theme than the device's; signed in, the user's theme wins over it, and
   the forced one comes back after signing out. The script in `resources/views/app.html` applies either before the first

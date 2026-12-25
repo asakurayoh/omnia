@@ -5,7 +5,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
-- `src/routes/` — Route definitions (`web.rs`; add `api.rs` or `channels.rs` when needed).
+- `src/routes/` — Route definitions (`web.rs`, and `installation.rs` for what installs Omnia on a device; add `api.rs` or `channels.rs` when needed).
 - `src/http/handlers/` — Request handlers organized by resource.
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
@@ -14,9 +14,11 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/actions/` — Domain operations called by handlers and commands, so both stay lean (e.g. `login_codes`, `setup`, `google_credentials`).
 - `src/support/` — Small shared helpers without a better home (e.g. readable `codes`, mail delivery, `toast`, French `typography`, shared with `build.rs`).
 - `src/diagnostics.rs` — The diagnostics page of a broken installation, with its texts; its checks are in `src/actions/diagnostics.rs` (see `docs/setup.md#diagnostics`).
+- `src/offline.rs` — The page without a connection, with its texts, and the service worker that keeps it on the device (see `docs/deployment.md#installing-omnia`).
 - `src/mail.rs` — Mailables and their `PREVIEWS` for the dev toolbar's inbox; their views live in `resources/views/mail/`.
 - `src/events/` & `src/listeners/` — Application events and listeners (create when needed).
 - `resources/js/lib/i18n.ts` — English and French dictionaries; server messages are translation keys (see `docs/localization.md`).
+- `resources/logo/icon.svg` — The source of the logo and of the PNG icons in `public/`; the browser tab's icons come from `public/favicon.svg` (see `docs/design.md#the-logo`).
 - `docs/` — Project documentation for developers; update it with every feature.
 - `docs/help/` — The help for users, administrators and installers, in `en/` and `fr/`; `build.rs` compiles it into the binary, `src/help.rs` holds the result, and `/help` serves it to signed-in users by permission and its public pages to signed-out visitors (see `docs/help-pages.md`).
 - `database/migrations/` — Database migrations.

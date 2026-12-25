@@ -6,7 +6,6 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { type Locale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { SharedProps } from '@/types';
 
 type Format = 'html' | 'text';
 
@@ -20,8 +19,7 @@ type Props = {
 };
 
 export default function MailPreviews({ emails, locale, format }: Props) {
-    const { url, props } = usePage<SharedProps>();
-    const { appName } = props;
+    const { url } = usePage();
     const t = useTranslation();
     const [device, setDevice] = useState<Device>('desktop');
 
@@ -46,7 +44,7 @@ export default function MailPreviews({ emails, locale, format }: Props) {
                         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeftIcon className="size-4" />
-                        {appName}
+                        Omnia
                     </Link>
                     <h1 className="text-xl font-semibold">{t('mail_previews.title')}</h1>
                 </div>

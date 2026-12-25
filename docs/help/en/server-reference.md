@@ -57,7 +57,6 @@ file.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `APP_NAME` | No | The name shown in the pages and the emails: `Omnia` by default. Quote a name with spaces, like `"Omnia Library"`. Changing it signs everyone out once and drops the sign-in codes already sent |
 | `APP_ENV` | Yes | `production` |
 | `APP_DEBUG` | Yes | `false`, so errors don’t show their details to visitors |
 | `APP_URL` | Yes | Omnia’s public address, like `https://omnia.example.com`. Google’s redirect URI is built from it |
@@ -73,7 +72,7 @@ file.
 | `TRUSTED_PROXIES` | Behind a proxy | The addresses or networks of the reverse proxy or load balancer, separated by commas, like `10.0.0.0/8`, or `*` |
 | `MAIL_MAILER` | For email | `resend` |
 | `RESEND_API_KEY` | For email | The Resend API key |
-| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | For email | The sender of Omnia’s emails; the address must be in a domain verified at Resend. The name is `APP_NAME` by default |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | For email | The sender of Omnia’s emails; the address must be in a domain verified at Resend. The name is `Omnia` by default |
 | `HONEYPOT_ENABLED` | No | `false` turns off the trap that turns bots away from the sign-in code forms |
 
 Google sign-in is not an environment variable: it is saved in the [settings](settings.md).

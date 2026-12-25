@@ -8,7 +8,7 @@ permission: manage entity types
 
 Les types d’entités décrivent les personnes, les entreprises ou les lieux auxquels vos items se rapportent, comme des
 auteurs ou des éditeurs. Ils se gèrent depuis **Types d’entités**, dans l’en-tête de l’application (sur un téléphone ou
-une tablette, sous son bouton de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre
+une tablette, sous son bouton de menu, à droite). Chaque type s’affiche sous forme de carte, avec son nom et son nombre
 de propriétés. Pour savoir à quoi servent les types et les propriétés, voir [Types d’items, propriétés et
 items](concepts.md#types-dentités-et-entités).
 

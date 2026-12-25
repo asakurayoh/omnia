@@ -59,7 +59,6 @@ l’emporte sur le fichier.
 
 | Variable | Obligatoire | Description |
 | --- | --- | --- |
-| `APP_NAME` | Non | Le nom affiché dans les pages et les courriels : `Omnia` par défaut. Mettez un nom qui contient des espaces entre guillemets, comme `"Bibliothèque Omnia"`. Changer sa valeur déconnecte tout le monde une fois et annule les codes de connexion déjà envoyés |
 | `APP_ENV` | Oui | `production` |
 | `APP_DEBUG` | Oui | `false`, pour que les erreurs ne montrent pas leurs détails aux visiteurs |
 | `APP_URL` | Oui | L’adresse publique d’Omnia, comme `https://omnia.example.com`. L’URI de redirection de Google en découle |
@@ -75,7 +74,7 @@ l’emporte sur le fichier.
 | `TRUSTED_PROXIES` | Derrière un proxy | Les adresses ou réseaux du proxy inverse ou de l’équilibreur de charge, séparés par des virgules, comme `10.0.0.0/8`, ou `*` |
 | `MAIL_MAILER` | Pour le courriel | `resend` |
 | `RESEND_API_KEY` | Pour le courriel | La clé d’API Resend |
-| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Pour le courriel | L’expéditeur des courriels d’Omnia; l’adresse doit appartenir à un domaine vérifié chez Resend. Le nom est `APP_NAME` par défaut |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Pour le courriel | L’expéditeur des courriels d’Omnia; l’adresse doit appartenir à un domaine vérifié chez Resend. Le nom est `Omnia` par défaut |
 | `HONEYPOT_ENABLED` | Non | `false` désactive le piège qui écarte les robots des formulaires de code de connexion |
 
 La connexion Google n’est pas une variable d’environnement : elle est enregistrée dans les [paramètres](settings.md).

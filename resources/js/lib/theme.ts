@@ -68,10 +68,11 @@ export function applyTheme(userTheme: Theme | null) {
     }
 
     const deviceDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.classList.toggle(
-        'dark',
-        shownTheme(userTheme, window.localStorage.getItem(STORED_THEME_KEY), deviceDark) === 'dark',
-    );
+    const shown = shownTheme(userTheme, window.localStorage.getItem(STORED_THEME_KEY), deviceDark);
+    root.classList.toggle('dark', shown === 'dark');
+
+    const bar = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
+    if (bar) bar.content = bar.dataset[shown] ?? bar.content;
 }
 
 /**

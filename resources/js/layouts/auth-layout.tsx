@@ -1,15 +1,17 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { LogInIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { Logo, Wordmark } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { SharedProps } from '@/types';
 
 type AuthCardProps = {
     title: string;
+    /** Shows the logo at the top of the card. */
+    logo?: boolean;
     /** Small line above the title, like the current step. */
     eyebrow?: ReactNode;
     icon?: ReactNode;
@@ -18,10 +20,11 @@ type AuthCardProps = {
     children: ReactNode;
 };
 
-export function AuthCard({ title, eyebrow, icon, description, className, children }: AuthCardProps) {
+export function AuthCard({ title, logo, eyebrow, icon, description, className, children }: AuthCardProps) {
     return (
         <Card className={cn('w-full max-w-md', className)}>
             <CardHeader className="text-center">
+                {logo && <Logo className="mx-auto mb-2 h-15" />}
                 {icon && <div className="text-muted-foreground mb-2 flex justify-center">{icon}</div>}
                 {eyebrow && (
                     <div className="text-muted-foreground flex items-center justify-center gap-1 text-xs font-medium">
@@ -57,15 +60,14 @@ export function SignInHelpLink() {
 
 /** A page a signed-out visitor reads, like the help: the sign-in pages' background, with a way back to sign in. */
 export function GuestLayout({ children }: { children: ReactNode }) {
-    const { appName } = usePage<SharedProps>().props;
     const t = useTranslation();
 
     return (
         <AuthShell className="justify-start">
             <div className="flex w-full max-w-prose flex-col gap-6">
                 <header className="flex items-center justify-between gap-4">
-                    <Link href="/help" className="font-semibold">
-                        {appName}
+                    <Link href="/help">
+                        <Wordmark />
                     </Link>
                     <Button variant="outline" size="sm" render={<Link href="/login" />}>
                         <LogInIcon data-icon="inline-start" />

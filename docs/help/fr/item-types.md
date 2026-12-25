@@ -7,7 +7,7 @@ permission: manage item types
 # Gérer les types d’items
 
 Les types d’items se gèrent depuis **Types d’items**, dans l’en-tête de l’application (sur un téléphone ou une tablette,
-sous son bouton de menu, à gauche). Chaque type s’affiche sous forme de carte, avec son nom et son nombre de propriétés.
+sous son bouton de menu, à droite). Chaque type s’affiche sous forme de carte, avec son nom et son nombre de propriétés.
 Pour savoir à quoi servent les types et les propriétés, voir [Types d’items, propriétés et items](concepts.md).
 
 ## Créer un type d’item
@@ -367,7 +367,7 @@ changement à l’une ne change plus les autres.
 ## Réordonner les types d’items
 
 Glissez une carte par sa poignée pour la déplacer. Le nouvel ordre est enregistré aussitôt. Les onglets de **Ma
-collection**, et son groupe dans le menu sur un téléphone ou une tablette, le suivent.
+collection**, et les types d’items sous celle-ci dans le menu d’un téléphone ou d’une tablette, le suivent.
 
 ## Supprimer un type d’item
 

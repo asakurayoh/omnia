@@ -30,7 +30,7 @@ See [Development environment](docs/installation.md) for the details.
 ## Help
 
 For the people who install, administer and use Omnia. The same pages show in the application, under **Help** in the
-avatar menu, for each user's permissions, and to signed-out visitors for the public ones (see
+account menu, for each user's permissions, and to signed-out visitors for the public ones (see
 [help pages](docs/help-pages.md#routes)). Also in [French](docs/help/fr/).
 
 - [Install Omnia on a server](docs/help/en/install.md), then [Getting started](docs/help/en/getting-started.md): from
@@ -41,7 +41,8 @@ avatar menu, for each user's permissions, and to signed-out visitors for the pub
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
   [Add and edit entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
-  [Change your name, email or theme](docs/help/en/profile.md)
+  [Change your name, email or theme](docs/help/en/profile.md), [Install Omnia on your
+  device](docs/help/en/install-on-device.md)
 - [Manage item types](docs/help/en/item-types.md), [Manage entity types](docs/help/en/entity-types.md), [Property
   types](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md), [Turn on Google
   sign-in](docs/help/en/google.md), [Activity log](docs/help/en/activity-log.md)

@@ -3,22 +3,33 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#0a0a0a">
         <script>
             {# Apply the theme before the first paint, so dark mode never flashes white: the signed-in user's
                (data-theme), else the one the dev toolbar forced in this browser (omnia.theme), else the device's.
                `shownTheme` in resources/js/lib/theme.ts makes the same choice, and `applyTheme` keeps data-theme in
-               step after Inertia visits, which don't run this script again. #}
+               step after Inertia visits, which don't run this script again. The bar of an installed Omnia, or of a
+               phone's browser, takes the color of the page's background. #}
             (() => {
                 const dark = window.matchMedia('(prefers-color-scheme: dark)');
                 const apply = () => {
                     const theme = document.documentElement.dataset.theme ?? localStorage.getItem('omnia.theme');
                     const chosen = theme === 'light' || theme === 'dark' ? theme : null;
-                    document.documentElement.classList.toggle('dark', chosen ? chosen === 'dark' : dark.matches);
+                    const isDark = chosen ? chosen === 'dark' : dark.matches;
+                    document.documentElement.classList.toggle('dark', isDark);
+                    const bar = document.querySelector('meta[name=theme-color]');
+                    bar.content = isDark ? bar.dataset.dark : bar.dataset.light;
                 };
                 apply();
                 dark.addEventListener('change', apply);
             })();
         </script>
+        {# With sizes="any", Chromium would take the ICO instead of the SVG. #}
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="apple-mobile-web-app-title" content="Omnia">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
 

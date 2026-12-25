@@ -38,11 +38,13 @@ function SheetContent({
     className,
     children,
     closeLabel = 'Close',
+    closeClassName,
     ...props
 }: Omit<React.ComponentProps<typeof SheetPrimitive.DrawerContent>, 'className' | 'children'> & {
     className?: string;
     children?: React.ReactNode;
     closeLabel?: string;
+    closeClassName?: string;
 }) {
     const side = React.useContext(SheetSideContext);
 
@@ -61,7 +63,12 @@ function SheetContent({
                 {...props}
             >
                 {children}
-                <SheetPrimitive.DrawerClose className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
+                <SheetPrimitive.DrawerClose
+                    className={cn(
+                        'ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none',
+                        closeClassName,
+                    )}
+                >
                     <XIcon className="size-4" />
                     <span className="sr-only">{closeLabel}</span>
                 </SheetPrimitive.DrawerClose>

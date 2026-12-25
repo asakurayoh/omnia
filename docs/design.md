@@ -15,10 +15,46 @@ switches at `lg` (1024 px), and dialog buttons at `sm` (640 px), as their own ru
 - **A sheet's close button is translated:** pass `closeLabel` to `SheetContent`, like `nav.close_menu`, since its
   default is the English “Close”.
 
+## The logo
+
+The logo is an oval O that leans to the right, thicker on its left, with a gray shadow inside its hole, white on black.
+
+- *Omnia* means “everything” in Latin: the logo is its first letter, a closed line around all it holds. The hole is the
+  room left for the collection, and for the next find.
+- The shadow gives the letter a thickness: it becomes an object, like the ones on a shelf. It leans forward, and its
+  uneven stroke recalls printed letters.
+- Black and white leave the color to the covers, like the rest of the interface.
+
+It has three versions:
+
+| Version | Where |
+| --- | --- |
+| The icon, on its black square | The installed application: `resources/logo/icon.svg`, from which the PNG files of `public/` are made |
+| Flat, the icon without its shadow, which is lost at that size, and with a larger O | The browser tab: `public/favicon.svg`, and `public/favicon.ico` made from it, for browsers that don't take an SVG |
+| Bare, without the square, in the color of the text, the shadow at 45% opacity | The pages: `Logo`, in `resources/js/components/logo.tsx` |
+
+- **In a header, the logo is the O of “Omnia”** (`Wordmark`): 32 px high, 12 px from the top and from the bottom, it
+  almost touches the “mnia” that follows, in 16 px. The links share the baseline of “mnia”, so they sit a little below
+  the center; the buttons and the avatar stay centered. Screen readers get the whole name, not the drawing.
+- **On a page without a header, the logo is alone above the title,** 60 px high: signing in, the code, setup's steps
+  (`logo` of `AuthCard`) and the page [without a connection](deployment.md#without-a-connection).
+- **The shadow goes under the O,** drawn first and reaching 6 units past the edge of the hole: if their edges only
+  touched, the background would show between them as a thin line.
+- **On the pages, a faint outline softens the edge of the O,** which looks like steps on an ordinary screen: 1.1 px wide
+  at every size of the logo, at 30% opacity. A CSS blur doesn't do it: Chromium ignores one below about 1 px, and at
+  1 px the logo looks out of focus.
+- **When the drawing changes,** change it in `icon.svg`, `favicon.svg`, `logo.tsx` and `resources/views/offline.html`,
+  and make the other files of `public/` again: `icon-192.png` and `icon-512.png` with corners rounded by 22%,
+  `icon-maskable-512.png` and `apple-touch-icon.png` (180 px) with a full square, since the device cuts them itself, and
+  `favicon.ico`, in 16, 20, 24, 32, 40 and 48 px, each drawn from the SVG at its own size. In the installed
+  application's icons, the O stays within the central circle of 80% that Android never cuts.
+- **The bar of the installed application,** or of a phone's browser, takes the background of the theme shown: the
+  `theme-color` tag of `resources/views/app.html` holds both colors, for its script and for `applyTheme`.
+
 ## The header
 
-The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the application's name, always
-whole, the links and the avatar menu.
+The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the name, always whole, whose O is
+[the logo](#the-logo), the links and the avatar, a user icon that opens the account menu.
 
 - **It stays in place from page to page.** `AppLayout` is a persistent Inertia layout: one header stays mounted, so its
   menu finishes closing over the next page, however fast that page arrives. A new page takes it with its `layout`, and
@@ -47,12 +83,20 @@ whole, the links and the avatar menu.
   open state from `useMenuOpen` (`resources/js/hooks/use-menu-open.ts`), which closes it once another page shows, with
   the browser's **Back** button too. A visit that keeps the page's state, like a filter or the theme, leaves it open.
 - **Below `lg` (1024 px), the links fold into a menu:** in French, with every permission, a narrower header would
-  squeeze the application's name. The header then holds a menu button at the left of the name, which opens the links in
-  a `Sheet` from the left, titled with the application's name. From `lg` up, the links sit between the name and the
-  avatar menu, and the menu button is gone. A menu left open when the window widens to `lg` disappears at once, without
-  an animation, and stays closed when the window narrows again. Both take their links from `mainLinks`
-  (`resources/js/lib/navigation.ts`): add a new link there, with the permission that shows it, and never to one of them
-  alone.
+  squeeze the name. The name then stays at the left, aligned with the content of the page, and a menu button comes just
+  before the avatar, at the right. From `lg` up, the links sit between the name and the avatar, and the menu button is
+  gone. Both take their links from `mainLinks` (`resources/js/lib/navigation.ts`): add a new link there, with the
+  permission that shows it, and never to one of them alone.
+- **Below `lg`, the menu and the account open in the same panel** (`HeaderPanel`): a `Sheet` from the right, with a
+  header as high as the application's, its title and its close button centered in it. The first is titled **Menu**, the
+  second with the user's name, with their email address under it. Their rows (`PanelLink`) are 40 px high without a gap,
+  a separator stands between their groups, a long name wraps, and too many rows scroll under the header. From `lg` up,
+  the avatar opens a `DropdownMenu` instead. A panel or a menu left open when the window passes `lg` disappears at once,
+  without an animation, and stays closed when the window comes back.
+- **The account's entries are written once** (`accountPages` and `logOut`), for the panel and the dropdown menu: add a
+  new one there. Only the **Theme** row differs: a `SegmentedControl` in the panel, and in the menu [the row of
+  icons](#menus) that its arrow keys can reach. Choosing a theme leaves either open.
+- **The avatar shows a user icon,** never initials, and its button is named **Account** for screen readers.
 - **What administrators define gets one link, to a page that lists it,** not one link each nor a dropdown, since their
   number has no limit: **Entities** leads to a card per entity type, with its number of entities (see [the list of the
   types](entities.md#the-list-of-the-types)). With nothing to list, the link doesn't show.
@@ -60,9 +104,10 @@ whole, the links and the avatar menu.
   from `lg` up, a row under the header (`CollectionTabs`) has **All**, then each item type, with the number of items in
   muted text; the current tab is underlined. They are links in a labelled `nav`, not `role="tab"`, since each leads to a
   page. With many types, the row scrolls sideways within itself, never the page, and opens on the current tab. Below
-  `lg`, there are no tabs: the phone's menu has a **My collection** group in place of the link, a heading in muted text
-  with the same entries and numbers indented under it. Both take their links from `collectionLinks`.
-- **In the phone's menu, one separator** follows this group, before the other links.
+  `lg`, there are no tabs: in the phone's menu, **My collection** is itself the link to every item, with their number,
+  instead of **All**, and the item types are indented under it with theirs. Both take their links from
+  `collectionLinks`.
+- **In the phone's menu, one separator** follows the item types, before the other links.
 - **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
   collection** is also marked on the page of an item type (`isCollectionPage`), and **Entities** on that of an entity
   type. In the phone's menu, the current page's link is in bold on a muted background. Choosing a link closes the menu,
@@ -273,8 +318,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   the right the menu's own radio items drawn as a segmented control of icons (`DropdownMenuSegmentedRadioGroup` of
   `DropdownMenuSegmentedRadioItem`s), the group named by the label (`aria-labelledby`) and each icon by its
   `aria-label`. Choosing applies at once and keeps the menu open; the Left and Right arrows also move within the row.
-  A `SegmentedControl` can't be used there: the menu's arrow keys skip it and Tab closes the menu. The avatar menu's
-  **Theme** row is the example (`app-layout.tsx`).
+  A `SegmentedControl` can't be used there: the menu's arrow keys skip it and Tab closes the menu. The account
+  menu's **Theme** row is the example (`app-layout.tsx`); its panel, which isn't a menu, has a `SegmentedControl`.
 
 ## Lists
 
@@ -400,6 +445,11 @@ grouped by day, newest first, on every screen size (`Days` and `Entry`, in `reso
   (`toast.success` from `@ui-sdk/react/toast`), the name in bold too.
 - **A toast never covers the buttons of a dialog.** It shows at the bottom right or, on a phone, at the bottom; while a
   dialog with a `FormDialogFooter` is open on a phone, at the top (`resources/js/components/ui/sonner.tsx`).
+- **A lost connection shows a toast,** “No connection. Try again in a moment.”, once at a time, and leaves the page as it
+  is, with what was typed. `useConnectionToast` shows it for every link and form of Inertia; a form sent with
+  `useJsonForm` calls `toastConnectionLost` when `isConnectionLost(error)` in its `catch`
+  (`resources/js/lib/connection.ts`), not in `onNetworkError`, which also runs when an answer can't be read. A list
+  that can't load keeps its own message in its place.
 - **A name in a message** goes without quotes, like “Item type Books created.”. It is in bold in a toast or a
   description; a title is bold already.
 - **A failed submit shakes its button** (`useShake`) once its spinner is gone, and shows the errors under their fields.
@@ -439,12 +489,13 @@ Pages that show text to read rather than a form, like the help.
 ## Pages for signed-out visitors
 
 - **Sign-in and setup pages** are a centered card on the muted background, in `resources/js/layouts/auth-layout.tsx`:
-  `AuthLayout`, or `AuthShell` around an `AuthCard` for a page that switches cards, like setup's steps.
-- **A page a visitor reads**, like the help, keeps the muted background, with the application's name (a link to the
-  help index) and a **Sign in** button above a reading column (`GuestLayout`, in
-  `resources/js/layouts/auth-layout.tsx`). A page that both visitors and users open picks its layout from `auth.user`,
-  like `helpLayout` (`resources/js/layouts/page-layouts.ts`): signed in, it keeps the application's header and avatar
-  menu.
+  `AuthLayout`, or `AuthShell` around an `AuthCard` for a page that switches cards, like setup's steps. Those that
+  start signing in or setup have [the logo](#the-logo) above their title; a card with an icon of its own, like a
+  confirmation, doesn't.
+- **A page a visitor reads**, like the help, keeps the muted background, with the name and its logo (a link to the help
+  index) and a **Sign in** button above a reading column (`GuestLayout`, in `resources/js/layouts/auth-layout.tsx`). A
+  page that both visitors and users open picks its layout from `auth.user`, like `helpLayout`
+  (`resources/js/layouts/page-layouts.ts`): signed in, it keeps the application's header.
 - **A link to the help** on a sign-in page is discreet: a small link button in muted text, in the card's footer
   (`SignInHelpLink`, in `resources/js/layouts/auth-layout.tsx`).
 
@@ -452,7 +503,8 @@ Pages that show text to read rather than a form, like the help.
 
 The [diagnostics page](setup.md#diagnostics) looks like a card of setup, but it isn't an Inertia page: it must show when
 the interface's files are missing. Its styles are by hand in `resources/views/diagnostics.html`: when the theme's colors
-(`resources/css/app.css`), `AuthCard`, `LanguageToggle` or `Button` change, change them there too.
+(`resources/css/app.css`), `AuthCard`, `LanguageToggle` or `Button` change, change them there too, and in
+`resources/views/offline.html`, the page [without a connection](deployment.md#without-a-connection).
 
 - **One line per check,** separated by borders: a green check mark when it is correct, a red X for a problem, a gray dash
   when it can't be checked yet.

@@ -25,7 +25,7 @@ Ajoutez ces lignes au fichier `.env` du dossier d’Omnia, sur le serveur :
 MAIL_MAILER=resend
 RESEND_API_KEY=re_…
 MAIL_FROM_ADDRESS=omnia@example.com   # une adresse du domaine vérifié
-MAIL_FROM_NAME=Omnia                  # facultatif : APP_NAME, ou Omnia, par défaut
+MAIL_FROM_NAME=Omnia                  # facultatif : Omnia par défaut
 ```
 
 Redémarrez le serveur Web et le processus de file d’attente, qui envoie les courriels :
