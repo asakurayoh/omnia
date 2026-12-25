@@ -4,7 +4,6 @@
 use laravel::db;
 use laravel::http::client::{self, reqwest::redirect};
 use laravel::prelude::*;
-use laravel::stream::TryStreamExt;
 use laravel::task;
 use laravel::time::Timestamp;
 use laravel::time::fmt::rfc2822::DateTimeParser;
@@ -12,6 +11,7 @@ use roxmltree::{Document, Node, ParsingOptions};
 use thiserror::Error;
 
 use crate::models::{EntityType, IsbnRange, IsbnRanges, IsbnTable, Titles};
+use crate::support::downloads;
 
 pub const FILE_URL: &str = "https://www.isbn-international.org/export_rangemessage.xml";
 
@@ -68,23 +68,16 @@ pub async fn update() -> laravel::Result<Result<Updated, Refused>> {
 /// The agency's file, from its own address only: a redirect is an error.
 async fn download() -> Result<Vec<u8>, Refused> {
     let download = async {
-        let mut chunks = client::get(FILE_URL)
+        let response = client::get(FILE_URL)
             .user_agent(USER_AGENT)
             .configure_transport(|transport| transport.https_only(true).redirect(redirect::Policy::none()))
             .ensure_successful()
             .stream()
+            .await?;
+
+        downloads::read_within(response, LARGEST_FILE)
             .await?
-            .chunks();
-
-        let mut file = Vec::new();
-        while let Some(chunk) = chunks.try_next().await? {
-            if file.len() + chunk.len() > LARGEST_FILE {
-                return Err(Refused::TooLarge);
-            }
-            file.extend_from_slice(&chunk);
-        }
-
-        Ok(file)
+            .ok_or(Refused::TooLarge)
     };
 
     // The timeout of a stream is for each chunk.

@@ -1,7 +1,8 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeftIcon, MonitorIcon, SmartphoneIcon } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { MonitorIcon, SmartphoneIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { DevPageHeading } from '@/components/dev-page-heading';
 import { LanguageToggle } from '@/components/language-toggle';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { type Locale, useTranslation } from '@/lib/i18n';
@@ -39,14 +40,7 @@ export default function MailPreviews({ emails, locale, format }: Props) {
 
             <aside className="flex flex-col border-b md:w-72 md:shrink-0 md:border-r md:border-b-0">
                 <div className="flex flex-col gap-1 border-b p-4">
-                    <Link
-                        href="/"
-                        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowLeftIcon className="size-4" />
-                        Omnia
-                    </Link>
-                    <h1 className="text-xl font-semibold">{t('mail_previews.title')}</h1>
+                    <DevPageHeading title={t('mail_previews.title')} />
                 </div>
                 {/* Room at the bottom for the dev toolbar's button, which floats over this corner. */}
                 <nav className="flex flex-col gap-1 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-16">
