@@ -60,6 +60,7 @@ ddev ssh                         # a shell in the web container
 ddev psql                        # a SQL shell on this checkout's database
 
 ddev laravel migrate             # any application command (route:list, setup:token, google:configure…)
+ddev check                       # every check to pass before a commit, without changing a file
 ddev cargo test                  # tests (filter by name: ddev cargo test posts)
 ddev cargo fmt
 ddev cargo clippy --all-targets
@@ -161,7 +162,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/web-build/Dockerfile` | Adds Rust (with rustfmt and clippy) and the Laravel CLI to DDEV's web image |
 | `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
-| `.ddev/commands/` | The `ddev cargo`, `ddev laravel` and `ddev worktree` commands |
+| `.ddev/commands/` | The `ddev cargo`, `ddev laravel`, `ddev check` and `ddev worktree` commands |
 | `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds and deletes its build cache, and prunes leftovers |
 | `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start, the next one after `ddev worktree slim`, and pull request evidence |
 | `.ddev/evidence-test.sh`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |
