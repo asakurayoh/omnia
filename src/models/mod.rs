@@ -37,7 +37,7 @@ pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
 pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters};
 pub use header::{EntryFields, Header, HeaderEntry, HeaderFields, HeaderTemplate, SubtitlePosition, TemplateFields};
-pub use image::Image;
+pub use image::{Image, ImageCrop};
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
 pub use item::{Item, ItemFactory, ItemPolicy};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
@@ -54,7 +54,7 @@ pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
 pub use titles::Titles;
-pub use user::{Theme, User, UserFactory};
+pub use user::{Picture, Theme, User, UserFactory};
 pub use values::{
     PropertyValues, SentValues, ValueError, as_stored_now, entity_ids, is_empty, resolve_values, shown_values,
 };

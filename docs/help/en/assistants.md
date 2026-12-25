@@ -8,7 +8,7 @@ order: 7
 An AI assistant, like Claude, can search your collection and answer questions about it: “Which books did I add this
 year?” If you let it, it can also add and edit items.
 
-**Assistants** is in the menu under the user icon, at the top right. If you don’t see it, an administrator hasn’t
+**Assistants** is in the menu under the round button, at the top right. If you don’t see it, an administrator hasn’t
 enabled assistants.
 
 ## Connect an assistant

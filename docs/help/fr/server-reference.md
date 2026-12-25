@@ -37,9 +37,9 @@ s’affichent en anglais.
 `google:configure`, `google:disable` et `user:email` se terminent avec le statut `1` quand rien n’a été enregistré ou
 que la confirmation a été refusée. `setup:token` se termine avec le statut `1` une fois l’administrateur créé, ou quand
 elle ne peut pas lire le jeton, ce que `--regenerate` corrige. `images:regenerate` se termine avec le statut `1` quand
-un original est absent ou illisible : elle nomme l’item ou l’entité et le fichier, garde les images réduites déjà là, et
-continue avec les autres. `isbn:update` se termine avec le statut `1` quand la table ne peut pas être téléchargée, ou
-quand Omnia refuse le fichier : il garde celle qu’il a.
+un original est absent ou illisible : elle nomme l’item, l’entité ou l’utilisateur et le fichier, garde les images
+réduites déjà là, et continue avec les autres. `isbn:update` se termine avec le statut `1` quand la table ne peut pas
+être téléchargée, ou quand Omnia refuse le fichier : il garde celle qu’il a.
 
 Ne lancez jamais `db:seed` sur un serveur : la commande remplit Omnia de données de démonstration et d’un
 administrateur de démonstration, sans passer par la configuration. Elle sert au développement seulement.
@@ -48,7 +48,7 @@ administrateur de démonstration, sans passer par la configuration. Elle sert au
 
 | Processus | Commande | Pourquoi |
 | --- | --- | --- |
-| Serveur Web | `./omnia` | Sert l’application |
+| Serveur Web | `./omnia` | Sert l’application. Télécharge depuis `gravatar.com`, en HTTPS et sans proxy, la photo des utilisateurs qui ont [choisi leur Gravatar](profile.md#utiliser-son-gravatar); sans accès à ce site, ils voient l’icône d’utilisateur |
 | Processus de file d’attente | `./omnia queue:work` | Envoie les courriels : codes de connexion et changements d’adresse |
 | Planificateur | `./omnia schedule:run`, toutes les minutes, avec une minuterie systemd ou cron | Supprime chaque jour les demandes de changement de courriel expirées et les entrées du journal d’activité de plus d’un an, sauf celles des items et des entités qui existent encore. Déconnecte, toutes les heures, les assistants IA inutilisés depuis 90 jours, et supprime les images qu’ils ont préparées sans les ajouter. Télécharge chaque semaine la table qui place les traits d’union des ISBN, depuis `www.isbn-international.org`; sans accès à ce site, Omnia garde la table qu’il a |
 
@@ -67,7 +67,7 @@ l’emporte sur le fichier.
 | `DATABASE_URL` | Oui | La base de données PostgreSQL, comme `postgres://user:password@host:5432/omnia` |
 | `LOG_CHANNEL` | Non | Où vont les journaux : `stderr` par défaut; `stderr,daily` écrit aussi un fichier par jour dans `storage/logs/` |
 | `LOG_LEVEL` | Non | Les messages les moins importants consignés : `info` par défaut, `debug` pour en voir plus, `warn` ou `error` pour en voir moins. `error` laisse de côté les connexions refusées. `info,rmcp=warn` laisse de côté les lignes écrites pour chaque message d’un assistant IA |
-| `FILESYSTEM_DISK` | Non | Où vont les images des items et des entités : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, celle d’un item à son propriétaire, celle d’une entité aux utilisateurs connectés. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
+| `FILESYSTEM_DISK` | Non | Où vont les images des items, des entités et des profils des utilisateurs : `local` par défaut, dans `storage/app/private/`, que seul Omnia sert, celle d’un item à son propriétaire, celle d’une entité aux utilisateurs connectés, celle d’un profil à son utilisateur. Ne la définissez pas : `public` les ouvrirait à quiconque a leur adresse |
 | `SESSION_DRIVER` | Oui | `database`, pour que se déconnecter ferme la session sur le serveur. Sans elle, les sessions vivent dans les témoins des navigateurs, et la copie d’un témoin fonctionne encore après la déconnexion de son propriétaire |
 | `CACHE_STORE` | Oui | `database`, pour que les codes de connexion et les limites de tentatives survivent à un redémarrage. Sans elle, ils vivent dans la mémoire du serveur Web |
 | `SERVER_HOST`, `SERVER_PORT` | Non | Où le serveur Web écoute; `127.0.0.1` et `8000` par défaut |

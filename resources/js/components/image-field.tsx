@@ -2,11 +2,13 @@ import { RefreshCwIcon, Trash2Icon, Undo2Icon, UploadIcon } from 'lucide-react';
 import { type ComponentProps, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { CircleCropper } from '@/components/ui/circle-cropper';
 import { FieldError } from '@/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage } from '@/lib/images';
+import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage, widestReduced } from '@/lib/images';
 import { cn } from '@/lib/utils';
+import type { ImageArea } from '@/types';
 
 const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
 
@@ -30,15 +32,16 @@ function useNoDropBeside() {
 }
 
 /**
- * Gives `onDrop` a file dropped anywhere on the dialog around `field`, and tells whether one is dragged over it. It
- * listens in the DOM: in the React tree, a dialog opened from this one sits inside it, and its events would come here.
+ * Gives `onDrop` a file dropped anywhere on the dialog around `field`, or on the element marked `data-image-drop` on a
+ * page, and tells whether one is dragged over it. It listens in the DOM: in the React tree, a dialog opened from this
+ * one sits inside it, and its events would come here.
  */
 function useDialogDrop(field: RefObject<HTMLElement | null>, onDrop: (file: File | undefined) => void) {
     const [dragging, setDragging] = useState(false);
     const drop = useEffectEvent(onDrop);
 
     useEffect(() => {
-        const dialog = field.current?.closest<HTMLElement>('[role="dialog"]');
+        const dialog = field.current?.closest<HTMLElement>('[role="dialog"], [data-image-drop]');
         if (!dialog) return;
 
         const over = (event: DragEvent) => {
@@ -83,13 +86,16 @@ export function ImageField({
     onRestore,
     onRefuse,
     onReading,
+    area,
+    onAreaChange,
     error,
 }: {
     /** The file chosen, which replaces `saved`. */
     file: File | null;
     /** The image already saved, unless the form removes it. */
     saved: ShownImage | null;
-    onChange: (file: File) => void;
+    /** With the file as the form shows it, until the next change. */
+    onChange: (file: File, preview: ShownImage) => void;
     onRemove: () => void;
     /** Goes back to the image already saved. Given only when the form replaces or removes it: the button shows then. */
     onRestore?: () => void;
@@ -97,6 +103,9 @@ export function ImageField({
     onRefuse: (error: TranslationKey) => void;
     /** Whether a chosen file is still being read: sent now, the form would lose it. */
     onReading: (reading: boolean) => void;
+    /** The visible area of the image, which the user then moves and resizes over it. */
+    area?: ImageArea | null;
+    onAreaChange?: (area: ImageArea) => void;
     error?: string;
 }) {
     const t = useTranslation();
@@ -143,7 +152,7 @@ export function ImageField({
         onReading(true);
 
         const refusal = await refusalOf(chosen);
-        const read = refusal ? null : await previewOf(chosen);
+        const read = refusal ? null : await previewOf(chosen, onAreaChange && widestReduced);
         if (turn !== latest.current) {
             if (read) URL.revokeObjectURL(read.src);
             return;
@@ -158,7 +167,7 @@ export function ImageField({
 
         focusNext.current = !hasImage;
         setPreview(read);
-        onChange(chosen);
+        onChange(chosen, read);
     };
 
     const remove = () => {
@@ -203,10 +212,22 @@ export function ImageField({
                 }}
             />
             {shown ? (
-                <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
-                    <div className="w-22 shrink-0 sm:w-32">
-                        <div className="relative overflow-hidden rounded-md" style={imageSize(shown)}>
-                            <img {...shown} alt="" draggable={false} className="size-full" />
+                <div
+                    className={cn(
+                        'flex gap-3 sm:flex-col sm:items-start sm:gap-2',
+                        area ? 'flex-col gap-2' : 'items-center',
+                    )}
+                >
+                    <div className={cn('shrink-0', area ? 'w-48' : 'w-22 sm:w-32')}>
+                        <div
+                            className="relative overflow-hidden rounded-md"
+                            style={imageSize(shown, area ? 24 : undefined)}
+                        >
+                            {area && onAreaChange ? (
+                                <CircleCropper key={shown.src} image={shown} area={area} onAreaChange={onAreaChange} />
+                            ) : (
+                                <img {...shown} alt="" draggable={false} className="size-full" />
+                            )}
                             {dragging && (
                                 <div className="border-foreground bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md border p-1 text-center text-xs font-medium">
                                     <UploadIcon aria-hidden className="size-4" />
@@ -215,7 +236,8 @@ export function ImageField({
                             )}
                         </div>
                     </div>
-                    <div className="flex gap-2 sm:w-full">
+                    {area && <p className="text-muted-foreground text-xs">{t('image.area_help')}</p>}
+                    <div className={cn('flex gap-2', area ? 'w-48' : 'sm:w-full')}>
                         <IconButton
                             ref={replace}
                             label={t('image.replace')}

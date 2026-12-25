@@ -53,8 +53,8 @@ It has three versions:
 
 ## The header
 
-The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the name, always whole, whose O is
-[the logo](#the-logo), the links and the avatar, a user icon that opens the account menu.
+The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`) holds the name, always whole, whose O
+is [the logo](#the-logo), the links and the avatar, which opens the account menu.
 
 - **It stays in place from page to page.** `AppLayout` is a persistent Inertia layout: one header stays mounted, so its
   menu finishes closing over the next page, however fast that page arrives. A new page takes it with its `layout`, and
@@ -96,7 +96,9 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
 - **The account's entries are written once** (`useAccountPages` and `logOut`), for the panel and the dropdown menu: add a
   new one there. Only the **Theme** row differs: a `SegmentedControl` in the panel, and in the menu [the row of
   icons](#menus) that its arrow keys can reach. Choosing a theme leaves either open.
-- **The avatar shows a user icon,** never initials, and its button is named **Account** for screen readers.
+- **The avatar shows a user icon, or the [picture the user chose](profile.md#the-picture)** (`UserAvatar`), never
+  initials. The icon also shows while a picture loads and when it can't. Whatever it shows, its button is named
+  **Account** for screen readers.
 - **What administrators define gets one link, to a page that lists it,** not one link each nor a dropdown, since their
   number has no limit: **Entities** leads to a card per entity type, with its number of entities (see [the list of the
   types](entities.md#the-list-of-the-types)). With nothing to list, the link doesn't show.
@@ -162,6 +164,11 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
   - a button that adds a missing choice is a **+** at its right, with an accessible name that says what it adds, like
     “Add an author”. What it adds is then chosen. In a list, the focus goes on to what the new row still needs. The form
     that the button opens has it too, but the next one doesn't, so that forms never pile up beyond three.
+- **A choice whose options need a description is a list of radio buttons,** one under the other (`RadioGroup`, in
+  `resources/js/components/ui/radio-group.tsx`), not a `SegmentedControl`, like the picture on the profile. Each has its
+  name in medium weight and its description in muted text under it. The radio button lines up with the name, at the top,
+  however long the description is, and selecting either text chooses it. What an option needs, like a file, goes under
+  its description and shows only while the option is selected.
 - **Slugs and identifiers** use the monospace font (`font-mono`).
 - **Controls keep their own width.** A vertical `Field` stretches its children to full width; wrap a control that
   should not stretch, like a segmented control, in a `<div>`.
@@ -202,6 +209,11 @@ The application's header (`AppLayout`, in `resources/js/layouts/app-layout.tsx`)
     disabled, and Enter in a field doesn't send the form either. The button works again, under the usual rules, once the
     image or its error shows, or as soon as the image is removed or restored. With several files chosen in a row, it
     waits for the last one. **Add anyway** and **Save anyway**, in the question about a duplicate, wait too.
+- **The picture of a user** is the exception to an image always being whole: a circle shows only the visible area that
+  the user chose, and a Gravatar is cropped around its center. Neither is ever stretched. The form shows the image
+  whole, 192 px wide, darker outside a circle that the user moves, and resizes by its corners (`ImageField` with
+  `area`), and says so in a muted sentence under it. On the profile, the whole **Picture** card takes a dropped file,
+  which selects **My image**.
 - **The image of a card** is at its left, everything else at its right, on a phone too: 128 px wide, 88 px on a narrow
   card. An image always shows whole, never cropped, 192 px high at most. Its `alt` is empty, since the title beside it
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.

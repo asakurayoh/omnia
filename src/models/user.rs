@@ -3,12 +3,14 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
+use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::{LogName, permissions};
+use crate::models::{Image, ImageCrop, LogName, permissions};
 
 /// The theme a user sees Omnia in. `System` follows the device's light or dark preference.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -18,6 +20,19 @@ pub enum Theme {
     System,
     Light,
     Dark,
+}
+
+/// The picture of a user on the button of the account menu.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Picture {
+    /// The user icon, the same for everyone.
+    #[default]
+    Icon,
+    /// The one gravatar.com has for their email address, if any.
+    Gravatar,
+    /// The visible area of their own image.
+    Image,
 }
 
 #[model]
@@ -35,6 +50,13 @@ pub struct User {
     pub provider_id: Option<String>,
     #[default]
     pub theme: Theme,
+    #[default]
+    pub picture: Picture,
+    /// Kept while they show another picture, so that they can go back to it.
+    #[serde(serialize_with = "Image::for_page")]
+    pub image: Option<Image>,
+    /// The visible area of `image`: they come and go together.
+    pub image_crop: Option<ImageCrop>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
@@ -57,6 +79,19 @@ impl User {
         Self::query().filter(Self::id.eq(id)).lock_for_update().first().await
     }
 
+    /// The users with an image; read a page at a time.
+    pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
+        Self::query().filter(Self::image.is_not_null()).lazy_by_id(100)
+    }
+
+    /// Who they are now, for the properties of an activity log entry about them.
+    pub fn logged_identity(&self) -> Map<String, Value> {
+        Map::from_iter([
+            ("name".to_owned(), self.name.clone().into()),
+            ("email".to_owned(), self.email.clone().into()),
+        ])
+    }
+
     /// The names of every permission the user's roles give them.
     pub async fn permission_names(&self) -> laravel::Result<Vec<String>> {
         Ok(self
@@ -69,8 +104,9 @@ impl User {
 }
 
 impl ActivityModel for User {
-    // The email changes through a link or `user:email`, whose own entries (`actions::email_changes`) say more than a
-    // column would.
+    // `actions::profile_pictures` records a change of picture itself, with what happened to the image. The email
+    // changes through a link or `user:email`, whose own entries (`actions::email_changes`) say more than a column
+    // would.
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::Users
             .options()
@@ -79,8 +115,7 @@ impl ActivityModel for User {
 
     // Who the user was then, even once renamed or under another address.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
-        activity.properties.insert("name".into(), self.name.clone().into());
-        activity.properties.insert("email".into(), self.email.clone().into());
+        activity.properties.extend(self.logged_identity());
 
         Ok(())
     }

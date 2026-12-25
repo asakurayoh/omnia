@@ -53,6 +53,8 @@ ISBNs](item-types.md#the-table-of-isbns), so the server only needs it next to `p
   entities that still exist. Every week, it also updates the [table of
   ISBNs](item-types.md#updating-the-table), for which it needs to reach `www.isbn-international.org`.
   `./omnia schedule:list` shows the tasks. Every hour, it also cleans up after the [AI assistants](mcp.md#cleaning-up).
+- **Gravatar:** Omnia must reach `gravatar.com` over HTTPS, without a proxy, for the users who chose [their
+  picture](profile.md#gravatar) there. Without it, they see the user icon.
 - **AI assistants** are off until an administrator enables them. A hosted one, like claude.ai, must reach `APP_URL` from
   the Internet, over HTTPS. Omnia itself must reach the Internet over HTTPS, without a proxy, to open the document that
   says who an assistant is (see [connecting](mcp.md#connecting)). `LOG_LEVEL=info,rmcp=warn` in `.env.example` keeps the
