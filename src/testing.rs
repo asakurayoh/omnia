@@ -4,18 +4,19 @@ use laravel::db::{self, values};
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail::MailFake;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::storage;
 use laravel::stream::TryStreamExt;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 use spatie_activitylog::Activity;
 use url::Url;
 
 use crate::actions::isbn_table::FILE_URL;
 use crate::mail::{ConfirmEmailChange, EmailChangeRequested, LoginCode};
-use crate::models::{Setting, User};
+use crate::models::{Assistant, Setting, User};
+use crate::support::tokens;
 
 /// Where the test applications find `public/`, `resources/` and `storage/`.
 const BASE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/app");
@@ -328,4 +329,79 @@ pub async fn image_files() -> laravel::Result<Vec<String>> {
     files.sort();
 
     Ok(files)
+}
+
+/// Let users connect AI assistants.
+pub async fn enable_assistants() -> laravel::Result<()> {
+    let mut settings = Setting::current().await?;
+    update!(settings {
+        assistants_enabled: true
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// The address of the document of a made-up AI assistant, which is also its client ID.
+pub const ASSISTANT_ID: &str = "https://assistant.example/client.json";
+
+/// Where that assistant takes users back.
+pub const ASSISTANT_CALLBACK: &str = "https://assistant.example/callback";
+
+/// Fake the document of the assistant; any other request fails.
+pub fn assistant_document() -> HttpFake {
+    client::fake()
+        .with(
+            ASSISTANT_ID,
+            json!({
+                "client_id": ASSISTANT_ID,
+                "client_name": "Claude",
+                "redirect_uris": [ASSISTANT_CALLBACK, "http://localhost/callback"],
+            }),
+        )
+        .prevent_stray_requests()
+}
+
+/// An assistant connected to the account of `user`, with its access token.
+pub async fn connected_assistant(user: &User, can_write: bool) -> laravel::Result<(Assistant, String)> {
+    let token = tokens::random();
+    let assistant = create!(Assistant {
+        user_id: user.id,
+        client_id: ASSISTANT_ID,
+        name: "Claude",
+        can_write,
+        hashed_access_token: tokens::hashed(&token),
+        access_token_expires_at: laravel::now().plus(1.hour()),
+        hashed_refresh_family: tokens::hashed(&tokens::random()),
+        hashed_refresh_token: tokens::hashed(&tokens::random()),
+        last_used_at: laravel::now(),
+    })
+    .await?;
+
+    Ok((assistant, token))
+}
+
+/// Send a message to the MCP server with the access token of an assistant.
+pub async fn mcp(app: &Application, token: &str, method: &str, params: Value) -> TestResponse {
+    app.post("/mcp")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }))
+        .header("authorization", format!("Bearer {token}"))
+        .header("accept", "application/json, text/event-stream")
+        .header("mcp-protocol-version", "2025-06-18")
+        .await
+}
+
+/// Call a tool of the MCP server: its answer, or why it refused.
+pub async fn call_tool(app: &Application, token: &str, name: &str, arguments: Value) -> Result<String, String> {
+    let response = mcp(
+        app,
+        token,
+        "tools/call",
+        json!({ "name": name, "arguments": arguments }),
+    )
+    .await;
+    let result = response.assert_ok().json()["result"].clone();
+    let text = result["content"][0]["text"].as_str().expect("a text").to_owned();
+
+    if result["isError"] == true { Err(text) } else { Ok(text) }
 }

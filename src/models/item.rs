@@ -12,8 +12,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
-    DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses, PropertyValues,
-    SortOrder, User, records, values,
+    DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
+    PropertyValues, SortOrder, User, records, values,
 };
 
 /// One thing of a user's collection, like a book, with a value for some of its type's properties.
@@ -51,19 +51,44 @@ impl Item {
         filters: &PropertyFilters,
         order: &SortOrder,
     ) -> laravel::Result<Paginator<Self>> {
-        let items = Self::owned_by(user.id, item_type)
-            .when_some(entity, |items, entity| items.filter(records::ITEMS.naming(entity)));
-        let items = filters
-            .conditions()
-            .fold(items, |items, condition| items.filter(condition));
-
         Ok(order
-            .sort(items)
+            .sort(Self::matching(user, item_type, entity, filters))
             .paginate(PER_PAGE)
             .await?
             .appends(filters.query())
             .appends([("entity", entity)])
             .appends(order.query()))
+    }
+
+    /// A page of the same items, the last ones added first, for an AI assistant, which can also ask for the `dates` of
+    /// the items.
+    pub async fn search(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+        dates: &DateFilters,
+        page: u64,
+    ) -> laravel::Result<Paginator<Self>> {
+        let items = Self::matching(user, item_type, entity, filters)
+            .filter(dates.added.condition(Self::created_at))
+            .filter(dates.edited.condition(Self::updated_at));
+
+        SortOrder::newest().sort(items).paginate(PER_PAGE).page(page).await
+    }
+
+    fn matching(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+    ) -> Builder<Self> {
+        let items = Self::owned_by(user.id, item_type)
+            .when_some(entity, |items, entity| items.filter(records::ITEMS.naming(entity)));
+
+        filters
+            .conditions()
+            .fold(items, |items, condition| items.filter(condition))
     }
 
     /// The page of `Item::of` that holds the item, without any filter; only among those of its type with `of_type`.

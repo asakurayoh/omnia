@@ -34,6 +34,9 @@ pub struct Setting {
     #[serde(skip)]
     pub google_client_secret: Option<Encrypted<String>>,
     pub google_domain: Option<String>,
+    /// Whether users can connect AI assistants to their collection.
+    #[default]
+    pub assistants_enabled: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -213,7 +216,7 @@ impl Setting {
 impl ActivityModel for Setting {
     fn get_activitylog_options(&self) -> LogOptions {
         LogName::Settings.options().log_only(
-            ["locale", "google_client_secret"]
+            ["locale", "google_client_secret", "assistants_enabled"]
                 .into_iter()
                 .chain(Self::LOGGED_GOOGLE_COLUMNS),
         )

@@ -8,8 +8,8 @@ but everything you collect — hence the name.
 > [!NOTE]
 > Omnia is at an early stage. What works today: first-run setup, sign-in with Google or a one-time code, an admin
 > settings page, item types and entity types with their properties, a collection to add, copy, edit and delete items
-> in, with a page per item type, shared entities, like authors, that items link to, and filters on the properties of a
-> list. Sorting and searching come next.
+> in, with a page per item type, shared entities, like authors, that items link to, filters on the properties of a
+> list, and AI assistants that read and fill a collection. Sorting and searching come next.
 
 ## Quick start
 
@@ -41,8 +41,8 @@ account menu, for each user's permissions, and to signed-out visitors for the pu
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
   [Add and edit entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
-  [Change your name, email or theme](docs/help/en/profile.md), [Install Omnia on your
-  device](docs/help/en/install-on-device.md)
+  [Change your profile or theme](docs/help/en/profile.md), [Install Omnia on your
+  device](docs/help/en/install-on-device.md), [Connect an AI assistant](docs/help/en/assistants.md)
 - [Manage item types](docs/help/en/item-types.md), [Manage entity types](docs/help/en/entity-types.md), [Property
   types](docs/help/en/property-kinds.md), [Settings](docs/help/en/settings.md), [Turn on Google
   sign-in](docs/help/en/google.md), [Activity log](docs/help/en/activity-log.md)
@@ -52,7 +52,7 @@ account menu, for each user's permissions, and to signed-out visitors for the pu
 For developers:
 
 - [Development environment](docs/installation.md): DDEV, commands, Git worktrees
-- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview emails, switch language and theme, hide the button
+- [Dev toolbar](docs/dev-toolbar.md): local shortcuts to reset, fill with demo data, sign in, fake Google, preview and read emails, read the logs, switch language and theme, hide the button
 - [Deployment](docs/deployment.md): what a production build holds and changes
 - [First-run setup](docs/setup.md): the setup token, the first administrator, and the diagnostics page of a broken installation
 - [Help pages](docs/help-pages.md): writing the help, and how the application builds and serves it
@@ -72,6 +72,7 @@ How the application works:
 - [Images](docs/images.md): how uploaded images are checked, reduced, stored, shown, made again and deleted
 - [Activity log](docs/activity-log.md): who signed in and changed what, the admin page to read it, and the history of an
   item or an entity
+- [AI assistants](docs/mcp.md): the MCP server, how an assistant connects, reads and writes
 - [Localization](docs/localization.md): English and French
 - [Interface design rules](docs/design.md): fields, images, dialogs, lists, tables and feedback
 
@@ -79,8 +80,7 @@ How the application works:
 
 - Read [AGENTS.md](AGENTS.md): project layout, commands and code conventions (for people and coding agents alike).
 - Run everything through `ddev`, never `cargo` or `npm` on the host.
-- Before committing: `ddev cargo test`, `ddev cargo clippy --all-targets`, `ddev cargo fmt`, `ddev npm test`,
-  `ddev npm run types:check` and `ddev npm run check`.
+- Before committing: `ddev check`, which runs the format, lint and test checks of Rust and of the frontend.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
 - Update the documentation in `docs/` with every feature.
 

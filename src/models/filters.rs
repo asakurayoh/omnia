@@ -2,11 +2,16 @@
 //! them. Items and entities keep their values the same way, so the conditions are the same for both.
 
 use laravel::db::{self, Condition, col};
+use laravel::model::Column;
 use laravel::prelude::*;
 use laravel::str::Ulid;
+use laravel::time::Timestamp;
+use laravel::time::civil::Date;
+use laravel::time::tz::TimeZone;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
+use crate::models::activity_filters::limits;
 use crate::models::rules::searched_number;
 use crate::models::{Entity, LinkedEntities, LinkedEntity, PartialDate, PropertyKind, TypeProperty};
 
@@ -28,6 +33,51 @@ pub enum NumberFilter {
 pub struct SentFilters {
     #[default]
     filters: Map<String, Value>,
+}
+
+impl From<Map<String, Value>> for SentFilters {
+    fn from(filters: Map<String, Value>) -> Self {
+        Self { filters }
+    }
+}
+
+/// The dates of the items that an AI assistant looks for: the pages have no such filters.
+#[derive(Debug, Default)]
+pub struct DateFilters {
+    pub added: Days,
+    pub edited: Days,
+}
+
+/// From a day to another one, both included and either of which can be missing, in UTC, the application's time zone.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Days {
+    from: Option<Date>,
+    to: Option<Date>,
+}
+
+impl Days {
+    /// Whether the calendar and the database hold both days: another one would be left out of the search.
+    pub fn is_usable(&self) -> bool {
+        [self.from, self.to]
+            .into_iter()
+            .flatten()
+            .all(|day| limits(day, &TimeZone::UTC).is_some())
+    }
+
+    pub(super) fn condition<M>(&self, column: Column<M, Timestamp>) -> Option<Condition> {
+        let start = self
+            .from
+            .and_then(|day| limits(day, &TimeZone::UTC))
+            .map(|(start, _)| start);
+        let end = self.to.and_then(|day| limits(day, &TimeZone::UTC)).map(|(_, end)| end);
+        let (from, to) = (start.map(|start| column.ge(start)), end.map(|end| column.lt(end)));
+
+        match (from, to) {
+            (Some(from), Some(to)) => Some(from & to),
+            (from, to) => from.or(to),
+        }
+    }
 }
 
 /// The filters that a list applies: an item or an entity must match them all.

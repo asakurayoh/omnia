@@ -18,6 +18,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<P
                 domain => settings.google_domain.clone(),
                 callbackUrl => Setting::google_callback_url(),
             },
+            assistantsEnabled => settings.assistants_enabled,
         },
     ))
 }
