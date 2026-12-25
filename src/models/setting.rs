@@ -121,16 +121,15 @@ impl Setting {
     pub async fn saved() -> laravel::Result<SavedSettings> {
         Self::create_row().await?;
 
-        db::table(Self::META.table)
-            .select([
-                "google_client_id",
-                "google_client_secret",
-                "google_domain",
-                "setup_token",
-            ])
-            .filter(col("id").eq(Self::ROW))
-            .first_or_fail()
-            .await
+        Self::saved_row().first_or_fail().await
+    }
+
+    /// Like [`Self::saved`], with the row locked until the current transaction ends: for a write that depends on what
+    /// it reads.
+    pub async fn lock_saved() -> laravel::Result<SavedSettings> {
+        Self::create_row().await?;
+
+        Self::saved_row().lock_for_update().first_or_fail().await
     }
 
     /// The settings row, for a write that must not load it: loading fails on a secret that no key decrypts.
@@ -187,6 +186,18 @@ impl Setting {
     /// Say in an entry's `properties` that the Google secret changed: the log never holds the secret itself.
     pub fn log_secret_changed(properties: &mut Map<String, Value>) {
         properties.insert("google_secret_changed".into(), true.into());
+    }
+
+    /// The columns of [`SavedSettings`], read without the model, which would decrypt them.
+    fn saved_row() -> Builder {
+        db::table(Self::META.table)
+            .select([
+                "google_client_id",
+                "google_client_secret",
+                "google_domain",
+                "setup_token",
+            ])
+            .filter(col("id").eq(Self::ROW))
     }
 
     /// Create the row with its defaults if it doesn't exist yet, without loading it if it does.

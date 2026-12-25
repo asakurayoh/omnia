@@ -131,7 +131,8 @@ fn google_secret(settings: &Setting) -> Option<&str> {
 /// records its changes.
 pub async fn forget() -> laravel::Result<()> {
     db::transaction(async |_| {
-        let saved = Setting::saved().await?;
+        // Locked, so that the entry shows what is erased, and only once...
+        let saved = Setting::lock_saved().await?;
 
         if !saved.has_google_settings() {
             return Ok(());

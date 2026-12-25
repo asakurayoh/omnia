@@ -19,8 +19,9 @@ old key is back or `google:disable` and `setup:token --regenerate` erase or repl
 Changes to the language and to the Google client are recorded in the [activity log](activity-log.md), without the
 secret.
 
-Code that must work whatever the key never loads the row: `Setting::saved()` reads it without decrypting anything, and
-`Setting::row()` is the query to write it. `google:disable` and `setup:token --regenerate` use them.
+Code that must work whatever the key never loads the row: `Setting::saved()` reads it without decrypting anything,
+`Setting::lock_saved()` does the same and locks it until the transaction ends, and `Setting::row()` is the query to
+write it. `google:disable` and `setup:token --regenerate` use them.
 
 Email delivery is not a setting: it comes from the server's environment (`MAIL_*` and `RESEND_API_KEY`, see
 [Set up email delivery](help/en/email.md)).
@@ -133,3 +134,8 @@ ddev laravel google:disable --force   # without confirmation, for scripts
 The command and the **Disable** button both call `google_credentials::forget`, which never decrypts the secret, and
 the activity log gets the entry the `Setting` model would write. Only the command can erase a secret that no key
 decrypts anymore: every page loads the settings, so the button is out of reach until then.
+
+`forget` locks the settings row before it reads what it erases, in the same transaction. Without the lock, a client
+saved between the read and the write would be erased, but the entry would show the one before it. When Google is turned
+off twice at the same time, the second waits for the first, finds nothing left to erase and adds no entry. `configure`
+[locks the same row](#checking-the-google-credentials) to save, so a save and a removal wait for each other.

@@ -16,8 +16,8 @@ use app::models::{
     User,
 };
 use app::testing::{
-    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, request_change, revert_link,
-    with_google,
+    GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file, isbn_file_date, last_activity,
+    request_change, revert_link, with_google,
 };
 use image::{ImageFormat, RgbImage};
 use laravel::auth::social::{self, Provider};
@@ -346,6 +346,14 @@ fn google_off() -> Application {
     app::testing::committing("google_off")
 }
 
+fn google_log() -> Application {
+    app::testing::committing("google_log")
+}
+
+fn google_off_twice() -> Application {
+    app::testing::committing("google_off_twice")
+}
+
 fn google_check() -> Application {
     app::testing::committing("google_check")
 }
@@ -433,6 +441,72 @@ async fn turning_google_off_during_a_save_leaves_nothing_of_the_client(app: Appl
 
         assert!(matches!(saved?, Ok(()) | Err(Rejected::MissingSecret)));
         assert_eq!(google_client().await?, [None, None, None]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = google_log)]
+async fn turning_google_off_during_a_save_logs_the_client_it_erased(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let _google = google_accepts();
+    let mut erased = 0;
+
+    for round in 0..ROUNDS {
+        as_console(with_google(Some("example.com"))).await?;
+
+        let (saved, turned_off) = join!(
+            as_console(google_credentials::configure(
+                OTHER_CLIENT,
+                Some("other"),
+                Some("other.example.com")
+            )),
+            async {
+                // A query later each time, so that it falls at every step of the save.
+                for _ in 0..round % 10 {
+                    Setting::current().await?;
+                }
+                as_console(google_credentials::forget()).await
+            },
+        );
+        turned_off?;
+        assert_eq!(saved?, Ok(()));
+
+        // Otherwise, the client was saved after Google was turned off.
+        if google_client().await? == [None, None, None] {
+            erased += 1;
+            assert_eq!(
+                last_activity().await?.attribute_changes,
+                json!({
+                    "attributes": { "google_client_id": null, "google_domain": null },
+                    "old": { "google_client_id": OTHER_CLIENT, "google_domain": "other.example.com" },
+                }),
+                "round {round}"
+            );
+        }
+    }
+    assert!(erased > 0, "Google was never turned off after the save");
+
+    Ok(())
+}
+
+#[laravel::test(app = google_off_twice)]
+async fn turning_google_off_twice_at_the_same_time_is_logged_once(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+
+    for round in 0..ROUNDS {
+        as_console(with_google(Some("example.com"))).await?;
+        let entries = Activity::query().count().await?;
+
+        let (first, second) = join!(
+            as_console(google_credentials::forget()),
+            as_console(google_credentials::forget()),
+        );
+        first?;
+        second?;
+
+        assert_eq!(google_client().await?, [None, None, None]);
+        assert_eq!(Activity::query().count().await?, entries + 1, "round {round}");
     }
 
     Ok(())
