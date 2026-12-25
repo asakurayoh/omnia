@@ -285,7 +285,7 @@ habituellement toutes, sauf les **Texte long** et les **Lien**. Sans aucun filtr
    | --- | --- |
    | **Texte**, **Texte long** | Une partie du texte; les majuscules et les accents ne comptent pas |
    | **Nombre** | **Exactement** un nombre, ou **Entre** deux. Choisissez à côté du nom de la propriété. Avec **Entre**, vous pouvez laisser un côté vide, comme à partir de 2000 |
-   | **Date** | Une période : **De** une date **À** une autre, toutes deux comprises. Vous pouvez en laisser une vide. Un item correspond quand une partie de sa date est dans la période : un livre de 1965 s’affiche à partir de mars 1965 |
+   | **Date** | **Exactement** une date, ou **Entre** deux. Choisissez à côté du nom de la propriété. **Exactement** trouve aussi les dates plus précises qu’elle contient : 1965 trouve août 1965, mais août 1965 ne trouve pas un livre qui indique seulement 1965. Avec **Entre**, les deux dates sont comprises, et vous pouvez en laisser une vide. Un item correspond alors quand une partie de sa date est dans la période : un livre de 1965 s’affiche à partir de mars 1965 |
    | **Oui/Non** | **Tout**, **Oui**, **Non** ou **Non défini** |
    | **Entité** | L’auteur, l’éditeur ou l’autre entité à trouver : écrivez une partie de son nom, puis sélectionnez-la |
    | **Lien** | **Tout**, **Vide** ou **Rempli** |

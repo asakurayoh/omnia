@@ -7,7 +7,7 @@ use app::actions::images::ImageChange;
 use app::actions::{assistant_reviews, items};
 use app::models::{
     AssistantReview, DatePrecision, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemType,
-    ItemTypeProperty, PropertyKind, PropertyRules, SentValues, SubtitlePosition, TextFormat, User,
+    ItemTypeProperty, PropertyKind, PropertyRules, PropertyValues, SentValues, SubtitlePosition, TextFormat, User,
 };
 use app::testing::{activities, call_tool, connected_assistant, enable_assistants, image_files, mcp};
 use base64::Engine;
@@ -233,6 +233,43 @@ async fn a_search_uses_the_filters_and_says_the_exact_total(app: Application) ->
             .read(&app, "search_items", json!({ "type": "books", "filters": filters }))
             .await;
         assert_eq!(found["total"], total, "{filters}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_search_finds_the_dates_in_another_one(app: Application) -> laravel::Result<()> {
+    let shelf = Shelf::new().await?;
+    let published = create!(shelf.books.properties() {
+        label: "Published",
+        slug: "published",
+        kind: PropertyKind::Date,
+        required: false,
+        position: 5,
+    })
+    .await?;
+    for (title, date) in [
+        ("Year", "1965"),
+        ("Month", "1965-08"),
+        ("Day", "1965-08-01"),
+        ("Other", "1966"),
+    ] {
+        let mut book = shelf.book(&shelf.user, title, 1965).await?;
+        let mut values = book.values.0.clone();
+        values.insert(published.id, json!(date));
+        update!(book {
+            values: PropertyValues::from(values)
+        })
+        .await?;
+    }
+
+    for (date, total) in [("1965", 3), ("1965-08", 2), ("1965-08-01", 1)] {
+        let filters = json!({ "published": date });
+        let found = shelf
+            .read(&app, "search_items", json!({ "type": "books", "filters": filters }))
+            .await;
+        assert_eq!(found["total"], total, "{date}");
     }
 
     Ok(())

@@ -11,7 +11,10 @@ import { isFilterable } from '@/lib/property-filters';
 import type { SortedList } from '@/lib/sort-order';
 import type { AppliedFilter, AppliedFilters, ListSort, Property, TypeName } from '@/types';
 
-/** What the chip of a filter says of it: “2018”, “from 2000”, “March 1965 – 1990”, “Yes”, “Frank Herbert” or “empty”. */
+/**
+ * What the chip of a filter says of it: “2018”, “from 2000”, “March 1965”, “March 1965 – 1990”, “Yes”, “Frank Herbert” or
+ * “empty”.
+ */
 function wantedText(
     { kind, entity_type_id: entityType }: Property,
     wanted: AppliedFilter,
@@ -33,6 +36,7 @@ function wantedText(
 
         return to === undefined ? t('filters.chip_from', { from }) : t('filters.chip_between', { from, to });
     }
+    if (kind === 'date') return showDate(wanted, t.locale);
     if (kind === 'boolean') return t(wanted === 'yes' ? 'common.yes' : 'common.no');
 
     return kind === 'entity' ? nameOf(wanted, entityType) : wanted;

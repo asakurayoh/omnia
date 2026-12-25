@@ -263,7 +263,7 @@ the types don’t have the same properties.
    | --- | --- |
    | **Text**, **Long text** | A part of the text; capital letters and accents don’t matter |
    | **Number** | **Exactly** one number, or **Between** two. Choose which beside the property’s name. With **Between**, you can leave one side empty, like from 2000 |
-   | **Date** | A period: **From** a date, **To** another, both included. You can leave one empty. An item matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
+   | **Date** | **Exactly** one date, or **Between** two. Choose which beside the property’s name. **Exactly** also finds the more precise dates in it: 1965 finds August 1965, but August 1965 doesn’t find a book that only says 1965. With **Between**, both dates are included, and you can leave one empty. An item then matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
    | **Yes/No** | **All**, **Yes**, **No** or **Not set** |
    | **Entity** | The author, publisher or other entity to find: type a part of its name, then select it |
    | **Link** | **All**, **Empty** or **Filled** |

@@ -217,8 +217,9 @@ fn filters_schema() -> Value {
     json!({
         "type": "object",
         "description": "By the slug of a property that can filter. A text is searched for, whatever its case and \
-                        accents; a number is exact, or { \"from\": …, \"to\": … } with either end; a date is { \
-                        \"from\": …, \"to\": … }; a boolean is true or false; an entity is its id.",
+                        accents; a number is exact, or { \"from\": …, \"to\": … } with either end; a date is a \
+                        year, a month or a day with every more precise date in it, like \"1965-08\", or { \"from\": …, \
+                        \"to\": … } with either end; a boolean is true or false; an entity is its id.",
     })
 }
 

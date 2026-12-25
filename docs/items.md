@@ -132,6 +132,7 @@ property, and an item must match them all:
 | `text`, `long_text` | `filters[title]=dune` | A text that contains it, ignoring case and accents; when the property has a [format](item-types.md#formats), its digits too, with or without the spaces and hyphens |
 | `number` | `filters[year]=1965` | That number |
 | `number` | `filters[year][from]=1960`, `filters[year][to]=1969`, or both | A number from one to the other, both included |
+| `date` | `filters[bought]=1965-08` | That date, or a more precise one within it, like August 1, 1965; not `1965` alone |
 | `date` | `filters[bought][from]=1965-03`, `filters[bought][to]=1990`, or both | A date with at least one day in the period, from the first day of one to the last day of the other: `1965` matches both of these |
 | `boolean` | `filters[read]=yes`, or `no` | That value; an item left on **Not set** matches neither: `filters[read][is]=empty` finds it |
 | `entity` | `filters[author]=<entity id>` | A value that has the entity, with or without a [value of its own](#the-value-of-a-link) |
@@ -164,8 +165,8 @@ gives it the [order](#the-order-on-the-page), the fields and the active filters,
   the field under it is disabled and says **No value** or **Any value**.
 - `RangeFields` are the fields of a number, or of a date in the activity log, **Exactly** or **Between**. A number's
   start as the [default filter](item-types.md#default-filter) of the property, unless the address says otherwise.
-- `PeriodFields` are those of a property of kind `date`: always a period, with the [field of a
-  date](#the-field-of-a-date) for each end.
+- `PeriodFields` are those of a property of kind `date`, which works and starts like a number, with the [field of a
+  date](#the-field-of-a-date) for the date, or for each end of the period.
 - `FilterSelect` has every choice of a yes/no, **Not set** included, and of a link, **Empty** or **Filled**.
 
 Without any item of the type, the page shows neither the filters nor the order. Without any filterable property, it
