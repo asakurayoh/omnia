@@ -55,7 +55,8 @@ Every page receives `auth.user`, with only `id`, `name`, `email`, `theme`, `perm
 [picture](profile.md#the-picture) (or `null` for guests), `locale`, and what the header's links need:
 
 - `collectionMenu`, the `plural` and `slug` of every item type, in the administrators' order, and the `count` of the
-  user's items of that type, for the [pages of their collection](items.md#the-page); empty for guests;
+  user's items of that type, for the [pages of their collection](items.md#the-page) and their
+  [statistics](statistics.md); empty for guests;
 - `hasEntityTypes`, whether an entity type exists, for the [Entities link](entities.md#the-list-of-the-types); `false`
   for guests;
 - `hasAssistants`, whether [AI assistants](mcp.md) are enabled, for the **Assistants** link of the account menu; `false`

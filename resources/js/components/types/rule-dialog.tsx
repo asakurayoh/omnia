@@ -1,5 +1,6 @@
 import { type ComponentProps, type FormEvent, useId, useState } from 'react';
 
+import { Choices } from '@/components/filters/filter-select';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ruleKinds, RuleSentence } from '@/components/types/rule-sentence';
 import { Button } from '@/components/ui/button';
@@ -253,26 +254,19 @@ function PropertyField({
 }) {
     const t = useTranslation();
     const id = useId();
+    const properties = choices.map(({ key, label }) => ({ value: key, label }));
 
     return (
         <Field data-invalid={!!error}>
             <FieldLabel id={id} required>
                 {label}
             </FieldLabel>
-            <Select<string>
-                value={value}
-                onValueChange={(chosen) => chosen && onChange(chosen)}
-                items={choices.map(({ key, label }) => ({ value: key, label }))}
-            >
+            <Select<string> value={value} onValueChange={(chosen) => chosen && onChange(chosen)} items={properties}>
                 <SelectTrigger aria-labelledby={id} aria-required aria-invalid={!!error} className="w-full min-w-0">
                     <SelectValue placeholder={t('type_rules.choose')} className="block truncate" />
                 </SelectTrigger>
                 <SelectContent>
-                    {choices.map(({ key, label }) => (
-                        <SelectItem key={key} value={key}>
-                            {label}
-                        </SelectItem>
-                    ))}
+                    <Choices choices={properties} />
                 </SelectContent>
             </Select>
             <FieldError>{error}</FieldError>
@@ -291,6 +285,7 @@ function ConditionField({
 }) {
     const t = useTranslation();
     const id = useId();
+    const choices = conditions.map((condition) => ({ value: condition, label: t(`type_rules.${condition}`) }));
 
     return (
         <Field>
@@ -298,17 +293,13 @@ function ConditionField({
             <Select<RuleCondition>
                 value={value}
                 onValueChange={(condition) => condition && onChange(condition)}
-                items={conditions.map((condition) => ({ value: condition, label: t(`type_rules.${condition}`) }))}
+                items={choices}
             >
                 <SelectTrigger aria-labelledby={id} className="w-full">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    {conditions.map((condition) => (
-                        <SelectItem key={condition} value={condition}>
-                            {t(`type_rules.${condition}`)}
-                        </SelectItem>
-                    ))}
+                    <Choices choices={choices} />
                 </SelectContent>
             </Select>
         </Field>

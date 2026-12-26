@@ -1093,3 +1093,45 @@ async fn a_property_can_link_to_items_from_the_creation_of_its_type(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn links_have_no_chart_in_the_statistics(app: Application) -> laravel::Result<()> {
+    let series = Series::new(&app, Some("Prequel to"), false).await?;
+    let (admin, books) = (&series.admin, &series.books);
+    let (dune, messiah) = (
+        item(admin, books, "Dune").await?,
+        item(admin, books, "Dune Messiah").await?,
+    );
+    save(&app, admin, &messiah, json!({ series.sequel.to_string(): [dune.id] }))
+        .await
+        .assert_redirect();
+
+    app.get("/statistics/books")
+        .acting_as(admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("charts", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_item_added_from_the_statistics_keeps_its_links(app: Application) -> laravel::Result<()> {
+    let series = Series::new(&app, Some("Prequel to"), false).await?;
+    let (admin, books) = (&series.admin, &series.books);
+    let dune = item(admin, books, "Dune").await?;
+
+    app.post("/items")
+        .acting_as(admin)
+        .from("/statistics/books")
+        .json(json!({ "item_type_id": books.id, "values": { series.sequel.to_string(): [dune.id] } }))
+        .await
+        .assert_redirect_to("/statistics/books");
+
+    let added = Item::query().filter(Item::id.ne(dune.id)).first_or_fail().await?;
+    assert_eq!(links(&app, admin, &added, series.sequel).await, json!([dune.id]));
+    assert_eq!(links(&app, admin, &dune, series.other()).await, json!([added.id]));
+
+    Ok(())
+}

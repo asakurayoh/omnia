@@ -380,3 +380,27 @@ export type HistoryEntry = LoggedChange & {
         name: string | null;
     };
 };
+
+/** How many items are in a range of numbers, years or months (`2026-12`), both ends included. */
+export type StatisticsRange = { from: string; to: string; count: number };
+
+/** The items added over a period: a year, `all`, or `null` for the last 12 months. */
+export type AddedStatistics = {
+    period: string | null;
+    /** The time zone of the months; `null` when the address has none, or an unknown one. */
+    tz: string | null;
+    /** The years to choose from, the current one first. */
+    years: number[];
+    columns: StatisticsRange[];
+};
+
+export type FrequentEntity = { id: string; title: string | null; count: number };
+
+export type FrequentEntities = { entities: FrequentEntity[]; has_more: boolean };
+
+/** What the user's items of a type say about one of its properties. */
+export type PropertyChart = { id: string; label: string; entity_type_id: string | null } & (
+    | ({ kind: 'entity' } & FrequentEntities)
+    | { kind: 'number' | 'date'; ranges: StatisticsRange[] }
+    | { kind: 'boolean'; yes: number; no: number; not_set: number }
+);

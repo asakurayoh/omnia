@@ -284,6 +284,8 @@ types**. A type whose layout places nothing shows only the title and subtitle.
 **All** and the page of each type show 30 items at a time. When there are more, **Previous** and **Next**, under the
 last card, move between pages. The page is in the address, so you can reload or bookmark it.
 
+To see your collection in numbers, like your most frequent authors, open its [statistics](statistics.md).
+
 To find some of the items of a type, [filter its list](#filter-a-list). To find those of an author, whatever their type,
 see [their items](#see-the-items-of-an-author-or-another-entity).
 

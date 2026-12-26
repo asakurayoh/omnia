@@ -1,4 +1,5 @@
 import type { RangeDraft } from '@/lib/property-filters';
+import { browserTimeZone } from '@/lib/time-zone';
 import type { ActivityFilters } from '@/types';
 
 /**
@@ -45,7 +46,7 @@ export function filtersOf({ days, timeZone, ...drafts }: ActivityDrafts): Activi
 
 /** Other days, which are those of the browser, as the list groups its entries. */
 export function withDays(drafts: ActivityDrafts, days: RangeDraft): ActivityDrafts {
-    return { ...drafts, days, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    return { ...drafts, days, timeZone: browserTimeZone() };
 }
 
 /** A day like “Dec 18, 2026”, or two like “Dec 1 – 18, 2026”. */

@@ -9,7 +9,8 @@ use crate::http::handlers::{
     item_histories, item_images, item_options, item_selections, item_type_headers, item_type_layouts, item_type_order,
     item_type_properties, item_type_sort_titles, item_types, items, list_displays, login_codes, pending_emails,
     profile, profile_gravatars, profile_images, profile_pictures, profile_themes, saved_views, sent_images, sessions,
-    settings, setup, setup_tokens, shared_properties, shared_property_sharing, sort_orders,
+    settings, setup, setup_tokens, shared_properties, shared_property_sharing, sort_orders, statistics,
+    statistics_entities, statistics_types,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_assistants, require_mail_delivery,
@@ -70,6 +71,14 @@ pub fn routes(route: &mut Router) {
         route.middleware((Authenticate, attribute_activity)).group(|route| {
             route.get("/", collection::show);
             route.get("/collection/{item_type:slug}", collection_types::show);
+            route.get("/statistics", statistics::show);
+            route.get("/statistics/{item_type:slug}", statistics_types::show);
+            route
+                .get(
+                    "/statistics/{item_type:slug}/properties/{item_type_property}/entities",
+                    statistics_entities::index,
+                )
+                .scope_bindings();
             route.post("/logout", sessions::destroy);
             route.get("/profile", profile::edit);
             route.put("/profile", profile::update);
