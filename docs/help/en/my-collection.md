@@ -305,6 +305,8 @@ one, the filters are cleared, so that you see the new one. The [order](#sort-a-l
 
 An item keeps its type: to make a book a record, add a new item and delete the old one.
 
+To give the same value to many items, [edit them at once](#edit-or-delete-several-items-at-once).
+
 ## Copy an item
 
 To add an item that looks like one you have, like the next volume of a series, copy it rather than fill in everything
@@ -353,3 +355,54 @@ The item is removed from your collection, with its image. This can’t be undone
 last one if that was its only item.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.
+
+To delete many items, [select them](#edit-or-delete-several-items-at-once) first.
+
+## Edit or delete several items at once
+
+First select the items, up to 500:
+
+1. On **All** or on the page of a type, select **Select**, beside the button that adds an item.
+2. On the card of each item, select **+ Select**, which becomes **✓ Selected**. Select it again to remove the item.
+   Meanwhile, the cards have no history or delete button.
+3. To add every item that matches the [filters](#filter-a-list), on every page, select **Select all**. When they are all
+   selected already, it removes them instead.
+
+The items selected are listed by name at the right of the cards. On a phone or a tablet, a bar at the bottom counts
+them: select the count to see their names and **Select all**. The × beside a name removes that item.
+
+You can change the page, the filters or the order: the selection stays. **All** and each type have their own, which is
+still there when you come back or reload the page. It ends once you delete the items selected, select **Done**, sign
+out or close the tab.
+
+### Edit a property of the items selected
+
+1. Select **Edit a property**.
+2. Choose the **Property**.
+3. Choose the **Action**:
+   - **Add**, for a property that takes several entities, like the authors of a book: adds the ones you choose after
+     those that each item has. An item that already has them doesn’t change. When the property [associates a value with
+     each entity](#fill-in-the-value-of-each-entity), it must have them with the same values.
+   - **Replace**: gives your value to every item, in place of its own.
+   - **Empty**: removes the value from every item. A required property can’t be emptied.
+4. Unless you empty it, fill in the value.
+5. Select the button that says how many items are selected, like **Edit 3 books**.
+
+On **All**, you can only edit the shared properties that the types of all the items selected use. When there are none,
+**Edit a property** can’t be selected: remove the items of some types, or work from the page of one type. If one of the
+types requires the property, it can’t be emptied.
+
+The items stay selected, so you can edit another property.
+
+### Delete the items selected
+
+1. Select **Delete**. Omnia names the items that go.
+2. Select the button that says how many, like **Delete 3 books**.
+
+The items are removed from your collection, with their images, and the selection ends. This can’t be undone.
+
+### When nothing changes
+
+Either every item changes or none does. When a value is refused, correct it as in [the form of an
+item](#correct-a-value-that-is-refused). When one of the items no longer exists, it leaves the selection: try again with
+the others.

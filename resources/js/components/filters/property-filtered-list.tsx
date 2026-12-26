@@ -56,11 +56,13 @@ type Props = {
     /** How many match, on every page. */
     total: number;
     heading: ReactNode;
+    /** What goes at the top of the column, above the order. */
+    aside?: ReactNode;
     children: ReactNode;
 };
 
 /** A list of items or entities with its order, and a filter for each filterable property of their type. */
-export function PropertyFilteredList({ type, links, applied, total, heading, children, ...address }: Props) {
+export function PropertyFilteredList({ type, links, applied, total, heading, aside, children, ...address }: Props) {
     const t = useTranslation();
     const filters = usePropertyFilters((type?.properties ?? []).filter(isFilterable), { applied, ...address });
     const hasFilters = filters.properties.length > 0;
@@ -69,6 +71,7 @@ export function PropertyFilteredList({ type, links, applied, total, heading, chi
         <EntityLinksContext value={links}>
             <FilteredList
                 heading={heading}
+                aside={aside}
                 sorting={{ sort: filters.sort, onChange: filters.sortBy }}
                 fields={hasFilters && <PropertyFilterFields filters={filters} />}
                 active={filters.properties.flatMap((property) => {

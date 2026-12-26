@@ -30,6 +30,8 @@ function Toaster({
                 'toaster group right-6 bottom-6 h-(--toast-front-height) w-[356px] data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*14px)] max-sm:right-4 max-sm:bottom-4 max-sm:left-4 max-sm:w-auto',
                 // On a phone, the buttons of an open dialog are where toasts show: they then show at the top.
                 'max-sm:in-[body:has([role=dialog][data-open]_[data-slot=form-dialog-footer])]:top-4 max-sm:in-[body:has([role=dialog][data-open]_[data-slot=form-dialog-footer])]:bottom-auto',
+                // The bar of the items selected stays usable under them.
+                'max-lg:in-[body:has([data-slot=selection-bar])]:bottom-28 max-sm:in-[body:has([data-slot=selection-bar])]:bottom-28',
                 className,
             )}
             {...props}

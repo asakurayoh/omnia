@@ -2,13 +2,14 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity_log, assistant_authorizations, assistant_settings, assistants, collection, collection_types, diagnostics,
-    email_confirmations, email_reversions, entities, entity_histories, entity_images, entity_lists, entity_merges,
-    entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties, entity_types,
-    general_settings, google_sessions, google_settings, help_pages, item_histories, item_images, item_type_headers,
-    item_type_layouts, item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile,
-    profile_gravatars, profile_images, profile_pictures, profile_themes, sessions, settings, setup, setup_tokens,
-    shared_properties, shared_property_sharing, sort_orders, statistics, statistics_entities, statistics_types,
+    activity_log, assistant_authorizations, assistant_settings, assistants, bulk_items, collection, collection_types,
+    diagnostics, email_confirmations, email_reversions, entities, entity_histories, entity_images, entity_lists,
+    entity_merges, entity_options, entity_type_headers, entity_type_layouts, entity_type_order, entity_type_properties,
+    entity_types, general_settings, google_sessions, google_settings, help_pages, item_histories, item_images,
+    item_selections, item_type_headers, item_type_layouts, item_type_order, item_type_properties, item_types, items,
+    login_codes, pending_emails, profile, profile_gravatars, profile_images, profile_pictures, profile_themes,
+    sessions, settings, setup, setup_tokens, shared_properties, shared_property_sharing, sort_orders, statistics,
+    statistics_entities, statistics_types,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_assistants, require_mail_delivery,
@@ -122,6 +123,11 @@ pub fn routes(route: &mut Router) {
             route.put("/entity-types/{entity_type}/layout", entity_type_layouts::update);
             route.put("/sort-order", sort_orders::update);
             route.post("/items", items::store);
+            // Before `/items/{item}`, which would take them for an item.
+            route.put("/items/bulk", bulk_items::update);
+            route.delete("/items/bulk", bulk_items::destroy);
+            route.get("/items/selection", item_selections::index);
+            route.post("/items/selection", item_selections::show);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);
             route.get("/items/{item}/history", item_histories::show);

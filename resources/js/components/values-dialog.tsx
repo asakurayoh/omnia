@@ -6,14 +6,11 @@ import { DuplicateDialog } from '@/components/entities/duplicate-dialog';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { ImageField } from '@/components/image-field';
 import { type AddingNext, AddButton } from '@/components/items/add-button';
-import { AddressField } from '@/components/items/address-field';
-import { EntityRows } from '@/components/items/entity-rows';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
-import { PropertyControl } from '@/components/items/property-control';
-import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
+import { useValueFields, ValueField } from '@/components/items/value-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { FieldGroup } from '@/components/ui/field';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useForm, useJsonForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
@@ -29,17 +26,11 @@ import {
     type Draft,
     draftErrors,
     draftOf,
-    type DraftValue,
-    linkInputName,
-    rowAcceptance,
-    stillAccepted,
     valuesOf,
 } from '@/lib/item-values';
-import { formatError, isFormatError } from '@/lib/property-rules';
 import { startsWithVowel } from '@/lib/text';
-import { bodyContainer, cn } from '@/lib/utils';
-import { isWebAddress } from '@/lib/web-address';
-import type { Entity, EntityType, Item, ItemType, ItemValue, PropertyRules } from '@/types';
+import { bodyContainer } from '@/lib/utils';
+import type { Entity, EntityType, Item, ItemType, ItemValue } from '@/types';
 
 /** The type of the item or the entity to add, or the one to edit with its type. */
 export type ValuesDialogTarget = {
@@ -61,7 +52,7 @@ const families = {
 
 type Family = keyof typeof families;
 
-const FormLevelContext = createContext(0);
+export const FormLevelContext = createContext(0);
 
 /** How many forms are open over each other here: 1 in that of the page, 2 in one opened from its fields. */
 export const useFormLevel = () => useContext(FormLevelContext);
@@ -142,13 +133,6 @@ export function ValuesDialog({
         </Dialog>
     );
 }
-
-/**
- * In a form without an image, from the container width of a field group up, a label sits at the left of its field, its
- * error under the field.
- */
-const besideField =
-    '@md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4 @md/field-group:gap-y-2';
 
 type FormData = {
     values: Draft;
@@ -279,13 +263,6 @@ function ValuesForm({
     const source = record ?? original;
     const image = source?.image ?? null;
 
-    // Given a function, Inertia keeps the chosen file itself rather than a copy.
-    const setValue = (id: string, value: DraftValue) =>
-        form.setData((data) => ({
-            ...data,
-            values: { ...data.values, [id]: value },
-            accepted: stillAccepted(data.accepted, id, data.values[id], value),
-        }));
     /** With neither a file nor `remove`, the saved image stays. */
     const setImage = (file: File | null, remove = false) => {
         form.setData((data) => ({ ...data, image: file, remove_image: remove }));
@@ -293,42 +270,7 @@ function ValuesForm({
     };
     /** The title of the other entity that has the same one, when the server refused a duplicate. */
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
-    /** By the id of a property, followed by the position of the row for a value associated with an entity. */
-    const errorOf = (field: string) => form.errors[`values.${field}`];
-    const clearError = (field: string) => errorOf(field) && form.clearErrors(`values.${field}`);
-    /**
-     * What is wrong with a value: the error of its `field`, or the format it was accepted without, whose `acceptance` is
-     * its name in `Accepted`.
-     */
-    const problemOf = (
-        field: string,
-        acceptance: string,
-        rules: PropertyRules | null | undefined,
-        value: DraftValue,
-    ): ValueProblem | undefined => {
-        const accepted = form.data.accepted.includes(acceptance);
-        const error = errorOf(field) ?? (accepted ? formatError(rules, value) : undefined);
-        const message = t.message(error);
-        if (!message) return undefined;
-        if (!isFormatError(error)) return { message };
-
-        return {
-            message,
-            acceptance: {
-                accepted,
-                onChange: (accept) => {
-                    form.setData((data) => ({
-                        ...data,
-                        accepted: accept
-                            ? [...data.accepted, acceptance]
-                            : data.accepted.filter((name) => name !== acceptance),
-                    }));
-                    // Without it, the checkbox would go away with the acceptance.
-                    if (!accept && error) form.setError(`values.${field}`, error);
-                },
-            },
-        };
-    };
+    const valueFields = useValueFields(form);
 
     useEffect(() => {
         if (follows) focusFirstField(fields.current!);
@@ -421,98 +363,16 @@ function ValuesForm({
                         </div>
                     )}
                     <FieldGroup ref={fields}>
-                        {properties.map((property) => {
-                            // Two forms over each other can be of the same type.
-                            const fieldId = `value-${level}-${property.id}`;
-                            const value = form.data.values[property.id] ?? null;
-                            const problem = problemOf(property.id, property.id, property.rules, value);
-                            const label = (
-                                <span>
-                                    {property.label}
-                                    {!property.required && (
-                                        <>
-                                            {' '}
-                                            <span className="text-muted-foreground font-normal">
-                                                – {t('common.optional')}
-                                            </span>
-                                        </>
-                                    )}
-                                </span>
-                            );
-
-                            return (
-                                <Field
-                                    key={property.id}
-                                    data-invalid={isRefused(problem)}
-                                    className={cn(!hasImage && besideField)}
-                                >
-                                    {property.kind === 'boolean' ? (
-                                        <FieldLabel
-                                            id={`${fieldId}-label`}
-                                            className={cn(!hasImage && '@md/field-group:pt-2')}
-                                        >
-                                            {label}
-                                        </FieldLabel>
-                                    ) : (
-                                        <FieldLabel
-                                            id={`${fieldId}-label`}
-                                            htmlFor={fieldId}
-                                            className={cn(!hasImage && '@md/field-group:pt-2')}
-                                        >
-                                            {label}
-                                        </FieldLabel>
-                                    )}
-                                    {Array.isArray(value) ? (
-                                        <EntityRows
-                                            property={property}
-                                            id={fieldId}
-                                            rows={value}
-                                            onChange={(rows) => setValue(property.id, rows)}
-                                            invalid={isRefused(problem)}
-                                            problemOf={(row, position) =>
-                                                problemOf(
-                                                    linkInputName(property.id, position),
-                                                    rowAcceptance(property.id, row.key),
-                                                    property.link_value?.rules,
-                                                    row.value,
-                                                )
-                                            }
-                                            onEdit={(row) => clearError(`${property.id}.${row}`)}
-                                        />
-                                    ) : property.kind === 'url' ? (
-                                        <AddressField
-                                            id={fieldId}
-                                            value={isWebAddress(value) ? value : { url: '', text: '' }}
-                                            onChange={(changed) => setValue(property.id, changed)}
-                                            errors={{
-                                                // The server has a single error for both.
-                                                url: t.message(errorOf(`${property.id}.url`) ?? errorOf(property.id)),
-                                                text: t.message(errorOf(`${property.id}.text`)),
-                                            }}
-                                        />
-                                    ) : (
-                                        <PropertyControl
-                                            // Restated, so that TypeScript knows it isn't a web address.
-                                            property={{ ...property, kind: property.kind }}
-                                            id={fieldId}
-                                            name={property.id}
-                                            value={isWebAddress(value) ? null : value}
-                                            onChange={(changed) => setValue(property.id, changed)}
-                                            onEdit={() => clearError(property.id)}
-                                            invalid={isRefused(problem)}
-                                        />
-                                    )}
-                                    {/* `AddressField` shows its own. */}
-                                    {property.kind !== 'url' && (
-                                        <ValueError
-                                            problem={problem}
-                                            id={fieldId}
-                                            className={cn(!hasImage && '@md/field-group:col-start-2')}
-                                        />
-                                    )}
-                                </Field>
-                            );
-                        })}
+                        {properties.map((property) => (
+                            <ValueField
+                                key={property.id}
+                                property={property}
+                                // Two forms over each other can be of the same type.
+                                id={`value-${level}-${property.id}`}
+                                fields={valueFields}
+                                beside={!hasImage}
+                            />
+                        ))}
                     </FieldGroup>
                 </div>
             </FormDialogBody>

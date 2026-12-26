@@ -2,9 +2,9 @@
 
 An item is one thing of a user's collection, like a particular book: a value for some of the properties of its [item
 type](item-types.md), and an optional [image](images.md). Every signed-in user adds, copies, edits and deletes their own
-items on **My collection** (`/`, or `/collection/{slug}` for those of one type), with a form built from the properties
-of the type, and reads the [history](#history) of each. Nobody else sees or changes them; administrators read what
-happens to them in the [activity log](activity-log.md).
+items on **My collection** (`/`, or `/collection/{slug}` for those of one type): one at a time, with a form built from
+the properties of the type, or [several at once](#several-items-at-once). They also read the [history](#history) of
+each. Nobody else sees or changes them; administrators read what happens to them in the [activity log](activity-log.md).
 
 ## Data
 
@@ -46,6 +46,10 @@ entity](#the-items-of-an-entity).
 | Add an item | `POST /items` | `items::store` |
 | Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
+| Make the same change to one property of [several items](#several-items-at-once) | `PUT /items/bulk` | `bulk_items::update` |
+| Delete several | `DELETE /items/bulk` | `bulk_items::destroy` |
+| The ids of every item that matches a list's filters | `GET /items/selection` | `item_selections::index` |
+| The names of the selected items | `POST /items/selection` | `item_selections::show` |
 | Remember the order chosen for a list | `PUT /sort-order` | `sort_orders::update` (see [sort order](#sort-order)) |
 | Show its history | `GET /items/{item}/history` | `item_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
@@ -121,6 +125,52 @@ in a field, always close the form.
 The form of an entity has the menu on the page of its type, and goes on with the way chosen after **Add anyway** (see
 [duplicates](entities.md#duplicates)). A form that edits doesn't have it, nor one opened from another form (`inPlace`),
 which it goes back to.
+
+## Several items at once
+
+A user selects items on a list, then edits one of their properties or deletes them. Every item changes or none does, and
+an action takes at most 500 items (`MOST_AT_ONCE`, in `src/models/item.rs`, which the `AtOnce` rule checks).
+
+`PUT /items/bulk` takes:
+
+- `ids`, the items;
+- `property_id`, a property of their type or, for items of several types, the [shared
+  property](item-types.md#shared-properties) that each of their types uses;
+- `action`: `replace`, `empty` or, for a property that takes several entities, `add`, which puts the entities after
+  those that each item has and skips those it already has, with the same [value](#the-value-of-a-link) if any;
+- `value`, unless it empties the property, and `accept_format`, as for a single item.
+
+`DELETE /items/bulk` takes `ids`. Both redirect back. `actions::items::update_many` and `delete_many` take the locks of
+a single save, each kind in the order of the ids, then refuse the whole request when something is wrong:
+
+| Error on | When |
+| --- | --- |
+| `ids` | There are more than 500 (`errors.too_many_items`), or one is gone or is another user's (`errors.items_gone`, without saying which) |
+| `property_id` | The type of an item doesn't have the property (`errors.property_not_common`) |
+| `action` | `add`, for a property that takes a single value |
+| `values.<property_id>` | The value [isn't valid](#validation) for one of the types, or a type requires the property that `empty` would empty |
+
+Only the value sent is checked. The other values of an item stay as they are, even one that a change of its type no
+longer accepts. Each item gets its new title and subtitle and its own entry in the [activity log](#activity-log), except
+those that already had the value.
+
+### The selection
+
+The browser keeps the selection, as ids in `sessionStorage`: one for each user and each list, **All** or a type, for as
+long as the tab is open (`resources/js/lib/item-selection.ts`). **Done** ends that of the list, and so does deleting its
+items. Signing out ends them all (`DevToolbarLayout`, the layout around every page). `useItemSelection`
+(`resources/js/hooks/use-item-selection.ts`) reads and changes it:
+
+- Each time the page comes back, it asks `POST /items/selection` for the selected items, which can be on other pages:
+  their type, their title and the entities they link to. The ids that the server leaves out, those of deleted items,
+  leave the selection.
+- **Select all** asks `GET /items/selection` for the ids that match, with the filters or the `?entity=` of the page's
+  address. `list` says which one: the id of a type, or `all`. It's required, and an invalid id is refused, since the
+  whole collection would otherwise be selected, then maybe deleted. When they are all selected already, it removes
+  them instead.
+
+On **All**, `commonProperties` gives the shared properties that the types of every selected item use. The edit dialog
+(`BulkEditDialog`) shows the field of the property chosen with `ValueField`, like the form of an item.
 
 ## Filters
 
@@ -489,7 +539,8 @@ forms:
   content: copying the ISBN gives its digits only, and a screen reader still reads the hyphens.
 
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
-so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender).
+so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender). That of
+[several items](#several-items-at-once) counts them (`selection.edited_*`, `selection.deleted_*`).
 
 ## Speed
 

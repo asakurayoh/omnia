@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use laravel::auth::{Access, policy};
 use laravel::db;
@@ -8,6 +8,8 @@ use laravel::pagination::Paginator;
 use laravel::str::Ulid;
 use laravel::stream::Stream;
 use laravel::time::Timestamp;
+use laravel::validation::{Field, RuleError, ValidationRule};
+use serde::Serialize;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::sort_order::PER_PAGE;
@@ -15,6 +17,9 @@ use crate::models::{
     DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
     PropertyValues, SortOrder, User, records, values,
 };
+
+/// The most items that one action takes, like `mostSelected` in `resources/js/lib/item-selection.ts`.
+const MOST_AT_ONCE: usize = 500;
 
 /// One thing of a user's collection, like a book, with a value for some of its type's properties.
 #[model]
@@ -77,6 +82,22 @@ impl Item {
         SortOrder::newest().sort(items).paginate(PER_PAGE).page(page).await
     }
 
+    /// The ids of the items of every page of `Item::of`, or `None` when an action can't take that many.
+    pub async fn ids_of(
+        user: &User,
+        item_type: Option<Ulid>,
+        entity: Option<Ulid>,
+        filters: &PropertyFilters,
+    ) -> laravel::Result<Option<Vec<Ulid>>> {
+        let ids = Self::matching(user, item_type, entity, filters)
+            .order_by(Self::id)
+            .limit(MOST_AT_ONCE as u64 + 1)
+            .pluck(Self::id)
+            .await?;
+
+        Ok((ids.len() <= MOST_AT_ONCE).then_some(ids))
+    }
+
     fn matching(
         user: &User,
         item_type: Option<Ulid>,
@@ -89,6 +110,13 @@ impl Item {
         filters
             .conditions()
             .fold(items, |items, condition| items.filter(condition))
+    }
+
+    /// Those of `ids` that are the user's: someone else's items are as good as none.
+    pub fn owned_among(user: &User, ids: &BTreeSet<Ulid>) -> Builder<Self> {
+        Self::owned_by(user.id, None)
+            .filter(Self::id.is_in(ids))
+            .order_by(Self::id)
     }
 
     /// The page of `Item::of` that holds the item, without any filter; only among those of its type with `of_type`.
@@ -183,6 +211,49 @@ impl Item {
     /// values are there.
     pub async fn counts_by_property(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
         records::ITEMS.counts_by_property(item_type).await
+    }
+}
+
+/// No more ids than one action takes.
+pub struct AtOnce;
+
+impl AtOnce {
+    pub fn message() -> String {
+        format!("errors.too_many_items?max={MOST_AT_ONCE}")
+    }
+}
+
+impl ValidationRule for AtOnce {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(|value| value.as_array()) {
+            Some(ids) if ids.len() > MOST_AT_ONCE => Err(field.reject(Self::message())),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// What the page shows of an item that is selected, which can be on another of its pages.
+#[derive(Debug, Serialize)]
+pub struct SelectedItem {
+    id: Ulid,
+    item_type_id: Ulid,
+    title: Option<String>,
+    /// The entities it links to, by property.
+    links: PropertyValues,
+}
+
+impl From<Item> for SelectedItem {
+    fn from(item: Item) -> Self {
+        let mut links = item.values.0;
+        // Only links are lists.
+        links.retain(|_, value| value.is_array());
+
+        Self {
+            id: item.id,
+            item_type_id: item.item_type_id,
+            title: item.title,
+            links,
+        }
     }
 }
 

@@ -100,6 +100,7 @@ types](item-types.md#locks):
    - **What only reads them** shares them (`EntityType::hold_all`): saving an item, and writing the titles of the items
      of a type whose header or format changed. Saving an item type shares the types it links to (`EntityType::hold`).
 2. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
+   A change of [several items](items.md#several-items-at-once) locks them by id.
 
 `tests/concurrent_saves.rs` runs two saves at once against these rules.
 

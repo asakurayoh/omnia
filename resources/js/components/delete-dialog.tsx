@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import {
     AlertDialog,
     AlertDialogClose,
@@ -29,8 +31,8 @@ export function DeleteDialog<T>({
 }: {
     target: T | null;
     title: (target: T) => string;
-    description: (target: T) => string;
-    confirmLabel?: string;
+    description: (target: T) => ReactNode;
+    confirmLabel?: string | ((target: T) => string);
     confirmVariant?: 'destructive' | 'default';
     overForm?: boolean;
     onOpenChange: (open: boolean) => void;
@@ -59,7 +61,8 @@ export function DeleteDialog<T>({
                             {t('common.cancel')}
                         </AlertDialogClose>
                         <AlertDialogClose render={<Button type="button" variant={confirmVariant} />} value="confirm">
-                            {confirmLabel ?? t('common.delete')}
+                            {(typeof confirmLabel === 'function' ? confirmLabel(shown) : confirmLabel) ??
+                                t('common.delete')}
                         </AlertDialogClose>
                     </AlertDialogFooter>
                 </AlertDialogContent>

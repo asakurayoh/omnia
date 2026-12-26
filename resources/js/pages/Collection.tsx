@@ -1,24 +1,31 @@
 import { Head, router } from '@inertiajs/react';
+import { toast } from '@ui-sdk/react/toast';
 import { LibraryIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/history-dialog';
 import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
 import { AddItemButton, ItemDialog } from '@/components/items/add-item';
+import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
 import { ItemCard } from '@/components/items/item-card';
-import { emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
+import { countForm, countText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
 import { NoItemTypes } from '@/components/items/no-item-types';
+import { SelectionBar, SelectionBox } from '@/components/items/selection-panel';
 import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
 import type { ValuesDialogTarget } from '@/components/values-dialog';
-import { useEntityLinks } from '@/hooks/use-entity-links';
+import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
+import { useItemSelection } from '@/hooks/use-item-selection';
 import { appLayout } from '@/layouts/page-layouts';
 import type { LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
-import type { AppliedFilters, Entity, EntityType, Item, ItemType, ListSort, Paginator } from '@/types';
+import { untitled } from '@/lib/item-header';
+import { commonProperties, type SelectedItem } from '@/lib/item-selection';
+import type { AppliedFilters, Entity, EntityType, Item, ItemType, ListSort, Paginator, StoredLink } from '@/types';
 
 type DeleteTarget = { item: Item; itemType: ItemType };
 
@@ -62,6 +69,78 @@ export default function Collection({
     /** The page's type, when it shows only its items. */
     const shownType = itemTypes.find(({ id }) => id === itemTypeId);
     const title = shownType?.plural ?? t('collection.title');
+
+    const shownItems = items.data.flatMap((item): SelectedItem[] => {
+        const itemType = types.get(item.item_type_id);
+        if (!itemType) return [];
+        const links = Object.entries(item.values).filter((entry): entry is [string, StoredLink[]] =>
+            Array.isArray(entry[1]),
+        );
+
+        return [
+            {
+                id: item.id,
+                item_type_id: itemType.id,
+                title: nameOf(item, itemType),
+                links: Object.fromEntries(links),
+            },
+        ];
+    });
+    const selection = useItemSelection(itemTypeId, shownItems, items.total);
+    const [bulkEditing, setBulkEditing] = useState(false);
+    const [bulkDeleting, setBulkDeleting] = useState<SelectedItem[] | null>(null);
+    /** What the items of the list are called, in the texts about those selected. */
+    const kind = shownType ?? {
+        singular: t('selection.item'),
+        plural: t('selection.items'),
+        gender: 'masculine' as const,
+    };
+    const selectedName = ({ title, item_type_id: type }: SelectedItem) =>
+        title ?? untitled(types.get(type)?.singular ?? kind.singular, t);
+    const selectedById = new Map(selection.items.map((item) => [item.id, item]));
+    const selectedTypes = itemTypes.filter(({ id }) => selection.items.some((item) => item.item_type_id === id));
+    const editable = shownType ? shownType.properties : commonProperties(selectedTypes);
+
+    // An action refused because items are gone leaves the dialog with the others, or closes it without any.
+    if (bulkEditing && (selection.items.length === 0 || editable.length === 0)) setBulkEditing(false);
+
+    const selectButton = useRef<HTMLButtonElement>(null);
+    const wasSelecting = useRef(false);
+    useEffect(() => {
+        // The button that ended the selection is gone.
+        if (wasSelecting.current && !selection.active && document.activeElement === document.body) {
+            selectButton.current?.focus({ preventScroll: true });
+        }
+        wasSelecting.current = selection.active;
+    }, [selection.active]);
+
+    const counted = (selected: SelectedItem[]) => countText(kind, selected.length, t);
+    const selectionActions = {
+        selection,
+        title: t(`selection.count_${countForm(kind, selection.ids.length, t)}`, {
+            items: countText(kind, selection.ids.length, t),
+        }),
+        nameOf: (id: string) => {
+            const item = selectedById.get(id);
+
+            return item && selectedName(item);
+        },
+        noProperty: editable.length === 0 ? t('selection.no_common_property') : undefined,
+        onEdit: () => setBulkEditing(true),
+        onDelete: () => setBulkDeleting(selection.items),
+    };
+    const removeSelected = (selected: SelectedItem[]) =>
+        router.delete('/items/bulk', {
+            data: { ids: selected.map(({ id }) => id) },
+            preserveScroll: true,
+            onSuccess: () => {
+                selection.stop();
+                toast.success(
+                    t(`selection.deleted_${countForm(kind, selected.length, t)}`, { items: counted(selected) }),
+                );
+            },
+            onError: (errors) => toast.error(t.message(Object.values(errors)[0])),
+        });
     const shownEntityType = links.typeOf(entity?.entity_type_id);
     const entityName = entity && links.nameOf(entity.id, entity.entity_type_id);
     const entityFilter = shownEntityType && entityName && <EntityFilter type={shownEntityType} name={entityName} />;
@@ -74,7 +153,14 @@ export default function Collection({
         <>
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
-                {addButton}
+                <div className="flex max-w-full flex-wrap items-center gap-2">
+                    {!selection.active && (
+                        <Button ref={selectButton} variant="outline" onClick={selection.start}>
+                            {t('selection.start')}
+                        </Button>
+                    )}
+                    {addButton}
+                </div>
             </div>
             {entityFilter}
         </>
@@ -96,6 +182,14 @@ export default function Collection({
                             itemType={itemType}
                             hideType={!!shownType}
                             name={name}
+                            selecting={
+                                selection.active
+                                    ? {
+                                          selected: selection.ids.includes(item.id),
+                                          onToggle: () => selection.toggle(item.id),
+                                      }
+                                    : undefined
+                            }
                             onEdit={() => setEditing({ type: itemType, record: item })}
                             onCopy={() => setEditing({ type: itemType, original: item })}
                             onShowHistory={() => setHistory({ path: `/items/${item.id}`, name })}
@@ -149,17 +243,50 @@ export default function Collection({
                     address={entity ? { entity: entity.id } : undefined}
                     total={items.total}
                     heading={heading}
+                    aside={selection.active && <SelectionBox {...selectionActions} />}
                 >
                     {list}
                 </PropertyFilteredList>
             )}
+            {selection.active && items.total + Object.keys(filters).length > 0 && (
+                <SelectionBar {...selectionActions} />
+            )}
             <ItemDialog links={links} target={editing} onChange={setEditing} />
+            <EntityLinksContext value={links}>
+                <BulkEditDialog
+                    open={bulkEditing}
+                    items={selection.items}
+                    types={selectedTypes}
+                    properties={editable}
+                    mixed={!shownType}
+                    kind={kind}
+                    nameOf={selectedName}
+                    onOpenChange={setBulkEditing}
+                />
+            </EntityLinksContext>
             <DeleteDialog
                 target={deleting}
                 title={({ item, itemType }) => t('items.delete_title', { name: nameOf(item, itemType) })}
                 description={() => t('items.delete_description')}
                 onOpenChange={(open) => !open && setDeleting(null)}
                 onConfirm={remove}
+            />
+            <DeleteDialog
+                target={bulkDeleting}
+                title={(selected) => t('selection.delete_title', { items: counted(selected) })}
+                description={(selected) => (
+                    <>
+                        <span className="block max-h-60 overflow-y-auto">
+                            {t.boldMessage(`selection.delete_names_${selected.length === 1 ? 'one' : 'other'}`, {
+                                names: t.list(selected.map(selectedName)),
+                            })}
+                        </span>
+                        <span className="block">{t('selection.delete_final')}</span>
+                    </>
+                )}
+                confirmLabel={(selected) => t('selection.delete_submit', { items: counted(selected) })}
+                onOpenChange={(open) => !open && setBulkDeleting(null)}
+                onConfirm={removeSelected}
             />
             <HistoryDialog target={history} onClose={() => setHistory(null)} />
         </>

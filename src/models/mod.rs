@@ -49,7 +49,7 @@ pub use header::{
 };
 pub use image::{Image, ImageCrop};
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
-pub use item::{Item, ItemFactory, ItemPolicy};
+pub use item::{AtOnce, Item, ItemFactory, ItemPolicy, SelectedItem};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};

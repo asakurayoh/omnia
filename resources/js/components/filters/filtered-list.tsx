@@ -24,6 +24,8 @@ type Props = {
     fields?: ReactNode;
     /** The order of the list and what changes it, unless it always has the same. */
     sorting?: { sort: ListSort; onChange: (order: SortOrder) => void };
+    /** What goes at the top of the column, above the order. */
+    aside?: ReactNode;
     active: ActiveFilter[];
     onClear: () => void;
     /** How many match, like “3 books”; only a list with filters says it. */
@@ -38,7 +40,17 @@ type Props = {
  * A list with its order and its filters: from `lg` up, in a column at its right; below, the order in a small select, and
  * the filters in a panel that a button opens, with a chip for each active one. What they are is up to the page.
  */
-export function FilteredList({ heading, fields, sorting, active, onClear, results = '', noMatch, children }: Props) {
+export function FilteredList({
+    heading,
+    fields,
+    sorting,
+    aside,
+    active,
+    onClear,
+    results = '',
+    noMatch,
+    children,
+}: Props) {
     const t = useTranslation();
     const titleId = useId();
     const [open, setOpen] = useState(false);
@@ -124,6 +136,7 @@ export function FilteredList({ heading, fields, sorting, active, onClear, result
                 {announcement}
             </div>
             <div className="hidden flex-col gap-5 lg:flex">
+                {aside}
                 {sorting && <SortFields {...sorting} />}
                 {sorting && fields && <Separator />}
                 {fields && (
