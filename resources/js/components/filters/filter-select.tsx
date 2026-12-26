@@ -63,11 +63,11 @@ export function FilterSelect({ label, allLabel, value, choices = [], groups = []
     );
 }
 
-/** The options of a select. */
-export function Choices({ choices }: { choices: Choice[] }) {
+/** The options of a select. With `wrap`, a very long one goes on several lines. */
+export function Choices({ choices, wrap = false }: { choices: Choice[]; wrap?: boolean }) {
     return choices.map(({ value, label }) => (
         <SelectItem key={value} value={value}>
-            {label}
+            {wrap ? <span className="wrap-anywhere whitespace-normal">{label}</span> : label}
         </SelectItem>
     ));
 }

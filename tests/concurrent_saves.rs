@@ -1,6 +1,6 @@
-//! Saves made at the same time, whose locks keep the links and the titles of entities, the Google client, and the Google
-//! accounts linked to users, right. The transaction that wraps any other test would hide them, so each of these has a
-//! database of its own, where its writes are committed.
+//! Saves made at the same time, whose locks keep the links and the titles of entities, the Google client, the names of
+//! views, and the Google accounts linked to users, right. The transaction that wraps any other test would hide them, so
+//! each of these has a database of its own, where its writes are committed.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::Cursor;
@@ -14,7 +14,7 @@ use app::actions::items::{PropertyAction, PropertyEdit};
 use app::actions::{activity_log, assistants, entities, entity_types, item_types, items};
 use app::models::{
     Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType,
-    PropertyKind, PropertyRules, PropertyValues, Setting, TextFormat, User,
+    PropertyKind, PropertyRules, PropertyValues, SavedView, Setting, TextFormat, User,
 };
 use app::support::tokens;
 use app::testing::{
@@ -64,6 +64,14 @@ fn item_titles() -> Application {
 
 fn bulk() -> Application {
     app::testing::committing("bulk")
+}
+
+fn views() -> Application {
+    app::testing::committing("views")
+}
+
+fn merged_views() -> Application {
+    app::testing::committing("merged_views")
 }
 
 fn isbns() -> Application {
@@ -899,6 +907,82 @@ async fn a_google_sign_in_sent_twice_at_the_same_time_works_twice(app: Applicati
         first.assert_authenticated_as(&user);
         second.assert_authenticated_as(&user);
     }
+
+    Ok(())
+}
+
+#[laravel::test(app = views)]
+async fn two_views_saved_at_the_same_time_never_have_the_same_name(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let user = User::factory().create().await?;
+    let authors = entity_type("authors").await?;
+
+    for round in 0..ROUNDS {
+        let save = async |name: String| {
+            app.post("/saved-views")
+                .acting_as(&user)
+                .json(json!({ "entity_type_id": authors.id, "name": name, "filters": { "name": "h" } }))
+                .await
+        };
+        let answers = join!(save(format!("View {round}")), save(format!("VIEW {round}")));
+
+        let mut refused = 0;
+        for answer in [answers.0, answers.1] {
+            if answer.status() == 422 {
+                refused += 1;
+                answer.assert_invalid_messages(&[("name", "errors.view_name_taken")]);
+            } else {
+                answer.assert_redirect();
+            }
+        }
+        assert_eq!(refused, 1, "round {round}");
+        assert_eq!(SavedView::query().count().await?, round.unsigned_abs() + 1);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = merged_views)]
+async fn a_view_saved_during_a_merge_never_keeps_the_entity_deleted(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let user = User::factory().create().await?;
+    let countries = entity_type("countries").await?;
+    let publishers = entity_type("publishers").await?;
+    let country = link(&publishers, &countries).await?;
+    let entity = async |title: &str| create!(Entity::factory() { entity_type_id: countries.id, title }).await;
+    let kept = entity("Kept").await?;
+
+    for round in 0..ROUNDS {
+        let deleted = entity("Deleted").await?;
+        let (saved, merged) = join!(
+            async {
+                app.post("/saved-views")
+                    .acting_as(&user)
+                    .json(json!({
+                        "entity_type_id": publishers.id,
+                        "name": format!("View {round}"),
+                        "filters": { "linked": deleted.id },
+                    }))
+                    .await
+            },
+            async {
+                // Either can come first.
+                sleep((round % 5 * 2).milliseconds()).await;
+                as_console(entities::merge(kept.clone(), deleted.id)).await
+            },
+        );
+        merged?;
+
+        if saved.status() == 422 {
+            saved.assert_invalid_messages(&[("filters", "errors.view_without_filter")]);
+        } else {
+            saved.assert_redirect();
+        }
+        for view in SavedView::query().get().await? {
+            assert_eq!(view.filters[&country.id], json!(kept.id), "round {round}");
+        }
+    }
+    assert!(SavedView::query().count().await? > 0, "every view was refused");
 
     Ok(())
 }

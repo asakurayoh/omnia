@@ -24,12 +24,7 @@ pub async fn index(
 ) -> laravel::Result<Json<Vec<Ulid>>> {
     let item_type = match list.as_str() {
         "all" => None,
-        id => {
-            let mut item_type = ItemType::find_or_fail(valid_id("list", id)?).await?;
-            item_type.load(ItemType::properties_in_order()).await?;
-
-            Some(item_type)
-        }
+        id => Some(ItemType::find_with_properties(valid_id("list", id)?).await?),
     };
     let entity = entity.map(|id| valid_id("entity", &id)).transpose()?;
     let filters = match &item_type {

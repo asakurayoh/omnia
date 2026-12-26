@@ -1,6 +1,8 @@
 //! The filters of a list of items or entities, one for each filterable property of their type, as its address holds
 //! them. Items and entities keep their values the same way, so the conditions are the same for both.
 
+use std::collections::{BTreeMap, HashMap};
+
 use laravel::db::{self, Condition, col};
 use laravel::model::Column;
 use laravel::prelude::*;
@@ -33,13 +35,26 @@ pub enum NumberFilter {
 pub struct SentFilters {
     #[default]
     filters: Map<String, Value>,
+    /// The id of the view chosen, like `?view=<id>`. A text, since an invalid one is ignored, never an error.
+    view: Option<String>,
 }
 
-impl From<Map<String, Value>> for SentFilters {
-    fn from(filters: Map<String, Value>) -> Self {
-        Self { filters }
+impl SentFilters {
+    pub(super) fn view(&self) -> Option<Ulid> {
+        self.view.as_ref()?.parse().ok()
     }
 }
+
+/// Filters without a view, by the slug of their property.
+impl From<Map<String, Value>> for SentFilters {
+    fn from(filters: Map<String, Value>) -> Self {
+        Self { filters, view: None }
+    }
+}
+
+/// Filters as a view keeps them: by the id of their property, which outlives a change of its slug, as the address has
+/// them.
+pub type StoredFilters = BTreeMap<Ulid, Value>;
 
 /// The dates of the items that an AI assistant looks for: the pages have no such filters.
 #[derive(Debug, Default)]
@@ -224,41 +239,72 @@ impl PropertyFilters {
     /// filterable or makes no sense is left out, never an error, so that a bookmark outlives a change of the type; so
     /// is an entity that is gone, or of another type than its property's.
     pub async fn read(sent: &SentFilters, properties: &[impl TypeProperty]) -> laravel::Result<Self> {
-        let mut filters: Vec<PropertyFilter> = properties
+        let wanted = PropertyFilter::read_all(properties, |property| sent.filters.get(property.slug()));
+        let mut read = Self::with_entities(vec![wanted]).await?;
+
+        Ok(read.pop().unwrap_or_default())
+    }
+
+    /// The filters that each view `stored` for these `properties`, without those that `read` would leave out.
+    pub(super) async fn read_stored(
+        stored: &[&StoredFilters],
+        properties: &[impl TypeProperty],
+    ) -> laravel::Result<Vec<Self>> {
+        let wanted = stored
             .iter()
-            .filter(|property| property.filterable())
-            .filter_map(|property| {
-                Some(PropertyFilter {
-                    property: property.id(),
-                    slug: property.slug().to_owned(),
-                    entity_type: property.entity_type(),
-                    is_formatted: property.rules().is_some_and(|rules| rules.format.is_some()),
-                    wanted: Wanted::read(property.kind(), sent.filters.get(property.slug())?)?,
-                })
-            })
+            .map(|stored| PropertyFilter::read_all(properties, |property| stored.get(&property.id())))
             .collect();
 
-        let ids: Vec<Ulid> = filters.iter().filter_map(|filter| filter.wanted.entity()).collect();
+        Self::with_entities(wanted).await
+    }
+
+    /// Each list of filters with the entities it looks for, in one query, without the filters whose entity is gone or of
+    /// another type than its property's.
+    async fn with_entities(lists: Vec<Vec<PropertyFilter>>) -> laravel::Result<Vec<Self>> {
+        let ids: Vec<Ulid> = lists
+            .iter()
+            .flatten()
+            .filter_map(|filter| filter.wanted.entity())
+            .collect();
         let entities = if ids.is_empty() {
             Vec::new()
         } else {
             Entity::query().filter(Entity::id.is_in(&ids)).get().await?
         };
-        filters.retain(|filter| {
-            filter.wanted.entity().is_none_or(|id| {
-                entities
-                    .iter()
-                    .any(|entity| entity.id == id && Some(entity.entity_type_id) == filter.entity_type)
-            })
-        });
+        let entities: HashMap<Ulid, Entity> = entities.into_iter().map(|entity| (entity.id, entity)).collect();
 
-        Ok(Self {
-            filters,
-            entities: entities
-                .into_iter()
-                .map(|entity| (entity.id, LinkedEntity::named(entity.title)))
-                .collect(),
-        })
+        Ok(lists
+            .into_iter()
+            .map(|mut filters| {
+                let mut named = LinkedEntities::default();
+                filters.retain(|filter| {
+                    let Some(id) = filter.wanted.entity() else {
+                        return true;
+                    };
+                    let entity = entities
+                        .get(&id)
+                        .filter(|entity| Some(entity.entity_type_id) == filter.entity_type);
+                    if let Some(entity) = entity {
+                        named.insert(id, LinkedEntity::named(entity.title.clone()));
+                    }
+
+                    entity.is_some()
+                });
+
+                Self {
+                    filters,
+                    entities: named,
+                }
+            })
+            .collect())
+    }
+
+    /// The same filters as a view keeps them.
+    pub fn stored(&self) -> StoredFilters {
+        self.filters
+            .iter()
+            .map(|filter| (filter.property, filter.wanted.sent()))
+            .collect()
     }
 
     /// The condition of each filter, on the `values` of the items or the entities that a query reads.
@@ -300,6 +346,23 @@ impl Serialize for PropertyFilters {
 }
 
 impl PropertyFilter {
+    /// The filters of the filterable `properties`, from what `sent` gives for each, without those that make no sense.
+    fn read_all<'a, P: TypeProperty>(properties: &[P], sent: impl Fn(&P) -> Option<&'a Value>) -> Vec<Self> {
+        properties
+            .iter()
+            .filter(|property| property.filterable())
+            .filter_map(|property| {
+                Some(Self {
+                    property: property.id(),
+                    slug: property.slug().to_owned(),
+                    entity_type: property.entity_type(),
+                    is_formatted: property.rules().is_some_and(|rules| rules.format.is_some()),
+                    wanted: Wanted::read(property.kind(), sent(property)?)?,
+                })
+            })
+            .collect()
+    }
+
     fn condition(&self) -> Condition {
         let property = self.property.to_string();
 

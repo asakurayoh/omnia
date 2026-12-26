@@ -15,7 +15,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
 use crate::models::{
-    Entity, EntityType, Heading, Image, Item, ItemType, LogName, Merge, SentValues, Titles, as_stored_now,
+    Entity, EntityType, Heading, Image, Item, ItemType, LogName, Merge, SavedView, SentValues, Titles, as_stored_now,
 };
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
@@ -177,6 +177,7 @@ pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
         };
         let items = Item::merge_links(merge).await?;
         let entities = Entity::merge_links(merge).await?;
+        SavedView::merge_links(merge).await?;
         let titles = Titles::read().await?;
         let without_links = Entity::find_or_fail(kept.id).await?;
         if without_links.values != kept.values {

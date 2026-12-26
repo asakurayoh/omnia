@@ -44,10 +44,10 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
   one query for all the types).
 - **The page of a type** renders `Entities/Index` with `entityType`, the type with its properties, and `entities`, a
   paginator of 30 (`Entity::of`), with only those that match the [filters](items.md#filters) of the address, also sent
-  as `filters`, in the [order](items.md#sort-order) of the address or of the user, sent as `sort`. `linkedEntities` has
-  those they [link to](items.md#links-to-entities), by id, in one query for the page (`Entity::linked_to_entities`), and
-  `entityTypes` every type, for the forms opened from the form. An unknown slug answers `404`; a `?page=` past the last
-  one redirects to the last one.
+  as `filters`, in the [order](items.md#sort-order) of the address or of the user, sent as `sort`. `views` has the
+  user's [views](items.md#views) of the list. `linkedEntities` has those they [link to](items.md#links-to-entities), by
+  id, in one query for the page (`Entity::linked_to_entities`), and `entityTypes` every type, for the forms opened from
+  the form. An unknown slug answers `404`; a `?page=` past the last one redirects to the last one.
 - **The counts of the page** are by entity id, and leave out the entities whose count is 0:
 
   | Prop | Counts | For |
@@ -191,6 +191,8 @@ their `itemCounts` and `entityCounts`, like [those of the page](#routes). A link
   other one.
 - **The [titles made of other entities](#titles-made-of-other-entities)** that showed the other one are computed
   again, and so are the title and the subtitle of the entity kept when it lost a link.
+- **The [views](items.md#views)** that every user saved with a filter on the other one look for the entity kept
+  (`SavedView::merge_links`).
 - **The files of the other entity's [image](images.md#deleting)** are deleted once the transaction is committed.
 
 **The locks** are taken in this order: every item type, every entity type, the two entities by id, then the rows to
@@ -219,9 +221,9 @@ its title and subtitle (`CardHeading`), how many of the user's own items use it,
 a pencil and a menu with the others. The number, `OwnItemCount` (`resources/js/components/entities/own-item-count.tsx`),
 links to [those items](items.md#the-items-of-an-entity); a 0 is muted, and isn't a link. The other properties and the
 [image](images.md) are only in the form. The type's [card layout](entity-types.md#card-layout) isn't used there. The
-page has the same [filters](items.md#the-filters-on-the-page) and the same [order](items.md#the-order-on-the-page) as an
-item type's, for the [filterable](item-types.md#filterable) and the [sortable](item-types.md#sortable) properties of the
-entity type.
+page has the same [filters](items.md#the-filters-on-the-page), the same [views](items.md#views) and the same
+[order](items.md#the-order-on-the-page) as an item type's, for the [filterable](item-types.md#filterable) and the
+[sortable](item-types.md#sortable) properties of the entity type.
 
 The form is the item form, `ValuesDialog` (`resources/js/components/values-dialog.tsx`), whose `family` says where it is
 sent, with the same [field for the entities](items.md#the-field) it links to. It has an image field when the type

@@ -51,6 +51,9 @@ entity](#the-items-of-an-entity).
 | The ids of every item that matches a list's filters | `GET /items/selection` | `item_selections::index` |
 | The names of the selected items | `POST /items/selection` | `item_selections::show` |
 | Remember the order chosen for a list | `PUT /sort-order` | `sort_orders::update` (see [sort order](#sort-order)) |
+| Save the filters of a list as a [view](#views) | `POST /saved-views` | `saved_views::store` |
+| Rename a view | `PUT /saved-views/{saved_view}` | `saved_views::update` |
+| Delete a view | `DELETE /saved-views/{saved_view}` | `saved_views::destroy` |
 | Show its history | `GET /items/{item}/history` | `item_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
@@ -61,6 +64,8 @@ Both pages render `Collection` (`collection::render`) with:
   first page; a page past the last one redirects to the last one, on the same route;
 - `filters`, those of the address that apply, by the slug of their property; empty on `/`;
 - `sort`, the [order](#sort-order) of the list and the others it can have;
+- `views`, the user's [views](#views) of the list: `choices`, empty on `/`, and `chosen`, the id of the one chosen, or
+  `null`;
 - `itemTypeId`, the id of the page's type, or `null` on `/`. An unknown slug answers `404`;
 - `entity`, the entity whose items `/?entity=` shows, or `null`;
 - `itemTypes`, every type in its order with its properties and header (`ItemType::ordered`). Every signed-in user gets
@@ -222,6 +227,49 @@ gives it the [order](#the-order-on-the-page), the fields and the active filters,
 
 Without any item of the type, the page shows neither the filters nor the order. Without any filterable property, it
 shows the order alone, like **All**.
+
+## Views
+
+A view is a set of filters that a user named, to choose it again on the page of an item type or of an entity type.
+**All** has none, since it has no filters. A view keeps only filters: neither the [order](#sort-order) nor the
+[selection](#the-selection) changes with it. Its filters never change either: other ones are saved as another view.
+
+`saved_views` (`SavedView`, in `src/models/saved_view.rs`) holds them:
+
+| Column | What |
+| --- | --- |
+| `user_id` | The user, the only one who sees it. Cascades on delete |
+| `item_type_id`, `entity_type_id` | The type of the list, exactly one of them. Cascade on delete |
+| `name` | Up to 255 characters. Unique for the user and the list, whatever the case; an accent makes another name |
+| `filters` | JSONB: what the [address](#filters) says of each property, by the property's id |
+
+The ids outlive a change of a property's name or slug. `PropertyFilters::read_stored` turns them back into slugs for the
+page, and leaves out what `PropertyFilters::read` would: a property that is gone or no longer filterable, a value that no
+longer makes sense, and an entity that is gone. They stay in the row, so a property made filterable again is back in the
+view. An entity [merged into another](entities.md#merging-two-entities) isn't gone: the filter looks for the one kept.
+
+**The address says which view is chosen,** with `view=<id>` beside its filters, and so do the links between pages.
+`ListViews::of` ignores the id, but not the filters, so that a shared link works, when:
+
+- it isn't one of the user's views of that list, like in the link of another user;
+- the filters of the address aren't those of the view, like in a bookmark that has the old slug of a property.
+
+The same filters without `view` never choose it.
+
+**Saving** takes a `name`, the `item_type_id` or the `entity_type_id` of the list, and its `filters` by slug, as in the
+address. It's refused on `name` when the list already has that name (`errors.view_name_taken`), and on `filters` when
+none of them makes sense (`errors.view_without_filter`). The database's unique index decides on the name, since two
+views can be saved at once (`actions::saved_views`). It doesn't choose the new view. The filters are read under a shared
+lock on the type of the list, so that a merge under way never leaves the entity deleted in them.
+
+**Renaming** takes only a `name`, also refused when the list already has it, and leaves the filters as they are.
+
+Another user's view answers `404`, to rename or to delete. None of these changes makes an entry in the [activity
+log](activity-log.md#what-is-recorded).
+
+On the page, `ViewField` (`resources/js/components/filters/view-field.tsx`) is the select and its menu, as the [design
+rules](design.md#filters) say, and `ViewDialog` names a view. `usePropertyFilters` holds the view chosen beside the
+filters and the order: a change of filter drops it from the address, a change of order keeps it.
 
 ## Sort order
 

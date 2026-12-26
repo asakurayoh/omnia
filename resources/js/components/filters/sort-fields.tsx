@@ -37,7 +37,7 @@ export function SortFields({ sort, onChange }: Props) {
                     <SelectTrigger aria-labelledby={id} className="min-w-0 flex-2">
                         <SelectValue className="block truncate" />
                     </SelectTrigger>
-                    <OrderContent choices={choices} />
+                    <WideChoices choices={choices} />
                 </Select>
                 <Select<SortDirection>
                     value={sort.direction}
@@ -50,7 +50,7 @@ export function SortFields({ sort, onChange }: Props) {
                     >
                         <SelectValue className="block truncate" />
                     </SelectTrigger>
-                    <OrderContent choices={directions} />
+                    <WideChoices choices={directions} />
                 </Select>
             </ButtonGroup>
         </Field>
@@ -74,15 +74,16 @@ export function SortSelect({ sort, onChange }: Props) {
             <SelectTrigger aria-label={t('sort.by')} size="sm" className="max-w-full min-w-0">
                 <SelectValue className="block truncate" />
             </SelectTrigger>
-            <OrderContent choices={orders} />
+            <WideChoices choices={orders} />
         </Select>
     );
 }
 
-function OrderContent({ choices }: { choices: Choice[] }) {
+/** The list of a select, as wide as its longest choice, which wraps when it is very long. */
+export function WideChoices({ choices }: { choices: Choice[] }) {
     return (
         <SelectContent align="start" alignItemWithTrigger={false} className="w-auto max-w-80 min-w-(--anchor-width)">
-            <Choices choices={choices} />
+            <Choices choices={choices} wrap />
         </SelectContent>
     );
 }

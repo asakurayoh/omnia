@@ -291,11 +291,36 @@ their field.
 
 A **required** property can be empty too, on an item saved before the property was required.
 
+### Save your filters as a view
+
+A view keeps the filters you often use under a name, like “Unread”, on all your devices. Each list has its own views,
+and nobody else sees yours.
+
+To save one:
+
+1. Fill in the filters.
+2. Under **Filters**, select **⋯**, beside **View**, then **Save as a view…**.
+3. Enter a name. The dialog shows the filters that the view keeps. Two views of a list can’t have the same name, even
+   with other capital letters.
+4. Select **Save**.
+
+To use it, choose it under **View**: its filters replace those of the list. The [order](#sort-a-list) doesn’t change. As
+soon as you change a filter, the list goes back to **Choose a view**, and keeps your other filters. The view itself stays
+as you saved it: to keep the new filters, save them as another view.
+
+To rename or delete a view, choose it, then select **⋯** and **Rename…** or **Delete the view**. Deleting a view asks you
+to confirm, and doesn’t change what the list has.
+
+If an administrator deletes a property or stops filtering by it, or if an entity is deleted, your views ignore that
+filter and keep the others. If an administrator [merges](entities.md#merge-two-entities) an entity into another one,
+your views filter by the one kept.
+
 ### Keep or share a filtered list
 
 The filters are in the address: you can reload the page or bookmark it. Someone who opens the same address sees their
-own items, not yours. When you edit an item that then no longer matches, it leaves the list. When you add or copy
-one, the filters are cleared, so that you see the new one. The [order](#sort-a-list) stays.
+own items, not yours, and doesn’t get your [views](#save-your-filters-as-a-view). When you edit an item that then no
+longer matches, it leaves the list. When you add or copy one, the filters are cleared, so that you see the new one. The
+[order](#sort-a-list) stays.
 
 ## Edit an item
 

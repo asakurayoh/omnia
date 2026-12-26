@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 
 use crate::models::{
-    Entity, EntityType, Item, ItemType, ItemTypeProperty, LinkedEntity, List, ListOrder, ListPreference,
+    Entity, EntityType, Item, ItemType, ItemTypeProperty, LinkedEntity, List, ListOrder, ListPreference, ListViews,
     PropertyFilters, SentFilters, SentOrder, User,
 };
 use crate::support::pagination;
@@ -39,7 +39,7 @@ pub async fn show(
 /// A page of the user's items, in the order of the address or else in the one they chose, with their entities, and the
 /// item types they can add and the entity types these link to, which everyone needs, not only those who manage them.
 /// With `of_type`, only the items of that type that match the filters sent for its properties; every item has no such
-/// filter, as the types don't have the same properties. With `entity`, only those that use it.
+/// filter nor view, as the types don't have the same properties. With `entity`, only those that use it.
 pub(super) async fn render(
     user: &User,
     of_type: Option<(&ItemType, &SentFilters)>,
@@ -50,6 +50,7 @@ pub(super) async fn render(
     let item_type_id = of_type.map(|(item_type, _)| item_type.id);
     let mut filters = PropertyFilters::default();
     let mut list = List::Collection;
+    let mut views = ListViews::default();
     // Every item has no order of its own properties either.
     let mut properties: &[ItemTypeProperty] = &[];
     if let Some((shown, sent)) = of_type
@@ -58,6 +59,7 @@ pub(super) async fn render(
         filters = PropertyFilters::read(sent, &item_type.properties).await?;
         list = List::Items(item_type.id);
         properties = &item_type.properties;
+        views = ListViews::of(user, list, properties, sent, &filters).await?;
     }
     let chosen = ListPreference::order(user, list, properties).await?;
     let sort = ListOrder::of(sent_order, chosen, list.default_order(), properties);
@@ -68,7 +70,8 @@ pub(super) async fn render(
         &filters,
         &sort.order,
     )
-    .await?;
+    .await?
+    .appends(views.query());
     if let Some(last_page) = pagination::past_the_end(&items) {
         return Ok(last_page.into_response());
     }
@@ -92,6 +95,7 @@ pub(super) async fn render(
             items,
             filters,
             sort,
+            views,
         },
     )
     .into_response())

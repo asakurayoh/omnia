@@ -1,10 +1,11 @@
 use laravel::model::{BelongsTo, model, row};
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 
 use crate::models::{SortDirection, SortOrder, TypeProperty, User};
 
-/// A list that a user sorts on its own.
+/// A list that a user sorts on its own, and that has views of its own, but for `Collection`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
     /// The items of every type.
@@ -16,8 +17,18 @@ pub enum List {
 }
 
 impl List {
+    /// The list of the type that a form names, or that of every item without any.
+    pub fn of_type(item_type: Option<Ulid>, entity_type: Option<Ulid>) -> laravel::Result<Self> {
+        match (item_type, entity_type) {
+            (None, None) => Ok(Self::Collection),
+            (Some(id), None) => Ok(Self::Items(id)),
+            (None, Some(id)) => Ok(Self::Entities(id)),
+            (Some(_), Some(_)) => invalid!("entity_type_id" => "errors.invalid"),
+        }
+    }
+
     /// The keys of its type, of items then of entities.
-    fn keys(self) -> (Option<Ulid>, Option<Ulid>) {
+    pub fn keys(self) -> (Option<Ulid>, Option<Ulid>) {
         match self {
             Self::Collection => (None, None),
             Self::Items(item_type) => (Some(item_type), None),

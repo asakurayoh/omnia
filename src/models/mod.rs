@@ -23,6 +23,7 @@ pub mod permissions;
 mod property;
 mod records;
 mod rules;
+mod saved_view;
 mod setting;
 mod shared_property;
 mod sort_order;
@@ -41,7 +42,7 @@ pub use entity::{Entity, EntityFactory, EntityPolicy};
 pub use entity_field::{EntityField, FieldChoices, LinkedEntities, LinkedEntity};
 pub use entity_type::{EntityType, EntityTypeFactory, EntityTypePolicy};
 pub use entity_type_property::EntityTypeProperty;
-pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters};
+pub use filters::{DateFilters, Days, NumberFilter, PropertyFilters, SentFilters, StoredFilters};
 pub use formats::Formats;
 pub use header::{
     EntryFields, HeadedType, Header, HeaderEntry, HeaderFields, HeaderTemplate, Heading, SubtitlePosition,
@@ -62,6 +63,7 @@ pub use property::{
 };
 pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};
+pub use saved_view::{ListViews, SavedView};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
 pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};

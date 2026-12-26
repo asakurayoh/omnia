@@ -45,6 +45,7 @@ pub mod profile_gravatars;
 pub mod profile_images;
 pub mod profile_pictures;
 pub mod profile_themes;
+pub mod saved_views;
 pub mod service_workers;
 pub mod sessions;
 pub mod settings;
