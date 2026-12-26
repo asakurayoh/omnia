@@ -84,9 +84,10 @@ export default function Show({ item, itemType, entityTypes, linkedEntities }: Pr
                     record={item}
                 >
                     <ItemProperties
+                        large
                         areas={itemType.layout}
                         labels={new Map(itemType.properties.map(({ id, label }) => [id, label]))}
-                        values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
+                        values={links.detailed(itemType.properties, item.values, itemType.layout?.fields, path)}
                         className="border-t pt-6"
                     />
                 </RecordPage>

@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cutDate, datePrecisions, showDate } from '@/lib/dates';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { type LimitName, limitsOf, maxTextLength, type RulesDraft } from '@/lib/property-rules';
+import { defaultImages, type LimitName, limitsOf, maxTextLength, type RulesDraft } from '@/lib/property-rules';
+import { cn } from '@/lib/utils';
 import type { DatePrecision, PropertyKind, TextFormat } from '@/types';
 
 type FormatChoice = TextFormat | 'any';
@@ -24,6 +25,7 @@ export const limitLabels: Record<LimitName, TranslationKey> = {
     max_length: 'properties.max_length',
     min: 'properties.min',
     max: 'properties.max',
+    max_images: 'properties.max_images',
 };
 
 /** The rules of a property, or of the value it associates with each entity: those of its kind, or nothing. */
@@ -56,6 +58,7 @@ export function RulesFields({
     ];
     const placeholderOf = (name: LimitName) => {
         if (name === 'max_length' && kind === 'text') return String(maxTextLength);
+        if (name === 'max_images') return String(defaultImages);
 
         return t(name === 'min' || name === 'max' ? 'properties.no_limit' : 'properties.no_length');
     };
@@ -109,7 +112,7 @@ export function RulesFields({
                 </Field>
             )}
             {limits && (
-                <div className="grid grid-cols-2 items-start gap-4">
+                <div className={cn('grid items-start gap-4', limits.length > 1 && 'grid-cols-2')}>
                     {limits.map((name) => {
                         const error = errorOf(name);
 

@@ -49,7 +49,7 @@ A type has a chart for each property that suits one and that at least one of the
 | `number` | How many items are in each [round range](#round-ranges) |
 | `date` | How many items have a date in each round range of years. Only the year counts, since a date of any [precision](item-types.md#precision-of-a-date) has one |
 | `boolean` | How many items say yes, no, or nothing |
-| `text`, `long_text`, `url` | None, nor for a value associated with an entity |
+| `text`, `long_text`, `url`, `gallery` | None, nor for a value associated with an entity |
 
 Items without a value count only in the **Not set** of a yes/no. No setting chooses the properties. A new property kind
 decides whether it has a chart in `Chart::of` (`src/models/statistics.rs`): add its row here and to the help's

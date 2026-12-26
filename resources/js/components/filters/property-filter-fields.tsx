@@ -38,7 +38,7 @@ function PropertyFilter({ property, draft, onChange }: Props) {
     const t = useTranslation();
     const id = useId();
     const { kind, label } = property;
-    if (kind === 'boolean' || kind === 'url') {
+    if (kind === 'boolean' || kind === 'url' || kind === 'gallery') {
         return <ChoiceFilter property={property} draft={draft} onChange={onChange} />;
     }
 
@@ -110,7 +110,7 @@ function ValueFields({
     );
 }
 
-/** A yes/no, or a link, whose filter only says whether it has one: all their choices are in one select. */
+/** A yes/no, or a link or a gallery, whose filter only says whether it has one: all their choices are in one select. */
 function ChoiceFilter({ property: { kind, label }, draft, onChange }: Props) {
     const t = useTranslation();
     const choices =

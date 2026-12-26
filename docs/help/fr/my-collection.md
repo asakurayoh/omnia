@@ -89,6 +89,7 @@ Chaque champ dépend du type de sa propriété :
 | **Nombre** | Un nombre | Un nombre entier, comme `1965` : pas de décimales |
 | **Date** | Un bouton qui ouvre le choix de la date | Une année, un mois ou un jour, ou seulement ce que la propriété demande (voir [Choisir une date](#choisir-une-date)) |
 | **Lien** | **Adresse** et **Texte à afficher** | Une adresse `http` ou `https` d’au plus 2048 caractères, et un texte facultatif d’au plus 255 (voir [Ajouter une adresse web](#ajouter-une-adresse-web)) |
+| **Galerie** | Les images, puis une case **Ajouter** | Plusieurs images, jusqu’au nombre indiqué à côté du nom de la propriété (voir [Ajouter plusieurs images](#ajouter-plusieurs-images)) |
 | **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
@@ -163,6 +164,28 @@ les autres champs gardent ce que vous avez écrit.
 Vous seul pouvez voir les images de vos items. Omnia garde le fichier tel que vous l’avez envoyé, avec ce qu’il peut
 contenir, comme le lieu où une photo a été prise, mais n’affiche que des copies plus petites, sans ces renseignements.
 
+### Ajouter plusieurs images
+
+Quand un type d’item a une propriété **Galerie**, comme **Photos**, son formulaire a une place pour plusieurs images, à
+part de celle de l’item. Le nombre à côté de son nom, comme « 5 de 10 », indique combien elle en a et combien elle peut
+en avoir.
+
+1. Sélectionnez **Ajouter**, puis choisissez une ou plusieurs images. Sur un ordinateur, vous pouvez aussi les déposer
+   sur la galerie : déposée ailleurs sur le formulaire, une image devient celle de l’item.
+2. Chaque image est envoyée dès que vous la choisissez, avec une barre qui montre sa progression. **Ajouter** et
+   **Enregistrer** attendent la dernière.
+3. Pour changer l’ordre, glissez une image à sa place. Sur un écran tactile, maintenez-la d’abord, puis glissez. Au
+   clavier, allez à une image avec Tab, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis
+   appuyez sur Espace ou Entrée pour la déposer, ou sur Échap pour annuler.
+4. Pour retirer une image, sélectionnez son ×.
+
+Rien ne change dans l’item tant que vous n’avez pas sélectionné **Ajouter** ou **Enregistrer**. Quand une image est
+refusée, un message sous la galerie la nomme et dit pourquoi, et les autres sont ajoutées. Les images au-delà du maximum
+sont refusées de la même façon. Les images acceptées sont les mêmes que pour [celle de l’item](#ajouter-une-image).
+
+Si vous laissez le formulaire ouvert plus d’une journée, les images ajoutées peuvent ne plus être là au moment
+d’enregistrer : retirez celles qui sont marquées en rouge, puis ajoutez-les de nouveau.
+
 ## Choisir un auteur, un éditeur ou une autre entité
 
 Certains champs lient l’item à des [entités](entities.md), comme les auteurs d’un livre. Tout le monde les partage :
@@ -211,13 +234,15 @@ autrement. Une carte montre :
 
 - l’image de l’item, entière, à gauche, ou un rectangle gris s’il n’en a pas;
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
-  d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à
-  afficher, la carte indique « Livre sans titre »;
+  d’item choisit les propriétés qui les forment, et laisse de côté celles qui sont vides; quand il n’a rien à afficher,
+  la carte indique « Livre sans titre »;
 - le nom de son type d’item, comme **Livre**, à côté du titre, sous **Tout** seulement;
 - en dessous, les propriétés que son type d’item place sur la carte, chacune avec son libellé : deux colonnes côte à
   côte, comme « Éditeur : Chilton Books » et « Lu : Oui », puis les valeurs plus longues en pleine largeur, comme un
-  résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur
-  un téléphone, les colonnes s’empilent.
+  résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur un
+  téléphone, les colonnes s’empilent;
+- les images d’une galerie, sur une seule rangée, au bout de laquelle un nombre comme **+6** compte celles qui n’y
+  entrent pas. Sélectionnez-le pour toutes les afficher sur place.
 
 Pour voir un item seul, avec une image plus grande, [ouvrez sa page](#ouvrir-la-page-dun-item).
 
@@ -268,7 +293,8 @@ sous **Tout**, le × à côté du nom, sous le titre.
 
 ## Ouvrir la page d’un item
 
-Chaque item a sa propre page, avec son image en plus grand et les mêmes propriétés que sur sa carte.
+Chaque item a sa propre page, avec son image en plus grand et les mêmes propriétés que sur sa carte. Une galerie y
+montre toutes ses images, en plus grand aussi.
 
 1. Sur la carte de l’item, sélectionnez le bouton d’ouverture (les deux flèches), en bas à droite, avant l’horloge.
 2. Pour revenir, sélectionnez le nom de la liste au-dessus de l’image, comme **‹ Livres**. Vous retrouvez la liste comme
@@ -315,8 +341,8 @@ cet ordre, et garde le sien pour la prochaine fois.
 ## Filtrer une liste
 
 La page d’un type d’item a un filtre pour chaque propriété que les administrateurs ont choisi de rendre filtrable :
-habituellement toutes, sauf les **Texte long** et les **Lien**. Sans aucun filtre, la page n’a pas de **Filtres**.
-**Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
+habituellement toutes, sauf les **Texte long**, les **Lien** et les **Galerie**. Sans aucun filtre, la page n’a pas de
+**Filtres**. **Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
 
 1. Ouvrez [la page d’un type](#voir-les-items-dun-seul-type), comme **Livres**. Sur un ordinateur, les filtres sont à
    droite de la liste. Sur un téléphone ou une tablette, sélectionnez **Filtres**, sous le titre : ils s’ouvrent dans un
@@ -330,15 +356,15 @@ habituellement toutes, sauf les **Texte long** et les **Lien**. Sans aucun filtr
    | **Date** | **Exactement** une date, ou **Entre** deux. Choisissez à côté du nom de la propriété. **Exactement** trouve aussi les dates plus précises qu’elle contient : 1965 trouve août 1965, mais août 1965 ne trouve pas un livre qui indique seulement 1965. Avec **Entre**, les deux dates sont comprises, et vous pouvez en laisser une vide. Un item correspond alors quand une partie de sa date est dans la période : un livre de 1965 s’affiche à partir de mars 1965 |
    | **Oui/Non** | **Tout**, **Oui**, **Non** ou **Non défini** |
    | **Entité** | L’auteur, l’éditeur ou l’autre entité à trouver : écrivez une partie de son nom, puis sélectionnez-la |
-   | **Lien** | **Tout**, **Vide** ou **Rempli** |
+   | **Lien**, **Galerie** | **Tout**, **Vide** ou **Rempli** |
 
 3. Dans le panneau, sélectionnez le bouton qui indique combien d’items correspondent, comme **Afficher 3 livres**, pour
    revenir à la liste.
 
-Pour retirer un filtre, videz-le, ou choisissez **Tout** pour un **Oui/Non** ou un **Lien**. Sur un téléphone ou une
-tablette, chaque filtre actif a aussi une étiquette sous le titre de la page, comme « Année : à partir de 2000 » :
-sélectionnez son ×. **Tout effacer** les retire tous. Quand aucun item ne correspond, la page l’indique, comme « Aucun
-livre correspondant », avec le même bouton.
+Pour retirer un filtre, videz-le, ou choisissez **Tout** pour un **Oui/Non**, un **Lien** ou une **Galerie**. Sur un
+téléphone ou une tablette, chaque filtre actif a aussi une étiquette sous le titre de la page, comme « Année : à partir
+de 2000 » : sélectionnez son ×. **Tout effacer** les retire tous. Quand aucun item ne correspond, la page l’indique,
+comme « Aucun livre correspondant », avec le même bouton.
 
 ### Trouver les items à compléter
 
@@ -350,8 +376,8 @@ Pour trouver les items dont une propriété n’a pas de valeur, comme les livre
    ont une valeur, sélectionnez **Rempli** : un nombre `0` en est une.
 
 Pour filtrer de nouveau par valeur, choisissez une autre façon dans la même liste, comme **Contient**. Pour retirer le
-filtre, faites de même, ou sélectionnez **Tout effacer**. Un **Oui/Non** et un **Lien** n’ont pas de petite liste :
-choisissez **Non défini**, **Vide** ou **Rempli** dans leur champ.
+filtre, faites de même, ou sélectionnez **Tout effacer**. Un **Oui/Non**, un **Lien** et une **Galerie** n’ont pas de
+petite liste : choisissez **Non défini**, **Vide** ou **Rempli** dans leur champ.
 
 Une propriété **obligatoire** peut aussi être vide, dans un item enregistré avant qu’elle le soit.
 
@@ -406,14 +432,14 @@ Pour ajouter un item qui ressemble à un autre, comme le tome suivant d’une s�
 de nouveau.
 
 1. Sur la carte de l’item, sélectionnez **Copier**. Le formulaire d’un nouvel item s’ouvre, avec « Copié de Dune. » sous
-   son titre. Les valeurs et l’image y sont déjà.
+   son titre. Les valeurs, l’image et celles des galeries y sont déjà.
 2. Changez ce qui diffère. Vous pouvez aussi remplacer ou retirer l’[image](#ajouter-une-image), puis retrouver celle de
    l’original avec **Remettre l’image précédente**.
 3. Sélectionnez **Ajouter**, ou la flèche à côté pour [en ajouter plusieurs de
    suite](#ajouter-plusieurs-items-de-suite).
 
 Rien n’est ajouté avant : **Annuler** laisse votre collection comme elle était. L’original ne change jamais, et la copie
-a sa propre image : supprimer un des deux items laisse celle de l’autre en place.
+a ses propres images : supprimer un des deux items laisse celles de l’autre en place.
 
 Les valeurs sont vérifiées comme celles de tout nouvel item. Une valeur qui n’est plus acceptée doit être
 [corrigée](#corriger-une-valeur-refusée), et **Enregistrer malgré l’erreur** doit être coché de nouveau. Si l’original a
@@ -431,6 +457,8 @@ Les modifications sont regroupées par jour, de la plus récente à la plus anci
   texte, seuls les mots changés sont colorés, sauf s’il a été presque entièrement réécrit.
 - **Ajout** montre les valeurs de départ de l’item.
 - Une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même.
+- Une galerie indique combien d’images elle a gagnées et perdues, comme « 2 images ajoutées, 1 retirée ». Un nouvel
+  ordre seul ne figure pas dans l’historique.
 - **Par l’entremise de Claude**, sous une modification, signifie que vous l’avez faite avec cet [assistant
   IA](assistants.md).
 
@@ -447,8 +475,8 @@ d’activité ne les a plus. Un changement apporté au type d’item par un admi
    corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page, ou
-passez à la dernière de la liste si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
+L’item est retiré de votre collection, avec ses images. C’est irréversible. Vous restez à la même page, ou passez à la
+dernière de la liste si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
 
@@ -476,7 +504,8 @@ sélectionnez **Terminer** ou fermez l’onglet, ou quand vous vous déconnectez
 ### Modifier une propriété des items sélectionnés
 
 1. Sélectionnez **Modifier une propriété**.
-2. Choisissez la **Propriété**.
+2. Choisissez la **Propriété**. Une **Galerie** n’est pas dans la liste : changez les images de chaque item dans son
+   propre formulaire.
 3. Choisissez l’**Action** :
    - **Ajouter**, pour une propriété qui accepte plusieurs entités, comme les auteurs d’un livre : ajoute celles que
      vous choisissez après celles que chaque item a déjà. Un item qui les a toutes ne change pas. Quand la propriété

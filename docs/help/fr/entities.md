@@ -105,6 +105,9 @@ Contrairement à celle d’un item, l’image d’une entité est partagée : to
 retirer. Elle s’affiche dans le formulaire de l’entité et sur [sa page](#ouvrir-la-page-dune-entité), pas dans la liste
 ni sur les items qui utilisent l’entité.
 
+Un type peut aussi avoir des galeries, pour plusieurs images : voir [Ajouter plusieurs
+images](my-collection.md#ajouter-plusieurs-images). Elles sont partagées aussi, et s’affichent sur la page de l’entité.
+
 ## Quand le nom existe déjà
 
 Si la liste contient déjà une entité du même nom, Omnia demande une confirmation avant d’en ajouter une autre. Les
@@ -136,7 +139,8 @@ Pour ajouter une entité qui ressemble à une autre, partez d’une copie.
 1. Sur sa ligne, sélectionnez le bouton de copie (les deux feuilles). Sur un téléphone, sélectionnez les trois points,
    puis **Copier**.
 2. Le formulaire d’une nouvelle entité s’ouvre, avec « Copié de Frank Herbert. » sous son titre. Les valeurs y sont
-   déjà, ainsi que l’image quand le type en permet une. Changez ce qui diffère.
+   déjà, avec les images des galeries, ainsi que l’image de l’entité quand le type en permet une. Changez ce qui
+   diffère.
 3. Sélectionnez **Ajouter**. Si vous avez gardé le même nom, Omnia [demande une confirmation avant d’en ajouter une
    autre](#quand-le-nom-existe-déjà).
 
@@ -171,8 +175,8 @@ utilise ensuite l’entité conservée. Seuls les administrateurs qui gèrent le
 C’est irréversible. Avant de confirmer, sachez que :
 
 - l’entité conservée ne change pas. Ce que l’autre est seule à contenir, comme une biographie ou une image, est perdu.
-  Pour le garder, ajoutez-le d’abord à l’entité conservée, avec **Modifier**. La boîte de dialogue ne montre pas les
-  images;
+  Pour le garder, ajoutez-le d’abord à l’entité conservée, avec **Modifier**. La boîte de dialogue montre les
+  images des galeries, mais pas l’image principale;
 - les items de tout le monde changent, pas seulement les vôtres. La boîte de dialogue indique combien d’items et
   d’entités changeront;
 - un item qui avait les deux a une seule fois l’entité conservée, ou deux fois si chacune avait une valeur différente,
@@ -188,7 +192,7 @@ Ensuite, l’[historique](#voir-lhistorique-dune-entité) de l’entité conserv
 
 Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille), sur chaque ligne
 et sur la page de l’entité; sur un téléphone, pour une ligne, c’est **Supprimer**, sous les trois points.
-Sélectionnez-le, puis confirmez avec **Supprimer** : l’entité est retirée pour tout le monde, avec son image. C’est
+Sélectionnez-le, puis confirmez avec **Supprimer** : l’entité est retirée pour tout le monde, avec ses images. C’est
 irréversible. Depuis sa page, vous revenez à la liste de son type.
 
 Une entité que des items ou d’autres entités utilisent, même seulement comme valeur d’une autre, comme le personnage

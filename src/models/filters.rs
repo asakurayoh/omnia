@@ -185,7 +185,8 @@ impl Wanted {
                 | PropertyKind::Boolean
                 | PropertyKind::Date
                 | PropertyKind::Url
-                | PropertyKind::Entity,
+                | PropertyKind::Entity
+                | PropertyKind::Gallery,
                 _,
             ) => None,
         }

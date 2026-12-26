@@ -20,7 +20,16 @@ import { useFormats } from '@/hooks/use-formats';
 import { fieldChoices } from '@/lib/entity-fields';
 import { errorsUnder } from '@/lib/field-errors';
 import { type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
-import { type Board, boardOf, type Layout, type LayoutProperty, settleBoard, withFields } from '@/lib/item-layout';
+import {
+    type Board,
+    boardOf,
+    fitsArea,
+    type Layout,
+    type LayoutProperty,
+    reachable,
+    settleBoard,
+    withFields,
+} from '@/lib/item-layout';
 import { sampleTitleValues, withCardValues } from '@/lib/sample-values';
 import { cn } from '@/lib/utils';
 import type { EntityField, Gender, TypeHeader } from '@/types';
@@ -90,12 +99,13 @@ export function LayoutEditor({ value, onChange, properties, singular, gender, he
     const accepts =
         (place: Place) =>
         ({ id, type }: Draggable) => {
-            if (type !== 'property') return false;
-            if (!arrow.current) return true;
+            const kind = properties.find(({ key }) => key === id)?.kind;
+            if (type !== 'property' || !kind) return false;
+            if (!arrow.current) return fitsArea(place, kind);
 
             const from = describe.current.placeOf(id);
 
-            return !!from && !!moves[from][arrow.current]?.includes(place);
+            return !!from && reachable(moves, from, arrow.current, kind).includes(place);
         };
 
     useEscapeCancelsDrag(dragging);

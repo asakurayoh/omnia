@@ -96,8 +96,17 @@ describe('typesLosingDisplay', () => {
     it('finds the types whose card shows fields of other entities', () => {
         const fields = { 'books-year': [{ property: 'country', prefix: '', suffix: '', secondary: false }] };
         const linking = sharedPartOf({ ...year, kind: 'entity', entity_type_id: 'people' });
-        const card = [{ ...types[1], properties: [own], layout: { fields } }];
+        const card = [{ ...types[1], properties: [own], layout: { areas: { left: ['books-year'] }, fields } }];
 
         expect(typesLosingDisplay(card, year.id, linking, fieldChoices([])).length).toBe(1);
+    });
+
+    it('finds the types whose card has it in a column, once it is a gallery', () => {
+        const gallery = sharedPartOf({ ...year, kind: 'gallery' });
+        const losing = (areas: Record<string, string[]>) =>
+            typesLosingDisplay([{ ...types[1], layout: { areas, fields: {} } }], year.id, gallery, fieldChoices([]));
+
+        expect(losing({ left: ['films-year'], wide: [] }).length).toBe(1);
+        expect(losing({ left: [], wide: ['films-year'] }).length).toBe(0);
     });
 });

@@ -169,7 +169,8 @@ fn part_of(kind: PropertyKind, value: &Value, linked: &SortTitles) -> Option<Str
             | PropertyKind::Number
             | PropertyKind::Boolean
             | PropertyKind::Date
-            | PropertyKind::Url,
+            | PropertyKind::Url
+            | PropertyKind::Gallery,
             _,
         ) => None,
     }

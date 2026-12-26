@@ -11,6 +11,7 @@ import {
     withoutEmptyTemplates,
 } from '@/components/types/header-editor';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
+import { DeleteGalleriesDialog } from '@/components/types/delete-galleries-dialog';
 import { DeleteLinkValuesDialog } from '@/components/types/delete-link-values-dialog';
 import { RemoveFieldsDialog } from '@/components/types/remove-fields-dialog';
 import { SortTitleEditor, type SortTitleDraft } from '@/components/types/sort-title-editor';
@@ -24,6 +25,7 @@ import { useForm } from '@/hooks/use-form';
 import { useRetained } from '@/hooks/use-retained';
 import { useShake } from '@/hooks/use-shake';
 import { useTranslation } from '@/lib/i18n';
+import { type DeletedGallery, deletedGalleries } from '@/lib/deleted-galleries';
 import { fieldsLeavingTypes } from '@/lib/entity-fields';
 import { clearErrorsUnder, same } from '@/lib/field-errors';
 import { defaultTemplates, withOwnType } from '@/lib/item-header';
@@ -153,6 +155,16 @@ export function EditPropertiesDialog({
     );
 }
 
+/** What saving the properties takes away, once the user accepted it. */
+type AcceptedLosses = {
+    /** The values associated with entities. */
+    values?: LostValues[];
+    /** The galleries, with their images. */
+    galleries?: DeletedGallery[];
+    /** The properties that leave the types that show them. */
+    removed?: Property[];
+};
+
 function PropertiesForm({
     type,
     valueCounts,
@@ -173,34 +185,40 @@ function PropertiesForm({
     const [toDelete, setToDelete] = useState<LostValues[] | null>(null);
     /** The properties that saving would take out of the types that show them, while the dialog asks about them. */
     const [toRemove, setToRemove] = useState<Property[] | null>(null);
-    /** The values already accepted to be deleted, while the dialog asks about the properties. */
-    const [acceptedValues, setAcceptedValues] = useState<LostValues[]>([]);
-    /** The properties already accepted to leave the types, while the dialog asks again about the values. */
-    const [acceptedRemovals, setAcceptedRemovals] = useState<Property[]>([]);
+    /** The images that saving would delete with their galleries, while the dialog asks about them. */
+    const [toDeleteImages, setToDeleteImages] = useState<DeletedGallery[] | null>(null);
+    /** What is already accepted, while a dialog asks about something else. */
+    const [accepted, setAccepted] = useState<AcceptedLosses>({});
     const lostWith = (counts?: Record<string, number>) =>
         lostValues(type.properties, properties, { ...links?.linkValueCounts, ...counts });
+    const deletedWith = (counts?: Record<string, number>) =>
+        deletedGalleries(type.properties, properties, { ...links?.imageCounts, ...counts });
 
-    const save = (accepted: LostValues[] = [], removed: Property[] = []) => {
+    const save = (losses: AcceptedLosses = {}) => {
+        const { values = [], galleries = [], removed = [] } = losses;
+        const counted = (deletions: { property: Property; count: number }[]) =>
+            deletions.map(({ property, count }) => ({ property: property.id, count }));
+        setAccepted(losses);
         form.transform((data) => ({
             properties: propertyFields(data.properties),
-            ...(accepted.length > 0
-                ? { delete_values: accepted.map(({ property, count }) => ({ property: property.id, count })) }
-                : {}),
+            ...(values.length > 0 ? { delete_values: counted(values) } : {}),
+            ...(galleries.length > 0 ? { delete_images: counted(galleries) } : {}),
             ...(removed.length > 0 ? { remove_fields: removed.map(({ id }) => id) } : {}),
         }));
         form.put(`${path}/${type.id}/properties`, {
             onSuccess: onSaved,
             onError: (errors) => {
-                // Items or entities got such values since the page loaded, or since the confirmation: it asks with the
-                // server's numbers, and nothing in the form is wrong.
+                // Items or entities got such values or images since the page loaded, or since the confirmation, or
+                // nothing asked about them yet: it asks with the server's numbers, and nothing in the form is wrong.
                 const refused = refusedCounts(errors);
+                const refusedImages = refusedCounts(errors, 'images');
                 // Types show such a field since: the page has just received their names.
                 const shown = type.properties.filter(({ id }) => `shown_fields.${id}` in errors);
                 if (Object.keys(refused).length > 0) {
-                    setAcceptedRemovals(removed);
                     setToDelete(lostWith(refused));
+                } else if (Object.keys(refusedImages).length > 0) {
+                    setToDeleteImages(deletedWith(refusedImages));
                 } else if (shown.length > 0) {
-                    setAcceptedValues(accepted);
                     setToRemove([...removed, ...shown]);
                 } else {
                     shake();
@@ -219,11 +237,12 @@ function PropertiesForm({
         }
 
         const lost = lostWith();
-        setAcceptedValues([]);
-        setAcceptedRemovals([]);
+        const deleted = deletedWith();
+        setAccepted({});
         const leaving = fieldsLeavingTypes(type.properties, properties, showingTypes);
-        // The server then asks about the properties too, if it must.
+        // The server then asks about the others too, if it must.
         if (lost.length > 0) setToDelete(lost);
+        else if (deleted.length > 0) setToDeleteImages(deleted);
         else if (leaving.length > 0) setToRemove(leaving);
         else save();
     };
@@ -259,12 +278,17 @@ function PropertiesForm({
                 lost={toDelete}
                 type={type}
                 onClose={() => setToDelete(null)}
-                onConfirm={() => save(toDelete ?? [], acceptedRemovals)}
+                onConfirm={() => save({ ...accepted, values: toDelete ?? [] })}
+            />
+            <DeleteGalleriesDialog
+                deleted={toDeleteImages}
+                onClose={() => setToDeleteImages(null)}
+                onConfirm={() => save({ ...accepted, galleries: toDeleteImages ?? [] })}
             />
             <RemoveFieldsDialog
                 leaving={toRemove}
                 onClose={() => setToRemove(null)}
-                onConfirm={() => save(acceptedValues, toRemove ?? [])}
+                onConfirm={() => save({ ...accepted, removed: toRemove ?? [] })}
             />
         </form>
     );

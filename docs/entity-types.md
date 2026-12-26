@@ -46,7 +46,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 
 | Action | Route | Handler |
 | --- | --- | --- |
-| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), those with dates of each [precision](item-types.md#precision-of-a-date) (`dateEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
+| The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), those with dates of each [precision](item-types.md#precision-of-a-date) (`dateEntityCounts`), the number of images in each [gallery](item-types.md#deleting-a-gallery) (`galleryImageCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
 | Rename a type, and give its entities an image and a page or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
@@ -59,9 +59,9 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 They behave like the item types' ([creating](item-types.md#creating-a-type), [editing](item-types.md#editing-a-type),
 [header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
 count where items do: a property they have a value for [can't be deleted, nor change kind or entity
-type](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
-change of the header, of the sort title or of the format of a property also gives the entities, and what shows them,
-their new [titles](entities.md#the-title).
+type](item-types.md#when-items-use-a-property), but for the deletion of a [gallery](item-types.md#deleting-a-gallery),
+and the confirmation of a deletion says how many go with the type. A change of the header, of the sort title or of the
+format of a property also gives the entities, and what shows them, their new [titles](entities.md#the-title).
 
 ## Properties that link to entities
 
@@ -154,8 +154,9 @@ Turning it off deletes the images of the type's entities (`actions::entity_types
    an image for Authors?”. It takes the number from `imageCounts`, or from the refusal when an image was added since the
    page loaded. **Cancel** goes back to the form as it was.
 3. **Turn off and delete** sends the same request with the number that the dialog showed, like `delete_images: 3`. The
-   option and `entities.image` change in one transaction, then the files are deleted. When there are more images by
-   then, the request is refused again, and the same dialog opens with the new number.
+   option and `entities.image` change in one transaction, then the files are deleted. The
+   [galleries](images.md#galleries) stay: they are properties of the type. When there are more images by then, the
+   request is refused again, and the same dialog opens with the new number.
 
 The number says how many images are deleted, not which ones: when one was removed and another added, nothing is asked
 again.
@@ -208,9 +209,9 @@ turns into ids:
 | Fields for a property that isn't placed, or that the header would refuse | `layout.fields.{slug}…` | As for an [item type](item-types.md#validation-1) |
 
 `EntityCardContent` (`resources/js/components/entities/entity-card.tsx`) renders a card: the title and subtitle, then
-the listed properties that have a value, in order. A long text goes under its label, the others beside theirs. The card
-has no type badge, since a page shows a single type. Only the previews of the **Header** and **Layout** steps show a
-card: the [page of a type](entities.md#the-page-of-a-type) is a table. The [page of an
+the listed properties that have a value, in order. A long text and a gallery go under their label, the others beside
+theirs. The card has no type badge, since a page shows a single type. Only the previews of the **Header** and **Layout**
+steps show a card: the [page of a type](entities.md#the-page-of-a-type) is a table. The [page of an
 entity](entities.md#the-page-of-an-entity) shows the same properties (`EntityProperties`).
 
 ## The interface
@@ -228,7 +229,7 @@ is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the c
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
 | `recordOptions` | Whether the definition has [**Allow an image**](#allowing-an-image) and [**Dedicated page**](#a-dedicated-page): for entity types only |
-| `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property |
+| `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property, and the number of images in each gallery |
 | `sharing` | For item types only, the [shared properties](item-types.md#shared-properties), and the item types to tell which use each. Without it, nothing about sharing shows |
 | `showingTypes` | For entity types only, the names of the types that [show each property](#properties-shown-by-other-types) |
 

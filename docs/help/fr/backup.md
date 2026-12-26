@@ -11,10 +11,10 @@ Sauvegardez les trois, et vous pourrez reconstruire Omnia sur n’importe quel s
 
 - **La base de données** contient les utilisateurs, les paramètres, les types d’items et leurs items, les types
   d’entités et leurs entités, et le journal d’activité.
-- **Les images** des items, des entités et des profils des utilisateurs sont des fichiers, dans
-  `storage/app/private/images/`.
-- **Le fichier `.env`** contient les réglages du serveur, surtout `APP_KEY`. Sans cette clé, Omnia ne peut plus lire
-  les secrets enregistrés dans les paramètres, comme le code secret du client Google, et tout le monde est déconnecté.
+- **Les images** des items, des entités et des profils des utilisateurs, celles des galeries comprises, sont des
+  fichiers, dans `storage/app/private/images/`.
+- **Le fichier `.env`** contient les réglages du serveur, surtout `APP_KEY`. Sans cette clé, Omnia ne peut plus lire les
+  secrets enregistrés dans les paramètres, comme le code secret du client Google, et tout le monde est déconnecté.
 
 Vous n’avez pas besoin du programme, ni de `public/` ou de `resources/views/` : compilez-les de nouveau à partir du
 code source (voir [Installer Omnia sur un serveur](install.md#1-compiler-omnia)). Rien d’autre dans `storage/`

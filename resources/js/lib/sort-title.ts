@@ -33,6 +33,7 @@ export function fitsSortTitle({
             return !multiple && !links_to_own_type;
         case 'long_text':
         case 'url':
+        case 'gallery':
             return false;
     }
 }

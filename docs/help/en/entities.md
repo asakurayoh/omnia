@@ -98,6 +98,9 @@ it as an item’s, which works the same way: see [Add an image](my-collection.md
 Unlike an item’s, an entity’s image is shared: everyone can see it, replace it or remove it. It shows in the entity’s
 form and on [its page](#open-the-page-of-an-entity), not in the list nor on the items that use the entity.
 
+A type can also have galleries, for several images: see [Add several images](my-collection.md#add-several-images). They
+are shared too, and show on the entity’s page.
+
 ## When the name already exists
 
 If the list already has an entity with the same name, Omnia asks before it adds another. Capitals, accents and extra
@@ -124,8 +127,8 @@ from it, theirs changes at once.
 To add an entity that looks like another one, start from a copy.
 
 1. On its row, select the copy button (the two sheets). On a phone, select the three dots, then **Copy**.
-2. The form of a new entity opens, with “Copied from Frank Herbert.” under its title. Its values are filled in, and its
-   image when the type allows one. Change what differs.
+2. The form of a new entity opens, with “Copied from Frank Herbert.” under its title. Its values are filled in, with the
+   images of its galleries, and its own image when the type allows one. Change what differs.
 3. Select **Add**. If you kept the same name, Omnia [asks before it adds another](#when-the-name-already-exists).
 
 Nothing is added before that, and the original never changes. A value or an image can be refused, as in the copy of an
@@ -158,7 +161,8 @@ manage entity types can do it.
 This can’t be undone. Before you confirm, know that:
 
 - the entity kept doesn’t change. What only the other one has, like a biography or an image, is lost. To save
-  it, first add it to the entity kept, with **Edit**. The dialog doesn’t show images;
+  it, first add it to the entity kept, with **Edit**. The dialog shows the images of the galleries, but not the main
+  image;
 - everyone’s items change, not only yours. The dialog says how many items and entities will;
 - an item that had both has the one kept once, or twice when each had a different value, like an actor’s two roles;
 - the [views](my-collection.md#save-your-filters-as-a-view) that filter by the other one then filter by the one kept;
@@ -170,7 +174,7 @@ The [history](#see-the-history-of-an-entity) of the entity kept then says “Mer
 
 Only administrators, who manage entity types, have the delete button (the bin), on each row and on the page of the
 entity; on a phone, for a row, it’s **Delete**, under the three dots. Select it, then confirm with **Delete**: the
-entity is removed for everyone, with its image. This can’t be undone. From its page, you go back to the list of its
+entity is removed for everyone, with its images. This can’t be undone. From its page, you go back to the list of its
 type.
 
 An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be

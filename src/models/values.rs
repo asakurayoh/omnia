@@ -9,7 +9,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityDraft;
 
-use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind, TypeProperty};
+use crate::models::{Formats, Gender, Link, LinkValue, PartialDate, PropertyKind, TypeProperty, User};
 
 /// The values of an item or an entity, keyed by property id. Empty values are left out; `0` and `false` are values.
 pub type PropertyValues = BTreeMap<Ulid, Value>;
@@ -22,13 +22,29 @@ pub struct SentValues {
     /// The values to save even if they aren't in the format of their property: its id, or `<property id>.<row>` for a
     /// value associated with an entity. Any other error still refuses them.
     pub accepted: HashSet<String>,
+    /// The id of the user who sends them, the only one whose images just sent a gallery can take; none without them.
+    pub sender: Option<u64>,
+    /// The item or the entity, by id, whose galleries they copy images of: one that the user can see, of the same type.
+    pub copied_from: Option<Ulid>,
+}
+
+impl SentValues {
+    pub fn by(mut self, sender: &User) -> Self {
+        self.sender = Some(sender.id);
+        self
+    }
+
+    pub fn copied_from(mut self, original: Option<Ulid>) -> Self {
+        self.copied_from = original;
+        self
+    }
 }
 
 impl From<HashMap<String, Value>> for SentValues {
     fn from(fields: HashMap<String, Value>) -> Self {
         Self {
             fields,
-            accepted: HashSet::new(),
+            ..Self::default()
         }
     }
 }

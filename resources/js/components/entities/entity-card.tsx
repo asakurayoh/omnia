@@ -7,7 +7,8 @@ import type { TypeHeader } from '@/types';
 
 /**
  * What a card shows of an entity: its title and subtitle from its type's header, then the properties its type's layout
- * lists, those with a value, in the list's order. A long text goes under its label, the others beside theirs. Without a
+ * lists, those with a value, in the list's order. A long text and a gallery go under their label, the others beside
+ * theirs. Without a
  * badge for its type, since a page shows a single one. Properties are referenced by the keys of `titleValues` and
  * `values`.
  */
@@ -39,11 +40,14 @@ export function EntityProperties({
     layout,
     properties,
     values,
+    large,
     className,
 }: {
     layout: string[];
     properties: Pick<LayoutProperty, 'key' | 'label' | 'kind'>[];
     values: CardValues;
+    /** On the page of the entity, which shows every image of a gallery, larger. */
+    large?: boolean;
     className?: string;
 }) {
     const shown = shownProperties(layout, values).flatMap(
@@ -56,11 +60,15 @@ export function EntityProperties({
             {shown.map(({ key, label, kind }) => (
                 <div
                     key={key}
-                    className={kind === 'long_text' ? 'col-span-2 flex flex-col gap-1 not-first:mt-1.5' : 'contents'}
+                    className={
+                        kind === 'long_text' || kind === 'gallery'
+                            ? 'col-span-2 flex flex-col gap-1 not-first:mt-1.5 not-last:mb-1.5'
+                            : 'contents'
+                    }
                 >
                     <dt className="text-muted-foreground">{label}</dt>
                     <dd className="break-words whitespace-pre-line">
-                        <ShownValue value={values[key]} />
+                        <ShownValue value={values[key]} large={large} />
                     </dd>
                 </div>
             ))}

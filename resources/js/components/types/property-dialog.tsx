@@ -3,6 +3,7 @@ import {
     CalendarIcon,
     GlobeIcon,
     HashIcon,
+    ImagesIcon,
     InfoIcon,
     LinkIcon,
     type LucideIcon,
@@ -63,11 +64,13 @@ export const propertyKinds: KindOption[] = [
     { kind: 'date', icon: CalendarIcon, label: 'properties.kind_date', hint: 'properties.kind_date_hint' },
     { kind: 'url', icon: GlobeIcon, label: 'properties.kind_url', hint: 'properties.kind_url_hint' },
     { kind: 'entity', icon: LinkIcon, label: 'properties.kind_entity', hint: 'properties.kind_entity_hint' },
+    { kind: 'gallery', icon: ImagesIcon, label: 'properties.kind_gallery', hint: 'properties.kind_gallery_hint' },
 ];
 
-/** What can be associated with an entity: anything but a long text or a web address. */
+/** What can be associated with an entity: anything but a long text, a web address or a gallery. */
 const linkValueKinds = propertyKinds.filter(
-    (option): option is KindOption<LinkValueKind> => option.kind !== 'long_text' && option.kind !== 'url',
+    (option): option is KindOption<LinkValueKind> =>
+        option.kind !== 'long_text' && option.kind !== 'url' && option.kind !== 'gallery',
 );
 
 /** The kind's option, its icon and its label. */

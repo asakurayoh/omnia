@@ -11,10 +11,11 @@ use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
 use app::actions::items::{PropertyAction, PropertyEdit};
-use app::actions::{activity_log, assistants, entities, entity_types, item_types, items};
+use app::actions::{activity_log, assistants, entities, entity_types, galleries, item_types, items};
 use app::models::{
-    Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item, ItemType,
-    PropertyKind, PropertyRules, PropertyValues, SavedView, Setting, TextFormat, User,
+    AcceptedDeletion, Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item,
+    ItemType, PropertyFields, PropertyKind, PropertyRules, PropertyValues, SavedView, SentImage, SentValues, Setting,
+    TextFormat, User,
 };
 use app::support::tokens;
 use app::testing::{
@@ -80,6 +81,10 @@ fn merged_views() -> Application {
 
 fn isbns() -> Application {
     app::testing::committing("isbns")
+}
+
+fn sent_images() -> Application {
+    app::testing::committing("sent_images")
 }
 
 fn copies() -> Application {
@@ -1057,6 +1062,126 @@ async fn a_view_saved_during_a_merge_never_keeps_the_entity_deleted(app: Applica
         }
     }
     assert!(SavedView::query().count().await? > 0, "every view was refused");
+
+    Ok(())
+}
+
+/// The folders of the images on the disk, and those that an item has or that still wait for one: always the same.
+async fn image_folders() -> laravel::Result<(BTreeSet<String>, BTreeSet<String>)> {
+    let on_disk = image_files()
+        .await?
+        .iter()
+        .filter_map(|file| Some(file.split('/').nth(1)?.to_owned()))
+        .collect();
+    let mut known: BTreeSet<String> = Item::query()
+        .get()
+        .await?
+        .iter()
+        .flat_map(|item| item.images().map(|image| image.id.to_string()).collect::<Vec<_>>())
+        .collect();
+    known.extend(SentImage::query().get().await?.iter().map(|sent| sent.id.to_string()));
+
+    Ok((on_disk, known))
+}
+
+#[laravel::test(app = sent_images)]
+async fn an_image_sent_goes_to_a_single_gallery_and_none_loses_nor_leaves_its_files(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    app.command("migrate:fresh --force").await.assert_successful();
+    let user = User::factory().create().await?;
+    let mut contents = Cursor::new(Vec::new());
+    RgbImage::new(8, 8).write_to(&mut contents, ImageFormat::Png)?;
+    let contents = contents.into_inner();
+
+    for round in 0..ROUNDS {
+        let keeps_gallery = round % 2 == 0;
+        let mut item_type = ItemType::factory().create().await?;
+        let photos = create!(item_type.properties() {
+            label: "Photos",
+            slug: "photos",
+            kind: PropertyKind::Gallery,
+            required: false,
+            position: 0,
+        })
+        .await?;
+        let title: PropertyFields =
+            serde_json::from_value(json!({ "label": "Title", "slug": "title", "kind": "text" }))?;
+        let with = |ids: Vec<Ulid>| SentValues::from(HashMap::from([(photos.id.to_string(), json!(ids))])).by(&user);
+        let send = async || Ok::<_, laravel::Error>(galleries::send(&user, contents.clone()).await?.id);
+        let (first, second, third) = (send().await?, send().await?, send().await?);
+        let item = as_console(items::create(
+            &user,
+            item_type.id,
+            with(vec![first]),
+            ImageChange::Keep,
+            None,
+        ))
+        .await?;
+        // Old enough to be deleted at any time.
+        update!(SentImage::query().filter(SentImage::id.eq(third)) { created_at: laravel::now() - 2.days() }).await?;
+
+        let (mut edited, mut edited_too) = (item.clone(), item.clone());
+        let accepted: Vec<AcceptedDeletion> = serde_json::from_value(json!([{ "property": photos.id, "count": 9 }]))?;
+        let (one, other, created, pruned, deleted) = timeout(
+            30.seconds(),
+            Box::pin(async {
+                join!(
+                    as_console(items::update(&mut edited, with(vec![second, first]), ImageChange::Keep)),
+                    as_console(items::update(
+                        &mut edited_too,
+                        with(vec![third, second]),
+                        ImageChange::Keep
+                    )),
+                    as_console(items::create(
+                        &user,
+                        item_type.id,
+                        with(vec![third, second]),
+                        ImageChange::Keep,
+                        None
+                    )),
+                    galleries::prune(),
+                    as_console(async {
+                        if keeps_gallery {
+                            return Ok(());
+                        }
+                        // Later each time, so that it falls at every step of the saves.
+                        sleep((round * 2).milliseconds()).await;
+                        item_types::replace_properties(&mut item_type, vec![title], &[], &accepted).await
+                    }),
+                )
+            }),
+        )
+        .await
+        .expect("no change waits forever for another");
+        pruned?;
+        deleted?;
+        for refused in [one.err(), other.err(), created.err()].into_iter().flatten() {
+            let refused = format!("{refused:?}");
+            assert!(
+                refused.contains("errors.image_gone") || refused.contains("errors.invalid"),
+                "{refused}"
+            );
+        }
+
+        let (on_disk, known) = image_folders().await?;
+        assert_eq!(on_disk, known);
+        let mut saved: Vec<Ulid> = Item::query()
+            .get()
+            .await?
+            .iter()
+            .flat_map(|item| item.images().map(|image| image.id).collect::<Vec<_>>())
+            .collect();
+        assert_eq!(saved.is_empty(), !keeps_gallery);
+        let count = saved.len();
+        saved.sort();
+        saved.dedup();
+        assert_eq!(saved.len(), count, "no image is in two galleries");
+        as_console(item_types::delete(item_type)).await?;
+        SentImage::query().delete().await?;
+        app::actions::images::delete_all().await?;
+    }
 
     Ok(())
 }

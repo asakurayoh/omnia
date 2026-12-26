@@ -13,12 +13,13 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::filters::{containing, indexed, narrowed};
+use crate::models::gallery::values_for_page;
 use crate::models::rules::searched_number;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     EntityType, EntityTypeProperty, Formats, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, Merge,
-    PropertyFilters, PropertyUses, PropertyValues, SortOrder, User, entity_ids, permissions, records, shown_values,
-    values,
+    PropertyFilters, PropertyUses, PropertyValues, SortOrder, User, entity_ids, gallery_images, permissions, records,
+    shown_values, values,
 };
 
 /// The most entities offered at once for a property.
@@ -30,6 +31,7 @@ const OPTIONS: u64 = 20;
 pub struct Entity {
     pub id: Ulid,
     pub entity_type_id: Ulid,
+    #[serde(serialize_with = "values_for_page")]
     pub values: Json<PropertyValues>,
     /// The title its type's header gives it (`Titles`), which finds duplicates; `None` when it's untitled. The page
     /// renders its own.
@@ -49,6 +51,11 @@ pub struct Entity {
 }
 
 impl Entity {
+    /// Its image, then those of its galleries.
+    pub fn images(&self) -> impl Iterator<Item = Image> {
+        self.image.iter().cloned().chain(gallery_images(&self.values))
+    }
+
     /// A page of the type's entities that match the `filters`, in this `order`. The links to its other pages keep both.
     pub async fn of(
         entity_type: &EntityType,
@@ -250,15 +257,16 @@ impl Entity {
         .await
     }
 
-    /// The entities with an image, with their type; read a page at a time.
-    pub fn with_image() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
+    /// The entities with an image, or one in a gallery, with their type; read a page at a time.
+    pub fn with_images() -> impl Stream<Item = laravel::Result<Self>> + Send + Unpin {
         Self::query()
             .with(Self::entity_type)
-            .filter(Self::image.is_not_null())
+            .filter(Self::image.is_not_null() | records::ENTITIES.has_gallery())
             .lazy_by_id(100)
     }
 
-    /// The images of the type's entities, which can't change until the end of the transaction.
+    /// The images of the type's entities, but for those of their galleries, which can't change until the end of the
+    /// transaction.
     pub async fn hold_images_of(entity_type: Ulid) -> laravel::Result<Vec<Image>> {
         let entities = Self::query()
             .filter(Self::entity_type_id.eq(entity_type))
@@ -269,6 +277,11 @@ impl Entity {
             .await?;
 
         Ok(entities.into_iter().filter_map(|entity| entity.image).collect())
+    }
+
+    /// The images of the galleries of the type's entities.
+    pub async fn gallery_images_of(entity_type: Ulid) -> laravel::Result<Vec<Image>> {
+        records::ENTITIES.gallery_images(entity_type, None).await
     }
 
     /// Take the image of each of the type's entities away. The activity log has their number, in the entry of the type,

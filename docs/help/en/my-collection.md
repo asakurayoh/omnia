@@ -82,6 +82,7 @@ Each field depends on the type of its property:
 | **Number** | A number | A whole number, like `1965`: no decimals |
 | **Date** | A button that opens the choice of the date | A year, a month or a day, or only the one that the property asks for (see [Choose a date](#choose-a-date)) |
 | **Link** | **Address**, and **Text to show** | An `http` or `https` address of up to 2,048 characters, and an optional text of up to 255 (see [Add a web address](#add-a-web-address)) |
+| **Gallery** | The images, then an **Add** box | Several images, up to the number beside the name of the property (see [Add several images](#add-several-images)) |
 | **Entity** | A list to choose from, with a **+** button | One entity, or several when the property allows it (see [Choose an author, a publisher or another entity](#choose-an-author-a-publisher-or-another-entity)) |
 | **Yes/No** | **Not set**, **Yes** and **No** | Leave it on **Not set** when it doesn’t apply or you don’t know. When the property is required, only **Yes** and **No** are offered, and one must be chosen |
 
@@ -151,6 +152,27 @@ previous image** (the curved arrow). It works even after several replacements, a
 Only you can see the images of your items. Omnia keeps the file as you sent it, with what it may hold, like the place
 where a photo was taken, but shows only smaller copies without that information.
 
+### Add several images
+
+When an item type has a **Gallery** property, like **Photos**, its form has a place for several images, apart from the
+item’s own. The number beside its name, like “5 of 10”, says how many it has and how many it can have.
+
+1. Select **Add**, then choose one or several images. On a computer, you can also drop them on the gallery: dropped
+   anywhere else on the form, an image becomes the item’s own.
+2. Each image is sent as soon as you choose it, with a bar that shows its progress. **Add** and **Save** wait for the last
+   one.
+3. To change the order, drag an image to its place. On a touch screen, hold it first, then drag. With the keyboard, move
+   to an image with Tab, press Space or Enter to pick it up, move it with the arrow keys, then press Space or Enter to
+   drop it, or Escape to cancel.
+4. To take an image away, select its ×.
+
+Nothing changes on the item until you select **Add** or **Save**. When an image is refused, a message under the gallery
+names it and says why, and the others are added. Images over the maximum are refused the same way. The images accepted
+are the same as for [the item’s own](#add-an-image).
+
+If you leave the form open for more than a day, the images you added may no longer be there when you save: remove those
+that are marked in red, then add them again.
+
 ## Choose an author, a publisher or another entity
 
 Some fields link the item to [entities](entities.md), like the authors of a book. Everyone shares them, so you choose
@@ -196,13 +218,14 @@ Items show one card each, starting with the last one added, unless you [sort the
 shows:
 
 - the item’s image, whole, at the left, or a grey rectangle when it has none;
-- the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses
-  which properties make them, and skips those that are empty; when it has nothing to show, the card says “Untitled
-  book”;
+- the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses which
+  properties make them, and skips those that are empty; when it has nothing to show, the card says “Untitled book”;
 - the name of its item type, like **Book**, next to the title, on **All** only;
 - under them, the properties its item type places on the card, each with its label: two columns side by side, like
-  “Publisher: Chilton Books” and “Read: Yes”, then longer values across the card, like a summary, the label above.
-  Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
+  “Publisher: Chilton Books” and “Read: Yes”, then longer values across the card, like a summary, the label above. Empty
+  properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack;
+- the images of a gallery, in a single row, at the end of which a number like **+6** counts those that don’t fit. Select
+  it to show them all in place.
 
 To see an item on its own, with a larger image, [open its page](#open-the-page-of-an-item).
 
@@ -248,7 +271,8 @@ beside the name under the title.
 
 ## Open the page of an item
 
-Each item has its own page, with its image in a larger size and the same properties as its card.
+Each item has its own page, with its image in a larger size and the same properties as its card. A gallery shows all its
+images there, larger too.
 
 1. On the item’s card, select the open button (the two arrows), at the bottom right, before the clock.
 2. To go back, select the name of the list above the image, like **‹ Books**. You find the list as you left it, with its
@@ -292,8 +316,8 @@ time.
 ## Filter a list
 
 The page of an item type has a filter for each property that the administrators chose to filter by: usually every one
-but the **Long text** and **Link** ones. Without any filter, the page has no **Filters**. **All** never has any, since
-the types don’t have the same properties.
+but the **Long text**, **Link** and **Gallery** ones. Without any filter, the page has no **Filters**. **All** never has
+any, since the types don’t have the same properties.
 
 1. Open [the page of a type](#see-the-items-of-one-type), like **Books**. On a computer, the filters are at the right of
    the list. On a phone or a tablet, select **Filters**, under the title: they open in a panel.
@@ -306,13 +330,13 @@ the types don’t have the same properties.
    | **Date** | **Exactly** one date, or **Between** two. Choose which beside the property’s name. **Exactly** also finds the more precise dates in it: 1965 finds August 1965, but August 1965 doesn’t find a book that only says 1965. With **Between**, both dates are included, and you can leave one empty. An item then matches when any part of its date is in the period: a book from 1965 shows from March 1965 |
    | **Yes/No** | **All**, **Yes**, **No** or **Not set** |
    | **Entity** | The author, publisher or other entity to find: type a part of its name, then select it |
-   | **Link** | **All**, **Empty** or **Filled** |
+   | **Link**, **Gallery** | **All**, **Empty** or **Filled** |
 
 3. In the panel, select the button that says how many items match, like **Show 3 books**, to go back to the list.
 
-To remove a filter, empty it, or choose **All** for a **Yes/No** or a **Link**. On a phone or a tablet, each active
-filter also has a label under the page’s title, like “Year: from 2000”: select its ×. **Clear all** removes them all.
-When no item matches, the page says so, like “No matching books”, with the same button.
+To remove a filter, empty it, or choose **All** for a **Yes/No**, a **Link** or a **Gallery**. On a phone or a tablet,
+each active filter also has a label under the page’s title, like “Year: from 2000”: select its ×. **Clear all** removes
+them all. When no item matches, the page says so, like “No matching books”, with the same button.
 
 ### Find the items left to complete
 
@@ -324,8 +348,8 @@ To find the items where a property has no value, like the books without a publis
    select **Filled**: a number `0` counts as one.
 
 To filter by a value again, choose another way in the same list, like **Contains**. To remove the filter, do the same,
-or select **Clear all**. A **Yes/No** and a **Link** have no small list: choose **Not set**, **Empty** or **Filled** in
-their field.
+or select **Clear all**. A **Yes/No**, a **Link** and a **Gallery** have no small list: choose **Not set**, **Empty** or
+**Filled** in their field.
 
 A **required** property can be empty too, on an item saved before the property was required.
 
@@ -377,13 +401,13 @@ To add an item that looks like one you have, like the next volume of a series, c
 again.
 
 1. On the item’s card, select **Copy**. The form of a new item opens, with “Copied from Dune.” under its title. The
-   values and the image are already filled in.
+   values, the image and those of the galleries are already filled in.
 2. Change what differs. You can also replace or remove the [image](#add-an-image), then get the original’s back with
    **Restore the previous image**.
 3. Select **Add**, or the arrow beside it to [add several in a row](#add-several-in-a-row).
 
 Nothing is added before that: **Cancel** leaves your collection as it was. The original never changes, and the copy has
-its own image: deleting one item leaves the other’s in place.
+its own images: deleting one item leaves the other’s in place.
 
 The values are checked like those of any new item. One that is no longer accepted has to be
 [corrected](#correct-a-value-that-is-refused), and **Save despite this error** has to be checked again. If the original
@@ -401,6 +425,8 @@ The changes are grouped by day, newest first:
   words that changed are colored, unless almost all of it was rewritten.
 - **Added** shows the values the item started with.
 - An image shows as **Added**, **Replaced** or **Removed**, without the image itself.
+- A gallery shows how many images it gained and lost, like “2 images added, 1 removed”. A new order alone isn’t in the
+  history.
 - **Through Claude**, under a change, means that you made it with that [AI assistant](assistants.md).
 
 When there are many changes, select **Show more**, at the bottom, for the older ones. The history can’t bring back an
@@ -415,8 +441,8 @@ an administrator makes to the item type doesn’t show in it.
 1. On the item’s card or on [its page](#open-the-page-of-an-item), select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection, with its image. This can’t be undone. You stay on the same page,
-or go to the last one of the list if that was its only item. From the item’s page, you go back to the list.
+The item is removed from your collection, with its images. This can’t be undone. You stay on the same page, or go to the
+last one of the list if that was its only item. From the item’s page, you go back to the list.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.
 
@@ -442,7 +468,7 @@ out or close the tab.
 ### Edit a property of the items selected
 
 1. Select **Edit a property**.
-2. Choose the **Property**.
+2. Choose the **Property**. A **Gallery** isn’t in the list: change the images of each item in its own form.
 3. Choose the **Action**:
    - **Add**, for a property that takes several entities, like the authors of a book: adds the ones you choose after
      those that each item has. An item that already has them doesn’t change. When the property [associates a value with

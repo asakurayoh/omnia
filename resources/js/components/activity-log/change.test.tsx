@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vite-plus/test';
 
-import { Change } from '@/components/activity-log/change';
+import { Change, GalleryChange } from '@/components/activity-log/change';
 
 vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { locale: 'en' } }) }));
 
@@ -24,4 +24,13 @@ it('leaves the empty lines between the paragraphs uncolored', () => {
     expect(html({ parts: [{ type: 'added', text: 'One\n\nTwo' }] })).toBe(
         '<span><ins><span class="sr-only">added: </span><span>One</span>\n\n<span>Two</span></ins></span>',
     );
+});
+
+it('says how many images a gallery gained and lost, naming them once', () => {
+    const text = (added: number, removed: number) =>
+        renderToStaticMarkup(<GalleryChange gallery={{ added, removed }} />).replace(/<[^>]*>/g, '');
+
+    expect(text(2, 1)).toBe('2 images added, 1 removed');
+    expect(text(1, 0)).toBe('1 image added');
+    expect(text(0, 3)).toBe('3 images removed');
 });

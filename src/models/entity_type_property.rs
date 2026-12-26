@@ -118,7 +118,10 @@ impl TypeProperty for EntityTypeProperty {
     }
 
     async fn load_lost_values(&mut self) -> laravel::Result<()> {
-        let has_values = records::ENTITIES.has_link_values(self.id);
+        let has_values = match self.kind {
+            PropertyKind::Gallery => records::ENTITIES.has_value(self.id),
+            _ => records::ENTITIES.has_link_values(self.id),
+        };
 
         self.load_count(Self::entities.query(|entities| entities.filter(has_values)))
             .await
@@ -191,7 +194,8 @@ impl ActivityModel for EntityTypeProperty {
     }
 
     // The log names the property even once it's gone, and its type while the type exists. When a change deletes the
-    // values associated with its entities, a loaded count of those that lose them serializes as `entities_count`.
+    // values associated with its entities, or a deletion the images of a gallery, a loaded count of those that lose
+    // them serializes as `entities_count`.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, _event: &str) -> spatie_activitylog::Result<()> {
         activity.properties.insert("name".into(), self.label.clone().into());
         activity

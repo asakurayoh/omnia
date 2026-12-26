@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
 
 import { type Action, actionColors, type ImageEvent, imageEvents } from '@/components/activity-log/action';
+import type { GalleryCounts } from '@/components/activity-log/activity-entry';
 import type { Part } from '@/components/activity-log/diff';
-import { useTranslation } from '@/lib/i18n';
+import { isOne, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const pill = 'box-decoration-clone rounded-sm px-1 py-0.5';
@@ -62,4 +63,27 @@ export function ImageChange({ event }: { event: ImageEvent }) {
     const { action, label } = imageEvents[event];
 
     return <span className={cn(pill, actionColors[action])}>{t(label)}</span>;
+}
+
+/** How many images a gallery gained, then lost, like “2 images added, 1 removed”, each in the color of its action. */
+export function GalleryChange({ gallery: { added, removed } }: { gallery: GalleryCounts }) {
+    const t = useTranslation();
+    // Only the first count says what it counts.
+    const removedKey = added > 0 ? 'activity.gallery_also_removed' : 'activity.gallery_removed';
+
+    return (
+        <span className="leading-6">
+            {added > 0 && (
+                <span className={cn(pill, actionColors.added)}>
+                    {t(`activity.gallery_added_${isOne(added, t) ? 'one' : 'other'}`, { count: added })}
+                </span>
+            )}
+            {added > 0 && removed > 0 && ', '}
+            {removed > 0 && (
+                <span className={cn(pill, actionColors.deleted)}>
+                    {t(`${removedKey}_${isOne(removed, t) ? 'one' : 'other'}`, { count: removed })}
+                </span>
+            )}
+        </span>
+    );
 }

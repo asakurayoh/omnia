@@ -31,7 +31,7 @@ use crate::actions::{entities, items};
 use crate::mcp::{Catalog, Refused, explained, review, sentence};
 use crate::models::{
     Assistant, AssistantReview, Entity, EntityType, Item, ItemType, PropertyKind, SentValues, TypeProperty, User,
-    as_stored_now,
+    as_stored_now, gallery_of,
 };
 use crate::support::downloads;
 
@@ -511,6 +511,10 @@ fn by_id(
     let mut unknown = Vec::new();
     for (slug, value) in values {
         match properties.iter().find(|property| property.slug() == slug) {
+            // Its images are sent one by one from the form, before the save.
+            Some(property) if property.kind() == PropertyKind::Gallery => unknown.push(format!(
+                "`{slug}` is a gallery: only the user can change its images, in Omnia."
+            )),
             Some(property) => {
                 let value = if property.kind() == PropertyKind::Entity {
                     links(value, references)
@@ -562,11 +566,22 @@ fn merged(properties: &[impl TypeProperty], item: &Item, named: HashMap<String, 
         let rows = value.as_array().map_or(0, Vec::len);
         accepted.extend((0..rows).map(|row| format!("{id}.{row}")));
         accepted.insert(id.clone());
+        // A form names the images of a gallery by their ids.
+        let images = gallery_of(&value);
+        let value = if images.is_empty() {
+            value
+        } else {
+            images.iter().map(|image| image.id.to_string()).collect()
+        };
         fields.insert(id, value);
     }
     fields.extend(named);
 
-    SentValues { fields, accepted }
+    SentValues {
+        fields,
+        accepted,
+        ..SentValues::default()
+    }
 }
 
 /// The error of the forms in `error`, or `error` itself when it's another one.

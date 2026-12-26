@@ -24,6 +24,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             severalValuesItemCounts => uses.several,
             linkValueItemCounts => uses.link_values,
             dateItemCounts => uses.dates,
+            galleryImageCounts => uses.images,
             entityTypes => EntityType::ordered().await?,
             sharedProperties => SharedProperty::ordered().await?,
         },

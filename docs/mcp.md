@@ -100,7 +100,10 @@ application's context, so its handler passes the call to the request, which runs
 ## Writing in two steps
 
 `src/actions/assistant_reviews.rs` has both steps. A review adds items and entities, and edits items, 50 changes at
-most. No tool deletes anything, edits an entity, or removes an image.
+most. No tool deletes anything, edits an entity, or removes an image. A [gallery](images.md#galleries) reads as the
+number of its images, and is refused in a change: its images are sent one by one before the form that saves them. So a
+type with a required gallery takes nothing new from an assistant, nor an edit of an item whose required gallery is
+empty.
 
 **Preparing** makes the changes for real, with the actions of the forms (`items::create`, `items::update`,
 `entities::create`), in a transaction that it always rolls back. So nothing that a form refuses gets through, and the

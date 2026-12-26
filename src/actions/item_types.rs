@@ -51,7 +51,7 @@ pub async fn create(
             layout,
         })
         .await?;
-        item_type.save_properties(properties, ids, &[]).await?;
+        item_type.save_properties(properties, ids, &[], &[]).await?;
 
         Ok(item_type)
     })
@@ -61,18 +61,23 @@ pub async fn create(
 /// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. The items
 /// get the titles that all this makes. Each property's change is in the activity log, and a new order gets its own
 /// line, since positions aren't logged. A change that deletes the values associated with entities in more items, of
-/// every user, than `delete_values` accepts is refused.
+/// every user, than `delete_values` accepts is refused, and so is the deletion of a gallery with more images than
+/// `delete_images` does.
 pub async fn replace_properties(
     item_type: &mut ItemType,
     properties: Vec<PropertyFields>,
     delete_values: &[AcceptedDeletion],
+    delete_images: &[AcceptedDeletion],
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         SharedProperty::hold(&properties).await?;
         // Keeps the items being saved waiting: none gets a value that the new properties would refuse.
         lock(item_type).await?;
 
-        let saved = item_type.save_properties(properties, [], delete_values).await?;
+        let saved = item_type
+            .save_properties(properties, [], delete_values, delete_images)
+            .await?;
+        images::delete_after_commit(saved.deleted_images).await?;
         if saved.titles || saved.formats {
             Titles::hold()
                 .await?

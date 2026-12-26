@@ -729,6 +729,51 @@ async fn a_date_is_as_precise_as_its_property_asks(app: Application) -> laravel:
 }
 
 #[laravel::test]
+async fn an_edit_keeps_a_gallery_that_only_the_user_can_change(app: Application) -> laravel::Result<()> {
+    let shelf = Shelf::new().await?;
+    let photos = create!(shelf.books.properties() {
+        label: "Photos",
+        slug: "photos",
+        kind: PropertyKind::Gallery,
+        required: false,
+        filterable: false,
+        position: 5,
+    })
+    .await?;
+    let image = |id: &str| json!({ "id": id, "extension": "jpg", "width": 800, "height": 1200 });
+    let gallery = json!([image("01hzzzzzzzzzzzzzzzzzzzzzz1"), image("01hzzzzzzzzzzzzzzzzzzzzzz2")]);
+    let mut dune = shelf.book(&shelf.user, "Dune", 1964).await?;
+    let mut values = dune.values.0.clone();
+    values.insert(photos.id, gallery.clone());
+    update!(dune {
+        values: PropertyValues::from(values)
+    })
+    .await?;
+
+    let read = shelf.read(&app, "read_item", json!({ "id": dune.id })).await;
+    assert_eq!(read["values"]["photos"], json!({ "images": 2 }));
+
+    let edit = |values: Value| json!({ "edits": [{ "id": dune.id, "values": values }] });
+    let refused = shelf
+        .prepare(&app, edit(json!({ "photos": [] })))
+        .await
+        .expect_err("a refusal");
+    assert!(refused.contains("`photos` is a gallery"), "{refused}");
+
+    let (review, text) = shelf
+        .prepare(&app, edit(json!({ "year": 1965 })))
+        .await
+        .expect("a review");
+    assert!(text.contains("Dune: year 1964 → 1965"), "{text}");
+    shelf.confirm(&app, &review).await.expect("saved");
+    let dune = Item::find_or_fail(dune.id).await?;
+    assert_eq!(dune.values[&photos.id], gallery);
+    assert_eq!(dune.values[&shelf.year.id], json!(1965));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_edit_keeps_an_isbn_that_the_user_accepted(app: Application) -> laravel::Result<()> {
     let shelf = Shelf::new().await?;
     let mut dune = shelf.book(&shelf.user, "Dune", 1964).await?;

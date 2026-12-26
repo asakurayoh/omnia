@@ -45,9 +45,9 @@ modifient ses entités : voir [Ajouter et modifier des entités](entities.md).
 9. Sélectionnez **Créer**.
 
 Vous pouvez revenir d’une étape à tout moment sans perdre ce que vous avez rempli. Une propriété retirée quitte
-l’en-tête et la carte; une propriété changée pour **Texte long**, **Oui/Non** ou **Lien** quitte seulement l’en-tête.
-Les champs choisis pour une **Entité** partent quand son **Type d’entité** change. S’il ne reste aucun gabarit,
-l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
+l’en-tête et la carte; une propriété changée pour **Texte long**, **Oui/Non**, **Lien** ou **Galerie** quitte seulement
+l’en-tête. Les champs choisis pour une **Entité** partent quand son **Type d’entité** change. S’il ne reste aucun
+gabarit, l’en-tête proposé revient. Une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -88,8 +88,8 @@ titre ».
 
 Quand le dernier gabarit a une propriété facultative, un avertissement indique que certaines entités pourraient afficher
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
-obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, aucune ne peut servir de
-titre : ajoutez une propriété **Texte**, **Nombre** ou **Date**, ou une **Entité** qui mène à un autre type.
+obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non**, **Lien** et **Galerie**, aucune ne peut
+servir de titre : ajoutez une propriété **Texte**, **Nombre** ou **Date**, ou une **Entité** qui mène à un autre type.
 
 ## Choisir ce qui trie les listes
 
@@ -168,9 +168,9 @@ Glissez une propriété par sa poignée des **Propriétés disponibles** vers la
 carte pour la réordonner. Au clavier, allez à sa poignée avec Tab, appuyez sur Espace ou Entrée pour la saisir,
 déplacez-la avec les flèches haut et bas, puis appuyez sur Espace ou Entrée pour la déposer, ou sur Échap pour annuler.
 
-La carte affiche les propriétés dans l’ordre de la liste, seulement celles qui ont une valeur. Un **Texte long** va sous
-son libellé; les autres valeurs sont à côté du leur. Sélectionnez **Aperçu**, à droite de **Carte**, pour voir une carte
-avec des valeurs d’exemple.
+La carte affiche les propriétés dans l’ordre de la liste, seulement celles qui ont une valeur. Un **Texte long** et une
+**Galerie** vont sous leur libellé; les autres valeurs sont à côté du leur. Sélectionnez **Aperçu**, à droite de
+**Carte**, pour voir une carte avec des valeurs d’exemple.
 
 ## Modifier un type d’entité
 
@@ -179,9 +179,10 @@ son slug : changez le slug vous-même au besoin. Un nouveau slug change l’adre
 l’ancienne ne fonctionnent plus.
 
 Vous pouvez activer ou désactiver **Permettre une image** en tout temps. La désactiver supprime les images des entités
-du type. S’il y en a, Omnia indique d’abord combien : sélectionnez **Désactiver et supprimer** pour continuer, ou
-**Annuler** pour revenir au formulaire. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia
-redemande une confirmation avec le nouveau. Les images supprimées ne peuvent pas être récupérées.
+du type, mais pas celles de leurs galeries. Si des entités en ont une, Omnia indique d’abord combien d’images partent :
+sélectionnez **Désactiver et supprimer** pour continuer, ou **Annuler** pour revenir au formulaire. Si ce nombre a
+augmenté entre-temps, rien n’est enregistré et Omnia redemande une confirmation avec le nouveau. Les images supprimées
+ne peuvent pas être récupérées.
 
 Vous pouvez aussi activer ou désactiver **Page dédiée** en tout temps. La désactiver ne supprime rien : les pages des
 entités, et les liens qui y mènent, reviennent quand vous la réactivez.
@@ -190,10 +191,10 @@ Le menu **Configurer** de la carte ouvre **Propriétés**, **En-tête**, **Titre
 sa boîte de dialogue. Rien ne change tant que vous ne sélectionnez pas **Enregistrer**, qui reste inactif tant que vous
 n’avez rien changé.
 
-Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée, ni changer de **Type** ou de **Type
-d’entité** : une petite boîte de dialogue indique combien l’utilisent. Vous pouvez quand même la renommer. **Plusieurs
-valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d’une, et la **Précision** d’une **Date** ne
-peut pas être fixée tant que des entités ont des dates d’une autre précision.
+Une propriété pour laquelle des entités ont une valeur ne peut pas être supprimée, sauf une **Galerie** (voir plus bas),
+ni changer de **Type** ou de **Type d’entité** : une petite boîte de dialogue indique combien l’utilisent. Vous pouvez
+quand même la renommer. **Plusieurs valeurs** ne peut pas non plus être décoché tant qu’une entité en a plus d’une, et
+la **Précision** d’une **Date** ne peut pas être fixée tant que des entités ont des dates d’une autre précision.
 
 Si vous décochez **Associer une valeur à chaque entité** ou **Plusieurs valeurs**, ou changez le **Type de la valeur**
 ou son **Type d’entité**, les valeurs déjà remplies ne conviennent plus. Quand vous enregistrez les propriétés, Omnia
@@ -201,9 +202,13 @@ indique combien d’entités en ont : sélectionnez **Enregistrer et supprimer**
 pour revenir aux propriétés. Si ce nombre a augmenté entre-temps, rien n’est enregistré et Omnia redemande une
 confirmation avec le nouveau. Les entités restent liées. Les valeurs supprimées ne peuvent pas être récupérées.
 
+Vous pouvez supprimer une **Galerie** même quand des entités y ont des images. Quand vous enregistrez les propriétés,
+Omnia indique combien d’images partent : sélectionnez **Enregistrer et supprimer** pour les supprimer, ou **Annuler**
+pour revenir aux propriétés. Les images supprimées ne peuvent pas être récupérées.
+
 Quand vous supprimez une propriété que l’en-tête utilise, ou la changez de sorte qu’elle ne peut plus faire partie d’un
-titre ni d’un sous-titre, parce que son type devient **Texte long**, **Oui/Non** ou **Lien**, ou parce qu’elle mène
-maintenant à son propre type d’entité :
+titre ni d’un sous-titre, parce que son type devient **Texte long**, **Oui/Non**, **Lien** ou **Galerie**, ou parce
+qu’elle mène maintenant à son propre type d’entité :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme les
   gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
@@ -217,9 +222,9 @@ un autre que **Texte**, **Nombre** ou **Date**, Omnia nomme ces types au moment 
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.
 
-Une propriété quitte le titre de tri quand vous la supprimez, changez son type pour **Texte long** ou **Lien**, cochez
-**Plusieurs valeurs** ou la faites mener à son propre type d’entité. La boîte de dialogue vous prévient avant
-l’enregistrement.
+Une propriété quitte le titre de tri quand vous la supprimez, changez son type pour **Texte long**, **Lien** ou
+**Galerie**, cochez **Plusieurs valeurs** ou la faites mener à son propre type d’entité. La boîte de dialogue vous
+prévient avant l’enregistrement.
 
 Changer l’en-tête, ou le format d’une propriété qui en fait partie, renomme aussitôt les entités du type, et leur liste
 suit leurs nouveaux titres, sauf si un [titre de tri](#choisir-ce-qui-trie-les-listes) l’ordonne autrement. Les items et

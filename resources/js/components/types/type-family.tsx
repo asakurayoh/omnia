@@ -41,6 +41,8 @@ export type PropertyLinks = {
     severalValuesCounts: Record<string, number>;
     /** How many associate a value with an entity of each property, the same way. */
     linkValueCounts: Record<string, number>;
+    /** How many images each gallery has, the same way. */
+    imageCounts: Record<string, number>;
     /** How precise their dates for each property are, or those associated with its entities, the same way. */
     dateUses: Record<string, DateUses[]>;
 };

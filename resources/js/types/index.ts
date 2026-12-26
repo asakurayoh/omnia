@@ -64,7 +64,7 @@ export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
 
 export type Gender = 'masculine' | 'feminine';
 
-export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'date' | 'url' | 'entity';
+export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'date' | 'url' | 'entity' | 'gallery';
 
 export type Property = {
     id: string;
@@ -134,8 +134,8 @@ export type DatePrecision = 'year' | 'month' | 'day';
 export type DateUses = { precisions: DatePrecision[]; count: number };
 
 /**
- * Each kind has its own rules: a format or lengths for a text, lengths for a long text, limits for a number, a precision
- * for a date, whose values each choose their own without one.
+ * Each kind has its own rules: a format or lengths for a text, lengths for a long text, limits for a number, a
+ * precision for a date, whose values each choose their own without one, a maximum for a gallery.
  */
 export type PropertyRules = {
     format?: TextFormat | null;
@@ -144,9 +144,11 @@ export type PropertyRules = {
     min?: number | null;
     max?: number | null;
     precision?: DatePrecision | null;
+    /** How many images a gallery takes. */
+    max_images?: number | null;
 };
 
-export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url'>;
+export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url' | 'gallery'>;
 
 export type LinkValue = {
     label: string;
@@ -253,11 +255,14 @@ export type ItemValue = string | number | boolean;
 /** The value of a `url` property: `text` shows in place of the address, and is left out when it's empty. */
 export type WebAddress = { url: string; text?: string };
 
-/** An item of the collection; its values are keyed by property id. An `entity` property lists its entities. */
+/**
+ * An item of the collection; its values are keyed by property id. An `entity` property lists its entities, and a
+ * `gallery` its images.
+ */
 export type Item = {
     id: string;
     item_type_id: string;
-    values: Record<string, ItemValue | WebAddress | StoredLink[]>;
+    values: Record<string, ItemValue | WebAddress | StoredLink[] | SavedImage[]>;
     image: SavedImage | null;
     created_at: string;
     updated_at: string;
@@ -273,7 +278,7 @@ export type ImageArea = { x: number; y: number; size: number };
 export type Entity = {
     id: string;
     entity_type_id: string;
-    values: Record<string, ItemValue | WebAddress | StoredLink[]>;
+    values: Record<string, ItemValue | WebAddress | StoredLink[] | SavedImage[]>;
     /** Only when its type allows one. */
     image: SavedImage | null;
     created_at: string;

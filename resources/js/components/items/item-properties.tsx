@@ -15,11 +15,14 @@ export function ItemProperties({
     areas,
     labels,
     values,
+    large,
     className,
 }: {
     areas: ItemAreas | null;
     labels: Map<string, string>;
     values: CardValues;
+    /** On the page of the item, which shows every image of a gallery, larger. */
+    large?: boolean;
     className?: string;
 }) {
     const shown = cardAreas(areas, values);
@@ -63,7 +66,7 @@ export function ItemProperties({
                         <div key={key} className="flex flex-col gap-1">
                             <dt className="text-muted-foreground">{labels.get(key)}</dt>
                             <dd className="break-words whitespace-pre-line">
-                                <ShownValue value={values[key]} />
+                                <ShownValue value={values[key]} large={large} />
                             </dd>
                         </div>
                     ))}

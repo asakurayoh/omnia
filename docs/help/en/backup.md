@@ -11,7 +11,8 @@ folder. Back up all three, and you can rebuild Omnia on any server.
 
 - **The database** holds the users, the settings, the item types and their items, the entity types and their entities,
   and the activity log.
-- **The images** of the items, the entities and the users’ profiles are files, in `storage/app/private/images/`.
+- **The images** of the items, the entities and the users’ profiles, those of the galleries included, are files, in
+  `storage/app/private/images/`.
 - **The `.env` file** holds the server’s settings, above all `APP_KEY`. Without that key, Omnia can’t read the secrets
   saved in the settings, like the Google client secret, and everyone is signed out.
 

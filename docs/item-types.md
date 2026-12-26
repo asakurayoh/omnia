@@ -36,7 +36,7 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `shared_property_id` | The [shared property](#shared-properties) it uses, or `NULL`. A type uses each only once |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
-| `kind` | `text`, `long_text`, `number`, `boolean`, `date`, `url` or `entity` (`PropertyKind`) |
+| `kind` | `text`, `long_text`, `number`, `boolean`, `date`, `url`, `entity` or `gallery` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
@@ -79,9 +79,10 @@ which reads the counts of this page). A property without one is left out. The co
 Properties dialog word their messages with them (see [when items use a property](#when-items-use-a-property)). It also
 gets `severalValuesItemCounts`, the number of items with several entities in each property, `linkValueItemCounts`, the
 number with a [value for an entity](#a-value-for-each-entity) in each, `dateItemCounts`, the number with dates of each
-[precision](#precision-of-a-date), and `entityTypes`, with their properties: the property dialog offers the types, and
-the header and layout editors their [fields](#fields-of-an-entity). `sharedProperties` lists the [shared
-properties](#shared-properties), oldest first, for their section under the types.
+[precision](#precision-of-a-date), `galleryImageCounts`, the number of images in each [gallery](#deleting-a-gallery),
+and `entityTypes`, with their properties: the property dialog offers the types, and the header and layout editors their
+[fields](#fields-of-an-entity). `sharedProperties` lists the [shared properties](#shared-properties), oldest first, for
+their section under the types.
 
 | Action | Route | Handler |
 | --- | --- | --- |
@@ -171,7 +172,7 @@ With **Several values**, a property can also associate one value with each entit
 | Key | What |
 | --- | --- |
 | `label` | **Value label**: what the value is called in the form |
-| `kind` | **Value kind**: any [kind](#data) but `long_text` and `url` (`PropertyKind::fits_link_value`) |
+| `kind` | **Value kind**: any [kind](#data) but `long_text`, `url` and `gallery` (`PropertyKind::fits_link_value`) |
 | `entity_type_id` | For the `entity` kind only, the type of the entities it can be. Like the property's own, that type can't be deleted |
 | `required` | **Value required for each entity** |
 | `rules` | [What each value must respect](#rules), left out without any |
@@ -181,7 +182,7 @@ With **Several values**, a property can also associate one value with each entit
 | Refused | Error on | Key |
 | --- | --- | --- |
 | No label, or one of more than 255 characters | `label` | `errors.required`, `errors.too_long` |
-| `long_text` or `url` | `kind` | `errors.invalid` |
+| `long_text`, `url` or `gallery` | `kind` | `errors.invalid` |
 | No entity type for the `entity` kind, or one that doesn't exist | `entity_type_id` | `errors.required`, `errors.invalid` |
 
 For another kind of property, or without **Several values**, it ignores `link_value` and stores `NULL`. How items hold
@@ -202,6 +203,7 @@ each entity](#a-value-for-each-entity), hold only what is set, so a property wit
 | `text` without a format, `long_text` | `min_length`, `max_length`: how many characters | **Minimum length**, **Maximum length** |
 | `number` | `min`, `max`: both are accepted values | **Minimum**, **Maximum** |
 | `date` | `precision`: `year`, `month` or `day`, left out when it's **Chosen in the form** | **Precision** |
+| `gallery` | `max_images`, always there | **Maximum number of images** |
 
 `ItemType::save_properties` drops the rules that the kind doesn't have, then refuses, under `properties.{i}.rules.` or
 `properties.{i}.link_value.rules.`:
@@ -211,6 +213,7 @@ each entity](#a-value-for-each-entity), hold only what is set, so a property wit
 | An unknown format or precision, or a limit that isn't a whole number or is past ±(2^53 − 1) | The rule | `errors.invalid` |
 | A length under 1, or over 255 for a text | The rule | `errors.between`, `errors.at_least` |
 | A minimum above the maximum | `min`, `min_length` | `errors.min_above_max` |
+| A maximum of images under 1 or over 50 | `max_images` | `errors.between` |
 
 The dialog checks the same (`rulesErrors`, in `resources/js/lib/property-rules.ts`). What the rules refuse in a value is
 in [items](items.md#rules-of-a-property).
@@ -240,6 +243,15 @@ doesn't say:
   yours there when you change a rule.
 - **The titles that show a date are computed again when the language changes** (`actions::language::change`), since the
   titles and the [sort titles](items.md#sort-title) are stored.
+
+### The maximum of a gallery
+
+A property of kind `gallery` holds [several images](images.md#galleries), apart from the image of the item or the
+entity. It takes 10, unless its `max_images` says otherwise, from 1 to 50 (`PropertyRules::most_images`). A gallery
+without the rule gets 10 when the properties are saved.
+
+Lowering the maximum deletes nothing: a gallery that has more keeps its images, but [takes no
+other](images.md#sending-them) until it has fewer. **Required** means at least one image.
 
 ### Formats
 
@@ -337,7 +349,7 @@ write:
 
 | Refused | Error on | Key |
 | --- | --- | --- |
-| Deleting the property | `properties` | `errors.property_in_use` |
+| Deleting the property, unless it's a [gallery](#deleting-a-gallery) | `properties` | `errors.property_in_use` |
 | Changing its kind | `properties.{i}.kind` | `errors.property_in_use` |
 | Changing its entity type | `properties.{i}.entity_type_id` | `errors.property_in_use` |
 | Fixing its [precision](#precision-of-a-date), while a date has another one | `properties.{i}.rules.precision` | `errors.property_precision` |
@@ -386,6 +398,22 @@ Another label, other rules, or requiring the value, deletes nothing. An item wit
 its links, and its form asks for the value at its next save. Unchecking **Several values** deletes the values the same
 way, once no item has several entities: two rows of the same entity count as several.
 
+### Deleting a gallery
+
+A gallery that items use can be deleted, unlike any other property: its images go with it, those of every user. It's
+confirmed like the [values above](#deleting-the-values), with the number of images instead of items:
+
+- the request is refused on `images.<property id>`, whose message is their number, unless `delete_images` accepts at
+  least as many: `"delete_images": [{ "property": "<id>", "count": 12 }]`;
+- the page asks in `DeleteGalleriesDialog`: “Delete Photos and its images?”. It knows the numbers from
+  `galleryImageCounts`.
+
+The values and the images go in the transaction that saves the properties (`PropertyChanges::delete_galleries`), then
+[the files](images.md#deleting). The entry of the property in the activity log has the number of items that had some
+(`values_deleted`). A shared gallery loses only the images of the type it's removed from.
+
+Its kind can't change while an item has an image in it.
+
 ## Filterable
 
 **Filterable** says whether the [lists](items.md#filters) have a filter for a property. Its default depends on the kind
@@ -394,9 +422,9 @@ way, once no item has several entities: two rows of the same entity count as sev
 | Kind | Filterable |
 | --- | --- |
 | `text`, `number`, `boolean`, `date`, `entity` | Yes |
-| `long_text`, `url` | No, but it can be |
+| `long_text`, `url`, `gallery` | No, but it can be |
 
-The filter of a `url` only finds the [empty or the filled ones](items.md#filters).
+The filter of a `url` or a `gallery` only finds the [empty or the filled ones](items.md#filters).
 
 In the dialog, another kind sets the checkbox to its own default, unless the administrator has changed the checkbox
 since the dialog opened. The server refuses anything but a boolean with `errors.invalid`. When a request leaves
@@ -425,7 +453,7 @@ administrator checks it, whatever the kind, and `false` when a request leaves it
 | --- | --- |
 | `text`, `number`, `boolean`, `date` | When checked |
 | `entity` | When checked, but never with **Several values**, which have no single title to sort by |
-| `long_text`, `url` | Never |
+| `long_text`, `url`, `gallery` | Never |
 
 A property that can't be sortable has no checkbox (`canBeSortable`, in `resources/js/lib/property-filters.ts`), and
 `check_rules` makes it `false` whatever the request says (`PropertyKind::fits_sort`). So a property that starts to link
@@ -612,6 +640,7 @@ Only short values fit a title or a subtitle:
 | `long_text` | no (too long) |
 | `boolean` | no |
 | `url` | no: a link can’t be opened from there |
+| `gallery` | no |
 
 `PropertyKind::fits_header` holds the rule on the server, and `fitsHeader` in `resources/js/lib/item-header.ts`
 in the interface. A new property kind states its eligibility when it is introduced: add its row here, its case to
@@ -864,25 +893,27 @@ items' header. The page receives it as is, in `itemTypes[].layout` (the `ItemLay
 
 The requests, `POST /item-types` and `PUT /item-types/{item_type}/layout`, send the same shape with slugs
 (`LayoutFields`), which `LayoutFields::resolve` validates and turns into ids in the transaction. A missing area is an
-empty one. Every kind of property can be placed, long texts and yes/no included. The keys of `fields` are slugs too, but
-the properties in its lists are named by id, as in the header. Their affixes keep their spaces the same way:
-`src/app.rs` exempts `layout.fields.*.prefix` and `layout.fields.*.suffix` too.
+empty one. Every kind of property can be placed, long texts and yes/no included, but a gallery only in the `wide` area,
+since it needs the width of the card. The keys of `fields` are slugs too, but the properties in its lists are named by
+id, as in the header. Their affixes keep their spaces the same way: `src/app.rs` exempts `layout.fields.*.prefix` and
+`layout.fields.*.suffix` too.
 
 | Refused | Error on | Key |
 | --- | --- | --- |
 | No `layout`, or an empty object, on `PUT …/layout` | `layout` | `errors.required` |
 | A slug that isn't a property of the type | `layout.{area}.{i}` | `errors.invalid` |
 | A property already placed, in the same area or another one (on the second one) | The same | `errors.layout_property_twice` |
+| A gallery in the `left` or the `right` column | The same | `errors.layout_gallery_column` |
 | More than 100 properties in an area | `layout.{area}` | `errors.invalid` |
 | Fields for a property that isn't on the card | `layout.fields.{slug}` | `errors.invalid` |
 | A field that the header would [refuse](#validation) | `layout.fields.{slug}.{k}.…` | As in the header |
 
 ### When properties change
 
-`ItemType::save_properties` drops the deleted properties from the layout, in the same update as the header's changes,
-so that one save makes one entry in the activity log; a layout left with nothing placed becomes `NULL`. A property whose
-kind changes stays where it is, since every kind can be placed, and a renamed one too, since the layout holds its id. A
-new property is in no area, so it is available.
+`ItemType::save_properties` drops the deleted properties from the layout, in the same update as the header's changes, so
+that one save makes one entry in the activity log; a layout left with nothing placed becomes `NULL`. A property whose
+kind changes stays where it is, unless it becomes a gallery in a column, which it leaves, and a renamed one too, since
+the layout holds its id. A new property is in no area, so it is available.
 
 The fields follow the header's rules (`ItemTypeLayout::keeping`): a deleted property loses them, and so does one that
 links to another entity type, or to none anymore. The Properties dialog gives notice of the latter before saving. When
@@ -907,10 +938,12 @@ property can be dropped in an empty one. While a property is dragged, the step m
 it is dropped, and Escape puts everything back without closing the dialog around the step
 ([Reordering](design.md#lists)).
 
-With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those
-the `moves` of its [family](entity-types.md#the-interface) allow from the list it is in: up and down within a list, then
-to the list above or below; left and right between the two columns. Without that rule, the wide area, closer than the
-right column, would take the right arrow. In an area, each property's row spans the area, for the same reason.
+With the keyboard, dnd-kit moves a property to the closest list or property in the arrow's direction, among those the
+`moves` of its [family](entity-types.md#the-interface) allow from the list it is in: up and down within a list, then to
+the list above or below; left and right between the two columns. Without that rule, the wide area, closer than the right
+column, would take the right arrow. A gallery doesn't fit in the columns (`fitsArea`): neither the pointer nor the keys
+drop it there, and the keys go past them (`reachable`). In an area, each property's row spans the area, for the same
+reason.
 
 A property placed in an area is as wide as the area: its chip spans the row, so a long label is truncated only at the
 end of it. In **Available properties**, the chips stay compact and wrap. While a property is dragged, its chip keeps
@@ -929,10 +962,11 @@ item without an [image](images.md): a type has no say in it. The examples, for b
 layout's, come from `sampleValues`, with `itemExamples` (`resources/js/lib/sample-values.ts`): the nth property of a
 kind gets the nth example of that kind, after the demo data's Dune: Frank Herbert then Chilton Books for the entities,
 Dune's summary for a long text, Yes for a yes/no, August 1, 1965 for a date, cut to its
-[precision](#precision-of-a-date), and a page of `example.com` for a web address. A text with a [format](#formats) gets
-a number in it instead. An entity has example values for its [fields](#fields-of-an-entity), like American for an
-author's nationality (`sampleTitleValues`). On the card, a property that [associates a value](#a-value-for-each-entity)
-with its entities also has one in parentheses, like the role Paul Atreides (`withCardValues`).
+[precision](#precision-of-a-date), and a page of `example.com` for a web address. A gallery has six grey tiles, enough
+to show the one that counts the others. A text with a [format](#formats) gets a number in it instead. An entity has
+example values for its [fields](#fields-of-an-entity), like American for an author's nationality (`sampleTitleValues`).
+On the card, a property that [associates a value](#a-value-for-each-entity) with its entities also has one in
+parentheses, like the role Paul Atreides (`withCardValues`).
 
 The rules of the layout (Available properties, keeping the layout in step with the properties, what a card shows) are in
 `resources/js/lib/item-layout.ts`, with their Vitest tests.

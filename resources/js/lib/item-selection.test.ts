@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
+    bulkEditable,
     alreadyLinked,
     commonProperties,
     forgetSelections,
@@ -127,4 +128,10 @@ describe('alreadyLinked', () => {
 
         expect(alreadyLinked(items, types, 'author', added)).toEqual([]);
     });
+});
+
+it('leaves the galleries out of what several items can get', () => {
+    const property = (kind: 'text' | 'gallery') => ({ id: kind, label: kind, slug: kind, kind, required: false });
+
+    expect(bulkEditable([property('text'), property('gallery')]).map(({ id }) => id)).toEqual(['text']);
 });

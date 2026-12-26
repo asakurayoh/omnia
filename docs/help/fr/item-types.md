@@ -38,11 +38,11 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
    dans **Propriétés disponibles** : si vous les y laissez, les cartes n’affichent que leur en-tête.
 9. Sélectionnez **Créer**.
 
-Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long**, **Oui/Non** ou
-**Lien**, l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire aussi les
-[champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même **Type
-d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées, même
-renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
+Si vous revenez à **Propriétés** et retirez une propriété, ou changez son type pour **Texte long**, **Oui/Non**,
+**Lien** ou **Galerie**, l’en-tête la retire; s’il ne reste aucun gabarit, l’en-tête proposé revient. L’en-tête retire
+aussi les [champs choisis pour une entité](#choisir-ce-qui-saffiche-dune-entité) quand la propriété ne mène plus au même
+**Type d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les avez placées,
+même renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés disponibles**.
 
 ## Configurer l’en-tête
 
@@ -162,9 +162,9 @@ tant que vous restez sur l’en-tête.
 
 ### Quand aucune propriété ne peut servir de titre
 
-Si le type n’a que des propriétés **Texte long**, **Oui/Non** et **Lien**, l’étape n’a aucun gabarit, et les items
-affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre**, **Date** ou **Entité** au type pour donner
-un titre à ses items.
+Si le type n’a que des propriétés **Texte long**, **Oui/Non**, **Lien** et **Galerie**, l’étape n’a aucun gabarit, et
+les items affichent « Livre sans titre ». Ajoutez une propriété **Texte**, **Nombre**, **Date** ou **Entité** au type
+pour donner un titre à ses items.
 
 ## Configurer la disposition de la carte
 
@@ -180,7 +180,8 @@ boîte de dialogue **Disposition** ont deux parties :
 Chaque propriété se trouve à un seul endroit. Glissez-la par sa poignée des **Propriétés disponibles** vers une zone,
 d’une zone à l’autre, ou à l’inverse; glissez-la dans une zone pour la réordonner. Au clavier, allez à sa poignée avec
 Tab, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis appuyez sur Espace ou Entrée pour
-la déposer, ou sur Échap pour annuler. **Propriétés disponibles** garde l’ordre des propriétés du type.
+la déposer, ou sur Échap pour annuler. **Propriétés disponibles** garde l’ordre des propriétés du type. Une **Galerie**
+va seulement dans la zone pleine largeur.
 
 Par exemple, des livres avec Éditeur dans la colonne de gauche, Lu dans celle de droite et Résumé en pleine largeur :
 
@@ -230,16 +231,17 @@ Gollancz · Londres ».
 
 Sélectionnez **Aperçu**, à droite de **Carte** : il montre la carte d’un item avec des valeurs d’exemple, les mêmes que
 pour l’en-tête, comme Dune de Frank Herbert, Chilton Books comme éditeur, un résumé de deux paragraphes et Oui. Une
-**Entité** affiche les champs choisis pour la carte. Une propriété qui associe une valeur à chaque entité en montre
-aussi un exemple, entre parenthèses. Le rectangle gris, à gauche, est la place de l’image d’un item. Sélectionnez
-**Fermer** pour revenir à la disposition.
+**Entité** affiche les champs choisis pour la carte, et une **Galerie** des cases grises à la place de ses images. Une
+propriété qui associe une valeur à chaque entité en montre aussi un exemple, entre parenthèses. Le rectangle gris, à
+gauche, est la place de l’image d’un item. Sélectionnez **Fermer** pour revenir à la disposition.
 
 ### Quand les propriétés changent
 
 Une propriété ajoutée au type va dans **Propriétés disponibles**. Une propriété supprimée quitte la carte. Une propriété
-dont le type change reste où elle est, tout comme une propriété renommée ou déplacée dans la liste : l’ordre des
-propriétés n’ordonne que **Propriétés disponibles**. Une propriété **Entité** dont le **Type** ou le **Type d’entité**
-change perd les champs choisis pour elle : la boîte de dialogue **Propriétés** vous prévient avant l’enregistrement.
+dont le type change reste où elle est, sauf si elle était dans une colonne et devient une **Galerie**. Une propriété
+renommée ou déplacée dans la liste reste aussi en place : l’ordre des propriétés n’ordonne que **Propriétés
+disponibles**. Une propriété **Entité** dont le **Type** ou le **Type d’entité** change perd les champs choisis pour
+elle : la boîte de dialogue **Propriétés** vous prévient avant l’enregistrement.
 
 ## Choisir ce qui trie les listes
 
@@ -300,8 +302,8 @@ Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dial
 
 ### Supprimer une propriété utilisée dans l’en-tête
 
-Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**
-ou **Lien**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
+Quand vous supprimez une propriété que l’en-tête utilise, ou que vous changez son type pour **Texte long**, **Oui/Non**,
+**Lien** ou **Galerie**, qui ne peuvent faire partie ni d’un titre ni d’un sous-titre :
 
 - Si la propriété forme à elle seule le titre d’un gabarit, Omnia refuse dans une petite boîte de dialogue qui nomme
   les gabarits. Sélectionnez **OK**, ajoutez une autre propriété à leur titre dans **En-tête**, puis réessayez.
@@ -313,11 +315,12 @@ Renommer une propriété, ou changer son slug, ne change pas l’en-tête.
 ### Supprimer ou modifier une propriété utilisée par des items
 
 Tant qu’au moins un item, dans la collection de n’importe qui, a une valeur pour une propriété, Omnia refuse de
-supprimer la propriété ou de changer son type, puisque ces valeurs seraient perdues. Une petite boîte de dialogue
-indique pourquoi, avec le nombre d’items, comme « La propriété Auteur ne peut pas être supprimée » et « 12 livres ont
-une valeur pour elle. » Elle s’ouvre par-dessus la boîte de dialogue **Propriétés** quand vous supprimez la propriété,
-et par-dessus celle de la propriété quand vous enregistrez un nouveau type. Sélectionnez **OK** pour la fermer : rien
-ne change. Vous pouvez toujours renommer la propriété, ou changer son slug : les items gardent leurs valeurs.
+supprimer la propriété, sauf si c’est une **Galerie** (voir la fin de cette section), ou de changer son type, puisque
+ces valeurs seraient perdues. Une petite boîte de dialogue indique pourquoi, avec le nombre d’items, comme « La
+propriété Auteur ne peut pas être supprimée » et « 12 livres ont une valeur pour elle. » Elle s’ouvre par-dessus la
+boîte de dialogue **Propriétés** quand vous supprimez la propriété, et par-dessus celle de la propriété quand vous
+enregistrez un nouveau type. Sélectionnez **OK** pour la fermer : rien ne change. Vous pouvez toujours renommer la
+propriété, ou changer son slug : les items gardent leurs valeurs.
 
 Il en va de même pour le **Type d’entité** d’une propriété **Entité**. Vous pouvez décocher **Plusieurs valeurs** tant
 qu’aucun item n’en a plus d’une; sinon, la boîte de dialogue indique combien en ont, comme « 3 livres en ont
@@ -336,6 +339,11 @@ supprimer ces valeurs, pour tout le monde, ou **Annuler** pour revenir aux propr
 entre-temps, rien n’est enregistré et Omnia redemande une confirmation avec le nouveau. Les entités restent dans les
 items. Les valeurs supprimées ne peuvent pas être récupérées. Changer le **Libellé de la valeur**, ou son format, ses
 longueurs, ses limites et sa précision, ne supprime rien.
+
+Vous pouvez supprimer une **Galerie** même quand des items y ont des images. Quand vous enregistrez les propriétés,
+Omnia indique combien d’images partent : sélectionnez **Enregistrer et supprimer** pour les supprimer, pour tout le
+monde, ou **Annuler** pour revenir aux propriétés. Les images supprimées ne peuvent pas être récupérées. Le **Type**
+d’une **Galerie** ne peut pas changer tant qu’un item y a une image.
 
 ## Partager une propriété entre des types d’items
 

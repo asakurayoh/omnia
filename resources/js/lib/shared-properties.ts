@@ -1,4 +1,5 @@
 import type { FieldChoices } from '@/lib/entity-fields';
+import { type Areas, fitsArea } from '@/lib/item-layout';
 import { entriesOf, fitsHeader, keepFields } from '@/lib/item-header';
 import { isFilterable, isSortable } from '@/lib/property-filters';
 import { fitsSortTitle } from '@/lib/sort-title';
@@ -61,7 +62,7 @@ type UsingType = {
     properties: Property[];
     header: TypeHeader;
     sort_title: SortTitle;
-    layout: { fields: Record<string, EntityField[]> } | null;
+    layout: { areas: Areas; fields: Record<string, EntityField[]> } | null;
 };
 
 /** The property of each type that uses a shared one; none for a property that isn't shared yet. */
@@ -102,6 +103,9 @@ export function typesLosingDisplay<T extends UsingType>(
         return (
             (entries.length > 0 && !fitsHeader(changed)) ||
             (sort_title?.flat().includes(own.id) && !fitsSortTitle(changed)) ||
+            Object.entries(layout?.areas ?? {}).some(
+                ([area, keys]) => keys.includes(own.id) && !fitsArea(area, changed.kind),
+            ) ||
             shown.some((fields) => keepFields(fields, changed, choices).length < fields.length)
         );
     });

@@ -31,6 +31,9 @@ pub struct StoreItem {
     /// One of the user's items, whose image the new one gets a copy of. A file wins over it.
     #[validate(invalid = "errors.invalid")]
     copy_image_from: Option<Ulid>,
+    /// One of the user's items, whose images the galleries can have copies of.
+    #[validate(invalid = "errors.invalid")]
+    copy_galleries_from: Option<Ulid>,
 }
 
 /// Redirects to the list the form was opened from, that of its type or of every item, on the page that holds the new
@@ -44,7 +47,9 @@ pub async fn store(
     let item = items::create(
         &user,
         form.item_type_id,
-        forms::values(form.values, form.accept_format)?,
+        forms::values(form.values, form.accept_format)?
+            .by(&user)
+            .copied_from(form.copy_galleries_from),
         image,
         form.copy_image_from,
     )
@@ -107,9 +112,14 @@ pub struct UpdateItem {
     remove_image: bool,
 }
 
-pub async fn update(mut item: Item, Valid(form): Valid<UpdateItem>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut item: Item,
+    Valid(form): Valid<UpdateItem>,
+) -> laravel::Result<Redirect> {
     let image = ImageChange::from_form(form.image, form.remove_image).await?;
-    items::update(&mut item, forms::values(form.values, form.accept_format)?, image).await?;
+    let values = forms::values(form.values, form.accept_format)?.by(&user);
+    items::update(&mut item, values, image).await?;
 
     Ok(Redirect::back())
 }

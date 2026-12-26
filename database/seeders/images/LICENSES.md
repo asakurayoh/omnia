@@ -13,3 +13,7 @@ metadata; nothing else was changed.
 
 The reduced `ada-zangemann.jpg` stays under CC BY-SA 4.0, as this license requires. The license of the application's
 code doesn't apply to these images.
+
+The **Photos** galleries of *Ada & Zangemann* and of *Pepper&Carrot, Book 3* are parts of `ada-zangemann.jpg`,
+`pepper-carrot-3.jpg` and `david-revoy.jpg`, which `demo_data` cuts out. Each has the author and the license of the image
+it comes from.

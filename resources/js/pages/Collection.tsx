@@ -24,9 +24,10 @@ import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import { useItemSelection } from '@/hooks/use-item-selection';
 import { appLayout } from '@/layouts/page-layouts';
 import { entityPages, type LinkedEntities } from '@/lib/entity-links';
+import { isGallery } from '@/lib/galleries';
 import { useTranslation } from '@/lib/i18n';
 import { type EntityRef, untitled } from '@/lib/item-header';
-import { commonProperties, type SelectedItem } from '@/lib/item-selection';
+import { bulkEditable, commonProperties, type SelectedItem } from '@/lib/item-selection';
 import { entityListHref } from '@/lib/property-filters';
 import type {
     AppliedFilters,
@@ -87,8 +88,8 @@ export default function Collection({
     const shownItems = items.data.flatMap((item): SelectedItem[] => {
         const itemType = types.get(item.item_type_id);
         if (!itemType) return [];
-        const links = Object.entries(item.values).filter((entry): entry is [string, StoredLink[]] =>
-            Array.isArray(entry[1]),
+        const links = Object.entries(item.values).filter(
+            (entry): entry is [string, StoredLink[]] => Array.isArray(entry[1]) && !isGallery(entry[1]),
         );
 
         return [
@@ -114,7 +115,7 @@ export default function Collection({
         title ?? untitled(types.get(type)?.singular ?? kind.singular, t);
     const selectedById = new Map(selection.items.map((item) => [item.id, item]));
     const selectedTypes = itemTypes.filter(({ id }) => selection.items.some((item) => item.item_type_id === id));
-    const editable = shownType ? shownType.properties : commonProperties(selectedTypes);
+    const editable = bulkEditable(shownType ? shownType.properties : commonProperties(selectedTypes));
 
     // An action refused because items are gone leaves the dialog with the others, or closes it without any.
     if (bulkEditing && (selection.items.length === 0 || editable.length === 0)) setBulkEditing(false);

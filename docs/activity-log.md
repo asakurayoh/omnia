@@ -54,16 +54,18 @@ Each entry has:
   the number of its items or entities deleted with it (`items`, `entities`), and the entry of an entity type that no
   longer allows an image, the number of images deleted (`images`). The entry of a property that no longer [associates
   the same value](item-types.md#deleting-the-values) with its entities keeps the number of items, or of entities, that
-  lost theirs (`values_deleted`). The `unshared` entry of a shared property keeps the names of the types that got their
-  own (`item_types`). An item or entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and
-  `gender`, and the `labels` of its properties by id, so it names its type and the changed values once the type or its
-  properties are renamed or gone (see [items](items.md#activity-log)). It also keeps the `title` the item or entity has
-  after the change, `null` when it's untitled, what happened to the `image` (`added`, `replaced` or `removed`), never
-  the image itself, the titles of the `entities` it links to, as they were, and the label and kind of the values
-  associated with them (`link_values`), and the ids of its date properties (`dates`), whose values the page shows in
-  words. The `merged` entry has [properties of its own](entities.md#activity-log) instead. Sign-in and sign-out entries
-  keep the `ip`. Email change entries are about their user, with the `old_email` and the `new_email`; a confirmed,
-  reverted or replaced email also says whether its Google account was unlinked (`google_unlinked`).
+  lost theirs (`values_deleted`), and so does that of a deleted [gallery](item-types.md#deleting-a-gallery). The
+  `unshared` entry of a shared property keeps the names of the types that got their own (`item_types`). An item or
+  entity entry keeps its type's `item_type_id` or `entity_type_id`, `singular` and `gender`, and the `labels` of its
+  properties by id, so it names its type and the changed values once the type or its properties are renamed or gone (see
+  [items](items.md#activity-log)). It also keeps the `title` the item or entity has after the change, `null` when it's
+  untitled, what happened to the `image` (`added`, `replaced` or `removed`) and how many images each gallery gained and
+  lost (`galleries`), never the images themselves, the titles of the `entities` it links to, as they were, and the label
+  and kind of the values associated with them (`link_values`), and the ids of its date properties (`dates`), whose
+  values the page shows in words. The `merged` entry has [properties of its own](entities.md#activity-log) instead.
+  Sign-in and sign-out entries keep the `ip`. Email change entries are about their user, with the `old_email` and the
+  `new_email`; a confirmed, reverted or replaced email also says whether its Google account was unlinked
+  (`google_unlinked`).
 - **The assistant,** for what an [AI assistant](mcp.md) does: `mcp::answer` runs the calls in
   `activity_log::through_assistant`, which adds its name, as `assistant`, to every item's and entity's entry. The author
   stays its user.
@@ -82,10 +84,10 @@ Some things are never recorded:
   database, and why reordering logs its own entry. The items or entities of a deleted type go by the foreign key's
   cascade: the type's entry gives their number instead of an entry each. So does the entry of an entity type that no
   longer allows an image, for the images deleted, and that of a property, for the values associated with entities.
-- **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change
-  the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
-- **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
-  keeps only updates).
+- **A user's email in the `users` log:** the email change entries say more. The email links and `user:email` change the
+  address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
+- **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded` keeps
+  only updates).
 - **The new title, subtitle or place in the lists of an item or an entity when its type's header or sort title, or an
   [entity it depends on](entities.md#titles-made-of-other-entities), changes:** the entry of that change says it all.
 - **The [order that a user chooses](items.md#the-order-each-user-chose) for a list:** it changes only what they see, and
@@ -96,6 +98,7 @@ Some things are never recorded:
 - **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
   entered stays the same.
 - **Positions** in the changes: a new order gets its own entry instead.
+- **A new order of the images of a gallery,** and an image sent for one until its form is saved.
 - **Sign-ins from a "remember me" cookie,** and a Google account chooser cancelled by its user.
 - **Roles,** which change outside the `users` table, and only at setup and from the command line for now.
 
@@ -174,16 +177,17 @@ components of `resources/js/components/activity-log/`:
 | `change.tsx`, `diff.ts` | `Change`, which shows a value's old and new parts, and the functions that compare them |
 
 - **The heading** is a sentence that starts with the author, then a tag: “Demo User added **Dune** `Book`”. An item or
-  an entity without a title is “Untitled book”; in an entry recorded before the titles were kept, which has no `title` at
-  all, it is “an item” or “an entity”. An event without a sentence shows its log and its name.
+  an entity without a title is “Untitled book”; in an entry recorded before the titles were kept, which has no `title`
+  at all, it is “an item” or “an entity”. An event without a sentence shows its log and its name.
 - **The icon** has the color of the entry's action: `created` is green, `updated` blue, `deleted` red, and every other
   event gray. A type that gets or loses a shared property (`shared_property_added`, `shared_property_removed`) gets or
   loses a property of its own: green or red. `actionOf` decides it, and the [**Action** filter](#the-filters) agrees.
 - **Each changed value** is a line, its label at the left: the old value, an arrow, then the new one. A value added or
-  removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost all
-  of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities` marks
-  those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web address
-  shows whole, after its text, and is never a link. A date shows whole too, in words.
+  removed shows alone. In a text, `diffText` marks only the words that changed, or shows both texts whole when almost
+  all of it was rewritten; it compares at most about 250 changed words with 250. In a list of entities, `diffEntities`
+  marks those added, removed or whose associated value changed, and only says “(new order)” when they moved. A web
+  address shows whole, after its text, and is never a link. A date shows whole too, in words. A gallery only counts its
+  images (`GalleryChange`): “2 images added, 1 removed”.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
 - **Muted lines** give the rest: the IP address, “Header changed” or “Sort title changed”, the number of items deleted
   with a type, the numbers of items and entities changed by a merge, or what a property that [links to
@@ -211,7 +215,7 @@ Both answer the JSON of `History` (`src/models/activity.rs`): `entries`, up to 3
 Their readers may not view the log, so an entry holds only what the dialog shows:
 
 - its `id`, `event`, `subject_type`, `changes` and `created_at`;
-- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `merged` and `assistant`
+- of its `properties`, only `labels`, `entities`, `link_values`, `dates`, `image`, `galleries`, `merged` and `assistant`
   (`HISTORY_PROPERTIES`), so not how many items a merge changed in everyone's collections. A property that the dialog
   must show has to be added there; one that identifies someone never is;
 - its `author` (`causer_type`, `causer_id` and the user's `name`), only for an entity, and only when the reader has the

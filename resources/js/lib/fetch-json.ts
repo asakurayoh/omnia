@@ -18,15 +18,19 @@ export async function postJson<T>(address: string, body: object, signal: AbortSi
     return response.json();
 }
 
+/** What proves to the server that a request comes from its own pages. */
+export function csrfToken(): string {
+    return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
+}
+
 async function sendJson(method: string, address: string, body: object, options: RequestInit): Promise<Response> {
-    const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '';
     const response = await fetch(address, {
         ...options,
         method,
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': decodeURIComponent(token),
+            'X-XSRF-TOKEN': csrfToken(),
         },
         body: JSON.stringify(body),
     });

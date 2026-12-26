@@ -47,7 +47,7 @@ export function ItemList({
                         key={item.id}
                         path={path}
                         titleValues={titleValues}
-                        values={links.detailed(itemType.properties, item.values, itemType.layout?.fields)}
+                        values={links.detailed(itemType.properties, item.values, itemType.layout?.fields, path)}
                         image={item.image && savedImage(path, item.image)}
                         itemType={itemType}
                         hideType={hideType}

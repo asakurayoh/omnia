@@ -139,7 +139,10 @@ impl TypeProperty for ItemTypeProperty {
     }
 
     async fn load_lost_values(&mut self) -> laravel::Result<()> {
-        let has_values = records::ITEMS.has_link_values(self.id);
+        let has_values = match self.kind {
+            PropertyKind::Gallery => records::ITEMS.has_value(self.id),
+            _ => records::ITEMS.has_link_values(self.id),
+        };
 
         self.load_count(Self::items.query(|items| items.filter(has_values)))
             .await
@@ -203,8 +206,9 @@ impl ActivityModel for ItemTypeProperty {
     }
 
     // The log names the property even once it's gone, and its type while the type exists. When a change deletes the
-    // values associated with its entities, `ItemType::save_properties` counts the items that lose them; a loaded count
-    // serializes as `items_count`. A type that starts or stops using a shared property is what the entry is about.
+    // values associated with its entities, or a deletion the images of a gallery, `ItemType::save_properties` counts
+    // the items that lose them; a loaded count serializes as `items_count`. A type that starts or stops using a shared
+    // property is what the entry is about.
     fn before_activity_logged(&self, activity: &mut ActivityDraft, event: &str) -> spatie_activitylog::Result<()> {
         activity.properties.insert("name".into(), self.label.clone().into());
         activity

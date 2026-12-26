@@ -5,15 +5,16 @@ import { AreaCropper } from '@/components/ui/area-cropper';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { usePageDrag } from '@/hooks/use-page-drag';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage, widestReduced } from '@/lib/images';
 import { cn } from '@/lib/utils';
 import type { ImageArea } from '@/types';
 
-const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
+export const holdsFile = ({ dataTransfer }: DragEvent) => !!dataTransfer?.types.includes('Files');
 
 /** While the field is shown, a file dropped beside its drop zone does nothing, rather than opening in place of the page. */
-function useNoDropBeside() {
+export function useNoDropBeside() {
     useEffect(() => {
         const refuse = (event: DragEvent) => {
             // The drop zone already took it.
@@ -43,26 +44,7 @@ function useFileDrop(
 ) {
     const [dragging, setDragging] = useState(false);
     const drop = useEffectEvent(onDrop);
-    /** Browsers also give a file for an image dragged from the page itself. */
-    const isFromPage = useRef(false);
-
-    useEffect(() => {
-        const start = () => {
-            isFromPage.current = true;
-        };
-        const end = () => {
-            isFromPage.current = false;
-        };
-        window.addEventListener('dragstart', start);
-        window.addEventListener('dragend', end);
-        window.addEventListener('drop', end);
-
-        return () => {
-            window.removeEventListener('dragstart', start);
-            window.removeEventListener('dragend', end);
-            window.removeEventListener('drop', end);
-        };
-    }, []);
+    const isFromPage = usePageDrag();
 
     useEffect(() => {
         const target = zone ? zone.current : field.current?.closest<HTMLElement>('[role="dialog"]');
@@ -70,6 +52,11 @@ function useFileDrop(
 
         const over = (event: DragEvent) => {
             if (!holdsFile(event) || isFromPage.current) return;
+            // A gallery of the form takes it.
+            if (event.defaultPrevented) {
+                setDragging(false);
+                return;
+            }
             event.preventDefault();
             event.dataTransfer!.dropEffect = 'copy';
             setDragging(true);
@@ -79,7 +66,7 @@ function useFileDrop(
             if (!target.contains(event.relatedTarget as Node | null)) setDragging(false);
         };
         const take = (event: DragEvent) => {
-            if (!holdsFile(event) || isFromPage.current) return;
+            if (!holdsFile(event) || isFromPage.current || event.defaultPrevented) return;
             event.preventDefault();
             setDragging(false);
             drop(event.dataTransfer!.files[0]);
@@ -93,7 +80,7 @@ function useFileDrop(
             target.removeEventListener('dragleave', leave);
             target.removeEventListener('drop', take);
         };
-    }, [field, zone]);
+    }, [field, zone, isFromPage]);
 
     return dragging;
 }

@@ -16,6 +16,7 @@ Each property of an item type or an entity type has a type, chosen in **Type** w
 | **Yes/No** | A choice between yes and no | Read, signed, complete | No |
 | **Date** | A year, a month or a day | When a book was first published, when you bought it | Yes |
 | **Link** | A web address, with an optional text to show in its place | A publisher’s website, a page about the item | No |
+| **Gallery** | Several images, in an order | Photos, a back cover, signs of wear | No |
 | **Entity** | A link to one or several shared entities | The authors of a book, the country of a publisher | Yes, unless it links to entities of the same type |
 
 **Title and subtitle** says whether the property can be part of the title or subtitle of an item or an entity, in the
@@ -30,6 +31,10 @@ A **Link** opens in a new tab from the card (see [Add a web address](my-collecti
 that has values can’t change between **Text** and **Link**: to turn the addresses of a **Text** into links, add a
 **Link** property and fill it in.
 
+A **Gallery** adds to the image that an item or an entity can already have, and doesn’t replace it. A type can have
+several, each with its own name, like **Photos** and **Damage**. On an item’s card, it only goes in the area across the
+card (see [Add several images](my-collection.md#add-several-images)).
+
 ## Other fields of a property
 
 | Field | What it does |
@@ -41,12 +46,13 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Minimum length**, **Maximum length** | For a **Long text**, or a **Text** with **Any text**: how many characters it needs, and how many it can have. A **Text** never has more than 255 |
 | **Minimum**, **Maximum** | For a **Number** only: the smallest and the largest number accepted, like 1450 and 2100 for a year |
 | **Precision** | For a **Date** only: what users choose (see [Precision of a date](#precision-of-a-date)) |
-| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text** and a **Link**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** only finds the empty ones or the filled ones. With a filter, the names of an **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of the page of an item type. Without a filter, the property stays in the forms and on the cards, and its values are kept |
+| **Maximum number of images** | For a **Gallery** only: how many images it takes, from 1 to 50; 10 at first. Lowering it deletes nothing: a gallery that has more keeps its images, and takes no other until it has fewer |
+| **Filterable** | Whether [the lists](my-collection.md#filter-a-list) have a filter for the property. Checked at first, except for a **Long text**, a **Link** and a **Gallery**. Choosing another **Type** sets it as usual for that type, unless you have changed it since opening the dialog. The filter of a **Link** or a **Gallery** only finds the empty ones or the filled ones. With a filter, the names of an **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of the page of an item type. Without a filter, the property stays in the forms and on the cards, and its values are kept |
 | **Default filter** | For a **Number** or a **Date** that is **Filterable** only: how its filter starts, in [the lists](my-collection.md#filter-a-list). **Exactly** looks for one value, like a number of players; **Between** looks from one to another, like years. Users can switch to the other one |
-| **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts as in its own list sorted by **Title**. The **Sort title** of a type doesn’t need this box |
+| **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link**, a **Gallery** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts as in its own list sorted by **Title**. The **Sort title** of a type doesn’t need this box |
 | **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether something is said about each of the entities (see [A value for each entity](#a-value-for-each-entity)) |
-| **Required** | Whether the property must have a value: its field then has a `*` in the forms. A required **Yes/No** must be **Yes** or **No** |
+| **Required** | Whether the property must have a value: its field then has a `*` in the forms. A required **Yes/No** must be **Yes** or **No**, and a required **Gallery** needs at least one image |
 | **Share with other item types** | For the property of an item type only: whether other item types can use it too. The names of a shared **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of **All** |
 
 The formats, lengths and limits are optional, and so is the precision of a date, which has [its own

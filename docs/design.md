@@ -262,6 +262,25 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.
 - **The image of a [page of one record](#the-page-of-one-record)** also shows whole, or as a missing image, with an
   empty `alt`. It's 260 px wide and 480 px high at most (`large`, on `ItemImage`).
+- **The images of a gallery** always show whole too: all have the same height, and their width follows
+  (`resources/js/components/gallery.tsx`).
+  - On a card, they are 52 px high, 44 on a narrow one, in a single row of at most four, fewer when they don't fit. A
+    grey tile like **+6** counts the others: it shows them in place, on several rows, and the focus goes to the first
+    one.
+  - On the page of a record, all of them show, 96 px high, 88 on a phone.
+  - None has a caption. Their `alt` gives their position, like “Image 2 of 10”.
+- **The field of a gallery** is a `GalleryField` (`resources/js/components/items/gallery-field.tsx`):
+  - After its label, muted text says how many images there are, like “5 of 10”. A dashed **Add** tile follows the last
+    one, and goes at the maximum. It takes several files at once.
+  - Files dropped on the field go to the gallery, and dropped anywhere else on the dialog, to the main image. Only the
+    one that would take them shows it.
+  - An image on its way is paler, with a progress bar at its bottom. As for the main image, the form can't be sent
+    meanwhile.
+  - The image itself is dragged, without a grip: at once with a mouse, after a long press on a touch screen, so that a
+    swipe still scrolls. A muted line under the images says so, by the kind of pointer.
+  - The cross at the top right of an image removes it without asking.
+  - The files refused are listed under the field, each by its name with the reason, and the others are added. An image
+    that the server no longer has gets a red outline.
 - **A missing image** is a grey rectangle with an icon, in the 5:7 format, taller than wide like most covers
   (`MissingImage`, in `resources/js/components/missing-image.tsx`). It fills the width it is given, and the size of its
   icon can change (`iconClassName`). Use it wherever a page keeps the place of an image that is missing, never a copy of
@@ -276,8 +295,9 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
   smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
   tone or an opacity would go under it. Never put secondary text on a muted background, where it would too.
-- **Labels sit at the left of their values,** in columns, except the wide area of an item, whose labels go above. When
-  the left and right columns stack, their values still start at the same place (`ItemProperties`).
+- **Labels sit at the left of their values,** in columns, except the wide area of an item, whose labels go above, like
+  that of a long text or a gallery of an entity. When the left and right columns stack, their values still start at the
+  same place (`ItemProperties`).
 
 ## The page of one record
 
@@ -418,16 +438,16 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 
 - **Empty state** (`EmptyState`, in `resources/js/components/empty-state.tsx`): an icon in a muted circle, a title, a
   short description and a button to create the first one. On a page it sits in a dashed-border block; in a dialog,
-  without a border. A list nobody creates from, like the activity log, has no button, unless its
-  [filters](#filters) hide everything.
+  without a border. A list nobody creates from, like the activity log, has no button, unless its [filters](#filters)
+  hide everything.
 - **A second list under the page's own,** like the shared properties under the item types, has an `h2`, a muted
   sentence, its rows in one bordered block and an outline button under them that adds one. Without any row, the title,
   the sentence and the button are enough.
 - **Adding to a page's list:** once the list has items, a dashed box after the last one adds a new one, instead of a
   button in the page header. It doesn't move when the list is reordered. A list with an order of its own is the
   exception, like the lists that a user [sorts](#sort-order): a new item doesn't go at the end, where the dashed box
-  would sit, so a button in the page header, at the right of the title, adds instead
-  (`flex flex-wrap items-end justify-between gap-4` around the `h1` and the button).
+  would sit, so a button in the page header, at the right of the title, adds instead (`flex flex-wrap items-end
+  justify-between gap-4` around the `h1` and the button).
 - **Cards that lead to pages,** like the types on **Entities**, are each one whole link: a `Card` in a `Link`, with a
   muted chevron at its right and no button. A long name wraps. Several short ones, like the entities that link to
   another, are rows in one bordered block, under the muted name of their group. A row that leads nowhere has no chevron.
@@ -436,22 +456,22 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   stays in the address (`?page=2`), so it can be reloaded or bookmarked. Changing page keeps the scroll position by
   default, which suits the activity log; a page read from its top, like **My collection** or the entities, passes
   `preserveScroll={false}`.
-- **A list limited by a link from another page,** like the items of an entity, says so under the title, on every
-  screen size, in the same chip as a [filter](#filters) (`FilterChip`), like “Author: Frank Herbert”. Its cross leads to
-  the whole list (`EntityFilter`, in `resources/js/components/items/entity-filter.tsx`). With nothing to show, the chip
+- **A list limited by a link from another page,** like the items of an entity, says so under the title, on every screen
+  size, in the same chip as a [filter](#filters) (`FilterChip`), like “Author: Frank Herbert”. Its cross leads to the
+  whole list (`EntityFilter`, in `resources/js/components/items/entity-filter.tsx`). With nothing to show, the chip
   stays above the empty state.
-- **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/types/drag-handle.tsx`) that you drag.
-  Only the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across
-  linked lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title
-  and Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows
-  a solid outline, and a drop outside their container puts everything back. In a dialog, Escape during a drag, by
-  pointer or keyboard, cancels only the drag, never the dialog: the component that owns the drag calls
-  `useEscapeCancelsDrag` (`resources/js/hooks/use-escape-cancels-drag.ts`) with whether a drag is in progress.
+- **Reordering:** a grip handle (`DragHandle`, in `resources/js/components/types/drag-handle.tsx`) that you drag. Only
+  the handle drags, so the rest of the row or card keeps its buttons. With fewer than two items, counted across linked
+  lists, the handle is greyed out and doesn't drag. A new item goes at the end. Linked lists, like the Title and
+  Subtitle zones of a header template, share one drag: an item goes from one to the other, the list it enters shows a
+  solid outline, and a drop outside their container puts everything back. In a dialog, Escape during a drag, by pointer
+  or keyboard, cancels only the drag, never the dialog: the component that owns the drag calls `useEscapeCancelsDrag`
+  (`resources/js/hooks/use-escape-cancels-drag.ts`) with whether a drag is in progress.
 - **Moving between lists,** like the properties of the Layout step: every list is a drop zone with a dashed border, even
   empty, and has an accessible name. The handle's label names what it moves (“Move Publisher”), and dnd-kit's
-  announcements are translated and name the item and the list it is in. A list kept in a fixed order, like
-  **Available properties**, puts what is dropped in it at its place in that order. An item placed in a list that spans
-  its container, like an area of the Layout step's card, is as wide as that list; a list of chips that wrap, like
+  announcements are translated and name the item and the list it is in. A list kept in a fixed order, like **Available
+  properties**, puts what is dropped in it at its place in that order. An item placed in a list that spans its
+  container, like an area of the Layout step's card, is as wide as that list; a list of chips that wrap, like
   **Available properties**, keeps them compact. The item being dragged keeps its compact size, and its drop position
   shows as a dashed outline.
 - **Selecting in a list,** like the items of **My collection**, starts with an outline **Select** button, before the one
@@ -500,9 +520,9 @@ doesn't.
 - **Empty and Filled come last in that small select.** Once one is chosen, it's darker and bolder there, since the
   filter applies without anything in the field. The field stays in its place, greyed out and disabled, and says **No
   value** or **Any value**. A filter that is already a select has these among its choices instead: **Empty** and
-  **Filled** for a link, **Not set** for a yes/no, whose **Yes** and **No** are its filled values.
-- **The [views](items.md#views) come first,** under the **Filters** title and above a thin line: a select of their names,
-  which says **Choose a view** without one chosen and is disabled without any view, joined to a **⋯** button with
+  **Filled** for a link or a gallery, **Not set** for a yes/no, whose **Yes** and **No** are its filled values.
+- **The [views](items.md#views) come first,** under the **Filters** title and above a thin line: a select of their
+  names, which says **Choose a view** without one chosen and is disabled without any view, joined to a **⋯** button with
   `ButtonGroup` (`ViewField`). Its menu only offers what can be done: **Save as a view…** with filters and no view
   chosen, **Rename…** and **Delete the view** with one chosen, otherwise a muted sentence that says to choose a filter
   first. The dialog that saves shows the filters it keeps as chips without a cross (`FilterLabel`).

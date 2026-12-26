@@ -49,7 +49,7 @@ development only.
 | --- | --- | --- |
 | Web server | `./omnia` | Serves the application. Downloads, from `gravatar.com` over HTTPS and without a proxy, the picture of the users who [chose their Gravatar](profile.md#use-your-gravatar); without access to that site, they see the user icon |
 | Queue worker | `./omnia queue:work` | Sends the emails: sign-in codes and email changes |
-| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests and activity log entries older than a year, except those of the items and entities that still exist. Disconnects, every hour, the AI assistants unused for 90 days, and deletes the images they prepared but never added. Downloads, every week, the table that places the hyphens of ISBNs, from `www.isbn-international.org`; without access to that site, Omnia keeps the table it has |
+| Scheduler | `./omnia schedule:run`, every minute, from a systemd timer or cron | Deletes, every day, expired email change requests, the images sent for a gallery more than a day ago and never saved, and activity log entries older than a year, except those of the items and entities that still exist. Disconnects, every hour, the AI assistants unused for 90 days, and deletes the images they prepared but never added. Downloads, every week, the table that places the hyphens of ISBNs, from `www.isbn-international.org`; without access to that site, Omnia keeps the table it has |
 
 ## Environment variables
 

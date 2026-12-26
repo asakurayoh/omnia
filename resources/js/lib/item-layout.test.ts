@@ -12,6 +12,8 @@ import {
     settleBoard,
     shownProperties,
     withFields,
+    fitsArea,
+    reachable,
 } from '@/lib/item-layout';
 import type { PropertyKind } from '@/types';
 
@@ -215,5 +217,44 @@ describe('a layout with a single list, as for entity types', () => {
             'birth-year',
             'name',
         ]);
+    });
+});
+
+describe('a gallery in the layout', () => {
+    // Those of an item type, in `type-family.tsx`.
+    const moves = {
+        available: { ArrowDown: ['left', 'right'] },
+        left: { ArrowUp: ['left', 'available'], ArrowDown: ['left', 'wide'], ArrowRight: ['right'] },
+        right: { ArrowUp: ['right', 'available'], ArrowDown: ['right', 'wide'], ArrowLeft: ['left'] },
+        wide: { ArrowUp: ['wide', 'left', 'right'], ArrowDown: ['wide'] },
+    };
+
+    it('fits everywhere but in the columns', () => {
+        expect(['available', 'left', 'right', 'wide', 'list'].filter((area) => fitsArea(area, 'gallery'))).toEqual([
+            'available',
+            'wide',
+            'list',
+        ]);
+        expect(fitsArea('left', 'url')).toBe(true);
+    });
+
+    it('goes past the columns with the arrow keys', () => {
+        expect(reachable(moves, 'available', 'ArrowDown', 'gallery')).toEqual(['wide']);
+        expect(reachable(moves, 'wide', 'ArrowUp', 'gallery')).toEqual(['wide', 'available']);
+        expect(reachable(moves, 'wide', 'ArrowUp', 'text')).toEqual(['wide', 'left', 'right']);
+        expect(reachable(moves, 'wide', 'ArrowLeft', 'gallery')).toEqual([]);
+    });
+
+    it('leaves its column when a property becomes one', () => {
+        const { areas } = keepLayout(
+            { areas: { left: ['a'], right: [], wide: ['b'] }, fields: {} },
+            [
+                { key: 'a', kind: 'gallery' },
+                { key: 'b', kind: 'gallery' },
+            ],
+            () => [],
+        );
+
+        expect(areas).toEqual({ left: [], right: [], wide: ['b'] });
     });
 });

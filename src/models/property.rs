@@ -11,7 +11,8 @@ use serde_json::Value;
 
 use crate::models::records::{DateUses, Records};
 use crate::models::{
-    EntityType, Link, LinkValue, NumberFilter, PartialDate, PropertyRules, SharedProperty, entity_id, link, web_address,
+    EntityType, Image, Link, LinkValue, NumberFilter, PartialDate, PropertyRules, SharedProperty, entity_id, link,
+    web_address,
 };
 
 /// What a property holds, which decides the field that will edit it.
@@ -29,6 +30,8 @@ pub enum PropertyKind {
     Url,
     /// Links to entities of a type, by id.
     Entity,
+    /// Several images, in an order: see `gallery`.
+    Gallery,
 }
 
 impl PropertyKind {
@@ -36,7 +39,7 @@ impl PropertyKind {
     pub fn fits_header(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Date | Self::Entity => true,
-            Self::LongText | Self::Boolean | Self::Url => false,
+            Self::LongText | Self::Boolean | Self::Url | Self::Gallery => false,
         }
     }
 
@@ -45,7 +48,7 @@ impl PropertyKind {
     pub(super) fn fits_sort_title(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
-            Self::LongText | Self::Url => false,
+            Self::LongText | Self::Url | Self::Gallery => false,
         }
     }
 
@@ -54,7 +57,7 @@ impl PropertyKind {
     pub fn filterable_by_default(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
-            Self::LongText | Self::Url => false,
+            Self::LongText | Self::Url | Self::Gallery => false,
         }
     }
 
@@ -63,7 +66,7 @@ impl PropertyKind {
     pub(super) fn fits_sort(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
-            Self::LongText | Self::Url => false,
+            Self::LongText | Self::Url | Self::Gallery => false,
         }
     }
 
@@ -71,7 +74,7 @@ impl PropertyKind {
     pub(super) fn fits_link_value(self) -> bool {
         match self {
             Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
-            Self::LongText | Self::Url => false,
+            Self::LongText | Self::Url | Self::Gallery => false,
         }
     }
 
@@ -79,8 +82,8 @@ impl PropertyKind {
     /// translation key. A text holds at most 255 characters, a long text has no limit, a number is a whole number,
     /// a yes/no is `true` or `false`, and a date exists, besides what the rules ask; `web_address` checks an address.
     /// With `accepts_format`, a text that isn't in the format of the rules is stored as typed: nothing else can be
-    /// accepted. Links to entities depend on their property and on the entities that exist: `actions::values` checks
-    /// them. A new kind decides its own.
+    /// accepted. Links to entities depend on their property and on the entities that exist, and the images of a gallery
+    /// on who sends them: `actions::values` checks both. A new kind decides its own.
     pub fn check(self, value: Value, rules: Option<&PropertyRules>, accepts_format: bool) -> Result<Value, String> {
         let none = PropertyRules::default();
         let rules = rules.unwrap_or(&none);
@@ -112,9 +115,10 @@ impl PropertyKind {
                 Ok(text.into())
             }
             (Self::Url, value) => web_address::check(&value),
-            (Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Date | Self::Entity, _) => {
-                Err("errors.invalid".into())
-            }
+            (
+                Self::Text | Self::LongText | Self::Number | Self::Boolean | Self::Date | Self::Entity | Self::Gallery,
+                _,
+            ) => Err("errors.invalid".into()),
         }
     }
 }
@@ -152,7 +156,8 @@ pub trait TypeProperty: Sized {
     /// What has its values: items, or entities.
     fn records() -> &'static Records;
 
-    /// Count the items or the entities that associate a value with an entity of the property, for `lost_values`.
+    /// Count the items or the entities that associate a value with an entity of the property, or that have a value for
+    /// a gallery, for `lost_values`.
     fn load_lost_values(&mut self) -> impl Future<Output = laravel::Result<()>> + Send;
 
     /// How many lose such a value, once `load_lost_values` has counted them.
@@ -444,12 +449,20 @@ fn is_slug(value: &str) -> bool {
     })
 }
 
-/// What a form accepts to delete: the values that at most `count` items or entities associate with the entities of a
-/// property.
+/// What a form accepts to delete, `count` at most: the values that as many items or entities associate with the
+/// entities of a property, or the images of a gallery.
 #[laravel::input]
 pub struct AcceptedDeletion {
     property: Ulid,
     count: u64,
+}
+
+impl AcceptedDeletion {
+    fn covers(accepted: &[Self], property: Ulid, count: u64) -> bool {
+        accepted
+            .iter()
+            .any(|deletion| deletion.property == property && deletion.count >= count)
+    }
 }
 
 /// What a save of the properties of a type changed besides them.
@@ -460,6 +473,8 @@ pub struct SavedProperties {
     pub formats: bool,
     /// The header or the sort title of the type, so the titles that they make.
     pub titles: bool,
+    /// The images of the galleries deleted, whose files the caller deletes once the transaction commits.
+    pub deleted_images: Vec<Image>,
 }
 
 /// Make the `existing` properties of the type `owner`, in their order, match `fields`. `ItemType::save_properties` says
@@ -471,6 +486,7 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
     mut fields: Vec<PropertyFields>,
     new_ids: impl IntoIterator<Item = Ulid>,
     delete_values: &[AcceptedDeletion],
+    delete_images: &[AcceptedDeletion],
 ) -> laravel::Result<SavedProperties> {
     check_entity_types(&mut fields, path_in_list).await?;
     let before: Vec<Ulid> = existing.iter().map(TypeProperty::id).collect();
@@ -483,6 +499,7 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
         &P::records().date_uses(Some(owner)).await?,
     )?;
     changes.delete_link_values(delete_values).await?;
+    let deleted_images = changes.delete_galleries(&used, delete_images).await?;
     let formats = changes.change_formats();
 
     // One by one rather than in one query, so that the activity log records each deletion...
@@ -502,6 +519,7 @@ pub(super) async fn save_all<P: TypeProperty + Send + Sync>(
         reordered: !before.iter().filter(|id| after.contains(id)).eq(&after),
         formats,
         titles: false,
+        deleted_images,
     })
 }
 
@@ -516,7 +534,7 @@ struct PropertyChanges<P> {
 impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
     /// Compare `fields` with the type's `existing` properties. Two properties can't share a slug, a field can't name
     /// the property of another type, the rules must make sense, and the properties in `used`, those with a value
-    /// somewhere, can't be deleted.
+    /// somewhere, can't be deleted, but for the galleries, which `delete_galleries` asks about.
     fn between(mut existing: Vec<P>, mut fields: Vec<PropertyFields>, used: &HashSet<Ulid>) -> laravel::Result<Self> {
         check_rules(&mut fields, path_in_list)?;
 
@@ -531,7 +549,10 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
         let removed: Vec<P> = existing
             .extract_if(.., |property| !kept.contains(&property.id()))
             .collect();
-        if removed.iter().any(|property| used.contains(&property.id())) {
+        if removed
+            .iter()
+            .any(|property| property.kind() != PropertyKind::Gallery && used.contains(&property.id()))
+        {
             invalid!("properties" => "errors.property_in_use");
         }
 
@@ -591,10 +612,7 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
             }
             property.load_lost_values().await?;
             let count = property.lost_values();
-            let is_accepted = accepted
-                .iter()
-                .any(|deletion| deletion.property == property.id() && deletion.count >= count);
-            if count > 0 && !is_accepted {
+            if count > 0 && !AcceptedDeletion::covers(accepted, property.id(), count) {
                 refused.add(format!("link_values.{}", property.id()), count.to_string());
             }
             losing.push(&*property);
@@ -609,6 +627,45 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
         }
 
         Ok(())
+    }
+
+    /// Take the images of the galleries being deleted, those in `used`, out of the items or the entities, of every
+    /// user, and return them. When a gallery has more than `accepted` says, it's refused, with their number as the
+    /// error on `images.<property id>`, so that the page asks before sending it again.
+    async fn delete_galleries(
+        &mut self,
+        used: &HashSet<Ulid>,
+        accepted: &[AcceptedDeletion],
+    ) -> laravel::Result<Vec<Image>> {
+        let mut deleted = Vec::new();
+        let mut refused = InvalidInput::new();
+        for property in self
+            .removed
+            .iter_mut()
+            .filter(|property| property.kind() == PropertyKind::Gallery && used.contains(&property.id()))
+        {
+            let images = P::records()
+                .gallery_images(property.owner(), Some(property.id()))
+                .await?;
+            let count = images.len() as u64;
+            if !AcceptedDeletion::covers(accepted, property.id(), count) {
+                refused.add(format!("images.{}", property.id()), count.to_string());
+            }
+            // The entry of the property has their number, once they no longer have it.
+            property.load_lost_values().await?;
+            deleted.extend(images);
+        }
+        if !refused.is_empty() {
+            return Err(refused.into());
+        }
+
+        for property in &self.removed {
+            if property.kind() == PropertyKind::Gallery {
+                P::records().delete_values(property.owner(), property.id()).await?;
+            }
+        }
+
+        Ok(deleted)
     }
 
     /// Whether the texts of a property will be shown in another format.
@@ -634,7 +691,7 @@ pub fn changes_format(old: Option<&PropertyRules>, new: Option<&PropertyRules>) 
 fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     let mut errors = InvalidInput::new();
     let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
-        *rules = rules.take().and_then(|rules| rules.of_kind(kind));
+        *rules = rules.take().unwrap_or_default().of_kind(kind);
         for (name, message) in rules.iter().flat_map(|rules| rules.errors(kind)) {
             errors.add(format!("{path}.{name}"), message);
         }

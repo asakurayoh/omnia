@@ -18,6 +18,10 @@ pub struct UpdateEntityTypeProperties {
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
     delete_values: Vec<AcceptedDeletion>,
+    /// How many images may go with each gallery that is deleted, by property.
+    #[serde(default)]
+    #[validate(max_items(100).message("errors.invalid"))]
+    delete_images: Vec<AcceptedDeletion>,
     /// The properties, by id, that may leave the headers and the cards of the other types that show them.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
@@ -32,6 +36,7 @@ pub async fn update(
         &mut entity_type,
         form.properties,
         &form.delete_values,
+        &form.delete_images,
         &form.remove_fields,
     )
     .await?;

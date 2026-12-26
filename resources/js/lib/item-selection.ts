@@ -1,3 +1,4 @@
+import { isGallery } from '@/lib/galleries';
 import { readLink, type StoredValues } from '@/lib/item-values';
 import { forgetKeys } from '@/lib/tab-storage';
 import type { ItemType, Property, StoredLink } from '@/types';
@@ -65,6 +66,11 @@ export function withMatches(ids: string[], matches: string[]): string[] | null {
     return all.length > mostSelected ? null : all;
 }
 
+/** The properties that several items can get the same value of: not a gallery, whose images are each item's own. */
+export function bulkEditable(properties: Property[]): Property[] {
+    return properties.filter(({ kind }) => kind !== 'gallery');
+}
+
 /**
  * The shared properties that every one of `types` uses, under their shared id, in the order of the first type. One is
  * required as soon as a type requires it.
@@ -92,7 +98,7 @@ export function alreadyLinked(
     property: string,
     added: StoredValues[string],
 ): SelectedItem[] {
-    if (!Array.isArray(added) || added.length === 0) return [];
+    if (!Array.isArray(added) || isGallery(added) || added.length === 0) return [];
     const textOf = (link: StoredLink) => {
         const { entity, value } = readLink(link);
 

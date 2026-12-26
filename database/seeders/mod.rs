@@ -1,6 +1,8 @@
 use std::collections::HashMap;
+use std::io::Cursor;
 use std::pin::Pin;
 
+use image::ImageFormat;
 use laravel::db::seeder;
 use laravel::model::create;
 use laravel::str::Ulid;
@@ -9,8 +11,12 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::entity_types::Names;
 use crate::actions::images::ImageChange;
-use crate::actions::{entities, entity_types, item_types, items};
-use crate::models::{EntityType, Gender, ItemType, TypeProperty, User};
+use crate::actions::{entities, entity_types, galleries, item_types, items};
+use crate::models::{EntityType, Gender, ItemType, SentValues, TypeProperty, User};
+
+const PEPPER_CARROT: &[u8] = include_bytes!("images/pepper-carrot-3.jpg");
+const DAVID_REVOY: &[u8] = include_bytes!("images/david-revoy.jpg");
+const ADA_ZANGEMANN: &[u8] = include_bytes!("images/ada-zangemann.jpg");
 
 /// The demo administrator's address.
 pub const DEMO_EMAIL: &str = "demo@example.com";
@@ -24,11 +30,11 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 /// The demo data, which installs the application: an administrator to sign in as, with four entity types, authors,
-/// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a card
-/// layout and a few items in their collection, some with an image. Authors can have one too, and one does. All the
-/// entities but the actors have a page. Publishers link to their country, books to their authors and to their publisher,
-/// and films to their actors, with the role of each. The dev toolbar's shortcut fills the application with it too. The
-/// activity log records none of it.
+/// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a
+/// card layout and a few items in their collection, some with an image, and two books with a gallery of photos. Authors
+/// can have one too, and one does. All the entities but the actors have a page. Publishers link to their country, books
+/// to their authors and to their publisher, and films to their actors, with the role of each. The dev toolbar's
+/// shortcut fills the application with it too. The activity log records none of it.
 pub async fn demo_data() -> laravel::Result<User> {
     // On the heap, since a scope around this many steps overflows a thread's stack in a debug build, and without its own
     // type, which is too deep for the compiler to check.
@@ -189,7 +195,7 @@ async fn fill() -> laravel::Result<User> {
         Some("French"),
         Some(1981),
         "French illustrator, best known for the free webcomic Pepper&Carrot.",
-        Some(include_bytes!("images/david-revoy.jpg")),
+        Some(DAVID_REVOY),
     )
     .await?;
     country(&countries, "Canada", "North America", "Ottawa").await?;
@@ -219,6 +225,7 @@ async fn fill() -> laravel::Result<User> {
                 "entity_type_id": authors.id, "multiple": true,
             },
             { "label": "Year", "slug": "year", "kind": "number", "required": false, "sortable": true },
+            { "label": "Photos", "slug": "photos", "kind": "gallery", "required": false },
             {
                 "label": "Publisher", "slug": "publisher", "kind": "entity", "required": false,
                 "entity_type_id": publishers.id, "sortable": true,
@@ -234,7 +241,7 @@ async fn fill() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [] },
         ]),
         json!({
-            "left": ["publisher", "isbn", "website"], "right": ["read"], "wide": ["summary"],
+            "left": ["publisher", "isbn", "website"], "right": ["read"], "wide": ["summary", "photos"],
             "fields": { "publisher": name_and(&publishers, "city") },
         }),
     )
@@ -370,7 +377,39 @@ async fn fill() -> laravel::Result<User> {
         None,
     )
     .await?;
-    // Covers under a free license, like David Revoy's portrait: see `images/LICENSES.md`.
+    // Covers under a free license, like David Revoy's portrait: see `images/LICENSES.md`. The photos are parts of them.
+    let sending = photos(
+        &demo,
+        &[
+            (ADA_ZANGEMANN, [525, 290, 240, 440]),
+            (ADA_ZANGEMANN, [250, 615, 200, 155]),
+            (ADA_ZANGEMANN, [190, 340, 340, 250]),
+            (ADA_ZANGEMANN, [215, 30, 140, 105]),
+            (ADA_ZANGEMANN, [300, 130, 160, 180]),
+            (ADA_ZANGEMANN, [425, 20, 150, 105]),
+            (ADA_ZANGEMANN, [445, 570, 250, 180]),
+            (ADA_ZANGEMANN, [685, 500, 90, 110]),
+            (ADA_ZANGEMANN, [105, 270, 90, 220]),
+            (ADA_ZANGEMANN, [80, 90, 270, 220]),
+        ],
+    );
+    let ada_photos = Box::pin(sending).await?;
+    let sending = photos(
+        &demo,
+        &[
+            (PEPPER_CARROT, [195, 345, 190, 260]),
+            (DAVID_REVOY, [60, 100, 380, 300]),
+            (PEPPER_CARROT, [370, 340, 190, 200]),
+            (PEPPER_CARROT, [70, 590, 160, 200]),
+            (DAVID_REVOY, [200, 590, 230, 205]),
+            (DAVID_REVOY, [0, 0, 200, 280]),
+            (PEPPER_CARROT, [230, 440, 230, 200]),
+            (PEPPER_CARROT, [60, 250, 200, 250]),
+            (DAVID_REVOY, [20, 500, 300, 210]),
+            (DAVID_REVOY, [400, 470, 200, 160]),
+        ],
+    );
+    let pepper_photos = Box::pin(sending).await?;
     item(
         &demo,
         &books,
@@ -379,12 +418,13 @@ async fn fill() -> laravel::Result<User> {
             ("author", json!([matthias_kirschner, sandra_brandstatter])),
             ("year", json!(2023)),
             ("publisher", json!([cf_editions])),
+            ("photos", ada_photos),
             (
                 "website",
                 json!({ "url": "https://fsfe.org/activities/ada-zangemann/", "text": "The book’s page" }),
             ),
         ],
-        Some(include_bytes!("images/ada-zangemann.jpg")),
+        Some(ADA_ZANGEMANN),
     )
     .await?;
     item(
@@ -394,9 +434,10 @@ async fn fill() -> laravel::Result<User> {
             ("title", json!("Pepper&Carrot, Book 3")),
             ("author", json!([david_revoy])),
             ("year", json!(2018)),
+            ("photos", pepper_photos),
             ("website", json!({ "url": "https://www.peppercarrot.com" })),
         ],
-        Some(include_bytes!("images/pepper-carrot-3.jpg")),
+        Some(PEPPER_CARROT),
     )
     .await?;
     item(
@@ -506,13 +547,28 @@ async fn item(
     Box::pin(items::create(
         user,
         item_type.id,
-        fields.into(),
+        SentValues::from(fields).by(user),
         image_change(image),
         None,
     ))
     .await?;
 
     Ok(())
+}
+
+/// The value of a gallery with these parts of the images, each by its place, its width and its height, once sent by the
+/// user.
+async fn photos(user: &User, parts: &[(&[u8], [u32; 4])]) -> laravel::Result<Value> {
+    let mut ids = Vec::with_capacity(parts.len());
+    for (source, [x, y, width, height]) in parts {
+        let mut part = Cursor::new(Vec::new());
+        image::load_from_memory(source)?
+            .crop_imm(*x, *y, *width, *height)
+            .write_to(&mut part, ImageFormat::Png)?;
+        ids.push(galleries::send(user, part.into_inner()).await?.id);
+    }
+
+    Ok(json!(ids))
 }
 
 fn image_change(contents: Option<&[u8]>) -> ImageChange {

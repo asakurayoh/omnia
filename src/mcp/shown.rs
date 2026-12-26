@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use crate::mcp::review::in_sentence;
 use crate::models::{
     Entity, EntityType, Formats, HeadedType, Header, Item, ItemType, Link, LinkedEntities, PropertyKind,
-    PropertyValues, TypeProperty, entity_id, entity_ids,
+    PropertyValues, TypeProperty, entity_id, entity_ids, gallery_of,
 };
 use crate::support::invisible::is_invisible;
 
@@ -106,7 +106,8 @@ impl Catalog {
     }
 }
 
-/// The values by slug, in the shapes that `prepare_changes` takes, but for the title that goes with each entity.
+/// The values by slug, in the shapes that `prepare_changes` takes, but for the title that goes with each entity, and for
+/// a gallery, which it doesn't take: only the number of its images.
 fn values(properties: &[impl TypeProperty], values: &PropertyValues, linked: &LinkedEntities) -> Map<String, Value> {
     properties
         .iter()
@@ -125,6 +126,8 @@ fn values(properties: &[impl TypeProperty], values: &PropertyValues, linked: &Li
                         shown
                     })
                     .collect()
+            } else if property.kind() == PropertyKind::Gallery {
+                json!({ "images": gallery_of(value).len() })
             } else {
                 value.clone()
             };

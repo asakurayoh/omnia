@@ -9,7 +9,9 @@ import type { Property, PropertyKind } from '@/types';
 type Choice = 'unset' | 'yes' | 'no';
 
 type Props = {
-    property: Pick<Property, 'required' | 'entity_type_id' | 'rules'> & { kind: Exclude<PropertyKind, 'url'> };
+    property: Pick<Property, 'required' | 'entity_type_id' | 'rules'> & {
+        kind: Exclude<PropertyKind, 'url' | 'gallery'>;
+    };
     id: string;
     /** Tells a number input apart in its form: see `draftErrors`. */
     name: string;
@@ -26,7 +28,7 @@ type Props = {
 
 /**
  * The field of a single value, by its kind: that of a property, or that a property associates with an entity. A web
- * address has two: see `AddressField`.
+ * address has two, and a gallery its own: see `AddressField` and `GalleryField`.
  */
 export function PropertyControl({ property, id, name, label, value, onChange, onEdit, invalid, align }: Props) {
     const t = useTranslation();

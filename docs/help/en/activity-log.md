@@ -31,8 +31,8 @@ Under the sentence, each changed value has its line:
 - in a text, only the words that changed are colored, unless almost all of it was rewritten. In a list, like the authors
   of a book, only those that changed are; “(new order)” means that they only moved;
 - an image shows as **Added**, **Replaced** or **Removed**, without the image itself;
-- an item or an entity just added shows all the values it started with. The entry of a
-  deletion shows none;
+- a gallery shows how many images it gained and lost, like “2 images added, 1 removed”, but not a new order alone;
+- an item or an entity just added shows all the values it started with. The entry of a deletion shows none;
 - a change made by an [AI assistant](assistants.md) is its user’s, with the name of the assistant under it, like “Through
   Claude”.
 

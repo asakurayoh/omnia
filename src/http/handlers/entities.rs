@@ -156,6 +156,9 @@ pub struct StoreEntity {
     /// An entity of the type, whose image the new one gets a copy of. A file wins over it.
     #[validate(invalid = "errors.invalid")]
     copy_image_from: Option<Ulid>,
+    /// An entity of the type, whose images the galleries can have copies of.
+    #[validate(invalid = "errors.invalid")]
+    copy_galleries_from: Option<Ulid>,
     /// Add it even when another one has the same title.
     #[serde(default)]
     accept_duplicate: bool,
@@ -171,7 +174,9 @@ pub async fn store(
     let image = ImageChange::from_form(form.image, false).await?;
     let entity = entities::create(
         form.entity_type_id,
-        forms::values(form.values, form.accept_format)?,
+        forms::values(form.values, form.accept_format)?
+            .by(&user)
+            .copied_from(form.copy_galleries_from),
         image,
         form.copy_image_from,
         form.accept_duplicate,
@@ -208,11 +213,15 @@ pub struct UpdateEntity {
     accept_duplicate: bool,
 }
 
-pub async fn update(mut entity: Entity, Valid(form): Valid<UpdateEntity>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut entity: Entity,
+    Valid(form): Valid<UpdateEntity>,
+) -> laravel::Result<Redirect> {
     let image = ImageChange::from_form(form.image, form.remove_image).await?;
     entities::update(
         &mut entity,
-        forms::values(form.values, form.accept_format)?,
+        forms::values(form.values, form.accept_format)?.by(&user),
         image,
         form.accept_duplicate,
     )

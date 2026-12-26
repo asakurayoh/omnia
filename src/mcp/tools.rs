@@ -97,7 +97,8 @@ fn prepare_changes() -> Tool {
                         precise as it's known: \"1965\", \"1965-08\" or \"1965-08-01\"; a number is a whole number; a \
                         boolean is true or false; a url is { \"url\": …, \"text\": … }, whose text is \
                         optional; an entity is a list of links, each the id of an entity, the `ref` of one added in \
-                        this review, or { \"entity\": …, \"value\": … } when the property has a value of each link.",
+                        this review, or { \"entity\": …, \"value\": … } when the property has a value of each link; \
+                        a gallery can't be changed here.",
     });
     let image = json!({
         "type": "object",
