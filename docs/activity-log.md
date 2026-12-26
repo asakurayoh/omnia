@@ -187,10 +187,10 @@ components of `resources/js/components/activity-log/`:
 - **Muted lines** give the rest: the IP address, “Header changed”, the number of items deleted with a type, the numbers
   of items and entities changed by a merge, or what a property that [links to
   entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules) was, once added or
-  deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then too, and so does a
-  [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable), or not,
-  unlike others of its kind. A property that is no longer shared names the types that kept it. A change made by an AI
-  assistant says “Through Claude”.
+  deleted. A number or a date whose [default filter](item-types.md#default-filter) is **Between** says so then too, and
+  so does a [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable),
+  or not, unlike others of its kind. A property that is no longer shared names the types that kept it. A change made by
+  an AI assistant says “Through Claude”.
 
 ## The history of an item or an entity
 

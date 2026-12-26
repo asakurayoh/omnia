@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { numberFilters } from '@/components/filters/range-filter';
+import { modeLabels } from '@/components/filters/filter-field';
+import { numberFilters } from '@/components/filters/range-fields';
 import { genders } from '@/components/types/type-name-fields';
 import { propertyKinds } from '@/components/types/property-dialog';
 import { limitLabels, textFormats } from '@/components/types/rules-fields';
@@ -53,7 +54,7 @@ const valueLabels: Record<string, Record<string, TranslationKey>> = {
     kind: Object.fromEntries(propertyKinds.map(({ kind, label }) => [kind, label])),
     format: Object.fromEntries(textFormats.map(({ format, label }) => [format, label])),
     precision: Object.fromEntries(datePrecisions.map((precision) => [precision, `dates.${precision}` as const])),
-    default_filter: Object.fromEntries(numberFilters.map(({ mode, label }) => [mode, label])),
+    default_filter: Object.fromEntries(numberFilters.map(({ mode }) => [mode, modeLabels[mode]])),
     picture: { icon: 'profile.icon', gravatar: 'profile.gravatar', image: 'profile.image' },
     theme: Object.fromEntries(themes.map(({ theme, label }) => [theme, label])),
 };

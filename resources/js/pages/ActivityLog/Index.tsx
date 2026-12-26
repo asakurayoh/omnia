@@ -1,14 +1,16 @@
 import { Head } from '@inertiajs/react';
 import { HistoryIcon } from 'lucide-react';
+import { useId } from 'react';
 
 import { sentenceOf, tagOf } from '@/components/activity-log/activity-entry';
 import { authorName, authors } from '@/components/activity-log/author';
 import { Days } from '@/components/activity-log/days';
 import { Entry } from '@/components/activity-log/entry';
 import { EmptyState } from '@/components/empty-state';
+import { FilterField } from '@/components/filters/filter-field';
 import { type Choice, FilterSelect } from '@/components/filters/filter-select';
 import { type ActiveFilter, FilteredList } from '@/components/filters/filtered-list';
-import { RangeFilter } from '@/components/filters/range-filter';
+import { RangeFields } from '@/components/filters/range-fields';
 import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { FieldGroup } from '@/components/ui/field';
@@ -16,6 +18,7 @@ import { useFilterDrafts } from '@/hooks/use-filter-drafts';
 import { appLayout } from '@/layouts/page-layouts';
 import { daysText, draftsOf, filtersOf, noDrafts, withDays } from '@/lib/activity-filters';
 import { dateLocales, isOne, type Translate, type TranslationKey, useTranslation } from '@/lib/i18n';
+import { withMode } from '@/lib/property-filters';
 import type { ActivityAction, ActivityEntry, ActivityFilters, ActivityLogName, Paginator } from '@/types';
 
 type Type = { id: string; plural: string };
@@ -61,6 +64,7 @@ const namesOf = (types: Type[]): Choice[] => types.map(({ id, plural }) => ({ va
 
 export default function Index({ entries, filters, users, itemTypes, entityTypes }: Props) {
     const t = useTranslation();
+    const daysId = useId();
     const names = new Map(users.map((user) => [user.id, user.name]));
     const typeNames = {
         itemTypes: new Map(itemTypes.map(({ id, plural }) => [id, plural])),
@@ -135,12 +139,21 @@ export default function Index({ entries, filters, users, itemTypes, entityTypes 
             />
             <FilterSelect {...select('action')} allLabel={t('activity.all_actions')} choices={choices.action} />
             <FilterSelect {...select('author')} allLabel={t('activity.all_authors')} choices={choices.author} />
-            <RangeFilter
-                type="date"
+            <FilterField
+                id={daysId}
                 label={t('activity.filter_date')}
-                value={drafts.days}
-                onChange={(days, typing) => apply(withDays(drafts, days), typing)}
-            />
+                modes={['exactly', 'between']}
+                mode={drafts.days.mode}
+                onModeChange={(mode) => apply(withDays(drafts, withMode(drafts.days, mode)))}
+            >
+                <RangeFields
+                    id={daysId}
+                    type="date"
+                    label={t('activity.filter_date')}
+                    value={drafts.days}
+                    onChange={(days, typing) => apply(withDays(drafts, days), typing)}
+                />
+            </FilterField>
         </FieldGroup>
     );
 

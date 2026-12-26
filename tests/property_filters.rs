@@ -14,7 +14,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 /// The label, the slug and the kind of a property for each kind, and an ISBN, whose text has a format.
-const PROPERTIES: [(&str, PropertyKind); 7] = [
+const PROPERTIES: [(&str, PropertyKind); 8] = [
     ("title", PropertyKind::Text),
     ("summary", PropertyKind::LongText),
     ("year", PropertyKind::Number),
@@ -22,6 +22,7 @@ const PROPERTIES: [(&str, PropertyKind); 7] = [
     ("site", PropertyKind::Url),
     ("author", PropertyKind::Entity),
     ("isbn", PropertyKind::Text),
+    ("bought", PropertyKind::Date),
 ];
 
 fn isbn(slug: &str) -> Option<PropertyRules> {
@@ -50,7 +51,7 @@ async fn author(authors: &EntityType, name: &str) -> laravel::Result<Entity> {
     create!(Entity::factory() { entity_type_id: authors.id, title: Some(name.to_owned()) }).await
 }
 
-/// Books as an item type, with a property for each of `PROPERTIES`, filterable whenever it can be.
+/// Books as an item type, with a filterable property for each of `PROPERTIES`.
 async fn books(authors: &EntityType) -> laravel::Result<(ItemType, Vec<ItemTypeProperty>)> {
     let books = create!(ItemType::factory() { slug: "books" }).await?;
     let mut properties = Vec::new();
@@ -65,7 +66,7 @@ async fn books(authors: &EntityType) -> laravel::Result<(ItemType, Vec<ItemTypeP
                 multiple: kind == PropertyKind::Entity,
                 link_value: role(kind),
                 rules: isbn(slug),
-                filterable: kind != PropertyKind::Url,
+                filterable: true,
                 position,
             })
             .await?,
@@ -90,7 +91,7 @@ async fn works(authors: &EntityType) -> laravel::Result<(EntityType, Vec<EntityT
                 multiple: kind == PropertyKind::Entity,
                 link_value: role(kind),
                 rules: isbn(slug),
-                filterable: kind != PropertyKind::Url,
+                filterable: true,
                 position,
             })
             .await?,
@@ -232,6 +233,64 @@ async fn each_kind_of_property_has_its_filter_on_items_and_entities(app: Applica
 }
 
 #[laravel::test]
+async fn every_property_can_be_empty_or_filled(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let authors = authors().await?;
+    let frank = author(&authors, "Frank Herbert").await?.id;
+    let (books, item_properties) = books(&authors).await?;
+    let (works, entity_properties) = works(&authors).await?;
+    // Some were saved before their property was required.
+    for property in &item_properties {
+        let mut property = ItemTypeProperty::find_or_fail(property.id).await?;
+        update!(property { required: true }).await?;
+    }
+    for record in [
+        json!({
+            "title": "Full", "summary": "Sand", "year": 1965, "read": true, "site": { "url": "https://example.com" },
+            "author": [{ "entity": frank }], "isbn": "9782070368228", "bought": "2025-03",
+        }),
+        // Zero and no are values; a list without entities isn't.
+        json!({ "title": "Zero", "year": 0, "read": false, "author": [] }),
+        json!({ "title": "Bare" }),
+    ] {
+        item(&user, &books, values(&item_properties, &record)).await?;
+        create!(Entity::factory() { entity_type_id: works.id, values: values(&entity_properties, &record) }).await?;
+    }
+
+    for (query, expected) in [
+        ("filters[title][is]=empty", vec![]),
+        ("filters[title][is]=filled", vec!["Bare", "Full", "Zero"]),
+        ("filters[summary][is]=empty", vec!["Bare", "Zero"]),
+        ("filters[summary][is]=filled", vec!["Full"]),
+        ("filters[year][is]=empty", vec!["Bare"]),
+        ("filters[year][is]=filled", vec!["Full", "Zero"]),
+        ("filters[read][is]=empty", vec!["Bare"]),
+        ("filters[site][is]=empty", vec!["Bare", "Zero"]),
+        ("filters[site][is]=filled", vec!["Full"]),
+        ("filters[author][is]=empty", vec!["Bare", "Zero"]),
+        ("filters[author][is]=filled", vec!["Full"]),
+        ("filters[bought][is]=empty", vec!["Bare", "Zero"]),
+        ("filters[bought][is]=filled", vec!["Full"]),
+        // With the other filters.
+        ("filters[year][is]=filled&filters[site][is]=empty", vec!["Zero"]),
+        ("filters[title]=bar&filters[read][is]=empty", vec!["Bare"]),
+        ("filters[title]=full&filters[year][is]=empty", vec![]),
+        // The word itself is a text to find.
+        ("filters[title]=empty", vec![]),
+    ] {
+        for (path, title) in [
+            ("/collection/books", item_properties[0].id),
+            ("/entities/works", entity_properties[0].id),
+        ] {
+            let path = format!("{path}?{query}");
+            assert_eq!(titles(&app, &user, &path, title).await, expected, "{path}");
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_filter_that_makes_no_sense_is_ignored(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let authors = authors().await?;
@@ -263,6 +322,10 @@ async fn a_filter_that_makes_no_sense_is_ignored(app: Application) -> laravel::R
         "filters[year][]=1".into(),
         "filters[read]=maybe".into(),
         "filters[site]=example".into(),
+        "filters[title][is]=maybe".into(),
+        "filters[title][is][]=empty".into(),
+        // A yes/no that has a value is one or the other.
+        "filters[read][is]=filled".into(),
         "filters[author]=frank".into(),
         // An entity that is gone, and one of another type.
         format!("filters[author]={}", laravel::str::ulid()),
@@ -323,6 +386,8 @@ async fn filters_never_show_the_items_of_others(app: Application) -> laravel::Re
         "filters[year][from]=1".into(),
         "filters[read]=yes".into(),
         format!("filters[author]={frank}"),
+        "filters[bought][is]=empty".into(),
+        "filters[year][is]=filled".into(),
     ] {
         let path = format!("/collection/books?{query}");
         assert_eq!(titles(&app, &user, &path, title).await, ["Mine"], "{query}");
@@ -349,7 +414,7 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
 
     let query = format!(
         "filters%5Btitle%5D=dune%20%26&filters%5Byear%5D%5Bfrom%5D=1960&filters%5Byear%5D%5Bto%5D=1969&\
-         filters%5Bauthor%5D={frank}"
+         filters%5Bauthor%5D={frank}&filters%5Bisbn%5D%5Bis%5D=empty"
     );
     for (path, list, order) in [
         ("/collection/books", "items", "sort=created&direction=desc"),
@@ -360,7 +425,10 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
         page.equals(&format!("{list}.total"), 31)
             .equals(
                 "filters",
-                json!({ "title": "dune &", "year": { "from": "1960", "to": "1969" }, "author": frank }),
+                json!({
+                    "title": "dune &", "year": { "from": "1960", "to": "1969" }, "author": frank,
+                    "isbn": { "is": "empty" },
+                }),
             )
             // The page names the entity it looks for.
             .equals(&format!("linkedEntities.{frank}.title"), "Frank Herbert");
@@ -405,7 +473,7 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
 }
 
 #[laravel::test]
-async fn a_number_property_says_how_its_filter_starts(app: Application) -> laravel::Result<()> {
+async fn a_number_or_a_date_says_how_its_filter_starts(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
     let authors = authors().await?;
     let (books, properties) = books(&authors).await?;
@@ -434,6 +502,13 @@ async fn a_number_property_says_how_its_filter_starts(app: Application) -> larav
         assert_eq!(
             last_activity().await?.attribute_changes,
             json!({ "old": { "default_filter": "exactly" }, "attributes": { "default_filter": "between" } })
+        );
+        save(json!({ "default_filter": "between", "kind": "date" }))
+            .await
+            .assert_redirect();
+        assert_eq!(
+            last_activity().await?.attribute_changes["attributes"],
+            json!({ "kind": "date" })
         );
         // Another kind has none.
         save(json!({ "default_filter": "between", "kind": "text" }))
@@ -520,13 +595,9 @@ async fn a_new_property_is_filterable_as_its_kind_or_its_form_says(app: Applicat
 
     for (changes, expected) in [
         // Every kind but the long text and the web address.
-        (json!({}), [true, false, true, true, false, true, true]),
-        (json!({ "filterable": false }), [false; 7]),
-        // A web address never is.
-        (
-            json!({ "filterable": true }),
-            [true, true, true, true, false, true, true],
-        ),
+        (json!({}), [true, false, true, true, false, true, true, true]),
+        (json!({ "filterable": false }), [false; 8]),
+        (json!({ "filterable": true }), [true; 8]),
     ] {
         let fields = new_properties(&authors, &changes);
         let books = ItemType::factory().create().await?;
@@ -717,7 +788,7 @@ async fn the_properties_from_before_are_filterable_as_their_kind_says(app: Appli
 
     app.command("migrate --force").await.assert_successful();
 
-    let expected = [true, false, true, true, false, true, true];
+    let expected = [true, false, true, true, false, true, true, true];
     let of_items = books.properties().order_by(ItemTypeProperty::position);
     assert_eq!(of_items.pluck(ItemTypeProperty::filterable).await?, expected);
     let of_entities = works.properties().order_by(EntityTypeProperty::position);

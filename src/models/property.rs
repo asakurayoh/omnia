@@ -345,7 +345,7 @@ pub struct PropertyFields {
     /// Whether the lists have a filter for it: `check_rules` fills it in when it's left out.
     #[validate(invalid = "errors.invalid")]
     pub filterable: Sometimes<bool>,
-    /// How the filter of a number starts. That of another kind is ignored.
+    /// How the filter of a number or a date starts. That of another kind is ignored.
     #[serde(default)]
     #[validate(invalid = "errors.invalid")]
     pub default_filter: NumberFilter,
@@ -361,12 +361,11 @@ impl PropertyFields {
         self.share || self.shared_property_id.is_some()
     }
 
-    /// Whether the lists have a filter for it: as its kind usually has when the form doesn't say, and never for a web
-    /// address.
+    /// Whether the lists have a filter for it: as its kind usually has when the form doesn't say.
     pub(super) fn is_filterable(&self) -> bool {
         let chosen = self.filterable.present().copied();
 
-        self.kind != PropertyKind::Url && chosen.unwrap_or(self.kind.filterable_by_default())
+        chosen.unwrap_or(self.kind.filterable_by_default())
     }
 
     /// Take from `shared` what is common to every item type that uses it.
@@ -624,7 +623,7 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
 
     for (index, field) in fields.iter_mut().enumerate() {
         field.filterable = Sometimes::Present(field.is_filterable());
-        if field.kind != PropertyKind::Number {
+        if !matches!(field.kind, PropertyKind::Number | PropertyKind::Date) {
             field.default_filter = NumberFilter::default();
         }
         field.sortable &= field.kind.fits_sort() && !field.multiple;

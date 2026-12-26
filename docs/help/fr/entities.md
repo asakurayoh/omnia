@@ -45,7 +45,8 @@ nationalité des auteurs. Remplissez-en un ou plusieurs : la liste garde les ent
 téléphone ou une tablette, sélectionnez **Filtres**, sous le titre, pour les voir. **Tout effacer** les retire.
 
 Ils fonctionnent comme ceux de votre collection : voir [Filtrer une liste](my-collection.md#filtrer-une-liste) pour
-chaque sorte de propriété.
+chaque sorte de propriété, et [Trouver les items à compléter](my-collection.md#trouver-les-items-à-compléter) pour les
+entités dont une propriété est vide.
 
 ## Ajouter une entité
 

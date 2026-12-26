@@ -40,8 +40,8 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format, limits or a precision |
-| `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind, and it is always `false` for a `url` |
-| `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number starts. `exactly` by default, and always for the other kinds |
+| `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind |
+| `default_filter` | `exactly` or `between` (`NumberFilter`): how the [filter](#default-filter) of a number or a date starts. `exactly` by default, and always for the other kinds |
 | `sortable` | Boolean, `false` by default: whether the lists can be [sorted](#sortable) by the property |
 | `position` | The order of the properties within their type |
 
@@ -386,26 +386,27 @@ way, once no item has several entities: two rows of the same entity count as sev
 | Kind | Filterable |
 | --- | --- |
 | `text`, `number`, `boolean`, `date`, `entity` | Yes |
-| `long_text` | No, but it can be |
-| `url` | Never: the dialog has no checkbox |
+| `long_text`, `url` | No, but it can be |
+
+The filter of a `url` only finds the [empty or the filled ones](items.md#filters).
 
 In the dialog, another kind sets the checkbox to its own default, unless the administrator has changed the checkbox
 since the dialog opened. The server refuses anything but a boolean with `errors.invalid`. When a request leaves
 `filterable` out, `check_rules` (`src/models/property.rs`) gives it the default of the kind, for a property that exists
-too, and it makes a `url` `false` whatever the request says.
+too.
 
 Changing it deletes nothing: the property stays in the forms, the header and the card, with its values.
 
 ## Default filter
 
-A filterable property of kind `number` has a **Default filter**: whether its [filter](items.md#filters) starts as
-**Exactly**, one value, or **Between**, from one to another. It suits what the property holds: a year is looked for by
-range, a number of players by value. Users can switch to the other one; once they enter a number, the address holds
+A filterable property of kind `number` or `date` has a **Default filter**: whether its [filter](items.md#filters) starts
+as **Exactly**, one value, or **Between**, from one to another. It suits what the property holds: a year is looked for
+by range, a number of players by value. Users can switch to the other one; once they enter a value, the address holds
 which.
 
 `default_filter` is refused with `errors.invalid` when it's neither, and is `exactly` when a request leaves it out.
-`check_rules` resets it to `exactly` for the other kinds. A number that is no longer filterable keeps it, though the
-dialog hides it: the choice is back once the number is filterable again.
+`check_rules` resets it to `exactly` for the other kinds. A property that is no longer filterable keeps it, though
+the dialog hides it: the choice is back once the property is filterable again.
 
 ## Sortable
 

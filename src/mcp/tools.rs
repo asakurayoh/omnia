@@ -1,5 +1,6 @@
 //! The tools of the MCP server: what an assistant reads about them, and what runs when it calls one.
 
+use std::pin::Pin;
 use std::sync::Arc;
 
 use laravel::str::Ulid;
@@ -216,8 +217,9 @@ fn filters_schema() -> Value {
     json!({
         "type": "object",
         "description": "By the slug of a property that can filter. A text is searched for, whatever its case and \
-                        accents; a number is exact, or { \"from\": …, \"to\": … } with either end; a date is { \
-                        \"from\": …, \"to\": … }; a boolean is true or false; an entity is its id.",
+                        accents; a number is exact, or { \"from\": …, \"to\": … } with either end; a date is a \
+                        year, a month or a day with every more precise date in it, like \"1965-08\", or { \"from\": …, \
+                        \"to\": … } with either end; a boolean is true or false; an entity is its id.",
     })
 }
 
@@ -242,7 +244,11 @@ struct Confirm {
 /// Run the tool `name`. A refusal is an answer that the assistant reads; any other error is logged, and only said to be
 /// one.
 pub async fn call(caller: &Caller, name: &str, arguments: JsonObject) -> CallToolResult {
-    match Box::pin(run(caller, name, arguments)).await {
+    // Without its type, which holds those of every action under it: the compiler follows only so many.
+    let running: Pin<Box<dyn Future<Output = laravel::Result<String>> + Send + '_>> =
+        Box::pin(run(caller, name, arguments));
+
+    match running.await {
         Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
         Err(error) => {
             let message = match error.downcast_ref::<Refused>() {

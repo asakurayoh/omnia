@@ -41,7 +41,9 @@ Each list has a filter for each property that the administrators chose to filter
 authors. Fill in one or more: the list keeps the entities that match them all. On a phone or a tablet, select
 **Filters**, under the title, to see them. **Clear all** removes them.
 
-They work like those of your collection: see [Filter a list](my-collection.md#filter-a-list) for each kind of property.
+They work like those of your collection: see [Filter a list](my-collection.md#filter-a-list) for each kind of property,
+and [Find the items left to complete](my-collection.md#find-the-items-left-to-complete) for the entities where a
+property is empty.
 
 ## Add an entity
 

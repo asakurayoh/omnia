@@ -420,9 +420,13 @@ doesn't.
   like “Year: from 2000”, whose cross removes it (`FilterChip`). The button opens a panel from the right (`Sheet`) with
   the same fields, **Clear all**, and a button that says how many match, like **Show 3 books**, and only closes it.
 - **Each filter has a label,** and a choice that filters nothing: an empty field, or **All**, like **All types**, first
-  in a select (`FilterSelect`). A field whose filter can work in two ways, like **Exactly** or **Between**, has a small
-  select at the right of its label (`RangeFilter`). Two dates go one under the other, each after its **From** or **To**
-  (`DateFilter` for a property).
+  in a select (`FilterSelect`). A field whose filter can work in several ways, like **Exactly** or **Between**, has a
+  small select at the right of its label (`FilterField`). Two dates go one under the other, each after its **From** or
+  **To** (`PeriodRows`).
+- **Empty and Filled come last in that small select.** Once one is chosen, it's darker and bolder there, since the
+  filter applies without anything in the field. The field stays in its place, greyed out and disabled, and says **No
+  value** or **Any value**. A filter that is already a select has these among its choices instead: **Empty** and
+  **Filled** for a link, **Not set** for a yes/no, whose **Yes** and **No** are its filled values.
 - **They apply at once,** without a button, after a short pause while typing, and go back to the first page
   (`useFilterVisit`). They stay in the address and in the page links, so a filtered page can be bookmarked. The focus
   stays in the field.
