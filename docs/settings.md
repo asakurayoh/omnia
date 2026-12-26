@@ -39,7 +39,7 @@ right. When the card is narrower than 28rem (on a phone), the control moves belo
   toggle. Picking the other language saves it right away, without a toast: the whole interface switching language is
   the confirmation. The toggle moves at once, before the server answers; picking again interrupts the previous
   request, and a failure puts the saved language back with an error toast. `actions::language::change` saves it, and
-  computes again the titles of entities that show a [date](item-types.md#precision-of-a-date).
+  computes again the [stored titles](entities.md#the-title) that show a [date](item-types.md#precision-of-a-date).
 - **Google sign-in**: a badge next to the label says whether it is **Enabled** (a client ID and a secret are saved) or
   **Not configured**. On the right are **Configure** and, once something is saved, **Disable**.
   - **Configure** (`PUT /settings/google`, `google_settings::update`) opens a dialog that takes the client ID, client

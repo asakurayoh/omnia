@@ -360,7 +360,7 @@ async fn the_collection_limited_to_an_entity_keeps_it_across_pages(app: Applicat
     }
     let path = format!("/?entity={}", herbert.id);
 
-    let next_page = format!("?entity={}&page=2", herbert.id);
+    let next_page = format!("?entity={}&sort=created&direction=desc&page=2", herbert.id);
     app.get(&path)
         .acting_as(&user)
         .await
@@ -372,7 +372,7 @@ async fn the_collection_limited_to_an_entity_keeps_it_across_pages(app: Applicat
     app.get(format!("{path}&page=9"))
         .acting_as(&user)
         .await
-        .assert_redirect_to(format!("{path}&page=2"));
+        .assert_redirect_to(format!("{path}&sort=created&direction=desc&page=2"));
 
     // The new item may not use the entity.
     app.post("/items")

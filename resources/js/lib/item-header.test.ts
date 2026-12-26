@@ -198,7 +198,7 @@ describe('renderHeader', () => {
     });
 });
 
-// `tests/header_titles.rs` runs the same cases against `Header::title`, which orders the entities.
+// `tests/header_titles.rs` runs the same cases against `Header::heading`, which orders the entities.
 describe('the titles the server renders too', () => {
     type Entry = Partial<Omit<HeaderEntry, 'fields'>> & { property: string; fields?: Entry[] };
     const entries = (zone: Entry[] = []): HeaderEntry[] =>
@@ -211,9 +211,11 @@ describe('the titles the server renders too', () => {
         values: StoredValues;
         entities?: Record<string, { title: string; values: StoredValues }>;
         title: string | null;
+        subtitle?: string;
     };
 
-    it.each(titleCases as unknown as Case[])('$case', ({ templates, formats = {}, values, entities = {}, title }) => {
+    it.each(titleCases as unknown as Case[])('$case', (titled) => {
+        const { templates, formats = {}, values, entities = {}, title, subtitle } = titled;
         const properties = ['name', 'alias', 'number', 'born', 'authors'].map((id): Property => ({
             id,
             label: id,
@@ -238,6 +240,7 @@ describe('the titles the server renders too', () => {
         );
 
         expect(rendered && plainText(rendered.title)).toBe(title);
+        expect(plainText(rendered?.subtitle ?? [])).toBe(subtitle ?? '');
     });
 });
 

@@ -18,14 +18,22 @@ they differ from items, see [Item types, properties and items](concepts.md#entit
 
 When there is no entity type yet, the **Entities** link doesn’t show: ask an administrator to create one.
 
-The page of a type lists its entities in alphabetical order, 30 at a time; **Previous** and **Next**, under the list,
-change page. Each one shows its name, often with a detail below it, like “Frank Herbert” and “American”. Select **Edit**
-to see the rest; on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty,
-the list says “Untitled author” and puts it last.
+The page of a type lists its entities in alphabetical order, unless you [sort them](#sort-a-list-of-entities) another
+way, 30 at a time; **Previous** and **Next**, under the list, change page. Each one shows its name, often with a detail
+below it, like “Frank Herbert” and “American”. Select **Edit** to see the rest; on a phone, it’s the pencil. The
+administrators choose what names an entity; when what it uses is empty, the list says “Untitled author” and puts it last
+in alphabetical order.
 
 The **Items** column says how many of your own items use each entity. Select the number to see them ([See the items of
 an author or another entity](my-collection.md#see-the-items-of-an-author-or-another-entity)). An item counts only for
 the entities on the item itself: a book counts for its author, not for the author’s country.
+
+## Sort a list of entities
+
+Choose the order under **Sort by**, at the right of the list; on a phone or a tablet, select the order shown under the
+title. You can always sort by **Title**, the name of the entities, or by **Date added**, and by the properties that the
+administrators chose to sort by, like the birth year of the authors. Omnia remembers your choice for each list. It works
+like the lists of your collection: see [Sort a list](my-collection.md#sort-a-list).
 
 ## Filter a list of entities
 

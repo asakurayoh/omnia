@@ -12,8 +12,8 @@ use spatie_permission::HasRoles;
 
 use crate::models::item_type::names_by;
 use crate::models::{
-    AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Formats, Gender, Header,
-    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, User, named, permissions, shown_values,
+    AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, HeadedType,
+    Header, LogName, PropertyFields, SavedProperties, User, named, permissions,
 };
 use crate::models::{link, property};
 
@@ -162,13 +162,6 @@ impl EntityType {
         Ok(saved)
     }
 
-    /// The title that the type's header gives to an entity with these `values`, which link to `linked`, in the formats
-    /// of its properties, which are loaded.
-    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, formats: &Formats) -> Option<String> {
-        self.header
-            .title(&shown_values(&self.properties, values, formats), linked)
-    }
-
     /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
     /// they link to. One update for both, so that a save that changes both is one entry of the activity log. Returns
     /// whether the header changed.
@@ -187,6 +180,22 @@ impl EntityType {
         }
 
         Ok(header_changed)
+    }
+}
+
+impl HeadedType for EntityType {
+    type Property = EntityTypeProperty;
+
+    fn id(&self) -> Ulid {
+        self.id
+    }
+
+    fn header(&self) -> &Header {
+        &self.header
+    }
+
+    fn own_properties(&self) -> &[EntityTypeProperty] {
+        &self.properties
     }
 }
 

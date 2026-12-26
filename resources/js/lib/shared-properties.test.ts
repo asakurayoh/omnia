@@ -29,6 +29,11 @@ describe('sharedPartOf', () => {
         expect(sharedPartOf({ ...year, kind: 'long_text' }).filterable).toBe(false);
         expect(sharedPartOf({ ...year, filterable: false }).filterable).toBe(false);
     });
+
+    it('says whether the property is sortable, which it isn’t unless it says so', () => {
+        expect(sharedPartOf(year).sortable).toBe(false);
+        expect(sharedPartOf({ ...year, sortable: true }).sortable).toBe(true);
+    });
 });
 
 describe('addableShared', () => {

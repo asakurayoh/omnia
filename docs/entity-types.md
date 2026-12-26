@@ -27,12 +27,13 @@ shared:
 | --- | --- |
 | `src/models/property.rs` | `PropertyKind`, `PropertyFields`, the `Slug` rule, and `save_all`, behind the `save_properties` of both: it compares the properties of a type with the ones a form sends, refuses duplicate slugs, foreign ids, rules that make no sense and [what the values prevent](item-types.md#when-items-use-a-property), then writes them. Each property model writes its own columns, in its `TypeProperty::add` and `change` |
 | `src/models/filters.rs` | `PropertyFilters`, the [filters](items.md#filters) of a list of items or of entities, and `NumberFilter`, how that of a [number](item-types.md#default-filter) starts. Whether a property has one is its [`filterable`](item-types.md#filterable) |
+| `src/models/sort_order.rs` | `SortOrder`, the [order](items.md#sort-order) of a list of items or of entities. Whether a property is among the choices is its [`sortable`](item-types.md#sortable) |
 | `src/models/rules.rs` | `PropertyRules`, the [rules](item-types.md#rules) of a property, and `TextFormat`, its formats |
 | `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |
 | `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that another type shows, and `LinkedEntity`, the entity it takes them from |
-| `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation |
+| `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation; `HeadedType`, a type whose header gives a title and a subtitle |
 | `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
-| `src/models/records.rs` | `Records`, the queries on the values of items or of entities: how many use a property or an entity, and deleting the values associated with entities |
+| `src/models/records.rs` | `Records`, the queries on the values of items or of entities: how many use a property or an entity, deleting the values associated with entities, and writing the [titles](entities.md#the-title) |
 | `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout`, and of the [fields of an entity](item-types.md#fields-of-an-entity) on a card |
 | `src/actions/values.rs` | `checked`, which checks the values a form sends, links included, and `record`, which logs them with the titles of their entities |
 
@@ -56,7 +57,7 @@ They behave like the item types' ([creating](item-types.md#creating-a-type), [ed
 [header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
 count where items do: a property they have a value for [can't be deleted, nor change kind or entity
 type](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
-change of the header, or of the format of a property, also gives the entities their new
+change of the header, or of the format of a property, also gives the entities, and what shows them, their new
 [titles](entities.md#the-title).
 
 ## Properties that link to entities
@@ -79,8 +80,8 @@ those of the entities in its type's title, so a header that would loop is refuse
 
 The message names the property. A property that links to its own type stays allowed in the form and on the card, and
 the header editor doesn't offer it (`fitsHeader`). When a property of the header starts to link to its own type, saving
-the properties takes it out, as for a [kind that no longer fits](item-types.md#when-properties-change). Only titles
-are stored, so a subtitle may show a type whose title or subtitle shows this one.
+the properties takes it out, as for a [kind that no longer fits](item-types.md#when-properties-change). A stored
+subtitle only shows titles, so it may show a type whose title or subtitle shows this one.
 
 `Titles::loop_through` (`src/models/titles.rs`) finds a loop once the header or the properties are written, in their
 transaction, which it cancels. Two headers that are fine alone could loop together, so both saves first lock every
@@ -91,13 +92,14 @@ entity type.
 Every transaction takes its locks in the same order, after those of the [shared properties and the item
 types](item-types.md#locks):
 
-1. **The entity types, all of them, by id,** in one query. A change of a header, of properties, of a layout or of the
-   order of the types locks them for itself (`EntityType::lock_all`), and so do an update of the [table of
-   ISBNs](item-types.md#updating-the-table), a change of the [application's
-   language](item-types.md#precision-of-a-date) and a [merge of two entities](entities.md#merging-two-entities); saving
-   an entity shares them (`EntityType::hold_all`), and so does saving an item type (`EntityType::hold`), so that saves
-   don't wait for each other. Renaming or deleting a type locks its row only.
-2. **The entities,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
+1. **The entity types, all of them, by id,** in one query. Renaming or deleting a type locks its row only.
+   - **What changes the titles that others show** locks them for itself (`EntityType::lock_all`): saving an entity, a
+     [merge of two](entities.md#merging-two-entities), a change of a header, of properties, of a layout or of the order
+     of the types, an update of the [table of ISBNs](item-types.md#updating-the-table) and a change of the
+     [application's language](item-types.md#precision-of-a-date).
+   - **What only reads them** shares them (`EntityType::hold_all`): saving an item, and writing the titles of the items
+     of a type whose header or format changed. Saving an item type shares the types it links to (`EntityType::hold`).
+2. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
 
 `tests/concurrent_saves.rs` runs two saves at once against these rules.
 
@@ -114,7 +116,7 @@ it out of them, after a confirmation (`actions::entity_types::replace_properties
    goes back to the unsaved properties.
 2. **Save and remove** sends the properties with the ids of those that leave the other types in `remove_fields`.
 3. The headers and the layouts change in the transaction that saves the properties. Templates that become identical are
-   merged, a property left without fields shows the entities' titles, and entities get the titles this makes.
+   merged, a property left without fields shows the entities' titles, and items and entities get the titles this makes.
 
 The server refuses a property missing from `remove_fields` on `shown_fields.<property id>`
 (`errors.property_in_other_types`), and saves nothing. The page then asks too, since another type got the field after it

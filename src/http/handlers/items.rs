@@ -8,8 +8,8 @@ use serde_json::Value;
 
 use crate::actions::images::ImageChange;
 use crate::actions::items;
-use crate::models::{Item, ItemPolicy, User};
-use crate::support::forms;
+use crate::models::{Item, ItemPolicy, ItemTypeProperty, List, ListPreference, User};
+use crate::support::{forms, pagination};
 
 /// A new item. Its values are checked against its type's properties by `actions::items`.
 #[laravel::input]
@@ -30,8 +30,8 @@ pub struct StoreItem {
     copy_image_from: Option<Ulid>,
 }
 
-/// Redirects to the first page of the list the form was opened from, where the new item is: that of its type, or of
-/// every item. From the statistics, it goes back to them.
+/// Redirects to the list the form was opened from, that of its type or of every item, on the page that holds the new
+/// item in the order the user chose. From the statistics, it goes back to them.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreItem>,
@@ -55,15 +55,19 @@ pub async fn store(
         .and_then(|referer| referer.split('?').next())
         .unwrap_or_default();
     let statistics = url::to("/statistics");
-    Ok(
-        if opened_from == statistics || opened_from.starts_with(&format!("{statistics}/")) {
-            Redirect::back()
-        } else if opened_from == url::to(&type_page) {
-            Redirect::to(type_page)
-        } else {
-            Redirect::to("/")
-        },
-    )
+    if opened_from == statistics || opened_from.starts_with(&format!("{statistics}/")) {
+        return Ok(Redirect::back());
+    }
+
+    let from_type_page = opened_from == url::to(&type_page);
+    let (path, list, properties) = if from_type_page {
+        (&*type_page, List::Items(item.item_type_id), &*item.item_type.properties)
+    } else {
+        ("/", List::Collection, &[] as &[ItemTypeProperty])
+    };
+    let order = ListPreference::order(&user, list, properties).await?;
+
+    Ok(pagination::to_page(path, item.page(from_type_page, &order).await?))
 }
 
 #[laravel::input]

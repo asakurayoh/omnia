@@ -8,7 +8,7 @@ use crate::http::handlers::{
     general_settings, google_sessions, google_settings, help_pages, item_histories, item_images, item_type_headers,
     item_type_layouts, item_type_order, item_type_properties, item_types, items, login_codes, pending_emails, profile,
     profile_gravatars, profile_images, profile_pictures, profile_themes, sessions, settings, setup, setup_tokens,
-    shared_properties, shared_property_sharing, statistics, statistics_entities, statistics_types,
+    shared_properties, shared_property_sharing, sort_orders, statistics, statistics_entities, statistics_types,
 };
 use crate::http::middleware::{
     attribute_activity, protect_against_spam, redirect_to_setup, require_assistants, require_mail_delivery,
@@ -120,6 +120,7 @@ pub fn routes(route: &mut Router) {
             route.put("/entity-types/{entity_type}/properties", entity_type_properties::update);
             route.put("/entity-types/{entity_type}/header", entity_type_headers::update);
             route.put("/entity-types/{entity_type}/layout", entity_type_layouts::update);
+            route.put("/sort-order", sort_orders::update);
             route.post("/items", items::store);
             route.put("/items/{item}", items::update);
             route.delete("/items/{item}", items::destroy);

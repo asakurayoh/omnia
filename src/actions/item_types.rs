@@ -1,5 +1,7 @@
 //! Item types and their properties, each saved in one transaction.
 
+use std::collections::HashSet;
+
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Ulid};
@@ -9,7 +11,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
     AcceptedDeletion, FieldChoices, Gender, HeaderFields, Item, ItemType, LayoutFields, LogName, PropertyFields,
-    SharedProperty, named, named_fields,
+    SharedProperty, Titles, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -56,10 +58,10 @@ pub async fn create(
     .await
 }
 
-/// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. Each
-/// property's change is in the activity log, and a new order gets its own line, since positions aren't logged. A change
-/// that deletes the values associated with entities in more items, of every user, than `delete_values` accepts is
-/// refused.
+/// Make the type's properties match `properties`, in their order; on a validation error, nothing is saved. The items
+/// get the titles that all this makes. Each property's change is in the activity log, and a new order gets its own
+/// line, since positions aren't logged. A change that deletes the values associated with entities in more items, of
+/// every user, than `delete_values` accepts is refused.
 pub async fn replace_properties(
     item_type: &mut ItemType,
     properties: Vec<PropertyFields>,
@@ -71,6 +73,12 @@ pub async fn replace_properties(
         lock(item_type).await?;
 
         let saved = item_type.save_properties(properties, [], delete_values).await?;
+        if saved.header || saved.formats {
+            Titles::hold()
+                .await?
+                .refresh_types(&HashSet::from([item_type.id]))
+                .await?;
+        }
         if saved.reordered {
             Entry::new(LogName::ItemTypes, "properties_reordered")
                 .about(item_type)
@@ -84,7 +92,7 @@ pub async fn replace_properties(
     .await
 }
 
-/// Replace the type's header, whose properties are named by slug.
+/// Replace the type's header, whose properties are named by slug, and give its items the titles it makes.
 pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // Keeps the properties it names as they are, and those of the entity types they link to.
@@ -94,7 +102,10 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
         let header = header.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(item_type { header }).await?;
 
-        Ok(())
+        Titles::hold()
+            .await?
+            .refresh_types(&HashSet::from([item_type.id]))
+            .await
     })
     .await
 }

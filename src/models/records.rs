@@ -6,8 +6,9 @@ use std::collections::HashMap;
 use laravel::db::{self, AssertSqlSafe, Json, col};
 use laravel::str::Ulid;
 use serde::Serialize;
+use serde_json::{Value, json};
 
-use crate::models::{DatePrecision, Merge, PropertyValues, TypeProperty, values};
+use crate::models::{DatePrecision, Heading, Merge, PropertyValues, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -32,6 +33,13 @@ pub(super) static ENTITIES: Records = Records {
     properties: "entity_type_properties",
     linked_type_key: "linked_entity_type_id",
 };
+
+/// An item or an entity with the title and the subtitle it has now.
+pub(super) struct Titled {
+    pub id: Ulid,
+    pub values: PropertyValues,
+    pub heading: Heading,
+}
 
 /// The JSON path, from a property's links, of the values associated with their entities.
 const LINK_VALUES: &str = "$[*].value";
@@ -233,8 +241,13 @@ impl Records {
     /// that the entity's id can have in the values are an array, not a join, so that PostgreSQL uses the index of
     /// `values`.
     pub fn naming(&self, entity: Ulid) -> db::Raw {
+        self.naming_any(&[entity])
+    }
+
+    /// The same for one of `entities`.
+    fn naming_any(&self, entities: &[Ulid]) -> db::Raw {
         let table = self.table;
-        let shapes = self.shapes(&[entity]);
+        let shapes = self.shapes(entities);
 
         db::raw!(AssertSqlSafe(format!(
             r#"{table}."values" @> ANY (ARRAY(SELECT shape FROM ({shapes}) AS shapes))"#
@@ -274,6 +287,58 @@ impl Records {
                 changed += u64::from(id != merge.kept);
             }
         }
+    }
+
+    /// The ids of those of the type, only the ones that name one of `entities` when they are given.
+    pub(super) async fn ids_of(&self, of_type: Ulid, entities: Option<&[Ulid]>) -> laravel::Result<Vec<Ulid>> {
+        db::table(self.table)
+            .filter(col(self.type_key).eq(of_type))
+            .filter(entities.map(|entities| self.naming_any(entities)))
+            .order_by("id")
+            .pluck("id")
+            .await
+    }
+
+    pub(super) async fn titled(&self, ids: &[Ulid]) -> laravel::Result<Vec<Titled>> {
+        let rows = db::table(self.table)
+            .select(["id", "values", "title", "subtitle"])
+            .filter(col("id").is_in(ids))
+            .get::<(Ulid, Json<PropertyValues>, Option<String>, Option<String>)>()
+            .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|(id, Json(values), title, subtitle)| Titled {
+                id,
+                values,
+                heading: Heading { title, subtitle },
+            })
+            .collect())
+    }
+
+    /// Give each its title and its subtitle. Their `updated_at` stays: it isn't an edit of them.
+    pub(super) async fn save_headings(&self, headings: &[(Ulid, Heading)]) -> laravel::Result<()> {
+        if headings.is_empty() {
+            return Ok(());
+        }
+
+        let rows: Vec<Value> = headings
+            .iter()
+            .map(|(id, Heading { title, subtitle })| json!({ "id": id, "title": title, "subtitle": subtitle }))
+            .collect();
+        db::default_connection()?
+            .query(AssertSqlSafe(format!(
+                "UPDATE {table}
+                 SET title = headings.title, subtitle = headings.subtitle
+                 FROM jsonb_to_recordset($1::text::jsonb) AS headings (id text, title text, subtitle text)
+                 WHERE {table}.id = headings.id",
+                table = self.table,
+            )))
+            .bind(json!(rows).to_string())
+            .update()
+            .await?;
+
+        Ok(())
     }
 
     /// The query of each `shape` that the id of each `entity` can have in the values.

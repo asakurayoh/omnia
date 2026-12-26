@@ -86,8 +86,10 @@ Some things are never recorded:
   the address with `spatie_activitylog::without_logging`, so that it isn't logged twice.
 - **The settings row's creation,** which happens the first time it's read (`ActivityModel::events_to_be_recorded`
   keeps only updates).
-- **An entity's new title when its type's header, or an [entity it shows](entities.md#titles-made-of-other-entities),
-  changes:** the entry of that change says it all.
+- **The new title or subtitle of an item or an entity when its type's header, or an [entity it
+  shows](entities.md#titles-made-of-other-entities), changes:** the entry of that change says it all.
+- **The [order that a user chooses](items.md#the-order-each-user-chose) for a list:** it changes only what they see, and
+  as often as they like.
 - **What a [merge](entities.md#merging-two-entities) does to the items and entities that used the entity deleted,** and
   its deletion: the `merged` entry gives their numbers.
 - **An update of the [table of ISBNs](item-types.md#updating-the-table),** and the titles it changes: what people
@@ -186,8 +188,9 @@ components of `resources/js/components/activity-log/`:
   of items and entities changed by a merge, or what a property that [links to
   entities](item-types.md#properties-that-link-to-entities) or has [rules](item-types.md#rules) was, once added or
   deleted. A number whose [default filter](item-types.md#default-filter) is **Between** says so then too, and so does a
-  property that is [filterable](item-types.md#filterable), or not, unlike others of its kind. A property that is no
-  longer shared names the types that kept it. A change made by an AI assistant says “Through Claude”.
+  [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable), or not,
+  unlike others of its kind. A property that is no longer shared names the types that kept it. A change made by an AI
+  assistant says “Through Claude”.
 
 ## The history of an item or an entity
 

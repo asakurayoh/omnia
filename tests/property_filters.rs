@@ -351,7 +351,10 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
         "filters%5Btitle%5D=dune%20%26&filters%5Byear%5D%5Bfrom%5D=1960&filters%5Byear%5D%5Bto%5D=1969&\
          filters%5Bauthor%5D={frank}"
     );
-    for (path, list) in [("/collection/books", "items"), ("/entities/works", "entities")] {
+    for (path, list, order) in [
+        ("/collection/books", "items", "sort=created&direction=desc"),
+        ("/entities/works", "entities", "sort=title&direction=asc"),
+    ] {
         let first = app.get(format!("{path}?{query}")).acting_as(&user).await;
         let page = first.assert_inertia();
         page.equals(&format!("{list}.total"), 31)
@@ -375,7 +378,7 @@ async fn the_filters_stay_from_page_to_page_and_after_an_edit(app: Application) 
         app.get(format!("{path}?{query}&page=9"))
             .acting_as(&user)
             .await
-            .assert_redirect_to(format!("{path}?{query}&page=2"));
+            .assert_redirect_to(format!("{path}?{query}&{order}&page=2"));
     }
 
     // The item no longer matches, and was alone on the last page.

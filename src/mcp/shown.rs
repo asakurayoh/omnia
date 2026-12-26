@@ -6,8 +6,8 @@ use serde_json::{Map, Value, json};
 
 use crate::mcp::review::in_sentence;
 use crate::models::{
-    Entity, EntityType, Formats, Header, Item, ItemType, Link, LinkedEntities, PropertyKind, PropertyValues,
-    TypeProperty, entity_id, entity_ids,
+    Entity, EntityType, Formats, HeadedType, Header, Item, ItemType, Link, LinkedEntities, PropertyKind,
+    PropertyValues, TypeProperty, entity_id, entity_ids,
 };
 use crate::support::invisible::is_invisible;
 
@@ -74,7 +74,10 @@ impl Catalog {
 
     /// The title of an item, or `None` when it has none.
     pub fn title(&self, item: &Item, linked: &LinkedEntities) -> laravel::Result<Option<String>> {
-        Ok(self.type_of(item)?.title_of(&item.values, linked, &self.formats))
+        Ok(self
+            .type_of(item)?
+            .heading_of(&item.values, linked, &self.formats)
+            .title)
     }
 
     pub fn item(&self, item: &Item, linked: &LinkedEntities) -> laravel::Result<Value> {

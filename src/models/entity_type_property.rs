@@ -38,6 +38,9 @@ pub struct EntityTypeProperty {
     /// How the filter of a number starts; the other kinds keep the default.
     #[default]
     pub default_filter: NumberFilter,
+    /// Whether the lists can be sorted by it.
+    #[default]
+    pub sortable: bool,
     #[serde(skip)]
     pub position: i32,
     pub created_at: Timestamp,
@@ -90,6 +93,10 @@ impl TypeProperty for EntityTypeProperty {
         self.filterable
     }
 
+    fn sortable(&self) -> bool {
+        self.sortable
+    }
+
     fn entity_type(&self) -> Option<Ulid> {
         self.linked_entity_type_id
     }
@@ -135,6 +142,7 @@ impl TypeProperty for EntityTypeProperty {
             link_value: fields.link_value,
             rules: fields.rules,
             default_filter: fields.default_filter,
+            sortable: fields.sortable,
             position,
         })
         .await?;
@@ -154,6 +162,7 @@ impl TypeProperty for EntityTypeProperty {
             link_value: fields.link_value,
             rules: fields.rules,
             default_filter: fields.default_filter,
+            sortable: fields.sortable,
             position,
         })
         .await
@@ -177,6 +186,7 @@ impl ActivityModel for EntityTypeProperty {
             "rules",
             "filterable",
             "default_filter",
+            "sortable",
         ])
     }
 

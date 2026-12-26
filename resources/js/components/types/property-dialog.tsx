@@ -34,7 +34,7 @@ import { useShake } from '@/hooks/use-shake';
 import { fieldChoices } from '@/lib/entity-fields';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import { isUnreadable } from '@/lib/inputs';
-import { filterableByDefault, isFilterable } from '@/lib/property-filters';
+import { canBeSortable, filterableByDefault, isFilterable, isSortable } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { isPrecisionField, type PrecisionField, sharedErrors, type SharedRefusal } from '@/lib/property-errors';
 import { propertiesUsing, sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
@@ -178,6 +178,7 @@ function PropertyForm({
     const [filterable, setFilterable] = useState(property ? isFilterable(property) : filterableByDefault(kind));
     const [filterableEdited, setFilterableEdited] = useState(false);
     const [defaultFilter, setDefaultFilter] = useState<NumberFilter>(property?.default_filter ?? 'exactly');
+    const [sortable, setSortable] = useState(property ? isSortable(property) : false);
     const [linkRules, setLinkRules] = useState(rulesDraftOf(property?.link_value?.rules));
     const [errors, setErrors] = useState<Errors>({});
     const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -219,6 +220,8 @@ function PropertyForm({
     const hasFilter = isFilterable({ kind, filterable });
     // Kept while another kind is chosen, but only a number has one.
     const default_filter = kind === 'number' ? defaultFilter : 'exactly';
+    // Kept too, while the kind or several entities rule it out.
+    const canSort = canBeSortable({ kind, multiple });
     const commonUnchanged =
         !!property &&
         label.trim() === property.label &&
@@ -227,6 +230,7 @@ function PropertyForm({
         sameRules(rulesOf(kind, rules), property.rules) &&
         hasFilter === isFilterable(property) &&
         default_filter === (property.default_filter ?? 'exactly') &&
+        (canSort && sortable) === isSortable(property) &&
         linkFields.entity_type_id === (property.entity_type_id ?? null) &&
         linkFields.multiple === (property.multiple ?? false) &&
         sameLinkValue(linkFields.link_value, property.link_value);
@@ -241,6 +245,7 @@ function PropertyForm({
         rules: rulesOf(kind, rules),
         filterable: hasFilter,
         default_filter,
+        sortable: canSort && sortable,
         ...linkFields,
         ...(sharedId ? { shared_property_id: sharedId } : {}),
         ...(share ? { share } : {}),
@@ -448,6 +453,17 @@ function PropertyForm({
                         )}
                         {kind === 'number' && filterable && (
                             <DefaultFilterField value={defaultFilter} onChange={setDefaultFilter} />
+                        )}
+                        {canSort && (
+                            <Field orientation="horizontal">
+                                <Checkbox
+                                    id="property-sortable"
+                                    checked={sortable}
+                                    onCheckedChange={(checked) => setSortable(checked === true)}
+                                />
+                                <FieldLabel htmlFor="property-sortable">{t('properties.sortable')}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>{t('properties.sortable_description')}</FieldHelp>
+                            </Field>
                         )}
                         {typeName !== undefined && (
                             <Field orientation="horizontal">

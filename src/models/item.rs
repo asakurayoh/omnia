@@ -10,12 +10,11 @@ use laravel::stream::Stream;
 use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
+use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
-    PropertyValues, User, records, values,
+    PropertyValues, SortOrder, User, records, values,
 };
-
-const PER_PAGE: u64 = 30;
 
 /// One thing of a user's collection, like a book, with a value for some of its type's properties.
 #[model]
@@ -25,6 +24,12 @@ pub struct Item {
     pub user_id: u64,
     pub item_type_id: Ulid,
     pub values: Json<PropertyValues>,
+    /// The title and the subtitle its type's header gives it (`Titles`), which sort the lists; `None` when it has none.
+    /// The page renders its own.
+    #[serde(skip)]
+    pub title: Option<String>,
+    #[serde(skip)]
+    pub subtitle: Option<String>,
     #[serde(serialize_with = "Image::for_page")]
     pub image: Option<Image>,
     pub created_at: Timestamp,
@@ -37,24 +42,26 @@ pub struct Item {
 }
 
 impl Item {
-    /// A page of the user's items that match the `filters`, newest first; only those of `item_type`, and those that name
-    /// `entity`, when they are given. The links to its other pages keep the filters and the entity.
+    /// A page of the user's items that match the `filters`, in this `order`; only those of `item_type`, and those that
+    /// name `entity`, when they are given. The links to its other pages keep the filters, the entity and the order.
     pub async fn of(
         user: &User,
         item_type: Option<Ulid>,
         entity: Option<Ulid>,
         filters: &PropertyFilters,
+        order: &SortOrder,
     ) -> laravel::Result<Paginator<Self>> {
-        Ok(Self::matching(user, item_type, entity, filters)
-            .order_by(Self::created_at.desc())
-            .order_by(Self::id.desc())
+        Ok(order
+            .sort(Self::matching(user, item_type, entity, filters))
             .paginate(PER_PAGE)
             .await?
             .appends(filters.query())
-            .appends([("entity", entity)]))
+            .appends([("entity", entity)])
+            .appends(order.query()))
     }
 
-    /// The same page, the one numbered `page`, for an AI assistant, which can also ask for the `dates` of the items.
+    /// A page of the same items, the last ones added first, for an AI assistant, which can also ask for the `dates` of
+    /// the items.
     pub async fn search(
         user: &User,
         item_type: Option<Ulid>,
@@ -63,14 +70,11 @@ impl Item {
         dates: &DateFilters,
         page: u64,
     ) -> laravel::Result<Paginator<Self>> {
-        Self::matching(user, item_type, entity, filters)
+        let items = Self::matching(user, item_type, entity, filters)
             .filter(dates.added.condition(Self::created_at))
-            .filter(dates.edited.condition(Self::updated_at))
-            .order_by(Self::created_at.desc())
-            .order_by(Self::id.desc())
-            .paginate(PER_PAGE)
-            .page(page)
-            .await
+            .filter(dates.edited.condition(Self::updated_at));
+
+        SortOrder::newest().sort(items).paginate(PER_PAGE).page(page).await
     }
 
     fn matching(
@@ -79,16 +83,27 @@ impl Item {
         entity: Option<Ulid>,
         filters: &PropertyFilters,
     ) -> Builder<Self> {
-        let items = Self::query()
-            .filter(Self::user_id.eq(user.id))
-            .when_some(item_type, |items, item_type| {
-                items.filter(Self::item_type_id.eq(item_type))
-            })
+        let items = Self::owned_by(user.id, item_type)
             .when_some(entity, |items, entity| items.filter(records::ITEMS.naming(entity)));
 
         filters
             .conditions()
             .fold(items, |items, condition| items.filter(condition))
+    }
+
+    /// The page of `Item::of` that holds the item, without any filter; only among those of its type with `of_type`.
+    pub async fn page(&self, of_type: bool, order: &SortOrder) -> laravel::Result<u64> {
+        let items = Self::owned_by(self.user_id, of_type.then_some(self.item_type_id));
+
+        order.page_of(self.id, items).await
+    }
+
+    fn owned_by(user: u64, item_type: Option<Ulid>) -> Builder<Self> {
+        Self::query()
+            .filter(Self::user_id.eq(user))
+            .when_some(item_type, |items, item_type| {
+                items.filter(Self::item_type_id.eq(item_type))
+            })
     }
 
     /// How many items the user has of each type, by item type id; only types with such items are there.

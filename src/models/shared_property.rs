@@ -32,6 +32,9 @@ pub struct SharedProperty {
     /// How the filter of a number starts; the other kinds keep the default.
     #[default]
     pub default_filter: NumberFilter,
+    /// Whether the lists can be sorted by it.
+    #[default]
+    pub sortable: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -119,6 +122,7 @@ impl ActivityModel for SharedProperty {
             "rules",
             "filterable",
             "default_filter",
+            "sortable",
         ])
     }
 

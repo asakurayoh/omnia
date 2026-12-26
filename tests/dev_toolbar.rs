@@ -1,5 +1,5 @@
 use app::mail::{self, PREVIEWS};
-use app::models::{Entity, EntityType, Item, ItemType, Locale, PropertyFilters, Setting, User, permissions};
+use app::models::{Entity, EntityType, Item, ItemType, Locale, PropertyFilters, Setting, SortOrder, User, permissions};
 use app::seeders::DEMO_EMAIL;
 use laravel::model::{create, update};
 use laravel::storage;
@@ -256,7 +256,9 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         "every demo type has a card layout"
     );
     assert_eq!(
-        Item::of(demo, None, None, &PropertyFilters::default()).await?.total(),
+        Item::of(demo, None, None, &PropertyFilters::default(), &SortOrder::newest())
+            .await?
+            .total(),
         9
     );
     let images = Item::query()

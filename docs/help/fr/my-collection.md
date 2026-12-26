@@ -56,8 +56,9 @@ n’utilise l’entité, la page indique « Aucun item correspondant » : sélec
 4. Au besoin, [ajoutez une image](#ajouter-une-image), comme la couverture d’un livre.
 5. Sélectionnez **Ajouter**.
 
-Un message le confirme, comme « Livre **Dune** ajouté. », et l’item s’affiche en haut de la page de son type, ou de
-**Tout** si vous l’avez ajouté de là.
+Un message le confirme, comme « Livre **Dune** ajouté. », et la liste s’ouvre à la page où se trouve l’item : la page de
+son type, ou **Tout** si vous l’avez ajouté de là. Le nouvel item est en haut, sauf si vous avez choisi [un autre
+ordre](#trier-une-liste).
 
 ### Ajouter plusieurs items de suite
 
@@ -200,7 +201,8 @@ suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par la
 
 ## Consulter sa collection
 
-Les items s’affichent du plus récent au plus ancien, une carte chacun. Une carte montre :
+Les items s’affichent une carte chacun, à partir du dernier ajouté, sauf si vous [triez la liste](#trier-une-liste)
+autrement. Une carte montre :
 
 - l’image de l’item, entière, à gauche, ou un rectangle gris s’il n’en a pas;
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
@@ -240,8 +242,36 @@ Pour voir votre collection en chiffres, comme les auteurs qui reviennent le plus
 [statistiques](statistics.md).
 
 Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). Pour trouver ceux d’un auteur, de tous
-les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité). L’ordre des items ne peut pas être
-changé.
+les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
+
+## Trier une liste
+
+Vous pouvez trier toutes les listes : **Tout**, la page d’un type d’item et la page d’un type d’entité, comme
+**Auteurs**.
+
+- **Sur un ordinateur,** utilisez **Trier par**, à droite de la liste : choisissez le critère de tri, puis l’ordre à
+  côté.
+- **Sur un téléphone ou une tablette,** sélectionnez l’ordre affiché sous le titre, comme **Date d’ajout, récent**, puis
+  un autre, comme **Titre, A à Z**.
+
+La liste change aussitôt et revient à sa première page.
+
+| Trier par | Ordres |
+| --- | --- |
+| **Date d’ajout** | **Récent** ou **Ancien** en premier |
+| **Titre** | **A à Z** ou **Z à A**. Les items de même titre suivent leur sous-titre |
+| Un **Texte** ou une **Entité** | **A à Z** ou **Z à A**. Une entité compte par son nom |
+| Un **Nombre** | **0 à 9** ou **9 à 0** |
+| Une **Date** | **Récent** ou **Ancien** en premier |
+| Un **Oui/Non** | **Oui** ou **Non** en premier |
+
+**Date d’ajout** et **Titre** sont toujours là. La page d’un type a aussi les propriétés que les administrateurs ont
+choisi de rendre triables, comme **Année**. **Tout** ne les a pas, car les types n’ont pas les mêmes propriétés. Les
+majuscules et les accents ne comptent pas, et ce qui n’a pas de valeur vient toujours à la fin.
+
+Omnia retient votre choix pour chaque liste, sur tous vos appareils. Il n’appartient qu’à vous : les autres utilisateurs
+gardent leur propre ordre. L’ordre figure aussi dans l’adresse : la personne qui ouvre cette adresse voit la liste dans
+cet ordre, et garde le sien pour la prochaine fois.
 
 ## Filtrer une liste
 
@@ -273,7 +303,7 @@ filtre actif a aussi une étiquette sous le titre de la page, comme « Année : 
 Les filtres figurent dans l’adresse : vous pouvez recharger la page ou l’ajouter à vos favoris. Une autre personne qui
 ouvre la même adresse voit ses propres items, pas les vôtres. Quand vous modifiez un item et qu’il ne correspond plus,
 il quitte la liste. Quand vous en ajoutez ou en copiez un, les filtres sont effacés, pour que vous
-voyiez le nouveau.
+voyiez le nouveau. L’[ordre](#trier-une-liste) reste.
 
 ## Modifier un item
 

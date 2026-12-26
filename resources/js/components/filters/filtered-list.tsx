@@ -3,10 +3,13 @@ import { type ReactNode, useId, useRef, useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { FilterChip } from '@/components/filters/filter-chip';
+import { SortFields, SortSelect } from '@/components/filters/sort-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/lib/i18n';
+import type { ListSort, SortOrder } from '@/types';
 
 /** A filter that applies: what its chip says, like “Year: 2018”, and what its cross does. */
 export type ActiveFilter = { key: string; label: string; onRemove: () => void };
@@ -14,12 +17,17 @@ export type ActiveFilter = { key: string; label: string; onRemove: () => void };
 type Props = {
     /** The title of the page, and what goes with it. */
     heading: ReactNode;
-    /** The fields of the filters, which show in the column or in the panel: they take their ids from `useId`. */
-    fields: ReactNode;
+    /**
+     * The fields of the filters, which show in the column or in the panel: they take their ids from `useId`.
+     * Without them, the list has no filters.
+     */
+    fields?: ReactNode;
+    /** The order of the list and what changes it, unless it always has the same. */
+    sorting?: { sort: ListSort; onChange: (order: SortOrder) => void };
     active: ActiveFilter[];
     onClear: () => void;
-    /** How many match, like “3 books”. */
-    results: string;
+    /** How many match, like “3 books”; only a list with filters says it. */
+    results?: string;
     /** What the page says in place of the list when nothing matches. */
     noMatch: string | null;
     /** The list, with its links to the other pages. */
@@ -27,10 +35,10 @@ type Props = {
 };
 
 /**
- * A list with its filters: from `lg` up, in a column at its right; below, in a panel that a button opens, with a chip for
- * each active one. What the filters are is up to the page.
+ * A list with its order and its filters: from `lg` up, in a column at its right; below, the order in a small select, and
+ * the filters in a panel that a button opens, with a chip for each active one. What they are is up to the page.
  */
-export function FilteredList({ heading, fields, active, onClear, results, noMatch, children }: Props) {
+export function FilteredList({ heading, fields, sorting, active, onClear, results = '', noMatch, children }: Props) {
     const t = useTranslation();
     const titleId = useId();
     const [open, setOpen] = useState(false);
@@ -58,36 +66,41 @@ export function FilteredList({ heading, fields, active, onClear, results, noMatc
             <div className="flex w-full max-w-prose min-w-0 flex-col gap-6 lg:max-w-none">
                 {heading}
                 <div className="flex flex-wrap items-center gap-2 lg:hidden">
-                    <Sheet side="right" open={open} onOpenChange={setOpen}>
-                        <SheetTrigger ref={trigger} render={<Button variant="outline" size="sm" />}>
-                            <ListFilterIcon />
-                            {t('filters.title')}
-                            {active.length > 0 && (
-                                <Badge className="h-5 min-w-5 rounded-full px-1.5 tabular-nums">{active.length}</Badge>
-                            )}
-                        </SheetTrigger>
-                        <SheetContent closeLabel={t('common.close')} className="w-[88%] gap-0">
-                            <SheetHeader className="h-14 justify-center border-b px-5">
-                                <SheetTitle>{t('filters.title')}</SheetTitle>
-                            </SheetHeader>
-                            <div className="min-h-0 flex-1 overflow-y-auto p-5">{fields}</div>
-                            <SheetFooter className="mt-0 flex-row flex-wrap border-t px-5 py-3">
-                                <Button
-                                    ref={showButton}
-                                    onClick={() => setOpen(false)}
-                                    className="h-auto min-h-9 max-w-full whitespace-normal"
-                                >
-                                    {t('filters.show', { results })}
-                                </Button>
+                    {fields && (
+                        <Sheet side="right" open={open} onOpenChange={setOpen}>
+                            <SheetTrigger ref={trigger} render={<Button variant="outline" size="sm" />}>
+                                <ListFilterIcon />
+                                {t('filters.title')}
                                 {active.length > 0 && (
-                                    <Button variant="ghost" onClick={clear}>
-                                        {t('filters.clear')}
-                                    </Button>
+                                    <Badge className="h-5 min-w-5 rounded-full px-1.5 tabular-nums">
+                                        {active.length}
+                                    </Badge>
                                 )}
-                            </SheetFooter>
-                            {announcement}
-                        </SheetContent>
-                    </Sheet>
+                            </SheetTrigger>
+                            <SheetContent closeLabel={t('common.close')} className="w-[88%] gap-0">
+                                <SheetHeader className="h-14 justify-center border-b px-5">
+                                    <SheetTitle>{t('filters.title')}</SheetTitle>
+                                </SheetHeader>
+                                <div className="min-h-0 flex-1 overflow-y-auto p-5">{fields}</div>
+                                <SheetFooter className="mt-0 flex-row flex-wrap border-t px-5 py-3">
+                                    <Button
+                                        ref={showButton}
+                                        onClick={() => setOpen(false)}
+                                        className="h-auto min-h-9 max-w-full whitespace-normal"
+                                    >
+                                        {t('filters.show', { results })}
+                                    </Button>
+                                    {active.length > 0 && (
+                                        <Button variant="ghost" onClick={clear}>
+                                            {t('filters.clear')}
+                                        </Button>
+                                    )}
+                                </SheetFooter>
+                                {announcement}
+                            </SheetContent>
+                        </Sheet>
+                    )}
+                    {sorting && <SortSelect {...sorting} />}
                     {active.map(({ key, label, onRemove }) => (
                         <FilterChip
                             key={key}
@@ -110,24 +123,30 @@ export function FilteredList({ heading, fields, active, onClear, results, noMatc
                 )}
                 {announcement}
             </div>
-            <section aria-labelledby={titleId} className="hidden flex-col gap-4 lg:flex">
-                <div className="flex h-9 items-center justify-between gap-2">
-                    <h2 id={titleId} ref={title} tabIndex={-1} className="text-sm font-semibold outline-none">
-                        {t('filters.title')}
-                    </h2>
-                    {active.length > 0 && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={clear}
-                            className="text-muted-foreground -mr-3 font-normal"
-                        >
-                            {t('filters.clear')}
-                        </Button>
-                    )}
-                </div>
-                {fields}
-            </section>
+            <div className="hidden flex-col gap-5 lg:flex">
+                {sorting && <SortFields {...sorting} />}
+                {sorting && fields && <Separator />}
+                {fields && (
+                    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+                        <div className="flex h-9 items-center justify-between gap-2">
+                            <h2 id={titleId} ref={title} tabIndex={-1} className="text-sm font-semibold outline-none">
+                                {t('filters.title')}
+                            </h2>
+                            {active.length > 0 && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clear}
+                                    className="text-muted-foreground -mr-3 font-normal"
+                                >
+                                    {t('filters.clear')}
+                                </Button>
+                            )}
+                        </div>
+                        {fields}
+                    </section>
+                )}
+            </div>
         </div>
     );
 }

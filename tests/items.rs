@@ -176,7 +176,7 @@ async fn a_page_past_the_last_one_leads_to_the_last_one(app: Application) -> lar
     app.get("/?page=9")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/?page=2");
+        .assert_redirect_to("/?sort=created&direction=desc&page=2");
 
     Ok(())
 }
@@ -300,7 +300,7 @@ async fn a_page_past_the_last_one_of_a_type_leads_to_its_last_one(app: Applicati
     app.get("/collection/books?page=3")
         .acting_as(&user)
         .await
-        .assert_redirect_to("/collection/books?page=2");
+        .assert_redirect_to("/collection/books?sort=created&direction=desc&page=2");
 
     Ok(())
 }

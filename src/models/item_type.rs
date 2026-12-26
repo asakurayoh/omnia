@@ -12,9 +12,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
 use crate::models::{
-    AcceptedDeletion, EntityField, FieldChoices, Formats, Header, Item, ItemTypeLayout, ItemTypeProperty,
-    LinkedEntities, LogName, PropertyFields, PropertyValues, SavedProperties, SharedProperty, User, named, permissions,
-    shown_values,
+    AcceptedDeletion, EntityField, FieldChoices, HeadedType, Header, Item, ItemTypeLayout, ItemTypeProperty, LogName,
+    PropertyFields, SavedProperties, SharedProperty, User, named, permissions,
 };
 use crate::models::{link, property};
 use crate::support::messages::naming;
@@ -95,13 +94,6 @@ impl ItemType {
 
             (&item_type.plural, fields.collect())
         })
-    }
-
-    /// The title that the type's header gives to an item with these `values`, which link to `linked`, in the formats of
-    /// its properties, which are loaded.
-    pub fn title_of(&self, values: &PropertyValues, linked: &LinkedEntities, formats: &Formats) -> Option<String> {
-        self.header
-            .title(&shown_values(&self.properties, values, formats), linked)
     }
 
     /// The fields that its header and its cards show of the entities it links to; one may be there several times.
@@ -211,6 +203,22 @@ pub(super) fn names_by<'a, T>(
     }
 
     names
+}
+
+impl HeadedType for ItemType {
+    type Property = ItemTypeProperty;
+
+    fn id(&self) -> Ulid {
+        self.id
+    }
+
+    fn header(&self) -> &Header {
+        &self.header
+    }
+
+    fn own_properties(&self) -> &[ItemTypeProperty] {
+        &self.properties
+    }
 }
 
 #[factory(ItemType)]

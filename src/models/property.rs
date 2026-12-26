@@ -49,6 +49,15 @@ impl PropertyKind {
         }
     }
 
+    /// Whether the lists can be sorted by a property of this kind, once its administrator says so. A new kind decides
+    /// it, and how `SortOrder` compares its values.
+    pub(super) fn fits_sort(self) -> bool {
+        match self {
+            Self::Text | Self::Number | Self::Boolean | Self::Date | Self::Entity => true,
+            Self::LongText | Self::Url => false,
+        }
+    }
+
     /// Whether a property can associate a value of this kind with each of its entities. A new kind decides it.
     pub(super) fn fits_link_value(self) -> bool {
         match self {
@@ -115,6 +124,9 @@ pub trait TypeProperty: Sized {
 
     /// Whether the lists have a filter for it.
     fn filterable(&self) -> bool;
+
+    /// Whether the lists can be sorted by it.
+    fn sortable(&self) -> bool;
 
     /// The type of the entities it links to, if it does.
     fn entity_type(&self) -> Option<Ulid>;
@@ -337,6 +349,10 @@ pub struct PropertyFields {
     #[serde(default)]
     #[validate(invalid = "errors.invalid")]
     pub default_filter: NumberFilter,
+    /// Whether the lists can be sorted by it: `check_rules` keeps it only for a property that fits.
+    #[serde(default)]
+    #[validate(invalid = "errors.invalid")]
+    pub sortable: bool,
 }
 
 impl PropertyFields {
@@ -364,6 +380,7 @@ impl PropertyFields {
         self.rules.clone_from(&shared.rules);
         self.filterable = Sometimes::Present(shared.filterable);
         self.default_filter = shared.default_filter;
+        self.sortable = shared.sortable;
     }
 
     /// Check a shared property as a form sends it, under `property`: what `ItemType::save_properties` checks of each
@@ -578,18 +595,24 @@ impl<P: TypeProperty + Send + Sync> PropertyChanges<P> {
 
     /// Whether the texts of a property will be shown in another format.
     fn change_formats(&self) -> bool {
-        let format = |rules: Option<&PropertyRules>| rules.and_then(|rules| rules.format);
-
         self.saved.iter().any(|(field, property)| {
             property
                 .as_ref()
-                .is_some_and(|property| format(property.rules()) != format(field.rules.as_ref()))
+                .is_some_and(|property| changes_format(property.rules(), field.rules.as_ref()))
         })
     }
 }
 
-/// Settle whether each property is filterable. Keep only the rules and the default filter that fit the kind of each
-/// property, and the rules that fit the value it associates with each entity, and refuse the rules that make no sense.
+/// Whether texts with the `new` rules are shown in another format than with the `old` ones.
+pub fn changes_format(old: Option<&PropertyRules>, new: Option<&PropertyRules>) -> bool {
+    let format = |rules: Option<&PropertyRules>| rules.and_then(|rules| rules.format);
+
+    format(old) != format(new)
+}
+
+/// Settle whether each property is filterable, and sortable, which one with several entities can't be. Keep only the
+/// rules and the default filter that fit the kind of each property, and the rules that fit the value it associates with
+/// each entity, and refuse the rules that make no sense.
 fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) -> laravel::Result<()> {
     let mut errors = InvalidInput::new();
     let mut check = |path: String, kind: PropertyKind, rules: &mut Option<PropertyRules>| {
@@ -604,6 +627,7 @@ fn check_rules(fields: &mut [PropertyFields], path: impl Fn(usize) -> String) ->
         if field.kind != PropertyKind::Number {
             field.default_filter = NumberFilter::default();
         }
+        field.sortable &= field.kind.fits_sort() && !field.multiple;
         let path = path(index);
         check(format!("{path}.rules"), field.kind, &mut field.rules);
         if let Some(value) = &mut field.link_value {

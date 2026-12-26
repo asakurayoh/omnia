@@ -50,8 +50,8 @@ anymore, the page says “No matching item”: select **Show the whole collectio
 4. If you like, [add an image](#add-an-image), like the cover of a book.
 5. Select **Add**.
 
-A message confirms it, like “Book **Dune** added.”, and the item shows at the top of the page of its type, or of **All**
-if you added it from there.
+A message confirms it, like “Book **Dune** added.”, and the list opens on the page that holds the item: the page of its
+type, or **All** if you added it from there. The new item is at the top, unless you chose [another order](#sort-a-list).
 
 ### Add several in a row
 
@@ -186,7 +186,8 @@ what it needs, go through the **Entities** page first.
 
 ## Read your collection
 
-Items show newest first, one card each. A card shows:
+Items show one card each, starting with the last one added, unless you [sort the list](#sort-a-list) another way. A card
+shows:
 
 - the item’s image, whole, at the left, or a grey rectangle when it has none;
 - the item’s title, often with a subtitle, like “Dune” with “Frank Herbert (1965)” below it. The item type chooses
@@ -221,7 +222,34 @@ last card, move between pages. The page is in the address, so you can reload or 
 To see your collection in numbers, like your most frequent authors, open its [statistics](statistics.md).
 
 To find some of the items of a type, [filter its list](#filter-a-list). To find those of an author, whatever their type,
-see [their items](#see-the-items-of-an-author-or-another-entity). The order of the items can’t be changed.
+see [their items](#see-the-items-of-an-author-or-another-entity).
+
+## Sort a list
+
+You can sort every list: **All**, the page of an item type, and the page of an entity type, like **Authors**.
+
+- **On a computer,** use **Sort by**, at the right of the list: choose what to sort by, then the order beside it.
+- **On a phone or a tablet,** select the order shown under the title, like **Date added, newest**, then another one,
+  like **Title, A to Z**.
+
+The list changes at once, and goes back to its first page.
+
+| Sort by | Orders |
+| --- | --- |
+| **Date added** | **Newest** or **Oldest** first |
+| **Title** | **A to Z** or **Z to A**. Items with the same title follow their subtitle |
+| A **Text** or an **Entity** | **A to Z** or **Z to A**. An entity counts by its name |
+| A **Number** | **0 to 9** or **9 to 0** |
+| A **Date** | **Newest** or **Oldest** first |
+| A **Yes/No** | **Yes** or **No** first |
+
+**Date added** and **Title** are always there. The page of a type also has the properties that the administrators chose
+to sort by, like **Year**. **All** doesn’t, since the types don’t have the same properties. Capital letters and accents
+don’t matter, and what has no value always comes last.
+
+Omnia remembers your choice for each list, on all your devices. It’s yours alone: other users keep their own order. The
+order is also in the address: whoever opens that address sees the list in that order, and keeps their own for the next
+time.
 
 ## Filter a list
 
@@ -249,7 +277,7 @@ matches, the page says so, like “No matching books”, with the same button.
 
 The filters are in the address: you can reload the page or bookmark it. Someone who opens the same address sees their
 own items, not yours. When you edit an item that then no longer matches, it leaves the list. When you add or copy
-one, the filters are cleared, so that you see the new one.
+one, the filters are cleared, so that you see the new one. The [order](#sort-a-list) stays.
 
 ## Edit an item
 

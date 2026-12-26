@@ -23,6 +23,8 @@ struct Case {
     #[serde(default)]
     entities: HashMap<String, Entity>,
     title: Option<String>,
+    /// Only when it has one.
+    subtitle: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -52,7 +54,7 @@ struct Entry {
 
 /// `resources/js/lib/item-header.test.ts` runs the same cases against `renderHeader`.
 #[laravel::test]
-async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> laravel::Result<()> {
+async fn a_header_gives_the_same_titles_and_subtitles_as_the_page(_app: Application) -> laravel::Result<()> {
     let cases: Vec<Case> = serde_json::from_str(include_str!("fixtures/header-titles.json")).expect("the cases");
     let mut entity_type = EntityType::factory().create().await?;
     let mut properties: HashMap<&str, EntityTypeProperty> = HashMap::new();
@@ -138,11 +140,16 @@ async fn a_header_gives_the_same_titles_as_the_page(_app: Application) -> larave
                 (entity_ids[name.as_str()], linked)
             })
             .collect();
-        let title = entity_type
+        let heading = entity_type
             .header
-            .title(&shown_values(&properties, &values, &formats), &entities);
+            .heading(&shown_values(&properties, &values, &formats), &entities);
 
-        assert_eq!(title, case.title, "{}", case.case);
+        assert_eq!(
+            (heading.title, heading.subtitle),
+            (case.title, case.subtitle),
+            "{}",
+            case.case
+        );
     }
 
     Ok(())
@@ -165,7 +172,7 @@ fn with_ids(value: Value, ids: &HashMap<&str, Ulid>) -> Value {
 }
 
 #[test]
-fn a_long_title_is_cut_to_fit_its_index() {
+fn a_long_title_or_subtitle_is_cut_to_fit_its_index() {
     let (first, second) = (str::ulid(), str::ulid());
     let entry = |property| HeaderEntry {
         property,
@@ -177,16 +184,14 @@ fn a_long_title_is_cut_to_fit_its_index() {
     let header = Header {
         templates: vec![HeaderTemplate {
             title: vec![entry(first), entry(second)],
-            subtitle: vec![],
+            subtitle: vec![entry(second), entry(first)],
         }],
         ..Header::default()
     };
     let values = PropertyValues::from([(first, "é".repeat(255).into()), (second, "é".repeat(255).into())]);
 
-    assert_eq!(
-        header
-            .title(&values, &LinkedEntities::new())
-            .map(|title| title.chars().count()),
-        Some(500)
-    );
+    let heading = header.heading(&values, &LinkedEntities::new());
+
+    assert_eq!(heading.title.map(|title| title.chars().count()), Some(500));
+    assert_eq!(heading.subtitle.map(|subtitle| subtitle.chars().count()), Some(500));
 }

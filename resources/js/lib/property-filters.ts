@@ -33,6 +33,16 @@ export function isFilterable({ kind, filterable }: Pick<Property, 'kind' | 'filt
     return kind !== 'url' && (filterable ?? filterableByDefault(kind));
 }
 
+/** Whether the lists can be sorted by a property once its administrator says so, as on the server. */
+export function canBeSortable({ kind, multiple }: Pick<Property, 'kind' | 'multiple'>): boolean {
+    return kind !== 'long_text' && kind !== 'url' && !(kind === 'entity' && multiple);
+}
+
+/** Whether the lists can be sorted by it. */
+export function isSortable(property: Pick<Property, 'kind' | 'multiple' | 'sortable'>): boolean {
+    return canBeSortable(property) && (property.sortable ?? false);
+}
+
 function draftOf(property: Property, applied: AppliedFilter | undefined): FilterDraft {
     if (property.kind === 'date') return { from: '', to: '', ...(typeof applied === 'object' && applied) };
     if (property.kind !== 'number') return typeof applied === 'string' ? applied : '';

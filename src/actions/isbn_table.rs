@@ -1,5 +1,5 @@
 //! Keeps the table that places the hyphens of ISBNs up to date with the International ISBN Agency's public file, and
-//! the stored titles of entities with it. The schedule runs it every week, and `isbn:update` at once.
+//! the stored titles with it. The schedule runs it every week, and `isbn:update` at once.
 
 use laravel::db;
 use laravel::http::client::{self, reqwest::redirect};
@@ -149,8 +149,8 @@ fn text<'a>(node: Node<'a, '_>, name: &'static str) -> Option<&'a str> {
     child(node, name)?.text().map(str::trim)
 }
 
-/// Replace the table if its ranges changed, and give the entities whose title shows an ISBN their new one. The locks
-/// keep the saves of entities waiting: a title made with the former table would stay.
+/// Replace the table if its ranges changed, and give the items and the entities whose title or subtitle shows an ISBN
+/// their new one. The locks keep the saves waiting: a title made with the former table would stay.
 async fn replace(ranges: IsbnRanges, published_at: Timestamp) -> laravel::Result<Result<Updated, Refused>> {
     db::transaction(async move |_| {
         EntityType::lock_all().await?;

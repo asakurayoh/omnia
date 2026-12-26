@@ -2,7 +2,10 @@ use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 
-use crate::models::{Entity, EntityType, Item, ItemType, LinkedEntity, PropertyFilters, SentFilters, User};
+use crate::models::{
+    Entity, EntityType, Item, ItemType, ItemTypeProperty, LinkedEntity, List, ListOrder, ListPreference,
+    PropertyFilters, SentFilters, SentOrder, User,
+};
 use crate::support::pagination;
 
 #[laravel::query]
@@ -17,9 +20,10 @@ pub struct Filters {
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<Filters>,
+    Query(order): Query<SentOrder>,
 ) -> laravel::Result<Response> {
     let Some(id) = filters.entity else {
-        return render(&user, None, None).await;
+        return render(&user, None, None, &order).await;
     };
     let entity = match id.parse::<Ulid>() {
         Ok(id) => Entity::query().find(id).await?,
@@ -27,29 +31,44 @@ pub async fn show(
     };
 
     match entity {
-        Some(entity) => render(&user, None, Some(entity)).await,
+        Some(entity) => render(&user, None, Some(entity), &order).await,
         None => Ok(Redirect::to("/").into_response()),
     }
 }
 
-/// A page of the user's items, newest first, with their entities, and the item types they can add and the entity types
-/// these link to, which everyone needs, not only those who manage them. With `of_type`, only the items of that type that
-/// match the filters sent for its properties; every item has no such filter, as the types don't have the same
-/// properties. With `entity`, only those that use it.
+/// A page of the user's items, in the order of the address or else in the one they chose, with their entities, and the
+/// item types they can add and the entity types these link to, which everyone needs, not only those who manage them.
+/// With `of_type`, only the items of that type that match the filters sent for its properties; every item has no such
+/// filter, as the types don't have the same properties. With `entity`, only those that use it.
 pub(super) async fn render(
     user: &User,
     of_type: Option<(&ItemType, &SentFilters)>,
     entity: Option<Entity>,
+    sent_order: &SentOrder,
 ) -> laravel::Result<Response> {
     let item_types = ItemType::ordered().await?;
     let item_type_id = of_type.map(|(item_type, _)| item_type.id);
     let mut filters = PropertyFilters::default();
+    let mut list = List::Collection;
+    // Every item has no order of its own properties either.
+    let mut properties: &[ItemTypeProperty] = &[];
     if let Some((shown, sent)) = of_type
         && let Some(item_type) = item_types.iter().find(|item_type| item_type.id == shown.id)
     {
         filters = PropertyFilters::read(sent, &item_type.properties).await?;
+        list = List::Items(item_type.id);
+        properties = &item_type.properties;
     }
-    let items = Item::of(user, item_type_id, entity.as_ref().map(|entity| entity.id), &filters).await?;
+    let chosen = ListPreference::order(user, list, properties).await?;
+    let sort = ListOrder::of(sent_order, chosen, list.default_order(), properties);
+    let items = Item::of(
+        user,
+        item_type_id,
+        entity.as_ref().map(|entity| entity.id),
+        &filters,
+        &sort.order,
+    )
+    .await?;
     if let Some(last_page) = pagination::past_the_end(&items) {
         return Ok(last_page.into_response());
     }
@@ -72,6 +91,7 @@ pub(super) async fn render(
             linkedEntities => linked_entities,
             items,
             filters,
+            sort,
         },
     )
     .into_response())
