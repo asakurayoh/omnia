@@ -1,6 +1,6 @@
 ---
 section: using
-order: 6
+order: 7
 ---
 
 # Add and edit entities

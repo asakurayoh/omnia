@@ -623,8 +623,9 @@ async fn waiting_image(folder: Option<&str>, image: Option<&Waiting>) -> laravel
 
 /// Download or read each image, check it as a form does, and write it to `folder` until its review is confirmed.
 async fn keep_images(folder: &str, images: Vec<(String, SentImage)>) -> laravel::Result<()> {
+    // Not an `async |…|` closure: in a stream, it crashes incremental builds of rustc 1.100 after some merges.
     let mut received = stream::iter(images)
-        .map(async |(name, image)| (name, receive(image).await))
+        .map(|(name, image)| async move { (name, receive(image).await) })
         .buffered(DOWNLOADS_AT_ONCE);
     let mut problems = Vec::new();
 

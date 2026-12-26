@@ -39,7 +39,8 @@ account menu, for each user's permissions, and to signed-out visitors for the pu
 - [Get back into Omnia](docs/help/en/recover-access.md), [Troubleshooting](docs/help/en/troubleshooting.md) and the
   [Server reference](docs/help/en/server-reference.md): commands, processes, environment variables
 - [Item types, properties and items](docs/help/en/concepts.md), [Manage your collection](docs/help/en/my-collection.md),
-  [Add and edit entities](docs/help/en/entities.md),
+  [Read the statistics of your collection](docs/help/en/statistics.md), [Add and edit
+  entities](docs/help/en/entities.md),
   [Sign in](docs/help/en/sign-in.md), [How sign-in works](docs/help/en/how-sign-in-works.md),
   [Change your profile or theme](docs/help/en/profile.md), [Install Omnia on your
   device](docs/help/en/install-on-device.md), [Connect an AI assistant](docs/help/en/assistants.md)
@@ -69,6 +70,7 @@ How the application works:
 - [Entity types](docs/entity-types.md): the people, companies or places items refer to, and what they share with item types
 - [Entities](docs/entities.md): the authors, publishers and others that every user shares, their titles and duplicates
 - [Items](docs/items.md): the items of each user's collection, their values and the **My collection** page
+- [Statistics](docs/statistics.md): the numbers of each user's collection, their charts and the **Statistics** page
 - [Images](docs/images.md): how uploaded images are checked, reduced, stored, shown, made again and deleted
 - [Activity log](docs/activity-log.md): who signed in and changed what, the admin page to read it, and the history of an
   item or an entity

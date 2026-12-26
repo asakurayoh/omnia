@@ -1,6 +1,7 @@
 import { toast } from '@ui-sdk/react/toast';
 import { type FormEvent, useId, useLayoutEffect, useRef } from 'react';
 
+import { Choices } from '@/components/filters/filter-select';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { countForm, countText } from '@/components/items/item-title';
 import { useValueFields, ValueField } from '@/components/items/value-field';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FormLevelContext } from '@/components/values-dialog';
 import { useForm } from '@/hooks/use-form';
 import { useShake } from '@/hooks/use-shake';
@@ -98,6 +99,7 @@ function BulkEditForm({
     const property = properties.find((property) => property.id === form.data.property) ?? properties[0];
     // A value is always needed here: another action empties the property.
     const asked = { ...property, required: true };
+    const choices = properties.map(({ id, label }) => ({ value: id, label }));
     const isEmptying = action === 'empty';
     const counted = countText(kind, items.length, t);
 
@@ -198,20 +200,12 @@ function BulkEditForm({
                 <FieldGroup>
                     <Field>
                         <FieldLabel id={`${id}-property`}>{t('selection.property')}</FieldLabel>
-                        <Select<string>
-                            value={property.id}
-                            items={properties.map(({ id, label }) => ({ value: id, label }))}
-                            onValueChange={choose}
-                        >
+                        <Select<string> value={property.id} items={choices} onValueChange={choose}>
                             <SelectTrigger aria-labelledby={`${id}-property`} className="w-full">
                                 <SelectValue className="block truncate" />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false} className="w-(--anchor-width)">
-                                {properties.map(({ id, label }) => (
-                                    <SelectItem key={id} value={id}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <Choices choices={choices} />
                             </SelectContent>
                         </Select>
                         {mixed && (
