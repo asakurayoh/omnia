@@ -1,6 +1,6 @@
 ---
 section: using
-order: 8
+order: 9
 ---
 
 # Installer Omnia sur votre appareil

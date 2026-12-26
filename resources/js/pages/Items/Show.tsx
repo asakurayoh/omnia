@@ -7,15 +7,16 @@ import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/his
 import { CardHeading } from '@/components/card-heading';
 import { DeleteButton } from '@/components/delete-button';
 import { EntityHrefContext } from '@/components/entities/entity-link';
+import { ItemDialog } from '@/components/items/add-item';
 import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
 import { ItemImage } from '@/components/items/item-image';
 import { ItemProperties } from '@/components/items/item-properties';
 import { itemTitle } from '@/components/items/item-title';
 import { RecordPage } from '@/components/record-page';
 import { Button } from '@/components/ui/button';
-import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import type { ValuesDialogTarget } from '@/components/values-dialog';
 import { useDeletedRecords } from '@/hooks/use-deleted-records';
-import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
+import { useEntityLinks } from '@/hooks/use-entity-links';
 import { useWayBack } from '@/hooks/use-way-back';
 import { appLayout } from '@/layouts/page-layouts';
 import { entityPages, type LinkedEntities } from '@/lib/entity-links';
@@ -91,14 +92,7 @@ export default function Show({ item, itemType, entityTypes, linkedEntities }: Pr
                     />
                 </RecordPage>
             </EntityHrefContext>
-            <EntityLinksContext value={links}>
-                <ValuesDialog
-                    family="items"
-                    target={editing}
-                    onOpenChange={(open) => !open && setEditing(null)}
-                    onSaved={() => setEditing(null)}
-                />
-            </EntityLinksContext>
+            <ItemDialog links={links} target={editing} onChange={setEditing} />
             <DeleteItemDialog target={deleting} links={links} back={back.href} onClose={() => setDeleting(null)} />
             <HistoryDialog target={history} onClose={() => setHistory(null)} />
         </>

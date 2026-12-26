@@ -3,7 +3,7 @@ import { EllipsisIcon, PencilIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { DeleteDialog } from '@/components/delete-dialog';
-import { Choices } from '@/components/filters/sort-fields';
+import { WideChoices } from '@/components/filters/sort-fields';
 import { ViewDialog, type ViewDialogTarget } from '@/components/filters/view-dialog';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -56,7 +56,7 @@ export function ViewField({ type, list, views, applied, labels, onChoose }: Prop
                     <SelectTrigger aria-labelledby={id} className="min-w-0 flex-1">
                         <SelectValue placeholder={t('views.choose')} className="block truncate" />
                     </SelectTrigger>
-                    <Choices choices={choices} />
+                    <WideChoices choices={choices} />
                 </Select>
                 <DropdownMenu>
                     <DropdownMenuTrigger
