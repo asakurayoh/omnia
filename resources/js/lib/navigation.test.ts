@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { collectionLinks, isCollectionPage, isCurrentPage, mainLinks } from '@/lib/navigation';
+import { collectionLinks, isCollectionPage, isCurrentPage, isTab, mainLinks, statisticsLinks } from '@/lib/navigation';
 import type { User } from '@/types';
 
 const user = (permissions: User['permissions']): User => ({
@@ -16,11 +16,12 @@ const user = (permissions: User['permissions']): User => ({
 });
 
 describe('mainLinks', () => {
-    it('gives an administrator all six links', () => {
+    it('gives an administrator all seven links', () => {
         const admin = user(['manage item types', 'manage entity types', 'manage settings', 'view activity log']);
 
         expect(mainLinks(admin, true).map(({ href }) => href)).toEqual([
             '/',
+            '/statistics',
             '/entities',
             '/item-types',
             '/entity-types',
@@ -29,12 +30,12 @@ describe('mainLinks', () => {
         ]);
     });
 
-    it('gives a user without permissions their collection and the entities', () => {
-        expect(mainLinks(user([]), true).map(({ href }) => href)).toEqual(['/', '/entities']);
+    it('gives a user without permissions their collection, its statistics and the entities', () => {
+        expect(mainLinks(user([]), true).map(({ href }) => href)).toEqual(['/', '/statistics', '/entities']);
     });
 
     it('leaves the entities out without an entity type', () => {
-        expect(mainLinks(user([]), false).map(({ href }) => href)).toEqual(['/']);
+        expect(mainLinks(user([]), false).map(({ href }) => href)).toEqual(['/', '/statistics']);
     });
 });
 
@@ -56,6 +57,35 @@ describe('collectionLinks', () => {
 
     it('is empty without an item type', () => {
         expect(collectionLinks([], 'All')).toEqual([]);
+    });
+});
+
+describe('statisticsLinks', () => {
+    const menu = [
+        { plural: 'Books', slug: 'books', count: 5 },
+        { plural: 'Films', slug: 'films', count: 0 },
+    ];
+
+    it('keeps the period and the time zone from one tab to another, and nothing else', () => {
+        const url = '/statistics/films?period=2025&tz=America%2FToronto&page=2';
+
+        expect(statisticsLinks(menu, 'All', url)).toEqual([
+            { href: '/statistics?period=2025&tz=America%2FToronto', label: 'All', count: 5 },
+            { href: '/statistics/books?period=2025&tz=America%2FToronto', label: 'Books', count: 5 },
+            { href: '/statistics/films?period=2025&tz=America%2FToronto', label: 'Films', count: 0 },
+        ]);
+        expect(statisticsLinks(menu, 'All', '/statistics')[1].href).toBe('/statistics/books');
+    });
+
+    it('is empty without an item', () => {
+        expect(statisticsLinks([menu[1]], 'All', '/statistics')).toEqual([]);
+    });
+});
+
+describe('isTab', () => {
+    it('marks the tab of the page, whatever the queries, and not the one above it', () => {
+        expect(isTab('/statistics/books?period=all', '/statistics/books?tz=UTC')).toBe(true);
+        expect(isTab('/statistics/books', '/statistics')).toBe(false);
     });
 });
 
