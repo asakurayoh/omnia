@@ -29,7 +29,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings (a hook on `git commit` that reminds to run `ddev check` and both reviewers, and the evidence-kit plugin with its marketplace).
-- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel`, `check` and `worktree` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `measure-speed.mjs`, which times the pages of a large collection (see `docs/items.md#measuring-the-speed`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
+- `.ddev/` — The DDEV development environment (one project per checkout, with its own PostgreSQL), and its `cargo`, `laravel`, `check`, `worktree` and `merge-main` commands, plus `worktree-project.sh`, `seed-build-cache.sh`, the pull request evidence helpers (`evidence-test.sh`, `evidence-sign-in.mjs`), `measure-speed.mjs`, which times the pages of a large collection (see `docs/items.md#measuring-the-speed`), `mockup-frame`, which frames issue mockups, and `upload-mockups.py`, which uploads them to GitHub.
 
 ## Commands
 
@@ -40,6 +40,7 @@ Everything runs in DDEV (see `docs/installation.md`); the host only needs Docker
 - In a worktree that another tool created and prepared (see `docs/installation.md#worktrees-created-by-another-tool`), DDEV isn't started: run `ddev start` there when the task needs the app, the database or the tests
 - Free the build caches of a worktree that waits (e.g. its pull request is in review): `ddev worktree slim <name>`; its app keeps running. Run `ddev restart` in it before working there again (code, `git pull`, tests, commands)
 - Clean up the leftovers of worktrees that are gone: `ddev worktree prune` (it asks before deleting)
+- Bring a branch up to date with `main`: `ddev merge-main` in its checkout, never `git merge main` (it leaves out the false conflicts of a branch started from another pull request's, and doesn't commit; see `docs/installation.md#merge-main-into-a-stacked-branch`)
 - Run every check that a commit must pass: `ddev check` (format, lint and tests of Rust and of the frontend; it changes no file and prints the output of failed checks only)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`)
 - Run frontend unit tests (Vitest): `ddev npm test`

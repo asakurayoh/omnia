@@ -97,4 +97,10 @@ After each new push, record the evidence the new commits affect again and run `e
 previous evidence. A change that needs no evidence (documentation only) records why with
 `evidence-kit none --reason "Documentation only"`.
 
+After [merging `main`](installation.md#merge-main-into-a-stacked-branch) into the branch of an open pull request, record
+again only the evidence that covers a file you edited to resolve the merge, or that shows something the merge changed.
+Keep the rest and run `evidence-kit post`: it marks an older entry when a file that it covers changed since, and every
+older entry that names no files. Before the pull request is opened, record every marked entry again: the hook refuses
+them.
+
 Recordings stay in `.evidence/`, which Git ignores; `evidence-kit clean` deletes this branch's evidence and worktrees.
