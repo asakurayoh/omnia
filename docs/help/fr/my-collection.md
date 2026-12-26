@@ -41,6 +41,9 @@ ajouter un.
 **Ma collection** affiche alors seulement ces items, de tous les types, avec l’entité sous le titre, comme « Auteur :
 Frank Herbert ». Sélectionnez le × à côté pour revoir toute votre collection.
 
+Sous **Tout**, vous pouvez aussi sélectionner le nom de l’entité sur une carte (voir [Suivre un auteur ou une autre
+entité](#suivre-un-auteur-ou-une-autre-entité)).
+
 Si vous ajoutez ou copiez un item à partir de là, vous revenez à toute votre collection. Quand plus aucun de vos items
 n’utilise l’entité, la page indique « Aucun item correspondant » : sélectionnez **Afficher toute la collection**.
 
@@ -214,6 +217,8 @@ autrement. Une carte montre :
   résumé, le libellé au-dessus. Les propriétés vides sont masquées, y compris un Oui/Non laissé à **Non défini**. Sur
   un téléphone, les colonnes s’empilent.
 
+Pour voir un item seul, avec une image plus grande, [ouvrez sa page](#ouvrir-la-page-dun-item).
+
 Un auteur ou un éditeur qui est une entité s’affiche sous son nom actuel : quand quelqu’un le renomme, vos cartes
 suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ». La carte peut
 aussi montrer d’autres détails d’une entité, comme « Terry Pratchett · Britannique », qui suivent également ses
@@ -243,6 +248,34 @@ Pour voir votre collection en chiffres, comme les auteurs qui reviennent le plus
 
 Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). Pour trouver ceux d’un auteur, de tous
 les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
+
+### Suivre un auteur ou une autre entité
+
+Sur les cartes, un nom souligné en pointillé est un lien vers les items qui l’ont en commun. Sélectionnez-le :
+
+- **Sur la page d’un type,** comme **Livres**, la liste ne garde que les items qui ont cet auteur, cet éditeur ou cette
+  autre entité. Ce filtre remplace ceux que vous aviez. Le nom est un lien quand la page a un filtre pour sa propriété.
+- **Sous Tout,** la liste ne garde que les items, de tous les types, qui l’utilisent. Le nom est un lien quand sa
+  propriété est partagée entre des types d’items.
+
+L’[ordre](#trier-une-liste) reste le même. Pour revoir toute la liste, sélectionnez **Tout effacer** ou, sous **Tout**,
+le × à côté du nom, sous le titre.
+
+## Ouvrir la page d’un item
+
+Chaque item a sa propre page, avec son image en plus grand et les mêmes propriétés que sur sa carte.
+
+1. Sur la carte de l’item, sélectionnez le bouton d’ouverture (les deux flèches), en bas à droite, avant l’horloge.
+2. Pour revenir, sélectionnez le nom de la liste au-dessus de l’image, comme **‹ Livres**. Vous retrouvez la liste comme
+   vous l’aviez laissée, avec ses filtres, son ordre et sa page.
+
+Au bas de la page, vous pouvez [modifier l’item](#modifier-un-item), voir [son
+historique](#voir-lhistorique-dun-item) ou [le supprimer](#supprimer-un-item). À côté figure le jour où vous l’avez
+ajouté et, si c’est un autre jour, celui où vous l’avez modifié pour la dernière fois. Pour [copier
+l’item](#copier-un-item), revenez à sa carte.
+
+Vous pouvez ajouter la page à vos favoris : son adresse reste la même quand le titre change. Ouverte depuis un favori,
+elle ramène à la liste de son type. Vous seul pouvez ouvrir les pages de vos items.
 
 ## Trier une liste
 
@@ -350,11 +383,11 @@ L’[ordre](#trier-une-liste) reste.
 
 ## Modifier un item
 
-1. Sur la carte de l’item, sélectionnez **Modifier**. Le formulaire s’ouvre, rempli, avec le nom de l’item, comme
-   « Modifier Dune ».
+1. Sur la carte de l’item ou sur [sa page](#ouvrir-la-page-dun-item), sélectionnez **Modifier**. Le formulaire s’ouvre,
+   rempli, avec le nom de l’item, comme « Modifier Dune ».
 2. Changez les valeurs ou l’[image](#ajouter-une-image). **Enregistrer** devient disponible dès que quelque chose a
    changé.
-3. Sélectionnez **Enregistrer**. Vous restez à la même page de votre collection.
+3. Sélectionnez **Enregistrer**. Vous restez à la même page.
 
 Un item garde son type : pour faire d’un livre un disque, ajoutez un nouvel item et supprimez l’ancien.
 
@@ -384,7 +417,7 @@ choisissez-en une autre.
 ## Voir l’historique d’un item
 
 Pour voir ce que vous avez changé dans un item, et quand, sélectionnez le bouton d’historique (l’horloge avec une
-flèche) en bas à droite de sa carte, à côté de la corbeille.
+flèche) à côté de la corbeille, en bas à droite de sa carte ou au bas de [sa page](#ouvrir-la-page-dun-item).
 
 Les modifications sont regroupées par jour, de la plus récente à la plus ancienne :
 
@@ -404,11 +437,12 @@ d’activité ne les a plus. Un changement apporté au type d’item par un admi
 
 ## Supprimer un item
 
-1. Sur la carte de l’item, sélectionnez le bouton de suppression (la corbeille).
+1. Sur la carte de l’item ou sur [sa page](#ouvrir-la-page-dun-item), sélectionnez le bouton de suppression (la
+   corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page, ou passez à la
-dernière si c’était son seul item.
+L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page de votre
+collection, ou passez à la dernière si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
 
@@ -420,7 +454,8 @@ Sélectionnez d’abord les items, jusqu’à 500 :
 
 1. Sous **Tout** ou sur la page d’un type, sélectionnez **Sélectionner**, à côté du bouton qui ajoute un item.
 2. Sur la carte de chaque item, sélectionnez **+ Sélectionner**, qui devient **✓ Sélectionné**. Sélectionnez-le de
-   nouveau pour retirer l’item. Pendant ce temps, les cartes n’ont ni bouton d’historique ni corbeille.
+   nouveau pour retirer l’item. Pendant ce temps, les cartes n’ont ni bouton d’ouverture, ni bouton d’historique,
+   ni corbeille.
 3. Pour ajouter tous les items qui correspondent aux [filtres](#filtrer-une-liste), sur toutes les pages, sélectionnez
    **Tout sélectionner**. S’ils sont déjà tous sélectionnés, ce bouton les retire plutôt.
 

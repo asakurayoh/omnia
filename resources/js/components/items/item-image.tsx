@@ -1,15 +1,23 @@
 import { MissingImage } from '@/components/missing-image';
 import { imageSize, type ShownImage } from '@/lib/images';
+import { cn } from '@/lib/utils';
 
-/** The image at the left of a card, whole, or a grey rectangle as wide when there is none. */
-export function ItemImage({ image }: { image?: ShownImage | null }) {
+/** The image of a card or, `large`, of a page, whole, or a grey rectangle as wide when there is none. */
+export function ItemImage({ image, large }: { image?: ShownImage | null; large?: boolean }) {
     return (
-        <div className="w-22 shrink-0 @sm:w-32">
+        <div className={cn('shrink-0', large ? 'w-65 max-w-full' : 'w-22 @sm:w-32')}>
             {image ? (
                 // The title beside it names the item: a screen reader has nothing more to say.
-                <img {...image} alt="" loading="lazy" style={imageSize(image)} className="rounded-md" />
+                <img
+                    {...image}
+                    sizes={large ? '260px' : image.sizes}
+                    alt=""
+                    loading="lazy"
+                    style={imageSize(image, large ? 30 : undefined)}
+                    className="rounded-md"
+                />
             ) : (
-                <MissingImage />
+                <MissingImage iconClassName={large ? 'size-8' : undefined} />
             )}
         </div>
     );

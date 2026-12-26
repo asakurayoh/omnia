@@ -75,7 +75,7 @@ function linkValueText(
 /**
  * The entities of a property, separated by commas, each once, at the place of its first row: the `fields` that have a
  * value, or its name. With `linkValue`, each is followed by the values associated with it, like “Keanu Reeves ·
- * Canadian (Neo, Thomas Anderson)”.
+ * Canadian (Neo, Thomas Anderson)”. `property` is the key of the property.
  */
 export function linkSegments(
     links: StoredLink[],
@@ -84,6 +84,7 @@ export function linkSegments(
     formats: Formats,
     linkValue?: LinkValue | null,
     fields: EntityField[] = [],
+    property = '',
 ): Segment[] {
     const values = new Map<string, string[]>();
     for (const { entity, value } of links.map(readLink)) {
@@ -94,7 +95,7 @@ export function linkSegments(
     return joinEntities(
         [...values].map(([entity, texts]) =>
             joinEntries([
-                renderEntity(entityOf(entity, entityType), { fields, secondary: false }),
+                renderEntity(entityOf(entity, entityType), { property, fields, secondary: false }),
                 ...(texts.length > 0 ? [[{ text: `(${texts.join(', ')})`, secondary: false }]] : []),
             ]),
         ),
@@ -182,7 +183,7 @@ export function withDetails(
     return {
         ...shownTexts(properties, values, formats, uncopiedHyphen),
         ...mapLinks(properties, values, (links, { id, entity_type_id: type, link_value: linkValue }) =>
-            linkSegments(links, type, entityOf, formats, linkValue, fields[id]),
+            linkSegments(links, type, entityOf, formats, linkValue, fields[id], id),
         ),
     };
 }

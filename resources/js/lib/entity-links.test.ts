@@ -10,10 +10,19 @@ import {
     withTitles,
 } from '@/lib/entity-links';
 import { translator } from '@/lib/i18n';
-import { plainText, renderHeader, type ShownEntity } from '@/lib/item-header';
+import { plainText, renderHeader, type Segment, type ShownEntity } from '@/lib/item-header';
 import { uncopiedHyphen } from '@/lib/property-rules';
 import { shippedFormats } from '@/lib/shipped-isbn-ranges';
-import type { Entity, EntityField, EntityType, HeaderEntry, LinkValue, Property, StoredLink } from '@/types';
+import type {
+    Entity,
+    EntityField,
+    EntityType,
+    HeaderEntry,
+    HeaderTemplate,
+    LinkValue,
+    Property,
+    StoredLink,
+} from '@/types';
 
 const property = (id: string, kind: Property['kind'], entityType?: string): Property => ({
     id,
@@ -194,6 +203,50 @@ describe('the fields of entities on a card', () => {
             actors: [{ text: '· Canadian', secondary: true }],
             extras: [{ text: 'Keanu Reeves', secondary: false }],
         });
+    });
+});
+
+describe('the segments that name an entity', () => {
+    const film = [property('actors', 'entity', 'actors')];
+    const field = (key: string, changes: Partial<EntityField> = {}): EntityField => ({
+        property: key,
+        prefix: '',
+        suffix: '',
+        secondary: false,
+        ...changes,
+    });
+    const keanu = { id: 'keanu', values: { first: 'Keanu', last: 'Reeves', nationality: 'Canadian' } };
+    const entityOf = (id: string): ShownEntity =>
+        id === 'keanu' ? { ...keanu, name: 'Keanu Reeves' } : { id, name: id, values: {} };
+    const nationality = field('nationality', { prefix: '· ', secondary: true });
+    /** The texts, with those that name an entity between brackets. */
+    const marked = (segments: Segment[] | undefined) =>
+        segments?.map(({ text, entity }) => (entity ? `[${entity.property}:${entity.id}:${text}]` : text)).join('');
+    const onCard = (fields: EntityField[]) => {
+        const { actors } = withDetails(film, { actors: ['keanu', 'laurence'] }, entityOf, shippedFormats, {
+            actors: fields,
+        });
+
+        return marked(actors as Segment[]);
+    };
+
+    it('are one for each entity, without the commas nor the secondary details', () => {
+        expect(onCard([])).toBe('[actors:keanu:Keanu Reeves], [actors:laurence:laurence]');
+        expect(onCard([field('first'), field('last'), nationality])).toBe(
+            '[actors:keanu:Keanu Reeves] · Canadian, [actors:laurence:laurence]',
+        );
+        expect(onCard([nationality])).toBe('[actors:keanu:· Canadian], [actors:laurence:laurence]');
+    });
+
+    it('are in the titles and the subtitles too, apart from what surrounds the entities', () => {
+        const template: HeaderTemplate = {
+            title: [{ ...field('actors', { prefix: 'With ', suffix: '!' }), fields: [] }],
+            subtitle: [{ ...field('actors'), fields: [field('last'), nationality] }],
+        };
+        const rendered = renderHeader([template], withTitles(film, { actors: ['keanu'] }, entityOf, shippedFormats));
+
+        expect(marked(rendered?.title)).toBe('With [actors:keanu:Keanu Reeves]!');
+        expect(marked(rendered?.subtitle)).toBe('[actors:keanu:Reeves] · Canadian');
     });
 });
 

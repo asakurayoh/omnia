@@ -36,6 +36,9 @@ type, its page says so, like “No books yet”, with the button to add one.
 **My collection** then shows only those items, of every type, with the entity under the title, like “Author: Frank
 Herbert”. Select the × beside it to see your whole collection again.
 
+From **All**, you can also select the name of the entity on a card (see [Follow an author or another
+entity](#follow-an-author-or-another-entity)).
+
 If you add or copy an item from there, you go back to your whole collection. When none of your items uses the entity
 anymore, the page says “No matching item”: select **Show the whole collection**.
 
@@ -198,6 +201,8 @@ shows:
   “Publisher: Chilton Books” and “Read: Yes”, then longer values across the card, like a summary, the label above.
   Empty properties are hidden, a Yes/No left on **Not set** included. On a phone, the columns stack.
 
+To see an item on its own, with a larger image, [open its page](#open-the-page-of-an-item).
+
 An author or a publisher that is an entity shows by its current name: when someone renames it, your cards follow.
 Several are separated by commas, like “Terry Pratchett, Neil Gaiman (1990)”. The card can also show other details of an
 entity, like “Terry Pratchett · British”, which follow its changes too. A value filled in for an entity follows it in
@@ -223,6 +228,33 @@ To see your collection in numbers, like your most frequent authors, open its [st
 
 To find some of the items of a type, [filter its list](#filter-a-list). To find those of an author, whatever their type,
 see [their items](#see-the-items-of-an-author-or-another-entity).
+
+### Follow an author or another entity
+
+On the cards, a name with a dotted underline is a link to the items that share it. Select it:
+
+- **On the page of a type,** like **Books**, the list keeps only the items with that author, publisher or other entity.
+  It replaces the filters you had. The name is a link when the page has a filter for its property.
+- **On All,** the list keeps only the items, of every type, that use it. The name is a link when its property is shared
+  between item types.
+
+The [order](#sort-a-list) stays. To see the whole list again, select **Clear all** or, on **All**, the × beside the name
+under the title.
+
+## Open the page of an item
+
+Each item has its own page, with its image in a larger size and the same properties as its card.
+
+1. On the item’s card, select the open button (the two arrows), at the bottom right, before the clock.
+2. To go back, select the name of the list above the image, like **‹ Books**. You find the list as you left it, with its
+   filters, its order and its page.
+
+At the bottom of the page, you can [edit the item](#edit-an-item), see [its history](#see-the-history-of-an-item) or
+[delete it](#delete-an-item). Beside them is the day you added it and, if it’s another day, the day you last edited it.
+To [copy the item](#copy-an-item), go back to its card.
+
+You can bookmark the page: its address stays the same when the title changes. Opened from a bookmark, it goes back to
+the list of its type. Only you can open the pages of your items.
 
 ## Sort a list
 
@@ -324,9 +356,10 @@ longer matches, it leaves the list. When you add or copy one, the filters are cl
 
 ## Edit an item
 
-1. On the item’s card, select **Edit**. The form opens, filled in, titled after the item, like “Edit Dune”.
+1. On the item’s card or on [its page](#open-the-page-of-an-item), select **Edit**. The form opens, filled in, titled
+   after the item, like “Edit Dune”.
 2. Change the values or the [image](#add-an-image). **Save** becomes available once something has changed.
-3. Select **Save**. You stay on the same page of your collection.
+3. Select **Save**. You stay on the same page.
 
 An item keeps its type: to make a book a record, add a new item and delete the old one.
 
@@ -353,8 +386,8 @@ another one.
 
 ## See the history of an item
 
-To see what you changed in an item, and when, select the history button (the clock with an arrow) at the bottom right of
-its card, beside the bin.
+To see what you changed in an item, and when, select the history button (the clock with an arrow) beside the bin, at
+the bottom right of its card or at the bottom of [its page](#open-the-page-of-an-item).
 
 The changes are grouped by day, newest first:
 
@@ -373,11 +406,11 @@ an administrator makes to the item type doesn’t show in it.
 
 ## Delete an item
 
-1. On the item’s card, select the delete button (the bin).
+1. On the item’s card or on [its page](#open-the-page-of-an-item), select the delete button (the bin).
 2. Select **Delete**.
 
-The item is removed from your collection, with its image. This can’t be undone. You stay on the same page, or go to the
-last one if that was its only item.
+The item is removed from your collection, with its image. This can’t be undone. You stay on the same page of
+your collection, or go to the last one if that was its only item. From the item’s page, you go back to the list.
 
 When an administrator deletes an item type, its items are deleted too, from every collection.
 
@@ -389,7 +422,7 @@ First select the items, up to 500:
 
 1. On **All** or on the page of a type, select **Select**, beside the button that adds an item.
 2. On the card of each item, select **+ Select**, which becomes **✓ Selected**. Select it again to remove the item.
-   Meanwhile, the cards have no history or delete button.
+   Meanwhile, the cards have no open, history or delete button.
 3. To add every item that matches the [filters](#filter-a-list), on every page, select **Select all**. When they are all
    selected already, it removes them instead.
 

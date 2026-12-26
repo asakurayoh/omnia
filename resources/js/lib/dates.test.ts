@@ -7,6 +7,7 @@ import {
     precisionOf,
     refusedDates,
     showDate,
+    showDay,
     typedYear,
     writeDate,
 } from '@/lib/dates';
@@ -93,5 +94,14 @@ describe('refusedDates', () => {
 
     it('refuses nothing when every date has the precision', () => {
         expect(refusedDates([uses[0]], 'year')).toEqual({ total: 0, byPrecision: [] });
+    });
+});
+
+describe('showDay', () => {
+    it('is short, in the language and the time zone', () => {
+        expect(showDay('2026-03-12T15:00:00Z', 'en', 'America/Montreal')).toBe('Mar 12, 2026');
+        expect(showDay('2026-03-12T15:00:00Z', 'fr', 'America/Montreal')).toBe('12 mars 2026');
+        expect(showDay('2026-12-24T03:00:00Z', 'en', 'America/Montreal')).toBe('Dec 23, 2026');
+        expect(showDay('2026-12-24T03:00:00Z', 'fr', 'America/Montreal')).toBe('23 déc. 2026');
     });
 });

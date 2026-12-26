@@ -652,11 +652,14 @@ lists: a change of these rules also goes in `Header::heading` (see [the title of
   “Terry Pratchett, Neil Gaiman”, and the entry's affixes go around the whole. The [values associated with
   them](#a-value-for-each-entity) aren't in it, and an entity on several rows is there once.
 - **Display.** `renderHeader` returns the title and the subtitle as segments, `{ text, secondary }`: one for each run of
-  text with the same display within an entry, and one for each space between entries. An entity's title, the commas and
-  the affixes of the entry are normal when it has fields. `HeaderText` (`resources/js/components/header-text.tsx`)
-  formats them, on the cards, in the lists of entities and in the editor's preview and examples; its look is in the
-  [design rules](design.md#cards-and-headings). Where a title is plain text, like a dialog's title, a picker's option or
-  a toast, `plainText` joins them. The server only makes plain text, so `Header::heading` ignores `secondary`.
+  text with the same display within an entry, one for each space between entries, and one that names each entity. That
+  one also has the `entity`, its id and its property, so that a page can make it a
+  [link](items.md#the-entities-of-a-card): the first segment of the entity that isn't secondary, or else its first. An
+  entity's title, the commas and the affixes of the entry are normal when it has fields. `HeaderText`
+  (`resources/js/components/header-text.tsx`) formats them, on the cards, in the lists of entities and in the editor's
+  preview and examples; its look is in the [design rules](design.md#cards-and-headings). Where a title is plain text,
+  like a dialog's title, a picker's option or a toast, `plainText` joins them. The server only makes plain text, so
+  `Header::heading` ignores `secondary`.
 - **Joining.** There is no separator setting. A single space goes between two entries, unless the joint already has
   one: the previous entry ends with a space, or the next one starts with one. Nothing goes before the first entry or
   after the last. Two values never touch, and never get two spaces between them. Any other punctuation goes in the

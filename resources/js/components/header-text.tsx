@@ -1,18 +1,30 @@
+import { Fragment, useContext } from 'react';
+
+import { EntityHrefContext, EntityLink } from '@/components/entities/entity-link';
 import { UncopiedHyphens } from '@/components/uncopied-hyphens';
 import type { Segment } from '@/lib/item-header';
 
 /** The look of a secondary value beside the normal ones: relative, so it follows the size of the text around it. */
 export const secondaryText = 'text-muted-foreground text-[0.85em] font-normal';
 
-/** A title, a subtitle or the entities of a card, their secondary segments smaller and paler. */
+/**
+ * A title, a subtitle or the entities of a card, their secondary segments smaller and paler. The entities are links
+ * where `EntityHrefContext` says what they lead to.
+ */
 export function HeaderText({ segments }: { segments: Segment[] }) {
-    return segments.map(({ text, secondary }, index) =>
-        secondary ? (
+    const hrefOf = useContext(EntityHrefContext);
+
+    return segments.map(({ text, secondary, entity }, index) => {
+        const href = entity && hrefOf(entity);
+        const shown = <UncopiedHyphens text={text} />;
+        const content = href ? <EntityLink href={href}>{shown}</EntityLink> : shown;
+
+        return secondary ? (
             <span key={index} className={secondaryText}>
-                <UncopiedHyphens text={text} />
+                {content}
             </span>
         ) : (
-            <UncopiedHyphens key={index} text={text} />
-        ),
-    );
+            <Fragment key={index}>{content}</Fragment>
+        );
+    });
 }

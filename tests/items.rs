@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 
+use app::actions::items as item_actions;
 use app::models::{
     Entity, EntityField, EntityType, Gender, Header, HeaderEntry, HeaderTemplate, Item, ItemType, ItemTypeProperty,
     LogName, PropertyKind, PropertyRules, PropertyValues, TextFormat, User,
@@ -540,6 +541,148 @@ async fn users_edit_and_delete_their_items(app: Application) -> laravel::Result<
 
     app.delete(&path).acting_as(&user).await.assert_redirect_to("/");
     assert_eq!(Item::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_item_has_a_page_with_its_type_and_its_entities(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let authors = EntityType::factory().create().await?;
+    let create_author =
+        async |title: &'static str| create!(Entity::factory() { entity_type_id: authors.id, title: Some(title) }).await;
+    let frank = create_author("Frank Herbert").await?;
+    create_author("Isaac Asimov").await?;
+    let (books, properties) = books().await?;
+    records().await?;
+    let author = create!(books.properties() {
+        label: "Author",
+        slug: "author",
+        kind: PropertyKind::Entity,
+        required: false,
+        entity_type_id: Some(authors.id),
+        position: 4,
+    })
+    .await?;
+    let title = properties[0].id.to_string();
+    let dune = item(
+        &user,
+        &books,
+        json!({ &title: "Dune", author.id.to_string(): [frank.id] }),
+    )
+    .await?;
+
+    app.get(format!("/items/{}", dune.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Items/Show")
+        .equals("item.id", dune.id.to_string())
+        .equals(&format!("item.values.{title}"), "Dune")
+        .has("item.created_at")
+        .has("item.updated_at")
+        .missing("item.user_id")
+        .equals("itemType.slug", "books")
+        .has_count("itemType.properties", 5)
+        .has_count("entityTypes", 1)
+        .has_count("linkedEntities", 1)
+        .equals(&format!("linkedEntities.{}.title", frank.id), "Frank Herbert");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_its_owner_opens_the_page_of_an_item(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let (books, _) = books().await?;
+    let dune = item(&other, &books, json!({})).await?;
+    let path = format!("/items/{}", dune.id);
+
+    app.get(&path).await.assert_redirect_to("/login");
+    app.get(&path).acting_as(&user).await.assert_forbidden();
+    item_actions::delete(dune).await?;
+    app.get(&path).acting_as(&other).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_an_item_from_its_page_stays_there(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, properties) = books().await?;
+    let dune = item(&user, &books, json!({})).await?;
+    let path = format!("/items/{}", dune.id);
+
+    app.put(&path)
+        .from(&path)
+        .acting_as(&user)
+        .json(json!({ "values": { properties[0].id.to_string(): "Dune" } }))
+        .await
+        .assert_redirect_to(&path);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_item_from_its_page_leads_to_the_list_it_was_opened_from(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, _) = books().await?;
+
+    for list in [
+        "/",
+        "/?entity=01ARZ3NDEKTSV4RRFFQ69G5FAV&sort=title&direction=asc&page=2",
+        "/collection/books",
+        "/collection/books?filters%5Byear%5D=1965&sort=year&direction=desc&view=01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    ] {
+        let path = format!("/items/{}", item(&user, &books, json!({})).await?.id);
+
+        app.delete(&path)
+            .from(&path)
+            .acting_as(&user)
+            .json(json!({ "back": list }))
+            .await
+            .assert_redirect_to(list);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_item_never_leads_elsewhere_than_to_a_list_that_can_have_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (books, _) = books().await?;
+    records().await?;
+
+    for back in [
+        "",
+        "https://evil.example/",
+        "https://evil.example/collection/books",
+        "//evil.example/",
+        "///evil.example/",
+        "/\\evil.example/",
+        "\\\\evil.example/",
+        "/\t/evil.example/",
+        "javascript:alert(1)",
+        "data:text/html,hello",
+        "/settings",
+        "/collection/books/../../settings",
+        "/collection/unknown",
+        "/collection/records",
+        "/items/01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "/login?next=/",
+    ] {
+        let path = format!("/items/{}", item(&user, &books, json!({})).await?.id);
+
+        app.delete(&path)
+            .from(&path)
+            .acting_as(&user)
+            .json(json!({ "back": back }))
+            .await
+            .assert_redirect_to("/collection/books");
+    }
 
     Ok(())
 }

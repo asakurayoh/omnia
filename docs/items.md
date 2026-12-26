@@ -44,6 +44,7 @@ entity](#the-items-of-an-entity).
 | A page of the user's items, of every type, or only [those of an entity](#the-items-of-an-entity) with `?entity=` | `GET /` | `collection::show` |
 | A page of the user's items of one type, by the type's slug | `GET /collection/{item_type}` | `collection_types::show` |
 | Add an item | `POST /items` | `items::store` |
+| [The page](#the-page-of-an-item) of an item | `GET /items/{item}` | `items::show` |
 | Replace its values, and its image if asked | `PUT /items/{item}` | `items::update` |
 | Delete it | `DELETE /items/{item}` | `items::destroy` |
 | Make the same change to one property of [several items](#several-items-at-once) | `PUT /items/bulk` | `bulk_items::update` |
@@ -57,7 +58,7 @@ entity](#the-items-of-an-entity).
 | Show its history | `GET /items/{item}/history` | `item_histories::show` (see [history](#history)) |
 | Show its image, reduced | `GET /items/{item}/images/{image}/{width}` | `item_images::show` (see [images](images.md#showing)) |
 
-Both pages render `Collection` (`collection::render`) with:
+The first two render `Collection` (`collection::render`) with:
 
 - `items`, a page of 30 of the user's items, in their [order](#sort-order) (`Item::of`, a paginator), with the type, the
   [filters](#filters) and the [entity](#the-items-of-an-entity) as conditions of the query. Without `page`, it is the
@@ -80,14 +81,14 @@ Both pages render `Collection` (`collection::render`) with:
 `PUT /items/{item}` takes `values`, and replaces them all: a value left out is removed. Both also take `accept_format`,
 the values to [save despite their format](#saving-despite-the-format), and `image`, a file. `POST` also takes
 `copy_image_from`, and `PUT` `remove_image` (see [saving an image](images.md#saving)). Another user's item answers `403`
-(`ItemPolicy::manage`), but `404` for its [history](#history).
+(`ItemPolicy::manage`), its page included, but `404` for its [history](#history).
 
 Adding, a copy included, redirects to the list the form was opened from, without its filters: the page of its type when
 the request comes from there, by its `Referer`, `/` otherwise. It opens on the page that holds the new item in the order
 the user chose for that list (`Item::page`). From the [statistics](statistics.md), it goes back to them, on the same
-period. Editing and deleting redirect back to the page the user was on (`Redirect::back`); when deleting its only item
-makes that page disappear, the list then leads to its last one. The filters stay, so an edited item that no longer
-matches them leaves the list.
+period. Editing redirects back to the page the user was on (`Redirect::back`), and deleting to [the
+list](#the-way-back); when deleting its only item makes that page of the list disappear, the list then leads to its last
+one. The filters stay, so an edited item that no longer matches them leaves the list.
 
 Adding also flashes the new item to the page (`inertia::flash("added", …)`), in the same shape as the items of a list.
 The page can't otherwise tell which one was just added, and its form can [open again on a copy of
@@ -569,9 +570,10 @@ card's width.
 
 The card reads its width through container queries (`@container`, `@sm:`), not the screen's: the image narrows from 128
 to 88 px on a narrow card, and the areas, measured without the image, stack on a phone: left, then right, then wide.
-`ItemCardContent`, in `item-card.tsx`, renders it, for **My collection** and for the Layout step's preview alike;
-`cardAreas`, in `resources/js/lib/item-layout.ts`, picks what each area shows, with its Vitest tests in
-`item-layout.test.ts`.
+Stacked, the left and right columns share one grid (`grid-cols-subgrid`), so their values line up whatever their labels.
+`ItemCardContent`, in `item-card.tsx`, renders the card, for **My collection** and for the Layout step's preview alike.
+`ItemProperties` renders the areas, for the [page of an item](#the-page-of-an-item) too; `cardAreas`, in
+`resources/js/lib/item-layout.ts`, picks what each shows, with its Vitest tests in `item-layout.test.ts`.
 
 Titles, cards and messages show the texts in the [format](item-types.md#formats) of their property, and the entities
 with commas between several. An entity without a title is “Untitled author”. `useEntityLinks` prepares the values in two
@@ -589,6 +591,59 @@ forms:
 The server sends no toast for items: their message names the item by its rendered title, which only the page knows,
 so the page shows it itself (`items.added_*`, `items.saved_*`, `items.deleted_*`, by the type's gender). That of
 [several items](#several-items-at-once) counts them (`selection.edited_*`, `selection.deleted_*`).
+
+### The entities of a card
+
+The entities in the title, the subtitle and the properties of a card are links that narrow the list to one of them:
+
+| On | An entity is a link when its property is | It leads to |
+| --- | --- | --- |
+| The page of a type | [Filterable](item-types.md#filterable) | The same list, filtered by that entity alone |
+| **All** | [Shared](item-types.md#shared-properties), filterable or not | `/?entity=<id>`, the [items of the entity](#the-items-of-an-entity) |
+
+The new filter replaces the others and the [view](#views). The [order](#sort-order) stays, and the list goes back to its
+first page. `entityListHref` (`resources/js/lib/property-filters.ts`) makes the address. An entity that is the [value of
+a link](#the-value-of-a-link) is plain text.
+
+`Collection` gives the addresses to its cards with `EntityHrefContext`, which `HeaderText` reads to make each
+[segment that names an entity](item-types.md#rendering) an `EntityLink`
+(`resources/js/components/entities/entity-link.tsx`). Without this context, as in the preview of a header or on the page
+of an item, the entities are plain text.
+
+## The page of an item
+
+`/items/{item}` (`resources/js/pages/Items/Show.tsx`) shows one item to its owner. Its address holds the id alone, since
+the title can change. It gets `item`, its `itemType` with its properties, `entityTypes`, for the form, and
+`linkedEntities`, as on [My collection](#routes).
+
+- **It shows what the card shows:** the title and the subtitle (`CardHeading`), then the areas of the card layout
+  (`ItemProperties`). The image is larger, up to 260 px wide.
+- **The dates** are the days it was added and last edited, in the time zone of the browser (`showDay`). The second one
+  shows only when it's another day. A new title that comes from an entity isn't an edit: it leaves `updated_at` as it
+  was.
+- **The tab of its type** is the current one: `collectionPlace` (`resources/js/lib/navigation.ts`) reads the `itemType`
+  of the page.
+
+`RecordPage` (`resources/js/components/record-page.tsx`) lays out the image, the heading, the properties, the actions
+and the dates, under the link back. It knows nothing of items.
+
+### The way back
+
+The page leads back to the list it was opened from, with its filters, its view, its order and its page: with the link
+above the image, and after a deletion. It can only be **All** or the page of the item's type. Without any, like when the
+address was typed, it's the page of the type.
+
+- **The tab keeps the address of the list** in `sessionStorage`, by the path of the item's page: **Open** writes it
+  (`rememberList`, in `resources/js/lib/way-back.ts`) and `useWayBack` reads it. Reloading or editing the item keeps it.
+  Opening an address directly forgets them all. A new tab, which has none, takes the page whose link opened it
+  (`document.referrer`).
+- **`DELETE /items/{item}` takes `back`,** that address, from the page of the item. From a card, which doesn't send it,
+  the `Referer` gives the list.
+- **Never trust this address:** the browser sends it. `way_back::to_one_of` (`src/support/way_back.rs`) parses it, and
+  accepts only the path of one of the two lists, on this site. The page checks it the same way (`wayBack`).
+
+**Back**, in the browser, shows a page as it was, without asking the server. After a deletion, the list replaces the
+page of the item in the history, and a page that still has a deleted item asks for the list again (`useDeletedItems`).
 
 ## Speed
 
@@ -675,10 +730,10 @@ values it starts with, or “edited”, with what changed in each value. An enti
 
 ## History
 
-The history button of a card, before the delete button, opens every change of the item, from these entries, for its
-owner only: see [the history of an item or an entity](activity-log.md#the-history-of-an-item-or-an-entity). They are
-[kept as long as the item](activity-log.md#retention). An item without entries, like those of the demo data, says “No
-changes recorded yet.”
+The history button of a card or of the [page of an item](#the-page-of-an-item), before the delete button, opens every
+change of the item, from these entries, for its owner only: see [the history of an item or an
+entity](activity-log.md#the-history-of-an-item-or-an-entity). They are [kept as long as the
+item](activity-log.md#retention). An item without entries, like those of the demo data, says “No changes recorded yet.”
 
 ## What item types do with items
 
