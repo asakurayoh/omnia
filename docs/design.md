@@ -177,6 +177,10 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
     `useClearChangedErrors` over their values;
   - a list that shows the errors of its entries as its own, like the property list or the card layout, clears them all
     when it changes (`clearErrorsUnder`, in `resources/js/lib/field-errors.ts`).
+- **What was added and left empty goes away when saving, without an error,** like a line of a [sort
+  title](item-types.md#the-sort-title-dialog) or a template of a header without any property. The page removes it before
+  its checks, and the server does too, so that the errors that remain point at the right entry. Something filled in is
+  never removed: it shows its error.
 - **A choice among records that every user adds, or of several values, is a `Combobox`**
   (`resources/js/components/ui/combobox.tsx`, shadcn's adapted to `@ui-sdk/react`), like the entities of an item. A
   dropdown of anything else, like kinds, the types that administrators define or a filter by one of them, stays a
@@ -383,12 +387,12 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 ## Menus
 
 - **A card with more than three actions groups them in a menu,** on every screen size: the most used action and the
-  delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each
-  item with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
-  **Properties**, **Header** and **Layout** in **Configure ▾** (`type-list.tsx`). An item's card is the exception, with
-  five actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their labels, and at the
-  right the open, history and delete buttons, as muted icons close together (`item-card.tsx`). While items are
-  [selected](#lists), a single button replaces these three.
+  delete button stay on the card, and the rest go in a `DropdownMenu` opened by a ghost button with a chevron, each item
+  with its icon. The card of an item type or an entity type keeps **Edit** and the delete button, and puts
+  **Properties**, **Header**, **Sort title** and **Layout** in **Configure ▾** (`type-list.tsx`). An item's card is the
+  exception, with five actions and no menu, since they fit on a phone: **Edit** and **Copy** at the left, with their
+  labels, and at the right the open, history and delete buttons, as muted icons close together (`item-card.tsx`). While
+  items are [selected](#lists), a single button replaces these three.
 - **A menu item lights up only under the pointer,** or when it has focus during keyboard navigation. Style it with the
   `highlighted:` variant (`resources/css/app.css`), not `data-highlighted:`: hovering an item gives it focus, so
   `data-highlighted` stays on the last item hovered after the pointer leaves it.

@@ -133,7 +133,8 @@ title or the activity log, nothing changes.
   properties, from the most complete to the simplest. It skips the copies already in the list and the ones that
   would have no title. You can then change or delete them.
 - **Add a template** adds a template. A template’s buttons duplicate it or delete it. A type holds up to 100
-  templates: **Add a template** and **Generate fallbacks** stop there.
+  templates: **Add a template** and **Generate fallbacks** stop there. A template you leave without any property is
+  removed when you save or go to the next step.
 - Drag a template by its grip to reorder the list: Omnia tries the templates from top to bottom.
 
 A required property always has a value, so a template made only of required properties can always be used. When the
@@ -225,6 +226,40 @@ type changes stays where it is, and so does a property you rename or reorder: th
 **Available properties**. An **Entity** property whose **Type** or **Entity type** changes loses the fields chosen for
 it: the **Properties** dialog warns you before you save.
 
+## Choose what the lists sort by
+
+When someone sorts a list by **Title**, items follow the title that their header gives them, then their subtitle. The
+title that reads best isn’t always the one that sorts best: to keep the volumes of a series together and in order,
+choose a sort title. It only sorts: no card shows it.
+
+1. On the type’s card, select **Configure**, then **Sort title**.
+2. Under **Sort by**, select **Custom**. The first time, the list has the properties of the title and the subtitle of
+   the header’s first template, each on its own line, except those that a sort title can’t have.
+3. Select the **+** of a line to add a property to it, or **Add a line**. A property can be there only once, and a sort
+   title holds up to 100 lines. The × of a property removes it from its line, and the bin deletes the whole line.
+4. Drag the lines by their grip to reorder them, and the properties within a line or to another one. With the keyboard,
+   move to the grip with Tab, press Space or Enter to pick it up, move it with the arrow keys, then press Space or Enter
+   to drop it, or Escape to cancel.
+5. Select **Save**. The lines without a property are removed, and the items that exist already move at once.
+
+The first line sorts the items, and each of the next ones decides between those that are still equal. A line counts only
+when all its properties have a value; otherwise, it’s skipped. For example, with **Series** and **Volume** on the first
+line, **Title** on the second and **Year** on the third:
+
+| Book | Sorts by |
+| --- | --- |
+| With a series and a volume | Series, volume, title, year |
+| With a series but no volume, or with neither | Title, year |
+
+To keep a book without a volume beside its series, put **Series** and **Volume** on two lines. When no line is complete,
+the item follows its title, then its subtitle.
+
+You can use the **Text**, **Number**, **Date** and **Yes/No** properties, even those that aren’t **Sortable**, and an
+**Entity** without **Several values**. An entity counts by the sort title of its own type.
+
+To go back to the usual order, select **Title, then subtitle**, then **Save**. If you delete a property of the sort
+title, or change it so that it no longer fits, the **Properties** dialog warns you, and saving removes it from there.
+
 ## Change an item type
 
 On the type’s card, **Edit** opens its definition: names, gender and slug. Renaming a type keeps its slug: change the
@@ -235,6 +270,7 @@ The card’s **Configure** menu opens the rest, each in its own dialog:
 - **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save, except what
   you change in a property [shared with other item types](#change-it-for-every-type).
 - **Header**: change it as described in [Set up the header](#set-up-the-header), then select **Save**.
+- **Sort title**: change it as described in [Choose what the lists sort by](#choose-what-the-lists-sort-by).
 - **Layout**: change it as described in [Set up the card layout](#set-up-the-card-layout), then select **Save**, which
   stays unavailable until you change something.
 
@@ -282,7 +318,7 @@ change of its label or its limits then applies to every type that uses it.
 
 These are the same for every type: the label, the slug, the type, the entity type, **Several values**, the value of each
 entity, the format, lengths, limits and precision, **Filterable**, the default filter, and **Sortable**. Each type keeps
-its own **Required**, the order of its properties, its header and its card.
+its own **Required**, the order of its properties, its header, its sort title and its card.
 
 ### Create a shared property
 
@@ -320,8 +356,10 @@ The rules for [a property that items use](#delete-or-change-a-property-that-item
 types: when one of them prevents the change, Omnia names it. Omnia also refuses a new **Type** that can’t be in a title
 when the property is the whole title of a template, and names the item types whose header has that template.
 
-When a new **Type** or **Entity type** no longer fits the headers or the cards of some item types, a note names them
-before you save. Saving then removes the property from their headers, or removes the fields they show of each entity.
+When a new **Type** or **Entity type** no longer fits the headers, the sort titles or the cards of some item types, or
+when you check **Several values** for a property of a sort title, a note names them before you save. Saving then removes
+the property from the headers and the sort titles where it no longer fits, or removes the fields they show of each
+entity.
 
 ### Remove it or delete it
 

@@ -67,7 +67,7 @@ pub fn listed(can_write: bool) -> Vec<Tool> {
         tool(
             "search_entities",
             "Search the entities",
-            "Search the entities of a type, like the authors, in alphabetical order, 30 a page. Search here before \
+            "Search the entities of a type, like the authors, in the order of their titles, as on their page, 30 a page. Search here before \
              adding an entity: every user shares them, and there must be one of each.",
             json!({
                 "type": "object",

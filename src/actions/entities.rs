@@ -15,7 +15,8 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
 use crate::models::{
-    Entity, EntityType, Heading, Image, Item, ItemType, LogName, Merge, SavedView, SentValues, Titles, as_stored_now,
+    Entity, EntityType, Image, Item, ItemType, LogName, Merge, SavedView, SentValues, StoredTitles, Titles,
+    as_stored_now,
 };
 
 /// A new entity of the type `entity_type_id`. Unless `accept_duplicate`, a title that another one already has is
@@ -41,7 +42,7 @@ pub async fn create(
         let values = values::checked(&entity_type.properties, values).await?;
         refuse_image_not_allowed(entity_type, &image)?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
-        let Heading { title, subtitle } = titles.heading(entity_type, &values).await?;
+        let StoredTitles { title, sort_title } = titles.of(entity_type, &values).await?;
         if !accept_duplicate {
             refuse_duplicate(entity_type.id, title.as_deref(), None).await?;
         }
@@ -53,7 +54,7 @@ pub async fn create(
                 entity_type_id: entity_type.id,
                 values,
                 title,
-                subtitle,
+                sort_title,
                 image,
             })
             .await
@@ -96,7 +97,7 @@ pub async fn update(
         load_type(entity).await?;
         let values = values::checked(&entity.entity_type.properties, values).await?;
         refuse_image_not_allowed(&entity.entity_type, &image)?;
-        let Heading { title, subtitle } = titles.heading(&*entity.entity_type, &values).await?;
+        let StoredTitles { title, sort_title } = titles.of(&*entity.entity_type, &values).await?;
         if !accept_duplicate && title != entity.title {
             refuse_duplicate(entity.entity_type_id, title.as_deref(), Some(entity.id)).await?;
         }
@@ -108,14 +109,14 @@ pub async fn update(
             update!(entity {
                 values,
                 title,
-                subtitle,
+                sort_title,
                 image
             })
             .await
         })
         .await?;
         // A header can show other values of the entity than its own title does.
-        if entity.values != old.values || entity.title != old.title {
+        if entity.values != old.values || entity.title != old.title || entity.sort_title != old.sort_title {
             titles.refresh_showing(entity).await?;
         }
         if entity.values == old.values && image_event.is_none() {
@@ -181,7 +182,7 @@ pub async fn merge(entity: Entity, other: Ulid) -> laravel::Result<()> {
         let titles = Titles::read().await?;
         let without_links = Entity::find_or_fail(kept.id).await?;
         if without_links.values != kept.values {
-            // Its subtitle may have shown the other one.
+            // The lists may have sorted it by the other one.
             titles.refresh_own(&without_links).await?;
         }
         // Its title is that of those that showed the other one.

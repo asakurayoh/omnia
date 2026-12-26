@@ -6,13 +6,14 @@ import type { TranslationKey } from '@/lib/i18n';
 import type { CardValues, TitleValues } from '@/lib/item-header';
 import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { DateUses, EntityType, Property, SharedProperty, TypeDefinition, TypeHeader } from '@/types';
+import type { DateUses, EntityType, Property, SharedProperty, SortTitle, TypeDefinition, TypeHeader } from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout with named areas. */
 export type ManagedType = TypeDefinition & {
     id: string;
     properties: Property[];
     header: TypeHeader;
+    sort_title: SortTitle;
     layout: Layout | null;
     /** How many items have this type, for an item type; how many entities, for an entity type. */
     items_count?: number;

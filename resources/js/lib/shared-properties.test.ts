@@ -65,6 +65,7 @@ describe('typesLosingDisplay', () => {
                 ? [{ title: [{ property: id, prefix: '', suffix: '', secondary: false, fields: [] }], subtitle: [] }]
                 : [],
         },
+        sort_title: null as string[][] | null,
         layout: null,
     });
     const types = [type('Books', 'books-year', true), type('Films', 'films-year', false)];
@@ -80,6 +81,16 @@ describe('typesLosingDisplay', () => {
     it('finds none for another label, or another kind that fits a header', () => {
         expect(losing({ label: 'Released' })).toEqual([]);
         expect(losing({ kind: 'text' })).toEqual([]);
+    });
+
+    it('finds the types whose sort title has it, once it links to several entities or its kind has no order', () => {
+        const sorted = [{ ...types[1], sort_title: [['title'], ['films-year']] }];
+        const lost = (changes: Partial<SharedProperty>) =>
+            typesLosingDisplay(sorted, year.id, sharedPartOf({ ...year, ...changes }), fieldChoices([])).length;
+
+        expect(lost({ kind: 'boolean' })).toBe(0);
+        expect(lost({ kind: 'url' })).toBe(1);
+        expect(lost({ kind: 'entity', entity_type_id: 'people', multiple: true })).toBe(1);
     });
 
     it('finds the types whose card shows fields of other entities', () => {

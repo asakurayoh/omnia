@@ -32,6 +32,7 @@ shared:
 | `src/models/link.rs` | `Link`, one entity in a value, and `LinkValue`, the [value that a property associates](item-types.md#a-value-for-each-entity) with each |
 | `src/models/entity_field.rs` | `EntityField` and `FieldChoices`: the [fields of an entity](item-types.md#fields-of-an-entity) that another type shows, and `LinkedEntity`, the entity it takes them from |
 | `src/models/header.rs` | `Header` and `HeaderFields`: the [header](item-types.md#header), with the [display](item-types.md#rendering) of each property, and its validation; `HeadedType`, a type whose header gives a title and a subtitle |
+| `src/models/sort_title.rs` | `SortTitle`, what the lists of a type [sort by](item-types.md#sort-title) in the order of titles, its validation, and what an item or an entity stores for it |
 | `src/models/values.rs` | `resolve_values`, which checks the values of an [item](items.md#validation) or an [entity](entities.md) against the properties of its type |
 | `src/models/records.rs` | `Records`, the queries on the values of items or of entities: how many use a property or an entity, deleting the values associated with entities, and writing the [titles](entities.md#the-title) |
 | `src/models/layout.rs` | The check of placed properties, behind `ItemTypeLayout` and `EntityTypeLayout`, and of the [fields of an entity](item-types.md#fields-of-an-entity) on a card |
@@ -49,6 +50,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 | Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
 | Replace its header | `PUT /entity-types/{entity_type}/header` | `entity_type_headers::update` |
+| Replace its [sort title](item-types.md#sort-title) | `PUT /entity-types/{entity_type}/sort-title` | `entity_type_sort_titles::update` |
 | Replace its card layout | `PUT /entity-types/{entity_type}/layout` | `entity_type_layouts::update` |
 | Delete it | `DELETE /entity-types/{entity_type}` | `entity_types::destroy` |
 | Reorder the types | `PUT /entity-types/order` | `entity_type_order::update` |
@@ -57,8 +59,8 @@ They behave like the item types' ([creating](item-types.md#creating-a-type), [ed
 [header](item-types.md#header)), and all go through `src/actions/entity_types.rs`, each in one transaction. Entities
 count where items do: a property they have a value for [can't be deleted, nor change kind or entity
 type](item-types.md#when-items-use-a-property), and the confirmation of a deletion says how many go with the type. A
-change of the header, or of the format of a property, also gives the entities, and what shows them, their new
-[titles](entities.md#the-title).
+change of the header, of the sort title or of the format of a property also gives the entities, and what shows them,
+their new [titles](entities.md#the-title).
 
 ## Properties that link to entities
 
@@ -78,14 +80,19 @@ those of the entities in its type's title, so a header that would loop is refuse
 | A property whose entities need, for their title, that of this type, directly or through other types | `header.templates.{i}.title.{j}.property` | `errors.header_loop` |
 | The same, when the property is already in the title and starts to link to such a type | `properties.{i}.entity_type_id` | `errors.header_loop` |
 
-The message names the property. A property that links to its own type stays allowed in the form and on the card, and
-the header editor doesn't offer it (`fitsHeader`). When a property of the header starts to link to its own type, saving
-the properties takes it out, as for a [kind that no longer fits](item-types.md#when-properties-change). A stored
-subtitle only shows titles, so it may show a type whose title or subtitle shows this one.
+**A [sort title](item-types.md#sort-title) can't need itself** either, since an entity in it counts by its own sort
+title. The errors are alike: `errors.sort_title_own_type` and `errors.sort_title_loop`, on `sort_title.{i}.{j}`, and the
+second one on `properties.{i}.entity_type_id` for a property that starts to link to such a type. A type without a custom
+order needs no other type's: it counts by its title, then its subtitle.
 
-`Titles::loop_through` (`src/models/titles.rs`) finds a loop once the header or the properties are written, in their
-transaction, which it cancels. Two headers that are fine alone could loop together, so both saves first lock every
-entity type.
+The message names the property. A property that links to its own type stays allowed in the form and on the card, and the
+header and sort title editors don't offer it. When a property of the header or of the sort title starts to link to its
+own type, saving the properties takes it out, as for a [kind that no longer fits](item-types.md#when-properties-change).
+A stored subtitle only shows titles, so it may show a type whose title or subtitle shows this one.
+
+`Titles::loop_through` and `sort_loop_through` (`src/models/titles.rs`) find a loop once the header, the sort title or
+the properties are written, in their transaction, which they cancel. Two headers, or two sort titles, that are fine
+alone could loop together, so both saves first lock every entity type.
 
 ### Locks
 
@@ -94,11 +101,12 @@ types](item-types.md#locks):
 
 1. **The entity types, all of them, by id,** in one query. Renaming or deleting a type locks its row only.
    - **What changes the titles that others show** locks them for itself (`EntityType::lock_all`): saving an entity, a
-     [merge of two](entities.md#merging-two-entities), a change of a header, of properties, of a layout or of the order
-     of the types, an update of the [table of ISBNs](item-types.md#updating-the-table) and a change of the
-     [application's language](item-types.md#precision-of-a-date).
+     [merge of two](entities.md#merging-two-entities), a change of a header, of a sort title, of properties, of a layout
+     or of the order of the types, an update of the [table of ISBNs](item-types.md#updating-the-table) and a change of
+     the [application's language](item-types.md#precision-of-a-date).
    - **What only reads them** shares them (`EntityType::hold_all`): saving an item, and writing the titles of the items
-     of a type whose header or format changed. Saving an item type shares the types it links to (`EntityType::hold`).
+     of a type whose header, sort title or format changed. Saving an item type shares the types it links to
+     (`EntityType::hold`).
 2. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
    A change of [several items](items.md#several-items-at-once) locks them by id.
 
@@ -197,14 +205,13 @@ show a card: the [page of a type](entities.md#the-page-of-a-type) is a table.
 
 ## The interface
 
-The **Item types** and **Entity types** pages are the same component, `TypesPage`, in
-`resources/js/components/types/`, with the wizard, the edit dialogs, the header editor and the layout editor. What sets
-them apart is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the components read with
-`useTypeFamily()`:
+The **Item types** and **Entity types** pages are the same component, `TypesPage`, in `resources/js/components/types/`,
+with the wizard, the edit dialogs, the header editor, the sort title editor and the layout editor. What sets them apart
+is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the components read with `useTypeFamily()`:
 
 | Field | What |
 | --- | --- |
-| `texts` | The prefix of the texts that name an item or an entity, `item_types` or `entity_types`. The texts both share are under `types`, `properties`, `header`, `entity_fields` and `layout` |
+| `texts` | The prefix of the texts that name an item or an entity, `item_types` or `entity_types`. The texts both share are under `types`, `properties`, `header`, `sort_title`, `entity_fields` and `layout` |
 | `path` | The address of the page and of its requests |
 | `areas`, `moves` | The areas of the card in the **Layout** step, and where the arrow keys take a property from each |
 | `emptyLayout`, `layoutField` | A layout with nothing placed, and the layout as the server takes it |

@@ -46,6 +46,7 @@ async fn entity(entity_type: &EntityType, title: &str) -> laravel::Result<Entity
     create!(Entity::factory() {
         entity_type_id: entity_type.id,
         title: Some(title.to_owned()),
+        sort_title: Some(title.to_owned()),
     })
     .await
 }

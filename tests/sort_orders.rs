@@ -76,7 +76,20 @@ fn values(properties: &[impl TypeProperty], by_slug: &Value) -> PropertyValues {
 }
 
 async fn titled(user: &User, item_type: &ItemType, title: &str) -> laravel::Result<Item> {
-    create!(Item::factory() { user_id: user.id, item_type_id: item_type.id, title: Some(title.to_owned()) }).await
+    create!(Item::factory() {
+        user_id: user.id,
+        item_type_id: item_type.id,
+        title: Some(title.to_owned()),
+        sort_title: Some(title.to_owned()),
+    })
+    .await
+}
+
+/// A stored sort title: the title, then the subtitle.
+fn sort_title(title: Option<&str>, subtitle: Option<&str>) -> Option<String> {
+    let title = title?;
+
+    Some(subtitle.map_or(title.to_owned(), |subtitle| format!("{title}\t{subtitle}")))
 }
 
 /// The ids that the page at `path` lists, in its order.
@@ -124,7 +137,7 @@ async fn items_and_entities_are_sorted_by_each_choice_in_both_directions(app: Ap
         let author = create!(Entity::factory() {
             entity_type_id: authors.id,
             title: Some(title.to_owned()),
-            subtitle: subtitle.map(str::to_owned),
+            sort_title: sort_title(Some(title), subtitle),
         })
         .await?;
         author_ids.push(author.id);
@@ -137,7 +150,7 @@ async fn items_and_entities_are_sorted_by_each_choice_in_both_directions(app: Ap
         (
             Some("Émile"),
             Some("b"),
-            json!({ "name": "émile", "year": 1965, "read": true, "bought": "2020-05", "author": [author_ids[0]] }),
+            json!({ "name": "Tome 11", "year": 1965, "read": true, "bought": "2020-05", "author": [author_ids[0]] }),
         ),
         (
             Some("emile"),
@@ -149,33 +162,31 @@ async fn items_and_entities_are_sorted_by_each_choice_in_both_directions(app: Ap
             Some("Dune"),
             None,
             json!({
-                "name": "Eno", "year": 1000, "read": true, "bought": "2020-05-02",
+                "name": "Tome 100", "year": 1000, "read": true, "bought": "2020-05-02",
                 "author": [{ "entity": author_ids[2] }],
             }),
         ),
         (
             Some("EMILE"),
             None,
-            json!({ "name": "a", "year": 200, "read": false, "bought": "1999-12-31", "author": [author_ids[2]] }),
+            json!({ "name": "tome 9", "year": 200, "read": false, "bought": "1999-12-31", "author": [author_ids[2]] }),
         ),
     ];
     let (mut items, mut entities) = (Vec::new(), Vec::new());
     for (title, subtitle, by_slug) in &records {
-        let (title, subtitle) = (title.map(str::to_owned), subtitle.map(str::to_owned));
+        let sort_title = sort_title(*title, *subtitle);
         let item = create!(Item::factory() {
             user_id: user.id,
             item_type_id: books.id,
             values: values(&book_properties, by_slug),
-            title: title.clone(),
-            subtitle: subtitle.clone(),
+            sort_title: sort_title.clone(),
         })
         .await?;
         items.push(item.id.to_string());
         let entity = create!(Entity::factory() {
             entity_type_id: works.id,
             values: values(&work_properties, by_slug),
-            title,
-            subtitle,
+            sort_title,
         })
         .await?;
         entities.push(entity.id.to_string());
@@ -184,8 +195,9 @@ async fn items_and_entities_are_sorted_by_each_choice_in_both_directions(app: Ap
 
     for (sort, expected, reversed) in [
         ("created", [0, 1, 2, 3, 4], [4, 3, 2, 1, 0]),
-        // The same title: the subtitle decides, and one without any comes last in both directions.
-        ("title", [3, 1, 0, 4, 2], [0, 1, 4, 3, 2]),
+        // The same title: the subtitle decides, after none.
+        ("title", [3, 4, 1, 0, 2], [0, 1, 4, 3, 2]),
+        // Numbers in order, and no case.
         ("name", [4, 0, 3, 1, 2], [1, 3, 0, 4, 2]),
         ("year", [1, 4, 3, 0, 2], [0, 3, 4, 1, 2]),
         ("read", [1, 4, 0, 3, 2], [3, 0, 4, 1, 2]),
@@ -204,7 +216,7 @@ async fn items_and_entities_are_sorted_by_each_choice_in_both_directions(app: Ap
         }
     }
     // Every item has the two fixed choices too.
-    let titles = [3, 1, 0, 4, 2].map(|index| items[index].clone());
+    let titles = [3, 4, 1, 0, 2].map(|index| items[index].clone());
     assert_eq!(listed(&app, &user, "/?sort=title").await, titles);
 
     Ok(())
@@ -503,7 +515,8 @@ async fn adding_opens_the_page_that_holds_the_new_one_in_the_order_chosen(app: A
     let (books, _) = books(&authors, false).await?;
     for number in 0..35 {
         titled(&user, &books, &format!("Book {number:02}")).await?;
-        create!(Entity::factory() { entity_type_id: authors.id, title: Some(format!("Author {number:02}")) }).await?;
+        create!(Entity::factory() { entity_type_id: authors.id, sort_title: Some(format!("Author {number:02}")) })
+            .await?;
     }
     choose(&app, &user, json!({ "sort": "title", "direction": "asc" }))
         .await
@@ -582,13 +595,22 @@ fn form(properties: &[impl TypeProperty], by_slug: &Value) -> Value {
 async fn item_heading(item: &Item) -> laravel::Result<(Option<String>, Option<String>)> {
     let item = Item::find_or_fail(item.id).await?;
 
-    Ok((item.title, item.subtitle))
+    Ok(heading_of(item.title, item.sort_title))
 }
 
 async fn entity_heading(entity: &Entity) -> laravel::Result<(Option<String>, Option<String>)> {
     let entity = Entity::find_or_fail(entity.id).await?;
 
-    Ok((entity.title, entity.subtitle))
+    Ok(heading_of(entity.title, entity.sort_title))
+}
+
+/// The title, and the subtitle that follows it in the sort title of a type without a custom one.
+fn heading_of(title: Option<String>, sort_title: Option<String>) -> (Option<String>, Option<String>) {
+    let mut parts = sort_title.iter().flat_map(|sort_title| sort_title.split('\t'));
+    assert_eq!(parts.next(), title.as_deref());
+    let subtitle = parts.next().map(str::to_owned);
+
+    (title, subtitle)
 }
 
 fn heading(title: &str, subtitle: &str) -> (Option<String>, Option<String>) {

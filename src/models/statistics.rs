@@ -375,8 +375,8 @@ impl FrequentEntities {
     /// same one.
     async fn load(user: &User, property: &ItemTypeProperty, offset: u32, limit: u32) -> laravel::Result<Self> {
         let (id, item_type) = (property.id.to_string(), property.item_type_id);
-        // One more says whether others follow. Only the entities as frequent as the last one asked for need their title:
-        // a subquery finds each by its id, while PostgreSQL, which can't guess how many tie, could join them slowly.
+        // One more says whether others follow. Only the entities as frequent as the last one asked for need their titles:
+        // subqueries find each by its id, while PostgreSQL, which can't guess how many tie, could join them slowly.
         let rows = i64::from(limit) + 1;
         let last = i64::from(offset) + rows;
         let offset = i64::from(offset);
@@ -396,7 +396,7 @@ impl FrequentEntities {
                    ORDER BY 2 DESC
                    FETCH FIRST ({last}::bigint) ROWS WITH TIES
                ) AS used
-               ORDER BY count DESC, title, id
+               ORDER BY count DESC, (SELECT sort_title FROM entities WHERE entities.id = entity), id
                LIMIT {rows} OFFSET {offset}"#
         )
         .select_as()

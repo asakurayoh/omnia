@@ -13,7 +13,7 @@ use spatie_permission::HasRoles;
 use crate::models::item_type::names_by;
 use crate::models::{
     AcceptedDeletion, Entity, EntityField, EntityTypeLayout, EntityTypeProperty, FieldChoices, Gender, HeadedType,
-    Header, LogName, PropertyFields, SavedProperties, User, named, permissions,
+    Header, LogName, PropertyFields, SavedProperties, SortTitle, User, named, permissions,
 };
 use crate::models::{link, property};
 
@@ -28,6 +28,8 @@ pub struct EntityType {
     pub slug: String,
     pub position: i32,
     pub header: Header,
+    /// What the lists sort by in the order of titles, instead of the title then the subtitle of the header.
+    pub sort_title: Option<SortTitle>,
     pub layout: Option<EntityTypeLayout>,
     /// Whether its entities can have an image.
     #[default]
@@ -144,13 +146,13 @@ impl EntityType {
     }
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
-    /// without adds a property, and properties left out are deleted. The values of the entities prevent the same changes
-    /// as for an item type (see `ItemType::save_properties`), `delete_values` included; no property can be shared. The
-    /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
-    /// the layout drops the properties deleted; both drop the fields that the entities no longer have. A new property
-    /// isn't placed. Run it in a transaction, as `actions::entity_types` does: a field that fails returns the validation
-    /// error after earlier fields were written. New properties take their ids from `new_ids`, in their order, then
-    /// fresh ones.
+    /// without adds a property, and properties left out are deleted. The values of the entities prevent the same
+    /// changes as for an item type (see `ItemType::save_properties`), `delete_values` included; no property can be
+    /// shared. The header drops the properties deleted or no longer fit for it, unless that leaves a template without a
+    /// title, the sort title those that no longer fit it, and the layout the properties deleted; the header and the
+    /// layout drop the fields that the entities no longer have. A new property isn't placed. Run it in a transaction,
+    /// as `actions::entity_types` does: a field that fails returns the validation error after earlier fields were
+    /// written. New properties take their ids from `new_ids`, in their order, then fresh ones.
     pub async fn save_properties(
         &mut self,
         fields: Vec<PropertyFields>,
@@ -162,29 +164,39 @@ impl EntityType {
         }
         let existing = self.properties().order_by(EntityTypeProperty::position).get().await?;
         let mut saved = property::save_all(self.id, existing, fields, new_ids, delete_values).await?;
-        saved.header = self.forget_properties_gone().await?;
+        saved.titles = self.forget_properties_gone().await?;
 
         Ok(saved)
     }
 
-    /// Take out of the header and the layout what no longer fits the type's properties, or those of the entity types
-    /// they link to. One update for both, so that a save that changes both is one entry of the activity log. Returns
-    /// whether the header changed.
+    /// Take out of the header, the sort title and the layout what no longer fits the type's properties, or those of the
+    /// entity types they link to. One update for all, so that a save that changes several is one entry of the activity
+    /// log. Returns whether the header or the sort title changed.
     pub async fn forget_properties_gone(&mut self) -> laravel::Result<bool> {
         let properties = self.properties().get().await?;
         let choices = FieldChoices::linked_by(&named(&properties)).await?;
 
         let mut header = self.header.clone();
         let header_changed = header.keep_only(&properties, &choices)?;
+        let sort_title = self
+            .sort_title
+            .clone()
+            .and_then(|sort_title| sort_title.keeping(&properties));
+        let titles_changed = header_changed || sort_title != self.sort_title;
         let layout = self
             .layout
             .clone()
             .and_then(|layout| layout.keeping(&properties, &choices));
-        if header_changed || layout != self.layout {
-            update!(self { header, layout }).await?;
+        if titles_changed || layout != self.layout {
+            update!(self {
+                header,
+                sort_title,
+                layout
+            })
+            .await?;
         }
 
-        Ok(header_changed)
+        Ok(titles_changed)
     }
 }
 
@@ -197,6 +209,10 @@ impl HeadedType for EntityType {
 
     fn header(&self) -> &Header {
         &self.header
+    }
+
+    fn sort_title(&self) -> Option<&SortTitle> {
+        self.sort_title.as_ref()
     }
 
     fn own_properties(&self) -> &[EntityTypeProperty] {
@@ -229,6 +245,7 @@ impl ActivityModel for EntityType {
             "gender",
             "slug",
             "header",
+            "sort_title",
             "layout",
             "allows_image",
         ])

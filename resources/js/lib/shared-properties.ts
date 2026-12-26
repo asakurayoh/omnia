@@ -1,7 +1,8 @@
 import type { FieldChoices } from '@/lib/entity-fields';
 import { entriesOf, fitsHeader, keepFields } from '@/lib/item-header';
 import { isFilterable, isSortable } from '@/lib/property-filters';
-import type { EntityField, Property, PropertyDraft, SharedProperty, TypeHeader } from '@/types';
+import { fitsSortTitle } from '@/lib/sort-title';
+import type { EntityField, Property, PropertyDraft, SharedProperty, SortTitle, TypeHeader } from '@/types';
 
 /** The common part of a shared property: the only place that lists what every type that uses it has the same. */
 export type SharedPart = Omit<SharedProperty, 'id'>;
@@ -59,6 +60,7 @@ export function draftOfShared(shared: SharedProperty, saved: Property[] = []): P
 type UsingType = {
     properties: Property[];
     header: TypeHeader;
+    sort_title: SortTitle;
     layout: { fields: Record<string, EntityField[]> } | null;
 };
 
@@ -80,8 +82,9 @@ export function typesUsing<T extends Pick<UsingType, 'properties'>>(itemTypes: T
 }
 
 /**
- * The types that use a shared property whose header or card would lose what it shows of it, once it has another kind or
- * links to other entities: `forget_properties_gone` in `src/models/item_type.rs` takes it out.
+ * The types that use a shared property whose header, sort title or card would lose what it has of it, once it has
+ * another kind, or links to other entities or to several: `forget_properties_gone` in `src/models/item_type.rs` takes
+ * it out.
  */
 export function typesLosingDisplay<T extends UsingType>(
     itemTypes: T[],
@@ -89,7 +92,7 @@ export function typesLosingDisplay<T extends UsingType>(
     changed: SharedPart,
     choices: FieldChoices,
 ): T[] {
-    return typesUsing(itemTypes, shared).filter(({ properties, header, layout }) => {
+    return typesUsing(itemTypes, shared).filter(({ properties, header, sort_title, layout }) => {
         const own = properties.find(({ shared_property_id }) => shared_property_id === shared);
         if (!own) return false;
 
@@ -98,6 +101,7 @@ export function typesLosingDisplay<T extends UsingType>(
 
         return (
             (entries.length > 0 && !fitsHeader(changed)) ||
+            (sort_title?.flat().includes(own.id) && !fitsSortTitle(changed)) ||
             shown.some((fields) => keepFields(fields, changed, choices).length < fields.length)
         );
     });

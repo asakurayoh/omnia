@@ -2,6 +2,7 @@ import { move } from '@dnd-kit/helpers';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import {
+    ArrowDownAZIcon,
     ChevronDownIcon,
     LayoutDashboardIcon,
     ListChecksIcon,
@@ -59,6 +60,7 @@ type Actions = {
     onEdit: (type: ManagedType) => void;
     onEditProperties: (type: ManagedType) => void;
     onEditHeader: (type: ManagedType) => void;
+    onEditSortTitle: (type: ManagedType) => void;
     onEditLayout: (type: ManagedType) => void;
     onDelete: (type: ManagedType) => void;
 };
@@ -104,6 +106,7 @@ function TypeCard({
     onEdit,
     onEditProperties,
     onEditHeader,
+    onEditSortTitle,
     onEditLayout,
     onDelete,
 }: { type: ManagedType; index: number; sortable: boolean } & Actions) {
@@ -150,6 +153,10 @@ function TypeCard({
                             <DropdownMenuItem onSelect={() => onEditHeader(type)}>
                                 <PanelTopIcon />
                                 {t('types.header')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onEditSortTitle(type)}>
+                                <ArrowDownAZIcon />
+                                {t('types.sort_title')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => onEditLayout(type)}>
                                 <LayoutDashboardIcon />

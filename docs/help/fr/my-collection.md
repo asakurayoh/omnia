@@ -167,8 +167,8 @@ Certains champs lient l’item à des [entités](entities.md), comme les auteurs
 vous les choisissez donc dans une liste, plutôt que de les taper. Le formulaire d’une entité fonctionne de la même
 façon, comme celui d’un éditeur pour son pays.
 
-1. Sélectionnez le champ : sa liste s’ouvre, en ordre alphabétique. Une précision en gris, comme « Américain »,
-   distingue deux personnes du même nom.
+1. Sélectionnez le champ : sa liste s’ouvre, dans le même ordre qu’une liste triée par **Titre**, alphabétique
+   d’habitude. Une précision en gris, comme « Américain », distingue deux personnes du même nom.
 2. Pour chercher, tapez une partie du nom. Les majuscules et les accents ne comptent pas : « elisa » trouve « Élisabeth
    Vonarburg ». Un nom qui contient un ISBN se trouve aussi par ses seuls chiffres. La liste en montre 20 au plus : si
    la vôtre n’y est pas, tapez une plus grande partie de son nom.
@@ -292,15 +292,16 @@ La liste change aussitôt et revient à sa première page.
 | Trier par | Ordres |
 | --- | --- |
 | **Date d’ajout** | **Récent** ou **Ancien** en premier |
-| **Titre** | **A à Z** ou **Z à A**. Les items de même titre suivent leur sous-titre |
-| Un **Texte** ou une **Entité** | **A à Z** ou **Z à A**. Une entité compte par son nom |
+| **Titre** | **A à Z** ou **Z à A**. Les items de même titre suivent leur sous-titre. Les administrateurs peuvent choisir un autre ordre pour un type, comme la série, puis le tome |
+| Un **Texte** ou une **Entité** | **A à Z** ou **Z à A**. Une entité compte comme dans sa propre liste triée par **Titre** |
 | Un **Nombre** | **0 à 9** ou **9 à 0** |
 | Une **Date** | **Récent** ou **Ancien** en premier |
 | Un **Oui/Non** | **Oui** ou **Non** en premier |
 
 **Date d’ajout** et **Titre** sont toujours là. La page d’un type a aussi les propriétés que les administrateurs ont
 choisi de rendre triables, comme **Année**. **Tout** ne les a pas, car les types n’ont pas les mêmes propriétés. Les
-majuscules et les accents ne comptent pas, et ce qui n’a pas de valeur vient toujours à la fin.
+majuscules et les accents ne comptent pas, les nombres dans un texte sont en ordre, comme « Dune, Tome 9 » puis « Dune,
+Tome 11 », et ce qui n’a pas de valeur vient toujours à la fin.
 
 Omnia retient votre choix pour chaque liste, sur tous vos appareils. Il n’appartient qu’à vous : les autres utilisateurs
 gardent leur propre ordre. L’ordre figure aussi dans l’adresse : la personne qui ouvre cette adresse voit la liste dans

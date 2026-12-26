@@ -2,8 +2,9 @@
 
 An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, the
 properties every item of that type will have, its [header](#header), which properties make an item's title and
-subtitle, and its [card layout](#card-layout), which properties an item's card shows under the header, and where. Users
-then add [items](items.md) of these types to their collection.
+subtitle, its [sort title](#sort-title), what the lists sort by when it isn't these two, and its [card
+layout](#card-layout), which properties an item's card shows under the header, and where. Users then add
+[items](items.md) of these types to their collection.
 
 [Entity types](entity-types.md) share most of these rules and of this code.
 
@@ -19,6 +20,7 @@ then add [items](items.md) of these types to their collection.
 | `slug` | Required and unique |
 | `position` | The order of the list. A new type goes at the end |
 | `header` | JSON, required, set when the type is created: its [header](#header) |
+| `sort_title` | JSON, nullable: its [sort title](#sort-title). `NULL` for the title, then the subtitle |
 | `layout` | JSON, nullable: its [card layout](#card-layout). `NULL` when nothing is placed |
 
 `header` has no default, and existing rows get no backfill, since there is no production data: a development database
@@ -66,10 +68,10 @@ administrator changes it. A type's slug is the address of its [page in the colle
 (`ItemTypePolicy::manage`); others get a `403`. The **Item types** link shows in the application's header only for them.
 
 Each type is a card with its plural name and its number of properties, dragged by its grip to reorder once there are at
-least two. Its actions are **Edit**, for the definition, a **Configure** menu with **Properties**, **Header** and
-**Layout** (a card with more than three actions groups them in a [menu](design.md#menus)), and the delete button,
-which asks first. A last box, **New item type**, adds one; with no type yet, an empty state invites to create the first
-one.
+least two. Its actions are **Edit**, for the definition, a **Configure** menu with **Properties**, **Header**, **Sort
+title** and **Layout** (a card with more than three actions groups them in a [menu](design.md#menus)), and the delete
+button, which asks first. A last box, **New item type**, adds one; with no type yet, an empty state invites to create
+the first one.
 
 Besides `itemTypes`, each with its `items_count` (`load_count(ItemType::items)`), the page gets `propertyItemCounts`:
 for each property that items use, the number of items, every user's, that have a value for it (`Item::property_uses`,
@@ -87,6 +89,7 @@ properties](#shared-properties), oldest first, for their section under the types
 | Rename a type | `PUT /item-types/{item_type}` | `item_types::update` |
 | Replace its properties | `PUT /item-types/{item_type}/properties` | `item_type_properties::update` |
 | Replace its header | `PUT /item-types/{item_type}/header` | `item_type_headers::update` |
+| Replace its [sort title](#sort-title) | `PUT /item-types/{item_type}/sort-title` | `item_type_sort_titles::update` |
 | Replace its card layout | `PUT /item-types/{item_type}/layout` | `item_type_layouts::update` |
 | Delete it | `DELETE /item-types/{item_type}` | `item_types::destroy` |
 | Reorder the types | `PUT /item-types/order` | `item_type_order::update` |
@@ -235,8 +238,8 @@ doesn't say:
 - **The server and the page both have the rules,** `PartialDate::parse` and `PartialDate::show` on one side, `parseDate`
   and `showDate` (`resources/js/lib/dates.ts`) on the other. Both run the cases of `tests/fixtures/dates.json`: add
   yours there when you change a rule.
-- **The titles that show a date are computed again when the language changes** (`actions::language::change`), since
-  the titles and the subtitles are [stored](entities.md#the-title).
+- **The titles that show a date are computed again when the language changes** (`actions::language::change`), since the
+  titles and the [sort titles](items.md#sort-title) are stored.
 
 ### Formats
 
@@ -290,7 +293,7 @@ The [scheduler](help/en/server-reference.md#processes) runs it every week, and `
   and leaves the table and the titles as they were.
 - **The table is replaced only when its ranges changed,** whatever the date of the file. The first update always counts as
   a change.
-- **The [titles and the subtitles](entities.md#the-title) that show an ISBN are computed again** in the same
+- **The [titles and the sort titles](entities.md#the-title) that show an ISBN are computed again** in the same
   transaction, under the [locks](entity-types.md#locks) that a change of a header takes. No stored ISBN changes.
 
 To refresh the copy that Omnia ships with, run `ddev laravel isbn:update`, then replace the file with the table it saved:
@@ -311,12 +314,17 @@ deleted, one by one so that the [activity log](activity-log.md) records each. An
 so are two properties with the same slug. Properties can swap their slugs in one save: the unique constraint on
 `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit. Deleting a property, or
 changing its kind, is refused while items use it (see [when items use a property](#when-items-use-a-property)), and
-otherwise can change the header, or refuse the save (see [when properties change](#when-properties-change)).
+otherwise can change the header and the sort title, or refuse the save (see [when properties
+change](#when-properties-change)).
 
 Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/header`, with properties named by slug,
 as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
 resolves the slugs to ids among the type's properties and updates the type through its model, so the activity log
 records it. The toast is `types.header_saved`.
+
+Saving the [sort title](#sort-title) works the same way: `{ "sort_title": … }` to
+`PUT /item-types/{item_type}/sort-title`, by slug, `item_type_sort_titles::update` and `item_types::replace_sort_title`,
+with the toast `types.sort_title_saved`.
 
 Saving the layout works the same way: `{ "layout": … }` to `PUT /item-types/{item_type}/layout`, by slug,
 `item_type_layouts::update` and `item_types::replace_layout`, with the toast `types.layout_saved`. Its **Save** stays
@@ -488,7 +496,7 @@ that uses it. Its messages name the types that refuse:
 The dialog refuses a precision first, as [for a type's own properties](#when-items-use-a-property), with the number of
 items of every type.
 
-What no longer fits leaves the headers and the cards, as when a type's own [properties
+What no longer fits leaves the headers, the sort titles and the cards, as when a type's own [properties
 change](#when-properties-change); the dialog gives notice first. A change that would [delete the values of
 entities](#deleting-the-values) is refused on `link_values`, with the number of items of every type, unless the request
 accepts at least as many, like `"delete_values": 3`.
@@ -612,13 +620,15 @@ both functions, and its answer to the **Title and subtitle** column of the help'
 
 ### Validation
 
-The server checks the header at creation and when it is replaced:
+The server checks the header at creation and when it is replaced. It first leaves out the templates without any
+property, without an error (`HeaderFields::resolve`), and the page does the same before it sends them
+(`withoutEmptyTemplates`), so that the errors count the same templates on both sides:
 
 | Refused | Error on | Key |
 | --- | --- | --- |
 | A `subtitle_position` other than `below` or `above` | `header.subtitle_position` | `errors.invalid` |
-| No template, when the type has an eligible property | `header.templates` | `errors.header_templates_required` |
-| A template without a title | `header.templates.{i}.title` | `errors.header_title_required` |
+| No template left, when the type has an eligible property | `header.templates` | `errors.header_templates_required` |
+| A template with a subtitle but no title | `header.templates.{i}.title` | `errors.header_title_required` |
 | An unknown or ineligible property | `header.templates.{i}.{title\|subtitle}.{j}.property` | `errors.invalid` |
 | A property twice in one template, title and subtitle together (on the second one) | The same | `errors.header_property_twice` |
 | A prefix or a suffix over 20 characters | `….prefix`, `….suffix` | `errors.too_long` |
@@ -737,12 +747,80 @@ templates a property will leave, of the ones that will merge and of the fields t
 server shows in the same dialog. A renamed property, label or slug, changes nothing, since the header holds its id. A
 header without templates stays as it is.
 
+The sort title [loses these properties too](#when-its-properties-change), but never refuses a change.
+
 ### Activity log
 
 `header` is in `ItemType`'s `log_only`: any change to it, from the **Header** dialog or a properties save, is an
 `updated` entry of the type. At creation, the `created` entry holds the header, already resolved to property ids
 (see [creating a type](#creating-a-type)). The [activity log](activity-log.md) page shows the change as “Header
 changed” (`activity.header_changed`) rather than its JSON.
+
+## Sort title
+
+The sort title says what the lists sort by in the [order of titles](items.md#sort-order), when it isn't the title, then
+the subtitle, of the header: the volumes of a series can follow each other by series and number, even when their cards
+show only the title of the volume. No card shows it. The wizard doesn't mention it: a new type has none.
+
+### Lines
+
+`item_types.sort_title` is JSON (`jsonb`), a `SortTitle` (`src/models/sort_title.rs`): a list of lines, each a list of
+property ids. `PUT …/sort-title` sends the slugs in the same shape:
+
+```json
+{ "sort_title": [["series", "volume"], ["title"], ["year"]] }
+```
+
+The first line sorts, and each of the next ones decides between what is still equal. A line counts only when all its
+properties have a value; otherwise, it's skipped:
+
+| Book | Sorts by |
+| --- | --- |
+| A series and a volume | Series, volume, title, year |
+| A series without a volume, or neither | Title, year |
+
+When no line is complete, the title then the subtitle apply. An entity counts by its own sort title. [Sort
+title](items.md#sort-title), in Items, says how the result is stored and compared.
+
+### Fitting properties
+
+`text`, `number`, `boolean` and `date` properties fit, and so does an `entity` one, but not with **Several values** nor
+when it links to its [own type](entity-types.md#properties-that-link-to-entities). **Sortable** doesn't have to be
+checked. A new kind decides it in `PropertyKind::fits_sort_title`, and in `fitsSortTitle`
+(`resources/js/lib/sort-title.ts`) for the page.
+
+The lines without a property are left out, without an error, by the page and by the server. When none is left, the type
+goes back to `NULL`. Then:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| An unknown property, or one that doesn't fit | `sort_title.{i}.{j}` | `errors.invalid` |
+| A property that links to its own type | The same | `errors.sort_title_own_type` |
+| A property twice, on any line (on the second one) | The same | `errors.sort_title_property_twice` |
+| A property whose entities [need this type's sort title](entity-types.md#properties-that-link-to-entities), for entity types only | The same | `errors.sort_title_loop` |
+| More than 100 lines | `sort_title` | `errors.invalid` |
+
+### The Sort title dialog
+
+`SortTitleEditor` (`resources/js/components/types/sort-title-editor.tsx`) offers **Title, then subtitle** or **Custom**.
+The first time, **Custom** starts with the properties of the first template of the header that fit, each on its line
+(`defaultLines`). Lines are dragged to reorder them, and a property within its line or to another, as in the
+[header](#rendering): the lines share one `DragDropProvider`, where lines and properties are two types that only accept
+their own.
+
+**Save** compares what it would store with what is stored: an empty line alone isn't a change.
+
+### When its properties change
+
+A deleted property, or one that no longer fits, leaves its line when the properties are saved, in the same update as the
+header's (`SortTitle::keeping`). A line left empty goes, and the default comes back when none is left. Nothing is
+refused: the Properties dialog gives notice first, with those of the header. A shared property does the same in every
+type that uses it.
+
+### Activity log
+
+`sort_title` is in `ItemType`'s `log_only`: a change is an `updated` entry of the type, shown as “Sort title changed”
+(`activity.sort_title_changed`). The items that it moves get none.
 
 ## Card layout
 

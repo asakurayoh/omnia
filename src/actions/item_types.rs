@@ -11,7 +11,7 @@ use crate::actions::activity_log::Entry;
 use crate::actions::images;
 use crate::models::{
     AcceptedDeletion, FieldChoices, Gender, HeaderFields, Item, ItemType, LayoutFields, LogName, PropertyFields,
-    SharedProperty, Titles, named, named_fields,
+    SharedProperty, SortTitle, Titles, named, named_fields,
 };
 
 /// A new type with its properties, its header and its layout, after the other types. Without a layout, its cards
@@ -73,7 +73,7 @@ pub async fn replace_properties(
         lock(item_type).await?;
 
         let saved = item_type.save_properties(properties, [], delete_values).await?;
-        if saved.header || saved.formats {
+        if saved.titles || saved.formats {
             Titles::hold()
                 .await?
                 .refresh_types(&HashSet::from([item_type.id]))
@@ -101,6 +101,23 @@ pub async fn replace_header(item_type: &mut ItemType, header: HeaderFields) -> l
         let named = named(&properties);
         let header = header.resolve(&named, &FieldChoices::linked_by(&named).await?)?;
         update!(item_type { header }).await?;
+
+        Titles::hold()
+            .await?
+            .refresh_types(&HashSet::from([item_type.id]))
+            .await
+    })
+    .await
+}
+
+/// Replace what the lists of its items sort by in the order of titles, whose lines name its properties by slug, and give
+/// the items their new place. Without a line that has a property, it's the title, then the subtitle.
+pub async fn replace_sort_title(item_type: &mut ItemType, lines: Vec<Vec<String>>) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        lock(item_type).await?;
+        let properties = item_type.properties().get().await?;
+        let sort_title = SortTitle::resolve(lines, &named(&properties))?;
+        update!(item_type { sort_title }).await?;
 
         Titles::hold()
             .await?

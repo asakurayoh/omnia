@@ -45,7 +45,7 @@ A type has a chart for each property that suits one and that at least one of the
 
 | Kind | Chart |
 | --- | --- |
-| `entity` | The 5 entities that the most items use, then 10 more each time. Equal counts are in alphabetical order. An item counts once for each of its entities, even when it links to it several times with different [values](items.md#the-value-of-a-link) |
+| `entity` | The 5 entities that the most items use, then 10 more each time. Equal counts are in the order of their [sort titles](items.md#sort-title). An item counts once for each of its entities, even when it links to it several times with different [values](items.md#the-value-of-a-link) |
 | `number` | How many items are in each [round range](#round-ranges) |
 | `date` | How many items have a date in each round range of years. Only the year counts, since a date of any [precision](item-types.md#precision-of-a-date) has one |
 | `boolean` | How many items say yes, no, or nothing |

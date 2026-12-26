@@ -1,6 +1,4 @@
-use laravel::db::{self, Transaction};
-
-use crate::models::Titles;
+use laravel::db::Transaction;
 
 /// What the lists are sorted by: the titles and the subtitles of the items and the entities, the properties that an
 /// administrator says are sortable, and the order that each user chose for each list. See `docs/items.md#sort-order`.
@@ -52,11 +50,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         tx.query(statement).statement().await?;
     }
 
-    // Only the application knows what a header gives. A new installation has nothing to fill, and so doesn't read the
-    // types with columns that a later migration adds.
-    if db::table("items").exists().await? || db::table("entities").exists().await? {
-        Titles::lock().await?.refresh_all().await?;
-    }
+    // Nothing fills the titles here: `Titles` reads the types as the models have them now, with columns that a later
+    // migration adds. The last migration that adds some fills them, for an installation that comes from before too.
 
     Ok(())
 }

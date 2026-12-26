@@ -35,7 +35,8 @@ async fn authors(item_type: &ItemType, count: usize) -> laravel::Result<(ItemTyp
     let mut authors = Vec::new();
     for number in 0..count {
         let title = format!("Author {number:02}");
-        authors.push(create!(Entity::factory() { entity_type_id: entity_type.id, title }).await?);
+        let sort_title = title.clone();
+        authors.push(create!(Entity::factory() { entity_type_id: entity_type.id, title, sort_title }).await?);
     }
 
     Ok((property, authors))
@@ -228,6 +229,28 @@ async fn entities_show_5_then_10_more_the_most_frequent_first(app: Application) 
         ["Author 14", "Author 15"]
     );
     assert_eq!(last["has_more"], false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn entities_as_frequent_follow_their_sort_titles(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let books = item_type("Books", 0).await?;
+    let (property, authors) = authors(&books, 3).await?;
+    let id = property.id.to_string();
+    for (mut author, sort_title) in authors.into_iter().zip(["Tome 11", "Tome 9", "Tome 10"]) {
+        item(&user, &books, json!({ &id: [author.id] })).await?;
+        update!(author { sort_title }).await?;
+    }
+
+    app.get("/statistics/books")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("charts.0.entities.0.title", "Author 01")
+        .equals("charts.0.entities.1.title", "Author 02")
+        .equals("charts.0.entities.2.title", "Author 00");
 
     Ok(())
 }

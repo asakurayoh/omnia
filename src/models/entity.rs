@@ -30,13 +30,13 @@ pub struct Entity {
     pub id: Ulid,
     pub entity_type_id: Ulid,
     pub values: Json<PropertyValues>,
-    /// The title its type's header gives it (`Titles`), which sorts the list and finds duplicates; `None` when
-    /// it's untitled. The page renders its own.
+    /// The title its type's header gives it (`Titles`), which finds duplicates; `None` when it's untitled. The page
+    /// renders its own.
     #[serde(skip)]
     pub title: Option<String>,
-    /// The same for its subtitle, which sorts those of the same title.
+    /// What the lists compare in the order of titles (`Titles`); `None` comes last.
     #[serde(skip)]
-    pub subtitle: Option<String>,
+    pub sort_title: Option<String>,
     /// Only when its type allows one.
     #[serde(serialize_with = "Image::for_page")]
     pub image: Option<Image>,
@@ -68,8 +68,7 @@ impl Entity {
     }
 
     /// The first entities of the type whose title has `search` in it, ignoring case and accents, and the hyphens around
-    /// the digits of a number, in the order of their titles, then of their subtitles; the first of them all without a
-    /// search.
+    /// the digits of a number, in the order of their sort titles; the first of them all without a search.
     pub async fn options(entity_type: &EntityType, search: &str, except: &[Ulid]) -> laravel::Result<Vec<Self>> {
         let options = Self::query()
             .filter(Self::entity_type_id.eq(entity_type.id))

@@ -8,7 +8,7 @@ use laravel::str::Ulid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{DatePrecision, Heading, Merge, PropertyValues, TypeProperty, values};
+use crate::models::{DatePrecision, Merge, PropertyValues, StoredTitles, TypeProperty, values};
 
 /// The table of the items, or of the entities, and the columns that tell their type and what its properties link to.
 /// The queries hold only these names and ids, so nothing a user wrote.
@@ -34,11 +34,11 @@ pub(super) static ENTITIES: Records = Records {
     linked_type_key: "linked_entity_type_id",
 };
 
-/// An item or an entity with the title and the subtitle it has now.
+/// An item or an entity with the titles it has now.
 pub(super) struct Titled {
     pub id: Ulid,
     pub values: PropertyValues,
-    pub heading: Heading,
+    pub titles: StoredTitles,
 }
 
 /// The JSON path, from a property's links, of the values associated with their entities.
@@ -301,37 +301,37 @@ impl Records {
 
     pub(super) async fn titled(&self, ids: &[Ulid]) -> laravel::Result<Vec<Titled>> {
         let rows = db::table(self.table)
-            .select(["id", "values", "title", "subtitle"])
+            .select(["id", "values", "title", "sort_title"])
             .filter(col("id").is_in(ids))
             .get::<(Ulid, Json<PropertyValues>, Option<String>, Option<String>)>()
             .await?;
 
         Ok(rows
             .into_iter()
-            .map(|(id, Json(values), title, subtitle)| Titled {
+            .map(|(id, Json(values), title, sort_title)| Titled {
                 id,
                 values,
-                heading: Heading { title, subtitle },
+                titles: StoredTitles { title, sort_title },
             })
             .collect())
     }
 
-    /// Give each its title and its subtitle. Their `updated_at` stays: it isn't an edit of them.
-    pub(super) async fn save_headings(&self, headings: &[(Ulid, Heading)]) -> laravel::Result<()> {
-        if headings.is_empty() {
+    /// Give each its titles. Their `updated_at` stays: it isn't an edit of them.
+    pub(super) async fn save_titles(&self, titles: &[(Ulid, StoredTitles)]) -> laravel::Result<()> {
+        if titles.is_empty() {
             return Ok(());
         }
 
-        let rows: Vec<Value> = headings
+        let rows: Vec<Value> = titles
             .iter()
-            .map(|(id, Heading { title, subtitle })| json!({ "id": id, "title": title, "subtitle": subtitle }))
+            .map(|(id, StoredTitles { title, sort_title })| json!({ "id": id, "title": title, "sort_title": sort_title }))
             .collect();
         db::default_connection()?
             .query(AssertSqlSafe(format!(
                 "UPDATE {table}
-                 SET title = headings.title, subtitle = headings.subtitle
-                 FROM jsonb_to_recordset($1::text::jsonb) AS headings (id text, title text, subtitle text)
-                 WHERE {table}.id = headings.id",
+                 SET title = titles.title, sort_title = titles.sort_title
+                 FROM jsonb_to_recordset($1::text::jsonb) AS titles (id text, title text, sort_title text)
+                 WHERE {table}.id = titles.id",
                 table = self.table,
             )))
             .bind(json!(rows).to_string())

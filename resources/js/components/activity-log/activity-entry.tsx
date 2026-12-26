@@ -304,9 +304,14 @@ export function details(
 
     if ((isCreation && isRecord(entry)) || (!isCreation && !isDeletion)) {
         for (const field of Object.keys(attributes)) {
-            // A header and a layout are whole structures: the entry says they changed rather than dumping them.
+            // A header, a sort title and a layout are whole structures: the entry says they changed rather than dumping
+            // them.
             if (field === 'header') {
                 notes.push(t('activity.header_changed'));
+                continue;
+            }
+            if (field === 'sort_title') {
+                notes.push(t('activity.sort_title_changed'));
                 continue;
             }
             if (field === 'layout') {

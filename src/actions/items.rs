@@ -16,7 +16,7 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::images::{self, ImageChange, Regeneration};
 use crate::actions::values;
-use crate::models::{Heading, Image, Item, ItemType, PropertyValues, SentValues, Titles, User, as_stored_now};
+use crate::models::{Image, Item, ItemType, PropertyValues, SentValues, StoredTitles, Titles, User, as_stored_now};
 
 /// What an edit of several items does to their property.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -57,7 +57,7 @@ pub async fn create(
             _ => None,
         };
         let values = values::checked(&item_type.properties, values).await?;
-        let Heading { title, subtitle } = titles.heading(&item_type, &values).await?;
+        let StoredTitles { title, sort_title } = titles.of(&item_type, &values).await?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let (image, image_event) = images::apply(image, None).await?;
 
@@ -67,7 +67,7 @@ pub async fn create(
                 item_type_id: item_type.id,
                 values,
                 title,
-                subtitle,
+                sort_title,
                 image,
             })
             .await
@@ -109,7 +109,7 @@ pub async fn update(item: &mut Item, values: SentValues, image: ImageChange) -> 
 /// Give the item `values`, once checked, with the title they make, and make `image` to its image. The caller holds the
 /// locks, and has loaded its type.
 async fn write(item: &mut Item, values: PropertyValues, titles: &Titles, image: ImageChange) -> laravel::Result<()> {
-    let Heading { title, subtitle } = titles.heading(&*item.item_type, &values).await?;
+    let StoredTitles { title, sort_title } = titles.of(&*item.item_type, &values).await?;
     let (image, image_event) = images::apply(image, item.image.clone()).await?;
 
     let mut old = item.clone();
@@ -118,7 +118,7 @@ async fn write(item: &mut Item, values: PropertyValues, titles: &Titles, image: 
         update!(item {
             values,
             title,
-            subtitle,
+            sort_title,
             image
         })
         .await

@@ -66,7 +66,11 @@ async fn entity(
     let values: app::models::PropertyValues = serde_json::from_value(values)?;
     let Heading { title, subtitle } = entity_type.header.heading(&values, &LinkedEntities::new());
 
-    create!(Entity::factory() { entity_type_id: entity_type.id, values, title, subtitle }).await
+    let sort_title = title
+        .clone()
+        .map(|title| [title].into_iter().chain(subtitle).collect::<Vec<_>>().join("\t"));
+
+    create!(Entity::factory() { entity_type_id: entity_type.id, values, title, sort_title }).await
 }
 
 /// Entities with only a name.

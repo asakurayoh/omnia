@@ -44,7 +44,7 @@ pub struct SentOrder {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum SortBy {
     Created,
-    /// By title, then by subtitle.
+    /// By the sort title that each item, or entity, has.
     Title,
     Property {
         id: Ulid,
@@ -104,17 +104,14 @@ impl SortBy {
         let Self::Property { id, kind, .. } = self else {
             return match self {
                 Self::Created => vec![db::raw!("created_at")],
-                _ => vec![
-                    db::raw!("title COLLATE ignore_case_accents"),
-                    db::raw!("subtitle COLLATE ignore_case_accents"),
-                ],
+                _ => vec![db::raw!("sort_title")],
             };
         };
         let id = id.to_string();
 
         match kind {
             PropertyKind::Text | PropertyKind::LongText | PropertyKind::Url => {
-                vec![db::raw!(r#"("values" ->> {id}::text) COLLATE ignore_case_accents"#)]
+                vec![db::raw!(r#"("values" ->> {id}::text) COLLATE natural_order"#)]
             }
             PropertyKind::Number => vec![db::raw!(
                 r#"CASE jsonb_typeof("values" -> {id}::text)
@@ -128,17 +125,12 @@ impl SortBy {
             )],
             // The stored texts are in the order of their dates; a year comes before its months.
             PropertyKind::Date => vec![db::raw!(r#"("values" ->> {id}::text) COLLATE "C""#)],
-            // The entity's own title, then its subtitle, to keep two namesakes apart.
-            PropertyKind::Entity => ["title", "subtitle"]
-                .map(|column| {
-                    db::raw!(AssertSqlSafe(format!(
-                        r#"(SELECT linked.{column}
-                            FROM (SELECT "values" -> '{id}' -> 0 AS link) AS links
-                            JOIN entities AS linked ON linked.id = COALESCE(link ->> 'entity', link #>> '{{}}')
-                           ) COLLATE ignore_case_accents"#
-                    )))
-                })
-                .into(),
+            // The entity's own sort title, in the collation of its column.
+            PropertyKind::Entity => vec![db::raw!(AssertSqlSafe(format!(
+                r#"(SELECT linked.sort_title
+                    FROM (SELECT "values" -> '{id}' -> 0 AS link) AS links
+                    JOIN entities AS linked ON linked.id = COALESCE(link ->> 'entity', link #>> '{{}}'))"#
+            )))],
         }
     }
 }

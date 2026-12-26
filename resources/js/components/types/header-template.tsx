@@ -37,7 +37,7 @@ import {
     type Zone,
     zoneEntered,
 } from '@/lib/item-header';
-import { keepsDrop, regroup } from '@/lib/reorder';
+import { dropOf, keepsDrop, regroup } from '@/lib/reorder';
 import { lowercaseName } from '@/lib/text';
 import { cn } from '@/lib/utils';
 import type { EntityField, HeaderEntry } from '@/types';
@@ -152,12 +152,7 @@ export function HeaderTemplateCard({
                 }
                 onDragEnd={(event) => {
                     const box = card.current?.getBoundingClientRect();
-                    const drop = {
-                        canceled: event.canceled,
-                        keyboard: event.operation.activatorEvent instanceof window.KeyboardEvent,
-                        point: event.operation.position.current,
-                    };
-                    if (drag && box && !keepsDrop(drop, box)) onChange(drag.before);
+                    if (drag && box && !keepsDrop(dropOf(event), box)) onChange(drag.before);
                     setDrag(null);
                 }}
             >

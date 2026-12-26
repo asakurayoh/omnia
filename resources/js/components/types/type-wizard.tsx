@@ -1,8 +1,16 @@
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
-import { HeaderEditor, type HeaderDraft, headerErrors, headerFields, keyed } from '@/components/types/header-editor';
+import {
+    HeaderEditor,
+    type HeaderDraft,
+    headerErrors,
+    headerFields,
+    keyed,
+    withoutEmptyTemplates,
+} from '@/components/types/header-editor';
 import { emptyName, TypeNameFields } from '@/components/types/type-name-fields';
 import { LayoutEditor } from '@/components/types/layout-editor';
 import { PropertyList, propertyFields } from '@/components/types/property-list';
@@ -126,7 +134,10 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         }
 
         if (step === 2) {
-            const errors = header ? headerErrors(header, properties) : {};
+            // At once: the errors set next would clear with a change of the templates that they count.
+            const kept = header && withoutEmptyTemplates(header);
+            flushSync(() => form.setData('header', kept));
+            const errors = kept ? headerErrors(kept, properties) : {};
             if (Object.keys(errors).length > 0) {
                 form.setError(errors as typeof form.errors);
                 shake();

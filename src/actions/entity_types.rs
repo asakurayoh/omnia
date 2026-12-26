@@ -13,7 +13,7 @@ use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
     AcceptedDeletion, Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields,
-    ItemType, ItemTypeProperty, LogName, PropertyFields, SharedProperty, Titles, named, named_fields,
+    ItemType, ItemTypeProperty, LogName, PropertyFields, SharedProperty, SortTitle, Titles, named, named_fields,
 };
 use crate::support::messages::naming;
 
@@ -135,11 +135,16 @@ pub async fn replace_properties(
         let mut retitled = forget_fields_gone(entity_type, &choices, remove_fields).await?;
 
         let titles = Titles::read().await?;
-        if let Some(property) = titles.loop_through(entity_type.id) {
-            let message = naming("errors.header_loop", [property.label.as_str()]);
-            invalid!(format!("properties.{}.entity_type_id", property.position) => message);
+        for (looping, message) in [
+            (titles.loop_through(entity_type.id), "errors.header_loop"),
+            (titles.sort_loop_through(entity_type.id), "errors.sort_title_loop"),
+        ] {
+            if let Some(property) = looping {
+                let message = naming(message, [property.label.as_str()]);
+                invalid!(format!("properties.{}.entity_type_id", property.position) => message);
+            }
         }
-        if saved.header || saved.formats {
+        if saved.titles || saved.formats {
             retitled.insert(entity_type.id);
         }
         if saved.formats {
@@ -225,6 +230,29 @@ pub async fn replace_header(entity_type: &mut EntityType, header: HeaderFields) 
         let titles = Titles::read().await?;
         if let Some(property) = titles.loop_through(entity_type.id) {
             entity_type.header.refuse_loop(property)?;
+        }
+
+        titles.refresh_types(&HashSet::from([entity_type.id])).await
+    })
+    .await
+}
+
+/// Replace what the lists of its entities sort by in the order of titles, as `item_types::replace_sort_title` does, then
+/// give their new place to those that are sorted by them. A sort title that would need itself is refused.
+pub async fn replace_sort_title(entity_type: &mut EntityType, lines: Vec<Vec<String>>) -> laravel::Result<()> {
+    db::transaction(async move |_| {
+        lock_with_others(entity_type).await?;
+        let properties = entity_type.properties().get().await?;
+        let sort_title = SortTitle::resolve(lines, &named(&properties))?;
+        update!(entity_type { sort_title }).await?;
+
+        let titles = Titles::read().await?;
+        if let Some((sort_title, property)) = entity_type
+            .sort_title
+            .as_ref()
+            .zip(titles.sort_loop_through(entity_type.id))
+        {
+            sort_title.refuse_loop(property)?;
         }
 
         titles.refresh_types(&HashSet::from([entity_type.id])).await

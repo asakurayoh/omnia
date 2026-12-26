@@ -138,7 +138,8 @@ simple, comme dans le titre d’une boîte de dialogue ou le journal d’activit
   propriétés facultatives, du plus complet au plus simple. Il omet les copies déjà présentes dans la liste et celles
   qui n’auraient pas de titre. Vous pouvez ensuite les modifier ou les supprimer.
 - **Ajouter un gabarit** ajoute un gabarit. Les boutons d’un gabarit le dupliquent ou le suppriment. Un type compte au
-  plus 100 gabarits : **Ajouter un gabarit** et **Générer les replis** s’arrêtent là.
+  plus 100 gabarits : **Ajouter un gabarit** et **Générer les replis** s’arrêtent là. Un gabarit laissé sans aucune
+  propriété est retiré quand vous enregistrez ou passez à l’étape suivante.
 - Glissez un gabarit par sa poignée pour réordonner la liste : Omnia essaie les gabarits de haut en bas.
 
 Une propriété obligatoire a toujours une valeur : un gabarit fait seulement de propriétés obligatoires peut donc
@@ -240,6 +241,45 @@ dont le type change reste où elle est, tout comme une propriété renommée ou 
 propriétés n’ordonne que **Propriétés disponibles**. Une propriété **Entité** dont le **Type** ou le **Type d’entité**
 change perd les champs choisis pour elle : la boîte de dialogue **Propriétés** vous prévient avant l’enregistrement.
 
+## Choisir ce qui trie les listes
+
+Quand quelqu’un trie une liste par **Titre**, les items suivent le titre que leur donne l’en-tête, puis leur sous-titre.
+Le titre qui se lit le mieux n’est pas toujours celui qui se trie le mieux : pour garder ensemble et en ordre les tomes
+d’une série, choisissez un titre de tri. Il sert seulement à trier : aucune carte ne l’affiche.
+
+1. Sur la carte du type, sélectionnez **Configurer**, puis **Titre de tri**.
+2. Sous **Trier par**, sélectionnez **Personnalisé**. La première fois, la liste contient les propriétés du titre et du
+   sous-titre du premier gabarit de l’en-tête, chacune sur sa ligne, sauf celles qui ne peuvent pas faire partie d’un
+   titre de tri.
+3. Sélectionnez le **+** d’une ligne pour y ajouter une propriété, ou **Ajouter une ligne**. Une propriété ne peut y
+   figurer qu’une fois, et un titre de tri compte au plus 100 lignes. Le × d’une propriété la retire de sa ligne, et la
+   corbeille supprime toute la ligne.
+4. Glissez les lignes par leur poignée pour les réordonner, et les propriétés dans leur ligne ou vers une autre. Au
+   clavier, allez à la poignée avec Tab, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis
+   appuyez sur Espace ou Entrée pour la déposer, ou sur Échap pour annuler.
+5. Sélectionnez **Enregistrer**. Les lignes sans propriété sont retirées, et les items déjà présents changent aussitôt
+   de place.
+
+La première ligne trie les items, et chacune des suivantes départage ceux qui sont encore égaux. Une ligne ne compte que
+si toutes ses propriétés ont une valeur; sinon, elle est ignorée. Par exemple, avec **Série** et **Tome** sur la
+première ligne, **Titre** sur la deuxième et **Année** sur la troisième :
+
+| Livre | Trié par |
+| --- | --- |
+| Avec une série et un tome | Série, tome, titre, année |
+| Avec une série sans tome, ou sans l’une ni l’autre | Titre, année |
+
+Pour garder un livre sans tome à côté de sa série, mettez **Série** et **Tome** sur deux lignes. Quand aucune ligne
+n’est complète, l’item suit son titre, puis son sous-titre.
+
+Vous pouvez utiliser les propriétés **Texte**, **Nombre**, **Date** et **Oui/Non**, même celles qui ne sont pas
+**Triables**, ainsi qu’une **Entité** sans **Plusieurs valeurs**. Une entité compte par le titre de tri de son propre
+type.
+
+Pour revenir à l’ordre habituel, sélectionnez **Titre, puis sous-titre**, puis **Enregistrer**. Si vous supprimez une
+propriété du titre de tri, ou la changez de sorte qu’elle ne convient plus, la boîte de dialogue **Propriétés** vous
+prévient, et l’enregistrement l’en retire.
+
 ## Modifier un type d’item
 
 Sur la carte du type, **Modifier** ouvre sa définition : noms, genre et slug. Renommer un type garde son slug : changez
@@ -253,6 +293,7 @@ Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dial
   d’items](#la-modifier-pour-tous-les-types).
 - **En-tête** : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête), puis sélectionnez
   **Enregistrer**.
+- **Titre de tri** : modifiez-le comme l’explique [Choisir ce qui trie les listes](#choisir-ce-qui-trie-les-listes).
 - **Disposition** : modifiez-la comme l’explique [Configurer la disposition de la
   carte](#configurer-la-disposition-de-la-carte), puis sélectionnez **Enregistrer**, qui reste indisponible tant que
   vous n’avez rien changé.
@@ -305,7 +346,7 @@ types qui l’utilisent.
 Ces éléments sont communs à tous les types : le libellé, le slug, le type, le type d’entité, **Plusieurs valeurs**, la
 valeur de chaque entité, le format, les longueurs, les limites et la précision, le choix **Filtrable**, le filtre par
 défaut, ainsi que le choix **Triable**. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés,
-son en-tête et sa carte.
+son en-tête, son titre de tri et sa carte.
 
 ### Créer une propriété partagée
 
@@ -348,9 +389,10 @@ s’appliquent aux items de tous ces types : quand l’un d’eux empêche le ch
 un nouveau **Type** qui ne peut pas faire partie d’un titre quand la propriété forme à elle seule le titre d’un gabarit,
 et nomme les types d’items dont l’en-tête a ce gabarit.
 
-Quand un nouveau **Type** ou **Type d’entité** ne convient plus aux en-têtes ou aux cartes de certains types d’items,
-une note les nomme avant que vous enregistriez. L’enregistrement retire alors la propriété de leurs en-têtes, ou les
-champs qu’ils affichent de chaque entité.
+Quand un nouveau **Type** ou **Type d’entité** ne convient plus aux en-têtes, aux titres de tri ou aux cartes de
+certains types d’items, ou quand vous cochez **Plusieurs valeurs** pour une propriété d’un titre de tri, une note les
+nomme avant que vous enregistriez. L’enregistrement retire alors la propriété des en-têtes et des titres de tri où elle
+ne convient plus, ou les champs qu’ils affichent de chaque entité.
 
 ### La retirer ou la supprimer
 
