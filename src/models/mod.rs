@@ -33,6 +33,7 @@ mod sort_order;
 mod sort_title;
 mod statistics;
 mod titles;
+mod type_rules;
 mod user;
 mod values;
 mod web_address;
@@ -65,7 +66,7 @@ pub use list_preference::{List, ListPreference};
 pub use merge::Merge;
 pub use property::{
     AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, PropertyUse, PropertyUsesOfType, RefusedChange,
-    SavedProperties, Slug, TypeProperty, changes_format, named, named_fields,
+    SavedProperties, SentProperties, Slug, TypeProperty, changes_format, named, named_fields,
 };
 pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};
@@ -77,6 +78,7 @@ pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};
 pub use sort_title::{SortTitle, SortTitles};
 pub use statistics::{Added, AddedFilters, Chart, FrequentEntities, PropertyChart};
 pub use titles::{StoredTitles, Titles};
+pub use type_rules::{RuleCondition, RuleKind, TypeRule, TypeRuleFields, TypeRules};
 pub use user::{Picture, Theme, User, UserFactory};
 pub use values::{
     PropertyValues, SentValues, ValueError, as_stored_now, entity_ids, is_empty, resolve_values, shown_values,

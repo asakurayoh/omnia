@@ -8,7 +8,7 @@ use app::actions::{assistant_reviews, items};
 use app::models::{
     AssistantReview, DatePrecision, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemLink, ItemType,
     ItemTypeProperty, LinkedItemTypes, PropertyKind, PropertyRules, PropertyValues, SentValues, SubtitlePosition,
-    TextFormat, User,
+    TextFormat, TypeRules, User,
 };
 use app::testing::{activities, call_tool, connected_assistant, enable_assistants, image_files, mcp};
 use base64::Engine;
@@ -725,6 +725,38 @@ async fn a_date_is_as_precise_as_its_property_asks(app: Application) -> laravel:
 
     let (_, text) = shelf.prepare(&app, book("1965-08")).await.expect("a review");
     assert!(text.contains("published 1965-08"), "{text}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_broken_rule_between_properties_is_explained(app: Application) -> laravel::Result<()> {
+    let mut shelf = Shelf::new().await?;
+    let [year, isbn] = [shelf.year.id, shelf.isbn.id];
+    let rules = json!([
+        { "rule": "at_least_one", "properties": [year, isbn] },
+        { "rule": "required_when", "property": year, "is": "filled", "properties": [isbn] },
+    ]);
+    let books = &mut shelf.books;
+    update!(books {
+        validation: Some(serde_json::from_value::<TypeRules>(rules)?)
+    })
+    .await?;
+    let add = |values: Value| json!({ "items": [{ "type": "books", "values": values }] });
+
+    for (values, reason) in [
+        (
+            json!({ "title": "Dune" }),
+            "Values: at least one of these needs a value: Year, ISBN.",
+        ),
+        (
+            json!({ "title": "Dune", "year": 1965 }),
+            "ISBN (`isbn`): a value is required when Year has one.",
+        ),
+    ] {
+        let refused = shelf.prepare(&app, add(values)).await.expect_err("a refusal");
+        assert!(refused.contains(reason), "{refused}");
+    }
 
     Ok(())
 }

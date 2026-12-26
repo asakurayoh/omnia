@@ -56,7 +56,12 @@ export function FormDialogContent({
 }
 
 export function FormDialogBody({ children }: { children: ReactNode }) {
-    return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5">{children}</div>;
+    // What is scrolled into view keeps the same margin as at the ends.
+    return (
+        <div className="flex min-h-0 flex-1 scroll-py-4 flex-col gap-4 overflow-y-auto px-3 py-4 sm:px-5">
+            {children}
+        </div>
+    );
 }
 
 /**

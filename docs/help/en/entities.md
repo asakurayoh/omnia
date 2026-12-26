@@ -74,8 +74,9 @@ you see.
 1. Select the button that adds one, like **Add an author**. It is at the right of the page’s title, or in the middle of
    the page when the list is empty.
 2. Fill in the form. It has one field per property of the type; a field with a `*` after its label needs a value. The
-   fields are those of an item: see [Fill in the fields](my-collection.md#fill-in-the-fields). When the administrators
-   allow it for the type, the form also has a place for [an image](#add-an-image).
+   fields are those of an item: see [Fill in the fields](my-collection.md#fill-in-the-fields). Some can [depend on each
+   other](my-collection.md#when-fields-depend-on-each-other), like a name or a pseudonym. When the administrators allow
+   it for the type, the form also has a place for [an image](#add-an-image).
 3. Select **Add**.
 
 A message confirms it, like “Author **Frank Herbert** added.”, and the list opens on the page that holds the new entity.

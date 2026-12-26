@@ -13,7 +13,8 @@ use crate::actions::activity_log::{self, Entry};
 use crate::actions::images;
 use crate::models::{
     AcceptedDeletion, Entity, EntityLayoutFields, EntityType, EntityTypeProperty, FieldChoices, Gender, HeaderFields,
-    ItemType, ItemTypeProperty, LogName, PropertyFields, SharedProperty, SortTitle, Titles, named, named_fields,
+    ItemType, ItemTypeProperty, LogName, SentProperties, SharedProperty, SortTitle, Titles, TypeRules, named,
+    named_fields,
 };
 use crate::support::messages::naming;
 
@@ -31,7 +32,7 @@ pub async fn create(
     names: Names,
     allows_image: bool,
     has_page: bool,
-    properties: Vec<PropertyFields>,
+    mut properties: SentProperties,
     header: HeaderFields,
     layout: Option<EntityLayoutFields>,
 ) -> laravel::Result<EntityType> {
@@ -39,15 +40,20 @@ pub async fn create(
 
     // The header and the layout name their properties by id: the new properties get theirs now, so the type is
     // created with them.
-    let ids: Vec<Ulid> = properties.iter().map(|_| str::ulid()).collect();
+    let ids: Vec<Ulid> = properties.fields.iter().map(|_| str::ulid()).collect();
 
     db::transaction(async move |_| {
-        let named = named_fields(&properties, &ids);
+        let named = named_fields(&properties.fields, &ids);
         let choices = FieldChoices::linked_by(&named).await?;
         // Its title can't need itself: no type links to this one yet.
         let header = header.resolve(&named, &choices)?;
         let layout = match layout {
             Some(layout) => layout.resolve(&named, &choices)?,
+            None => None,
+        };
+        // They come with the type: saving its properties finds them already there.
+        let validation = match properties.validation.take() {
+            Some(rules) => TypeRules::resolve(rules, &named)?,
             None => None,
         };
         let mut entity_type = create!(EntityType {
@@ -60,6 +66,7 @@ pub async fn create(
             position,
             header,
             layout,
+            validation,
         })
         .await?;
         entity_type.save_properties(properties, ids, &[], &[]).await?;
@@ -128,7 +135,7 @@ pub async fn update(
 /// `remove_fields`. The entities, and the items, get the titles that all this makes.
 pub async fn replace_properties(
     entity_type: &mut EntityType,
-    properties: Vec<PropertyFields>,
+    properties: SentProperties,
     delete_values: &[AcceptedDeletion],
     delete_images: &[AcceptedDeletion],
     remove_fields: &[Ulid],

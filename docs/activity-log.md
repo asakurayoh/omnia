@@ -24,9 +24,9 @@ Each entry belongs to a log, one of the page's [filters](#the-filters) (`LogName
 | `security` | `assistant_connected`, `assistant_disconnected` | A user connects or disconnects an [AI assistant](mcp.md), or Omnia ends its access, but for a change of email; `name` and `can_write`, and a `reason` when the user didn't ask: `token_reused` or `unused`, the latter by **[Console]** with the name of its `user` | `actions::assistants` |
 | `users` | `updated` | A user is renamed, chooses another [theme](profile.md#the-theme) or [picture](profile.md#the-picture), or changes the visible area of their image, or their Google account is linked | `User` model events; `actions::profile_pictures` for the picture |
 | `settings` | `updated` | The language, the Google client or whether [AI assistants](mcp.md) are enabled changes | `Setting` model events; `actions::google_credentials::forget` when Google is turned off |
-| `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header, its sort title and its card layout too | `ItemType` and `ItemTypeProperty` model events |
+| `item_types` | `created`, `updated`, `deleted` | A type or a property is created, changed or deleted, a type's properties included; a type's `updated` entry covers its header, its sort title, its card layout and its validation rules too | `ItemType` and `ItemTypeProperty` model events |
 | `item_types` | `shared_property_added`, `shared_property_removed` | A [shared property](item-types.md#shared-properties) is added to a type or removed from it; the entry is about the type. A property of a type that becomes shared has an `updated` entry instead | `ItemTypeProperty` model events, renamed by `before_activity_logged` |
-| `item_types` | `created`, `updated`, `deleted`, `unshared` | A shared property is created, changed for every type, deleted or no longer shared; the types get no entry of their own, unless the change takes something out of their header, their sort title or their card (`updated`) | `SharedProperty` model events for `created` and `deleted`; `actions::shared_properties` |
+| `item_types` | `created`, `updated`, `deleted`, `unshared` | A shared property is created, changed for every type, deleted or no longer shared; the types get no entry of their own, unless the change takes something out of their header, their sort title, their card or their validation rules (`updated`) | `SharedProperty` model events for `created` and `deleted`; `actions::shared_properties` |
 | `item_types` | `reordered`, `properties_reordered` | The types, or a type's properties, get a new order | `actions::item_types` |
 | `entity_types` | The same events as `item_types`, except those of shared properties | The same changes, to [entity types](entity-types.md) | `EntityType` and `EntityTypeProperty` model events; `actions::entity_types` for the new orders and for a change of the definition |
 | `items` | `created`, `updated`, `deleted` | A user adds, edits or deletes an [item](items.md) of their collection; only its `values` are logged, and whether its image was added, replaced or removed | `actions::items` |
@@ -192,11 +192,11 @@ components of `resources/js/components/activity-log/`:
   images (`GalleryChange`): “2 images added, 1 removed”. The links to other items compare like a list of entities, by
   the titles they had.
 - **An added item or entity** also shows the values it starts with. A deleted one shows none.
-- **Muted lines** give the rest: the IP address, “Header changed” or “Sort title changed”, the number of items deleted
-  with a type, the numbers of items and entities changed by a merge, or what a property that [links to
-  entities](item-types.md#properties-that-link-to-entities) or [to items](item-types.md#properties-that-link-to-items),
-  or that has [rules](item-types.md#rules), was, once added or deleted. A number or a date whose [default
-  filter](item-types.md#default-filter) is **Between** says so then too, and
+- **Muted lines** give the rest: the IP address, “Header changed”, “Sort title changed” or “Validation rules changed”,
+  the number of items deleted with a type, the numbers of items and entities changed by a merge, or what a property that
+  [links to entities](item-types.md#properties-that-link-to-entities) or [to
+  items](item-types.md#properties-that-link-to-items), or that has [rules](item-types.md#rules), was, once added or
+  deleted. A number or a date whose [default filter](item-types.md#default-filter) is **Between** says so then too, and
   so does a [sortable](item-types.md#sortable) property, or a property that is [filterable](item-types.md#filterable),
   or not, unlike others of its kind. A property that is no longer shared names the types that kept it. A change made by
   an AI assistant says “Through Claude”.

@@ -3,7 +3,8 @@
 An item type is a kind of item an administrator defines, like books, DVDs, vinyls or figurines: its names, the
 properties every item of that type will have, its [header](#header), which properties make an item's title and
 subtitle, its [sort title](#sort-title), what the lists sort by when it isn't these two, and its [card
-layout](#card-layout), which properties an item's card shows under the header, and where. Users then add
+layout](#card-layout), which properties an item's card shows under the header, and where, and its [validation
+rules](#validation-rules), what the properties require of each other. Users then add
 [items](items.md) of these types to their collection.
 
 [Entity types](entity-types.md) share most of these rules and of this code.
@@ -22,6 +23,7 @@ layout](#card-layout), which properties an item's card shows under the header, a
 | `header` | JSON, required, set when the type is created: its [header](#header) |
 | `sort_title` | JSON, nullable: its [sort title](#sort-title). `NULL` for the title, then the subtitle |
 | `layout` | JSON, nullable: its [card layout](#card-layout). `NULL` when nothing is placed |
+| `validation` | JSON, nullable: its [validation rules](#validation-rules), what its properties require of each other. `NULL` without any |
 
 `header` has no default, and existing rows get no backfill, since there is no production data: a development database
 that already has item types needs `ddev laravel migrate:fresh --seed`. `layout` is nullable, without a default: a type
@@ -117,7 +119,8 @@ Each change shows a toast, except reordering: the cards move at once, before the
    [Precognition](https://laravel.com/rust/docs/0.x/validation#precognition) (`POST /item-types` is
    `precognitive()`), so a taken slug shows before the second step.
 2. **Properties**: at least one (`errors.properties_required`). Each property opens in a second dialog over the first,
-   and the list reorders by dragging. [Entity](#properties-that-link-to-entities) properties have more fields.
+   and the list reorders by dragging. [Entity](#properties-that-link-to-entities) properties have more fields. A row
+   under the list opens the [validation rules](#validation-rules).
 3. **Header**: the [templates](#header) and the subtitle position, prefilled with the
    [default](#default-and-generate-fallbacks), so the step works without a change. Its button to the next step checks
    that each template has a title.
@@ -131,9 +134,10 @@ are fine.
 `src/actions/item_types.rs`). The header and the layout in the request name their properties by slug, since new
 properties have no id yet. The action gives each new property its ULID up front, resolves the header's and the layout's
 slugs to those ids, inserts the type with its final header and layout, then saves the properties with those ids, so the
-`created` entry of the activity log holds the real ones. `layout` is optional in `StoreItemType`: left out, the type
-has none. When the server refuses the request, the wizard goes back to the step of the first error: the definition,
-the properties, or the header.
+`created` entry of the activity log holds the real ones. `layout` is optional in `StoreItemType`: left out, the type has
+none. So are the [validation rules](#validation-rules), in `validation`, named and resolved the same way. When the
+server refuses the request, the wizard goes back to the step of the first error: the definition, the properties with
+their rules, or the header.
 
 Going back to step 2 saves nothing, so step 3 keeps its templates when it comes back: it drops the properties that were
 removed or are no longer [eligible](#eligible-properties), then the templates left with an empty title, and falls back
@@ -382,8 +386,9 @@ deleted, one by one so that the [activity log](activity-log.md) records each. An
 so are two properties with the same slug. Properties can swap their slugs in one save: the unique constraint on
 `(item_type_id, slug)` is `DEFERRABLE INITIALLY DEFERRED`, so PostgreSQL checks it at commit. Deleting a property, or
 changing its kind, is refused while items use it (see [when items use a property](#when-items-use-a-property)), and
-otherwise can change the header and the sort title, or refuse the save (see [when properties
-change](#when-properties-change)).
+otherwise can change the header, the sort title and the [validation rules](#when-the-properties-of-a-rule-change), or
+refuse the save (see [when properties change](#when-properties-change)). The same request holds the [validation
+rules](#saving-them).
 
 Saving the header sends `{ "header": … }` to `PUT /item-types/{item_type}/header`, with properties named by slug,
 as at creation. `item_type_headers::update` (`ItemTypePolicy::manage`) calls `item_types::replace_header`, which
@@ -469,6 +474,83 @@ The values and the images go in the transaction that saves the properties (`Prop
 (`values_deleted`). A shared gallery loses only the images of the type it's removed from.
 
 Its kind can't change while an item has an image in it.
+
+## Validation rules
+
+The [rules of a property](#rules) limit its own values. The validation rules of a type say what its properties require
+of each other. `item_types.validation` and `entity_types.validation` are JSON (`jsonb`), a `TypeRules`
+(`src/models/type_rules.rs`): a list of rules, whose properties are named by id.
+
+```json
+[
+    { "rule": "at_least_one", "properties": ["01J…", "01J…"] },
+    { "rule": "required_when", "property": "01J…", "is": "filled", "properties": ["01J…"] },
+    { "rule": "in_order", "properties": ["01J…", "01J…"] }
+]
+```
+
+| `rule` | In the dialog | What it asks |
+| --- | --- | --- |
+| `at_least_one` | **At least one** | One or more of `properties` have a value |
+| `required_when` | **Required when** | All of `properties` have a value while `property` meets the condition `is`: `filled`, `empty` or, for a `boolean` only, `yes` or `no` |
+| `at_most_one` | **At most one** | No more than one of `properties` has a value |
+| `in_order` | **In order** | The first of two `number` properties isn't above the second. Equal, or one left empty, is fine |
+
+- **Having a value** is what **Required** means by it (`is_empty`, in `src/models/values.rs`): `0` and `false` are
+  values, and so is a gallery with an image, or a date with only its year. A blank text and an empty list aren't.
+- **Every kind fits but `item`,** not even as a condition: deleting an item removes the links to it, so another item
+  would break a rule without being edited. A new kind decides it in `PropertyKind::fits_type_rule`, and in
+  `fitsTypeRule` for the page.
+- **The rules belong to each type,** like `required`, even when they name a [shared property](#shared-properties): only
+  the property is shared.
+- **A new rule changes no value.** What breaks it stays until the next save of its item or entity.
+- **The server and the page both have the rules,** `TypeRules::errors` and `typeRuleErrors`
+  (`resources/js/lib/type-rules.ts`). Both run the cases of `tests/fixtures/type-rules.json`: add yours there when you
+  change one.
+
+[Items](items.md#rules-between-properties) says how a form applies them.
+
+### Saving them
+
+They have no route of their own: `validation`, beside `properties`, is in the request that replaces the properties and
+in the one that creates a type. It names the properties by slug, so a property and a rule that uses it can be new
+together. Left out, an existing type keeps its rules; an empty list removes them. `save_properties` resolves them
+against the properties once these are saved, in the same transaction, so an error in either saves nothing:
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| Less than two properties for `at_least_one` or `at_most_one` | `validation.{i}.properties` | `errors.rule_two_properties` |
+| None for `required_when` | The same | `errors.rule_one_property` |
+| Anything but two different ones for `in_order` | The same | `errors.rule_two_numbers` |
+| An unknown property, one that doesn't fit, one twice, or that of the condition among those it requires | The same | `errors.invalid` |
+| No property for the condition | `validation.{i}.property` | `errors.required` |
+| A property that the condition doesn't fit | The same | `errors.invalid` |
+| The same rule twice, whatever the order of its properties, but for `in_order` | `validation.{i}` | `errors.rule_exists` |
+| More than 100 rules | `validation` | `errors.invalid` |
+
+### The dialogs
+
+`TypeRules` (`resources/js/components/types/type-rules.tsx`) is the row under the properties, in the Properties dialog
+as in the wizard, once there is a property. It opens the list of the rules, and `RuleDialog` one of them, with the
+checks above. The form of the properties holds the rules (`RuleDraft`), named by the keys of the properties' rows, so
+they survive a renamed slug, and sends them with `ruleFields`. `ruleText` and `RuleSentence` (`rule-sentence.tsx`) write
+a rule as a sentence. In French, none of them agrees with a label, whose gender is unknown.
+
+### When the properties of a rule change
+
+A property that is deleted, or whose new kind no longer fits, leaves the rules when the properties are saved, in the
+same update as the header's (`TypeRules::keeping`). A rule left with too few properties goes, and so does one whose
+condition no longer has its property, or that became the same as another. Nothing is refused. A shared property does the
+same in every type that uses it, and starting or stopping the sharing changes no rule, since the property keeps its id.
+
+The page does the same (`keptRules`): the row and the list show what saving keeps. The notice under the list says what
+it takes away, and the dialog of a shared property names the types whose rules it leaves (`typesLosingRules`). A
+property that was never saved takes its rules with it at once.
+
+### Activity log
+
+`validation` is in the `log_only` of both types: a change is an `updated` entry of the type, shown as “Validation rules
+changed” (`activity.validation_changed`).
 
 ## Filterable
 
@@ -581,7 +663,8 @@ that uses it. Its messages name the types that refuse:
 The dialog refuses a precision first, as [for a type's own properties](#when-items-use-a-property), with the number of
 items of every type.
 
-What no longer fits leaves the headers, the sort titles and the cards, as when a type's own [properties
+What no longer fits leaves the headers, the sort titles, the cards and the [validation
+rules](#when-the-properties-of-a-rule-change), as when a type's own [properties
 change](#when-properties-change); the dialog gives notice first. A change that would [delete the values of
 entities](#deleting-the-values) is refused on `link_values`, with the number of items of every type, unless the request
 accepts at least as many, like `"delete_values": 3`.

@@ -90,6 +90,20 @@ Each field depends on the type of its property:
 A property can also ask for a certain length, or for a number within limits, like a year between 1450 and 2100. An ISBN
 or a barcode can be written with or without spaces and hyphens: Omnia shows it its own way.
 
+### When fields depend on each other
+
+Administrators can tie several properties together, like a book that needs a title or a series. The `*` then follows
+what you fill in: **Title** and **Series** both have it while they are empty, and lose it once one of them has a value.
+Another field can get it because of a choice you made, like a rating once **Read** is **Yes**.
+
+When you save and something is missing or doesn’t match, the form goes to the first error:
+
+- a message under a field, like “Required when Read is Yes.”, is about that field alone;
+- a message in the red box at the top, like “Enter a value for Title or Series.”, is about several fields, which are red
+  too. Changing one of them clears the message.
+
+`0` and **No** count as a value. **Not set** doesn’t.
+
 ### Choose a date
 
 You don’t need the whole date: a year is enough, or a month and its year.
@@ -120,8 +134,8 @@ A **Link** property has two fields, one beside the other, or one under the other
 
 ### Correct a value that is refused
 
-When a value is refused, the reason shows under its field, or under its row in a list of entities. Correct the value,
-then save again.
+When a value is refused, the reason shows under its field, or under its row in a list of entities. When it’s about
+[several fields](#when-fields-depend-on-each-other), it’s at the top of the form. Correct the value, then save again.
 
 An ISBN or a barcode is refused when it doesn’t have the right number of digits, or when its last digit doesn’t match
 the others, which is often a typing mistake. If it’s really what is printed on your item, check **Save despite this
@@ -522,5 +536,7 @@ items [linked to them](#link-an-item-to-others) lose their link: Omnia says how 
 ### When nothing changes
 
 Either every item changes or none does. When a value is refused, correct it as in [the form of an
-item](#correct-a-value-that-is-refused). When one of the items no longer exists, it leaves the selection: try again with
+item](#correct-a-value-that-is-refused). When one of the items, once changed, has [fields that don’t go
+together](#when-fields-depend-on-each-other), even since before, a message names the rule: edit that item in its own
+form, or remove it from the selection. When one of the items no longer exists, it leaves the selection: try again with
 the others.

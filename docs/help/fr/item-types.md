@@ -30,7 +30,9 @@ Pour savoir à quoi servent les types et les propriétés, voir [Types d’items
    **Date** peut toujours être une année, un mois ou un jour. Les champs sont décrits dans [Types de
    propriétés](property-kinds.md). Glissez les propriétés par leur poignée pour les ordonner. **Ajouter une propriété
    partagée** apparaît quand il y en a une à ajouter : voir [Partager une propriété entre des types
-   d’items](#partager-une-propriété-entre-des-types-ditems).
+   d’items](#partager-une-propriété-entre-des-types-ditems). **Règles de validation**, sous la liste, sert à ce que les
+   propriétés exigent les unes des autres : voir [Faire dépendre des propriétés les unes des
+   autres](#faire-dépendre-des-propriétés-les-unes-des-autres).
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les items de ce type s’afficheront. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -46,6 +48,50 @@ L’en-tête retire aussi les [champs choisis pour une entité](#choisir-ce-qui-
 mène plus au même **Type d’entité**, tout comme la disposition de la carte. Celle-ci garde les propriétés là où vous les
 avez placées, même renommées : une propriété retirée quitte la carte, et une propriété ajoutée va dans **Propriétés
 disponibles**.
+
+## Faire dépendre des propriétés les unes des autres
+
+**Obligatoire** exige une propriété à elle seule. Une **règle de validation** en lie plusieurs, comme un livre qui doit
+avoir un titre ou une série, ou un tome obligatoire dès que la série est remplie.
+
+1. Sur la carte du type, sélectionnez **Configurer**, puis **Propriétés**. Quand vous créez un type, vous y êtes à la
+   deuxième étape.
+2. Sous la liste, sélectionnez **Règles de validation**. Le nombre à côté indique combien le type en a, ou **Aucune**.
+3. Sélectionnez **Ajouter une règle**, puis choisissez la **Règle** :
+
+   | Règle | Ce qu’elle exige | Exemple |
+   | --- | --- | --- |
+   | **Au moins une** | Une ou plusieurs des propriétés cochées ont une valeur | Un titre ou une série |
+   | **Obligatoire quand** | Les propriétés cochées ont une valeur quand une autre remplit une condition | Le tome, quand la série a une valeur |
+   | **Au plus une** | Pas plus d’une des propriétés cochées a une valeur | Un éditeur ou une note « autoédité », jamais les deux |
+   | **En ordre** | Un **Nombre** n’en dépasse pas un autre. Ils peuvent être égaux, ou rester vides | Le nombre minimal de joueurs ne dépasse pas le maximal |
+
+4. Remplissez le reste. Pour **Obligatoire quand**, choisissez la propriété sous **Quand**, puis sa **Condition** : **A
+   une valeur** ou **N’a aucune valeur** et, pour un **Oui/Non**, **Est à Oui** ou **Est à Non**. La règle s’affiche en
+   une phrase sous les champs.
+5. Sélectionnez **Ajouter**. Dans la liste, le crayon modifie une règle et la corbeille la supprime. Un type a au plus
+   100 règles.
+6. Fermez la liste, puis sélectionnez **Enregistrer** dans **Propriétés** : les règles sont enregistrées avec les
+   propriétés, et **Annuler** abandonne aussi leurs changements.
+
+Ce qui compte comme une valeur :
+
+- `0` et **Non** en sont une. Un **Oui/Non** laissé à **Non défini** n’en a pas.
+- Une **Galerie** a une valeur dès qu’elle a une image, et une **Date** dès qu’elle a une année.
+- Un **Item** ne peut pas faire partie d’une règle, car supprimer un item retire les liens qui y mènent.
+
+Une nouvelle règle ne change aucun item. Celui qui ne la respecte pas reste tel quel jusqu’à ce que quelqu’un
+l’enregistre de nouveau : il faut alors le corriger. [Remplir les
+champs](my-collection.md#quand-des-champs-dépendent-les-uns-des-autres) montre ce que voient les utilisateurs.
+
+Une propriété que vous supprimez, ou dont vous changez le **Type** pour un autre qui ne convient pas à une règle, quitte
+les règles qui la nomment. Une règle à qui il reste trop peu de propriétés est supprimée, comme une règle **Obligatoire
+quand** dont la propriété sous **Quand** a disparu ou ne convient plus à sa condition. La boîte de dialogue
+**Propriétés** vous prévient avant l’enregistrement.
+
+**Si le titre n’est plus obligatoire,** l’en-tête a besoin d’un gabarit pour chaque propriété qui peut le remplacer :
+avec « un titre ou une série », un gabarit dont le titre est **Titre**, puis un autre dont le titre est **Série**.
+Sinon, un livre qui n’a qu’une série s’affiche comme « Livre sans titre ».
 
 ## Configurer l’en-tête
 
@@ -293,8 +339,9 @@ fonctionnent plus.
 
 Le menu **Configurer** de la carte ouvre le reste, chacun dans sa boîte de dialogue :
 
-- **Propriétés** : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, puis sélectionnez **Enregistrer**. Rien
-  ne change tant que vous n’enregistrez pas, sauf ce que vous modifiez dans une propriété [partagée avec d’autres types
+- **Propriétés** : ajoutez-en, modifiez-les, supprimez-les ou réordonnez-les, ou changez leurs [règles de
+  validation](#faire-dépendre-des-propriétés-les-unes-des-autres), puis sélectionnez **Enregistrer**. Rien ne change
+  tant que vous n’enregistrez pas, sauf ce que vous modifiez dans une propriété [partagée avec d’autres types
   d’items](#la-modifier-pour-tous-les-types).
 - **En-tête** : modifiez-le comme l’explique [Configurer l’en-tête](#configurer-len-tête), puis sélectionnez
   **Enregistrer**.
@@ -371,7 +418,7 @@ Ces éléments sont communs à tous les types : le libellé, le slug, le type, l
 choix **Bidirectionnelle** et le libellé dans l’autre sens, **Plusieurs valeurs**, la valeur de chaque entité, le
 format, les longueurs, les limites et la précision, le choix **Filtrable**, le filtre par défaut, ainsi que le choix
 **Triable**. Chaque type garde son propre choix **Obligatoire**, l’ordre de ses propriétés, son en-tête, son titre de
-tri et sa carte.
+tri, sa carte et ses [règles de validation](#faire-dépendre-des-propriétés-les-unes-des-autres).
 
 ### Créer une propriété partagée
 
@@ -417,7 +464,10 @@ et nomme les types d’items dont l’en-tête a ce gabarit.
 Quand un nouveau **Type** ou **Type d’entité** ne convient plus aux en-têtes, aux titres de tri ou aux cartes de
 certains types d’items, ou quand vous cochez **Plusieurs valeurs** pour une propriété d’un titre de tri, une note les
 nomme avant que vous enregistriez. L’enregistrement retire alors la propriété des en-têtes et des titres de tri où elle
-ne convient plus, ou les champs qu’ils affichent de chaque entité.
+ne convient plus, ou les champs qu’ils affichent de chaque entité. Les [règles de
+validation](#faire-dépendre-des-propriétés-les-unes-des-autres) sont propres à chaque type, comme **Obligatoire**. La
+note nomme aussi les types dont les règles n’acceptent pas le nouveau **Type** : l’enregistrement en retire la
+propriété, ou les supprime.
 
 ### La retirer ou la supprimer
 

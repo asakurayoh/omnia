@@ -80,7 +80,7 @@ application's context, so its handler passes the call to the request, which runs
 
 | Tool | What | Needs |
 | --- | --- | --- |
-| `list_types` | The item types and entity types, with their properties and rules | – |
+| `list_types` | The item types and entity types, with their properties and the rules of each, but not those between properties, which a refusal explains | – |
 | `search_items` | The user's items, 30 a page, with the exact total | – |
 | `read_item` | One of them. Someone else's answers as if it didn't exist | – |
 | `search_entities` | The entities of a type, 30 a page | – |
@@ -104,7 +104,7 @@ most. No tool deletes anything, edits an entity, or removes an image. A [gallery
 number of its images, and is refused in a change: its images are sent one by one before the form that saves them. The
 [links to other items](items.md#links-to-other-items) don't show, and are refused too, or a review would save what it
 doesn't say. So a type where one of these two is required takes nothing new from an assistant, nor an edit of an item
-where it's empty.
+where it's empty. A [validation rule](item-types.md#validation-rules) that requires an empty gallery refuses both too.
 
 **Preparing** makes the changes for real, with the actions of the forms (`items::create`, `items::update`,
 `entities::create`), in a transaction that it always rolls back. So nothing that a form refuses gets through, and the

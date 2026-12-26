@@ -28,7 +28,9 @@ are for, see [Item types, properties and items](concepts.md).
    you are creating, or add the property once it’s created. A **Text** can ask for an ISBN or a barcode, a **Number**
    can have limits, and a **Date** can always be a year, a month or a day. The fields are described in [Property
    types](property-kinds.md). Drag the properties by their grip to order them. **Add a shared property** shows when
-   there is one to add: see [Share a property between item types](#share-a-property-between-item-types).
+   there is one to add: see [Share a property between item types](#share-a-property-between-item-types). **Validation
+   rules**, under the list, is for what the properties require of each other: see [Make properties depend on each
+   other](#make-properties-depend-on-each-other).
 5. Select **Header →**.
 6. Check how items of this type will show. Omnia suggests a header that suits most types; change it if needed, as
    described in [Set up the header](#set-up-the-header).
@@ -43,6 +45,46 @@ If you go back to **Properties** and remove a property, or change its type to **
 drops the [fields chosen for an entity](#choose-what-shows-of-an-entity) when the property no longer links to the same
 **Entity type**, and so does the card layout. The card layout keeps its properties where you put them, even renamed: a
 property you remove leaves the card, and a property you add goes to **Available properties**.
+
+## Make properties depend on each other
+
+**Required** asks for a property on its own. A **validation rule** ties several together, like a book that needs a title
+or a series, or a volume that is required once the series is filled in.
+
+1. On the type’s card, select **Configure**, then **Properties**. When you create a type, you are there at the second
+   step.
+2. Under the list, select **Validation rules**. Its number says how many the type has, or **None**.
+3. Select **Add a rule**, then choose the **Rule**:
+
+   | Rule | What it asks | Example |
+   | --- | --- | --- |
+   | **At least one** | One or more of the properties you check have a value | A title or a series |
+   | **Required when** | The properties you check have a value when another one meets a condition | The volume, when the series has a value |
+   | **At most one** | No more than one of the properties you check has a value | A publisher or a “self-published” note, never both |
+   | **In order** | A **Number** is not above another one. They can be equal, or left empty | The minimum number of players is not above the maximum |
+
+4. Fill in the rest. For **Required when**, choose the property under **When**, then its **Condition**: **Has a value**
+   or **Has no value** and, for a **Yes/No**, **Is Yes** or **Is No**. The rule shows as a sentence under the fields.
+5. Select **Add**. In the list, the pencil edits a rule and the bin deletes it. A type holds up to 100 rules.
+6. Close the list, then select **Save** in **Properties**: the rules are saved with the properties, and **Cancel** drops
+   their changes too.
+
+What counts as a value:
+
+- `0` and **No** do. A **Yes/No** left on **Not set** doesn’t.
+- A **Gallery** has a value once it has an image, and a **Date** as soon as it has a year.
+- An **Item** can’t be in a rule, since deleting an item removes the links to it.
+
+A new rule changes no item. One that breaks it stays as it is until someone saves it again, and must then be corrected.
+[Fill in the fields](my-collection.md#when-fields-depend-on-each-other) shows what users see.
+
+When you delete a property, or change its **Type** to one that a rule can’t use, it leaves the rules that name it. A
+rule left with too few properties is deleted, and so is a **Required when** whose property under **When** is gone or no
+longer fits its condition. The **Properties** dialog says so before you save.
+
+**If the title is no longer required,** the header needs a template for each property that can stand in for it: with “a
+title or a series”, one whose title is **Title**, then one whose title is **Series**. Otherwise, a book with only a
+series shows as “Untitled book”.
 
 ## Set up the header
 
@@ -270,7 +312,8 @@ slug yourself if needed. A new slug changes the address of the type’s page: li
 
 The card’s **Configure** menu opens the rest, each in its own dialog:
 
-- **Properties**: add, edit, delete or reorder them, then select **Save**. Nothing changes until you save, except what
+- **Properties**: add, edit, delete or reorder them, or change their [validation
+  rules](#make-properties-depend-on-each-other), then select **Save**. Nothing changes until you save, except what
   you change in a property [shared with other item types](#change-it-for-every-type).
 - **Header**: change it as described in [Set up the header](#set-up-the-header), then select **Save**.
 - **Sort title**: change it as described in [Choose what the lists sort by](#choose-what-the-lists-sort-by).
@@ -340,7 +383,7 @@ change of its label or its limits then applies to every type that uses it.
 These are the same for every type: the label, the slug, the type, the entity type or the item types, **Two-way** and the
 label the other way, **Several values**, the value of each entity, the format, lengths, limits and precision,
 **Filterable**, the default filter, and **Sortable**. Each type keeps its own **Required**, the order of its properties,
-its header, its sort title and its card.
+its header, its sort title, its card and its [validation rules](#make-properties-depend-on-each-other).
 
 ### Create a shared property
 
@@ -381,7 +424,8 @@ when the property is the whole title of a template, and names the item types who
 When a new **Type** or **Entity type** no longer fits the headers, the sort titles or the cards of some item types, or
 when you check **Several values** for a property of a sort title, a note names them before you save. Saving then removes
 the property from the headers and the sort titles where it no longer fits, or removes the fields they show of each
-entity.
+entity. The [validation rules](#make-properties-depend-on-each-other) belong to each type, like **Required**. The note
+also names the types whose rules a new **Type** no longer fits: saving takes the property out of them, or deletes them.
 
 ### Remove it or delete it
 

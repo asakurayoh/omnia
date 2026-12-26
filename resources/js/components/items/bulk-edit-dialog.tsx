@@ -5,6 +5,7 @@ import { Choices } from '@/components/filters/filter-select';
 import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/components/form-dialog';
 import { countForm, countText } from '@/components/items/item-title';
 import { useValueFields, ValueField } from '@/components/items/value-field';
+import { ruleText } from '@/components/types/rule-sentence';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -122,6 +123,15 @@ function BulkEditForm({
         start(next);
     };
 
+    /** The sentence of a rule that one of the items would break, from the field of its error: its type and its place. */
+    const brokenRule = (field = ''): string | undefined => {
+        const [, typeId, position] = field.match(/^rules\.(\w+)\.(\d+)$/) ?? [];
+        const type = types.find(({ id }) => id === typeId);
+        const rule = type?.validation?.[Number(position)];
+
+        return rule && ruleText(rule, (id) => type?.properties.find((one) => one.id === id)?.label ?? '', t);
+    };
+
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const { elements } = formElement.current!;
@@ -160,6 +170,12 @@ function BulkEditForm({
             onError: (errors: Record<string, string>) => {
                 // Those of the value show under it. An emptied one has no field.
                 const [field, message] = Object.entries(errors)[0] ?? [];
+                const broken = brokenRule(field);
+                if (broken) {
+                    toast.error(t('selection.breaks_rule', { rule: broken }));
+                    shake();
+                    return;
+                }
                 if (isEmptying || !field?.startsWith('values.')) toast.error(t.message(message));
                 shake();
             },

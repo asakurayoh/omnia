@@ -48,7 +48,7 @@ import {
 } from '@/lib/property-filters';
 import { type LimitName, type RulesDraft, rulesDraftOf, rulesErrors, rulesOf, sameRules } from '@/lib/property-rules';
 import { isPrecisionField, type PrecisionField, sharedErrors, type SharedRefusal } from '@/lib/property-errors';
-import { propertiesUsing, sharedPartOf, typesLosingDisplay } from '@/lib/shared-properties';
+import { propertiesUsing, sharedPartOf, typesLosingDisplay, typesLosingRules } from '@/lib/shared-properties';
 import { slug } from '@/lib/slug';
 import { bodyContainer } from '@/lib/utils';
 import type { LinkedItemTypes, LinkValue, LinkValueKind, NumberFilter, PropertyDraft, PropertyKind } from '@/types';
@@ -292,6 +292,8 @@ function PropertyForm({
               fieldChoices(links?.entityTypes),
           )
         : [];
+
+    const losingRules = sharedId ? typesLosingRules(sharing?.itemTypes ?? [], sharedId, sharedPartOf(submitted)) : [];
 
     const saveShared = (accepted = 0) => {
         const path = '/item-types/shared-properties';
@@ -571,13 +573,24 @@ function PropertyForm({
                                 onStopped={() => onSubmit({ ...property, shared_property_id: null })}
                             />
                         )}
-                        {losingDisplay.length > 0 && (
+                        {(losingDisplay.length > 0 || losingRules.length > 0) && (
                             <Alert>
                                 <InfoIcon />
                                 <AlertDescription>
-                                    {t('shared_properties.display_notice', {
-                                        names: t.list(losingDisplay.map(({ plural }) => plural)),
-                                    })}
+                                    {losingDisplay.length > 0 && (
+                                        <p>
+                                            {t('shared_properties.display_notice', {
+                                                names: t.list(losingDisplay.map(({ plural }) => plural)),
+                                            })}
+                                        </p>
+                                    )}
+                                    {losingRules.length > 0 && (
+                                        <p>
+                                            {t('shared_properties.rules_notice', {
+                                                names: t.list(losingRules.map(({ plural }) => plural)),
+                                            })}
+                                        </p>
+                                    )}
                                 </AlertDescription>
                             </Alert>
                         )}

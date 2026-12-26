@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::str::Ulid;
 
 use crate::actions::entity_types;
-use crate::models::{AcceptedDeletion, EntityType, EntityTypePolicy, PropertyFields};
+use crate::models::{AcceptedDeletion, EntityType, EntityTypePolicy, PropertyFields, SentProperties, TypeRuleFields};
 use crate::support::toast;
 
 /// The whole list of a type's properties, in their new order.
@@ -14,6 +14,9 @@ pub struct UpdateEntityTypeProperties {
         max_items(100).message("errors.invalid")
     )]
     properties: Vec<PropertyFields>,
+    /// What the properties require of each other, by slug. Left out, the type keeps its rules.
+    #[validate(max_items(100).message("errors.invalid"), invalid = "errors.invalid")]
+    validation: Option<Vec<TypeRuleFields>>,
     /// How many entities may lose the values that they associate with those they link to, by property.
     #[serde(default)]
     #[validate(max_items(100).message("errors.invalid"))]
@@ -34,7 +37,10 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     entity_types::replace_properties(
         &mut entity_type,
-        form.properties,
+        SentProperties {
+            fields: form.properties,
+            validation: form.validation,
+        },
         &form.delete_values,
         &form.delete_images,
         &form.remove_fields,

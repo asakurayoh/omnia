@@ -37,9 +37,11 @@ export function propertiesErrors(errors: Record<string, string | undefined>): Pr
     };
 }
 
-/** The fields of every error about the properties: the list's own, and those of its entries. */
+/** The fields of every error about the properties: the list's own, those of its entries, and those of the rules. */
 export function propertiesErrorFields<E extends object>(errors: E): (keyof E & string)[] {
-    return fieldsUnder(Object.keys(errors), 'properties') as (keyof E & string)[];
+    const fields = Object.keys(errors);
+
+    return [...fieldsUnder(fields, 'properties'), ...fieldsUnder(fields, 'validation')] as (keyof E & string)[];
 }
 
 /** What the items or the headers of the types that share a property prevent, by its field. */

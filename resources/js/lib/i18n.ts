@@ -31,6 +31,7 @@ const en = {
     'common.retry': 'Try again',
     'common.page': 'Page {page} of {total}',
     'common.and': 'and',
+    'common.or': 'or',
     'common.yes': 'Yes',
     'common.no': 'No',
 
@@ -125,6 +126,18 @@ const en = {
     'errors.too_many_items': 'At most {max} items can be selected. Nothing has changed.',
     'errors.items_gone': 'One of the selected items no longer exists. Nothing has changed.',
     'errors.property_not_common': 'The selected items no longer all have this property. Nothing has changed.',
+    'errors.items_break_rule': 'One of the items would break a validation rule. Nothing has changed.',
+    'errors.required_when_filled': 'Required when {name} has a value.',
+    'errors.required_when_empty': 'Required when {name} has no value.',
+    'errors.required_when_yes': 'Required when {name} is Yes.',
+    'errors.required_when_no': 'Required when {name} is No.',
+    'errors.at_least_one': 'Enter a value for {any}.',
+    'errors.at_most_one': 'Enter a value for only one of {names}.',
+    'errors.in_order': '{first} must not be above {second}.',
+    'errors.rule_two_properties': 'Choose at least two properties.',
+    'errors.rule_one_property': 'Choose at least one property.',
+    'errors.rule_two_numbers': 'Choose two different numbers.',
+    'errors.rule_exists': 'This rule already exists.',
 
     'setup.title': 'Set up Omnia',
     'setup.step': 'Step {step} of {total}',
@@ -361,6 +374,7 @@ const en = {
     'selection.required': 'This property is required, so it can’t be emptied.',
     'selection.required_by_type': 'At least one of these types requires this property, so it can’t be emptied.',
     'selection.add_note': 'It’s added after what each item already has.',
+    'selection.breaks_rule': 'One of the items would break a validation rule: {rule}. Nothing has changed.',
     'selection.already_one': '{names} already has this value and doesn’t change.',
     'selection.already_other': '{names} already have this value and don’t change.',
     'selection.edit_submit': 'Edit {items}',
@@ -619,6 +633,8 @@ const en = {
     'shared_properties.note_required': 'Required applies to {name} only.',
     'shared_properties.display_notice':
         'What the headers, the sort titles and the cards of {names} have of it no longer fits. Saving removes it.',
+    'shared_properties.rules_notice':
+        'It no longer fits validation rules of {names}. Saving takes it out of them, or deletes them.',
     'shared_properties.stop': 'Stop sharing',
     'shared_properties.stop_title': 'Stop sharing {name}?',
     'shared_properties.stop_refused_title': '{name} can’t stop being shared',
@@ -840,6 +856,51 @@ const en = {
         'Template {templates} then becomes identical to an earlier one and is merged into it.',
     'properties.header_merge_other':
         'Templates {templates} then become identical to earlier ones and are merged into them.',
+    'properties.rule_gone_notice': 'Saving also deletes this validation rule: {rule}.',
+    'properties.rule_changed_notice': 'Saving also removes {names} from this validation rule: {rule}.',
+    'type_rules.title': 'Validation rules',
+    'type_rules.description': 'What the properties require of each other',
+    'type_rules.none': 'None',
+    'type_rules.count_one': '{count} rule',
+    'type_rules.count_other': '{count} rules',
+    'type_rules.title_of': 'Validation rules of {name}',
+    'type_rules.list_description':
+        'What the properties require of each other. The rules are saved with the properties.',
+    'type_rules.empty_title': 'No validation rules yet',
+    'type_rules.empty_description': 'A rule ties properties together, like a title or a series that must have a value.',
+    'type_rules.add': 'Add a rule',
+    'type_rules.add_title': 'New rule',
+    'type_rules.edit_title': 'Edit the rule',
+    'type_rules.rule': 'Rule',
+    'type_rules.at_least_one': 'At least one',
+    'type_rules.at_least_one_hint': 'One or more have a value',
+    'type_rules.required_when': 'Required when',
+    'type_rules.required_when_hint': 'Depends on another one',
+    'type_rules.at_most_one': 'At most one',
+    'type_rules.at_most_one_hint': 'No more than one has a value',
+    'type_rules.in_order': 'In order',
+    'type_rules.in_order_hint': 'A number not above another',
+    'type_rules.in_order_none_hint': 'Needs two numbers',
+    'type_rules.properties': 'Properties',
+    'type_rules.required_properties': 'Required properties',
+    'type_rules.when': 'When',
+    'type_rules.condition': 'Condition',
+    'type_rules.filled': 'Has a value',
+    'type_rules.empty': 'Has no value',
+    'type_rules.yes': 'Is Yes',
+    'type_rules.no': 'Is No',
+    'type_rules.first': 'This number',
+    'type_rules.second': 'Must not be above',
+    'type_rules.choose': 'Choose a property',
+    'type_rules.at_least_one_sentence': '{any} must have a value',
+    'type_rules.at_most_one_sentence': 'No more than one of {names} can have a value',
+    'type_rules.in_order_sentence': '{first} must not be above {second}',
+    'type_rules.required_when_sentence_one': '{names} is required when {condition}',
+    'type_rules.required_when_sentence_other': '{names} are required when {condition}',
+    'type_rules.filled_sentence': '{name} has a value',
+    'type_rules.empty_sentence': '{name} has no value',
+    'type_rules.yes_sentence': '{name} is Yes',
+    'type_rules.no_sentence': '{name} is No',
     'sort_title.default': 'Title, then subtitle',
     'sort_title.custom': 'Custom',
     'sort_title.default_note': '{name} are sorted by the title that their header gives them, then by their subtitle.',
@@ -1080,6 +1141,7 @@ const en = {
     'activity.header_changed': 'Header changed',
     'activity.sort_title_changed': 'Sort title changed',
     'activity.layout_changed': 'Layout changed',
+    'activity.validation_changed': 'Validation rules changed',
     'activity.visible_area_changed': 'Visible area of the image changed',
     'activity.images_deleted_one': '{count} image deleted',
     'activity.images_deleted_other': '{count} images deleted',
@@ -1174,6 +1236,7 @@ const fr: Record<TranslationKey, string> = {
     'common.retry': 'Réessayer',
     'common.page': 'Page {page} de {total}',
     'common.and': 'et',
+    'common.or': 'ou',
     'common.yes': 'Oui',
     'common.no': 'Non',
 
@@ -1272,6 +1335,18 @@ const fr: Record<TranslationKey, string> = {
     'errors.too_many_items': 'Un maximum de {max} items peut être sélectionné. Rien n’a changé.',
     'errors.items_gone': 'Un des items sélectionnés n’existe plus. Rien n’a changé.',
     'errors.property_not_common': 'Les items sélectionnés n’ont plus tous cette propriété. Rien n’a changé.',
+    'errors.items_break_rule': 'Un des items ne respecterait plus une règle de validation. Rien n’a changé.',
+    'errors.required_when_filled': 'Obligatoire quand {name} a une valeur.',
+    'errors.required_when_empty': 'Obligatoire quand {name} n’a aucune valeur.',
+    'errors.required_when_yes': 'Obligatoire quand {name} est à Oui.',
+    'errors.required_when_no': 'Obligatoire quand {name} est à Non.',
+    'errors.at_least_one': 'Entrez une valeur pour {any}.',
+    'errors.at_most_one': 'Entrez une valeur pour une seule de ces propriétés : {names}.',
+    'errors.in_order': '{first} ne doit pas dépasser {second}.',
+    'errors.rule_two_properties': 'Choisissez au moins deux propriétés.',
+    'errors.rule_one_property': 'Choisissez au moins une propriété.',
+    'errors.rule_two_numbers': 'Choisissez deux nombres différents.',
+    'errors.rule_exists': 'Cette règle existe déjà.',
 
     'setup.title': 'Configurer Omnia',
     'setup.step': 'Étape {step} sur {total}',
@@ -1514,6 +1589,7 @@ const fr: Record<TranslationKey, string> = {
     'selection.required': 'Cette propriété est obligatoire : elle ne peut pas être vidée.',
     'selection.required_by_type': 'Au moins un de ces types exige cette propriété : elle ne peut pas être vidée.',
     'selection.add_note': 'S’ajoute après ce que chaque item a déjà.',
+    'selection.breaks_rule': 'Un des items ne respecterait plus une règle de validation : {rule}. Rien n’a changé.',
     'selection.already_one': '{names} a déjà cette valeur et ne change pas.',
     'selection.already_other': '{names} ont déjà cette valeur et ne changent pas.',
     'selection.edit_submit': 'Modifier {items}',
@@ -1775,6 +1851,8 @@ const fr: Record<TranslationKey, string> = {
     'shared_properties.note_required': 'Obligatoire s’applique à {name} seulement.',
     'shared_properties.display_notice':
         'Ce que les en-têtes, les titres de tri et les cartes de {names} en contiennent ne convient plus. Enregistrer le retire.',
+    'shared_properties.rules_notice':
+        'Elle ne convient plus à des règles de validation de {names}. Enregistrer l’en retire, ou les supprime.',
     'shared_properties.stop': 'Ne plus partager',
     'shared_properties.stop_title': 'Ne plus partager {name}?',
     'shared_properties.stop_refused_title': 'La propriété {name} ne peut pas cesser d’être partagée',
@@ -2001,6 +2079,52 @@ const fr: Record<TranslationKey, string> = {
         'Le gabarit {templates} devient alors identique à un gabarit précédent et y est fusionné.',
     'properties.header_merge_other':
         'Les gabarits {templates} deviennent alors identiques à des gabarits précédents et y sont fusionnés.',
+    'properties.rule_gone_notice': 'Enregistrer supprimera aussi cette règle de validation : {rule}.',
+    'properties.rule_changed_notice': 'Enregistrer retirera aussi {names} de cette règle de validation : {rule}.',
+    'type_rules.title': 'Règles de validation',
+    'type_rules.description': 'Ce que les propriétés exigent les unes des autres',
+    'type_rules.none': 'Aucune',
+    'type_rules.count_one': '{count} règle',
+    'type_rules.count_other': '{count} règles',
+    'type_rules.title_of': 'Règles de validation de {name}',
+    'type_rules.list_description':
+        'Ce que les propriétés exigent les unes des autres. Les règles sont enregistrées avec les propriétés.',
+    'type_rules.empty_title': 'Aucune règle de validation pour l’instant',
+    'type_rules.empty_description':
+        'Une règle lie des propriétés entre elles, comme un titre ou une série qui doit avoir une valeur.',
+    'type_rules.add': 'Ajouter une règle',
+    'type_rules.add_title': 'Nouvelle règle',
+    'type_rules.edit_title': 'Modifier la règle',
+    'type_rules.rule': 'Règle',
+    'type_rules.at_least_one': 'Au moins une',
+    'type_rules.at_least_one_hint': 'Une ou plusieurs remplies',
+    'type_rules.required_when': 'Obligatoire quand',
+    'type_rules.required_when_hint': 'Dépend d’une autre',
+    'type_rules.at_most_one': 'Au plus une',
+    'type_rules.at_most_one_hint': 'Pas plus d’une a une valeur',
+    'type_rules.in_order': 'En ordre',
+    'type_rules.in_order_hint': 'Un nombre n’en dépasse pas un autre',
+    'type_rules.in_order_none_hint': 'Demande deux nombres',
+    'type_rules.properties': 'Propriétés',
+    'type_rules.required_properties': 'Propriétés obligatoires',
+    'type_rules.when': 'Quand',
+    'type_rules.condition': 'Condition',
+    'type_rules.filled': 'A une valeur',
+    'type_rules.empty': 'N’a aucune valeur',
+    'type_rules.yes': 'Est à Oui',
+    'type_rules.no': 'Est à Non',
+    'type_rules.first': 'Ce nombre',
+    'type_rules.second': 'Ne doit pas dépasser',
+    'type_rules.choose': 'Choisissez une propriété',
+    'type_rules.at_least_one_sentence': '{any} doit avoir une valeur',
+    'type_rules.at_most_one_sentence': 'Pas plus d’une propriété parmi {names} ne peut avoir une valeur',
+    'type_rules.in_order_sentence': '{first} ne doit pas dépasser {second}',
+    'type_rules.required_when_sentence_one': '{names} est obligatoire quand {condition}',
+    'type_rules.required_when_sentence_other': '{names} sont obligatoires quand {condition}',
+    'type_rules.filled_sentence': '{name} a une valeur',
+    'type_rules.empty_sentence': '{name} n’a aucune valeur',
+    'type_rules.yes_sentence': '{name} est à Oui',
+    'type_rules.no_sentence': '{name} est à Non',
     'sort_title.default': 'Titre, puis sous-titre',
     'sort_title.custom': 'Personnalisé',
     'sort_title.default_note': 'Les listes sont triées par le titre que donne l’en-tête, puis par le sous-titre.',
@@ -2246,6 +2370,7 @@ const fr: Record<TranslationKey, string> = {
     'activity.header_changed': 'En-tête modifié',
     'activity.sort_title_changed': 'Titre de tri modifié',
     'activity.layout_changed': 'Disposition modifiée',
+    'activity.validation_changed': 'Règles de validation modifiées',
     'activity.visible_area_changed': 'Zone visible de l’image modifiée',
     'activity.images_deleted_one': '{count} image supprimée',
     'activity.images_deleted_other': '{count} images supprimées',
@@ -2327,13 +2452,16 @@ export type Translate = {
     /**
      * Translate a message from the server. The server sends keys like `errors.required` so that it
      * never has to know the language, with parameters as `errors.between?min=1&max=9`; anything else (a framework
-     * message) is shown as it came.
+     * message) is shown as it came. Parameters of the same name are joined as in a sentence: with “or” for `any`, with
+     * “and” for the others.
      */
     message: (message: string | null | undefined, replacements?: Record<string, string | number>) => string | undefined;
     /** Like `t.message`, with each replacement in bold, such as the name of what a toast is about. */
     boldMessage: (message: string, replacements: Record<string, string | number>) => ReactNode;
     /** Items joined as in a sentence: “1, 2 and 3”. */
     list: (items: string[]) => string;
+    /** The same with a choice: “1, 2 or 3”. */
+    either: (items: string[]) => string;
 };
 
 function isTranslationKey(key: string): key is TranslationKey {
@@ -2373,9 +2501,14 @@ export function translator(locale: Locale): Translate {
     t.message = (message: string | null | undefined, replacements?: Record<string, string | number>) => {
         const [key, parameters] = (message ?? '').split('?', 2);
 
-        return isTranslationKey(key)
-            ? t(key, { ...Object.fromEntries(new URLSearchParams(parameters)), ...replacements })
-            : (message ?? undefined);
+        if (!isTranslationKey(key)) return message ?? undefined;
+        const params = new URLSearchParams(parameters);
+        const values = [...params.keys()].map((name) => [
+            name,
+            (name === 'any' ? t.either : t.list)(params.getAll(name)),
+        ]);
+
+        return t(key, { ...Object.fromEntries(values), ...replacements });
     };
 
     t.boldMessage = (message: string, replacements: Record<string, string | number>) =>
@@ -2391,10 +2524,10 @@ export function translator(locale: Locale): Translate {
               )
             : message;
 
-    t.list = (items: string[]) =>
-        items.length > 1
-            ? `${items.slice(0, -1).join(', ')} ${t('common.and')} ${items[items.length - 1]}`
-            : (items[0] ?? '');
+    const joined = (items: string[], word: 'common.and' | 'common.or') =>
+        items.length > 1 ? `${items.slice(0, -1).join(', ')} ${t(word)} ${items[items.length - 1]}` : (items[0] ?? '');
+    t.list = (items: string[]) => joined(items, 'common.and');
+    t.either = (items: string[]) => joined(items, 'common.or');
 
     return t;
 }

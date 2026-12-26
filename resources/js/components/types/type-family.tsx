@@ -7,7 +7,16 @@ import type { CardValues, TitleValues } from '@/lib/item-header';
 import { labelsById } from '@/lib/item-links';
 import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
-import type { DateUses, EntityType, Property, SharedProperty, SortTitle, TypeDefinition, TypeHeader } from '@/types';
+import type {
+    DateUses,
+    EntityType,
+    Property,
+    SharedProperty,
+    SortTitle,
+    TypeDefinition,
+    TypeHeader,
+    TypeRule,
+} from '@/types';
 
 /** An item type or an entity type as the shared components edit it, its layout with named areas. */
 export type ManagedType = TypeDefinition & {
@@ -16,6 +25,7 @@ export type ManagedType = TypeDefinition & {
     header: TypeHeader;
     sort_title: SortTitle;
     layout: Layout | null;
+    validation: TypeRule[] | null;
     /** How many items have this type, for an item type; how many entities, for an entity type. */
     items_count?: number;
     entities_count?: number;

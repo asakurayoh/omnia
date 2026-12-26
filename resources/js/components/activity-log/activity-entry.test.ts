@@ -766,3 +766,12 @@ it('says what a property that links to items is', () => {
         ),
     ).toEqual(['Item types: [-Books-]{+All item types+}']);
 });
+
+it('says that the validation rules of a type changed, without them', () => {
+    const rules = [{ rule: 'at_least_one', properties: ['title', 'series'] }];
+    const type = { log: 'item_types' as const, subject_type: 'item_type' };
+
+    expect(
+        lines(entry({ ...type, changes: { old: { validation: null }, attributes: { validation: rules } } })),
+    ).toEqual(['Validation rules changed']);
+});

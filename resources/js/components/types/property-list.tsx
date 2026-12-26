@@ -7,6 +7,8 @@ import { type ManagedType, useTypeFamily } from '@/components/types/type-family'
 import { DragHandle } from '@/components/types/drag-handle';
 import { precisionRefusal } from '@/components/types/precision-refusal';
 import { kindOf, PropertyDialog } from '@/components/types/property-dialog';
+import { ruleText } from '@/components/types/rule-sentence';
+import { TypeRules } from '@/components/types/type-rules';
 import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +41,7 @@ import { reorder } from '@/lib/reorder';
 import { addableShared, draftOfShared, sharedPartOf } from '@/lib/shared-properties';
 import { propertiesLeavingSortTitle } from '@/lib/sort-title';
 import { lowercaseName } from '@/lib/text';
+import { keptRules, lostRules, type RuleDraft, rulesWithout, withChangedRules } from '@/lib/type-rules';
 import { cn } from '@/lib/utils';
 import type { HeaderTemplate, Property, PropertyDraft, SharedProperty } from '@/types';
 
@@ -77,7 +80,10 @@ type Props = {
     /** The plural name of the type, as typed so far in the wizard. */
     typeName: string;
     properties: PropertyDraft[];
-    onChange: (properties: PropertyDraft[]) => void;
+    /** What they require of each other, by their keys: some may name properties that are gone or no longer fit. */
+    rules: RuleDraft[];
+    /** With both, since a property that goes can take rules with it. */
+    onChange: (properties: PropertyDraft[], rules: RuleDraft[]) => void;
     /** The errors of the form, from the server or translation keys: a refusal opens a dialog, the rest shows under the list. */
     errors: Record<string, string | undefined>;
     /** Clears the errors once the user has closed the dialog of a refusal from the server. */
@@ -95,6 +101,7 @@ type Props = {
 export function PropertyList({
     typeName,
     properties,
+    rules,
     onChange,
     errors,
     onRefusalSeen,
@@ -111,6 +118,15 @@ export function PropertyList({
     const { error, refusal: serverRefusal } = propertiesErrors(errors);
     const templates = saved?.header.templates ?? [];
     const removed = saved ? propertiesLeavingHeader(templates, withOwnType(properties, saved.id)) : new Set<string>();
+
+    /** The rules that saving keeps, as the list of the rules shows them. */
+    const kept = keptRules(rules, properties);
+    const change = (changed: PropertyDraft[]) => {
+        // Saving takes what is saved out of the rules, and the list says so first. What was never saved leaves at once.
+        const isLeaving = ({ key, id }: PropertyDraft) => !(saved && id) && !changed.some((other) => other.key === key);
+        const gone = new Set(properties.filter(isLeaving).map(({ key }) => key));
+        onChange(changed, saved ? rulesWithout(rules, gone) : keptRules(rules, changed));
+    };
 
     /** The templates whose whole title would be gone once this property is removed too. */
     const emptiedBy = (key: string) => templatesTitledOnlyBy(templates, new Set([...removed, key]));
@@ -155,7 +171,7 @@ export function PropertyList({
             return;
         }
 
-        onChange(properties.filter(({ key }) => key !== property.key));
+        change(properties.filter(({ key }) => key !== property.key));
     };
 
     const refuse = (property: PropertyDraft): Refusal | undefined => {
@@ -264,13 +280,25 @@ export function PropertyList({
         notices.push(t(`properties.header_merge_${count}`, { templates: numbers }));
     }
 
+    const labelOf = (key: string) =>
+        [...properties, ...propertyDrafts(saved?.properties ?? [])].find((property) => property.key === key)?.label ??
+        '';
+    for (const { rule, lost } of saved ? lostRules(rules, kept) : []) {
+        const sentence = ruleText(rule, labelOf, t);
+        notices.push(
+            lost
+                ? t('properties.rule_changed_notice', { names: t.list(lost.map(labelOf)), rule: sentence })
+                : t('properties.rule_gone_notice', { rule: sentence }),
+        );
+    }
+
     const edit = (property: PropertyDraft | null) => {
         setEditing(property);
         setOpen(true);
     };
 
     const save = (property: PropertyDraft) => {
-        onChange(
+        change(
             properties.some(({ key }) => key === property.key)
                 ? properties.map((existing) => (existing.key === property.key ? property : existing))
                 : [...properties, property],
@@ -288,7 +316,7 @@ export function PropertyList({
             return;
         }
 
-        onChange([...properties, draftOfShared(shared, saved?.properties)]);
+        change([...properties, draftOfShared(shared, saved?.properties)]);
     };
 
     const addSharedMenu = addable.length > 0 && (
@@ -338,7 +366,7 @@ export function PropertyList({
                         onDragStart={() => setDragging(true)}
                         onDragEnd={(event) => {
                             setDragging(false);
-                            if (!event.canceled) onChange(reorder(properties, ({ key }) => key, event));
+                            if (!event.canceled) change(reorder(properties, ({ key }) => key, event));
                         }}
                     >
                         <ul className="divide-y rounded-xl border">
@@ -361,6 +389,12 @@ export function PropertyList({
                         </Button>
                         {addSharedMenu}
                     </div>
+                    <TypeRules
+                        typeName={typeName}
+                        properties={properties}
+                        rules={kept}
+                        onChange={(changed) => onChange(properties, withChangedRules(rules, kept, changed))}
+                    />
                 </>
             )}
             {notices.length > 0 && (

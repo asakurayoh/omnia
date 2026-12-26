@@ -97,6 +97,22 @@ Chaque champ dépend du type de sa propriété :
 Une propriété peut aussi demander une certaine longueur, ou un nombre entre deux limites, comme une année entre 1450 et
 2100. Un ISBN ou un code-barres peut s’écrire avec ou sans espaces et traits d’union : Omnia l’affiche à sa façon.
 
+### Quand des champs dépendent les uns des autres
+
+Les administrateurs peuvent lier plusieurs propriétés, comme un livre qui doit avoir un titre ou une série. Le `*` suit
+alors ce que vous remplissez : **Titre** et **Série** l’ont tous deux tant qu’ils sont vides, et le perdent dès que l’un
+d’eux a une valeur. Un autre champ peut le recevoir à cause d’un choix que vous avez fait, comme une note dès que **Lu**
+est à **Oui**.
+
+Quand vous enregistrez et qu’il manque une valeur, ou que des valeurs ne vont pas ensemble, le formulaire va à la
+première erreur :
+
+- un message sous un champ, comme « Obligatoire quand Lu est à Oui. », concerne ce champ seulement;
+- un message dans la boîte rouge du haut, comme « Entrez une valeur pour Titre ou Série. », concerne plusieurs champs,
+  qui sont rouges aussi. En changer un efface le message.
+
+`0` et **Non** comptent comme une valeur. **Non défini** n’en est pas une.
+
 ### Choisir une date
 
 Vous n’avez pas besoin de la date complète : une année suffit, ou un mois et son année.
@@ -128,7 +144,8 @@ Une propriété **Lien** a deux champs, côte à côte, ou l’un sous l’autre
 
 ### Corriger une valeur refusée
 
-Quand une valeur est refusée, la raison s’affiche sous son champ, ou sous sa ligne dans une liste d’entités. Corrigez la
+Quand une valeur est refusée, la raison s’affiche sous son champ, ou sous sa ligne dans une liste d’entités. Quand elle
+concerne [plusieurs champs](#quand-des-champs-dépendent-les-uns-des-autres), elle est en haut du formulaire. Corrigez la
 valeur, puis enregistrez de nouveau.
 
 Un ISBN ou un code-barres est refusé quand il n’a pas le bon nombre de chiffres, ou quand son dernier chiffre ne
@@ -564,5 +581,7 @@ items [liés à ceux-ci](#lier-un-item-à-dautres) perdent leur lien : Omnia ind
 ### Quand rien ne change
 
 Tous les items changent, ou aucun. Quand une valeur est refusée, corrigez-la comme dans [le formulaire d’un
-item](#corriger-une-valeur-refusée). Quand un des items n’existe plus, il quitte la sélection : réessayez avec les
-autres.
+item](#corriger-une-valeur-refusée). Quand un des items, une fois changé, a [des champs qui ne vont pas
+ensemble](#quand-des-champs-dépendent-les-uns-des-autres), même depuis avant, un message nomme la règle : modifiez cet
+item dans son propre formulaire, ou retirez-le de la sélection. Quand un des items n’existe plus, il quitte la sélection
+: réessayez avec les autres.

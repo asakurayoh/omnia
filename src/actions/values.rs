@@ -12,15 +12,17 @@ use spatie_activitylog::ActivityModel;
 use crate::actions::activity_log;
 use crate::actions::galleries::Galleries;
 use crate::models::{
-    Entity, Link, LinkValue, PropertyKind, PropertyValues, SentValues, TypeProperty, ValueError, entity_id, entity_ids,
-    is_empty, resolve_values, without_galleries,
+    Entity, Link, LinkValue, PropertyKind, PropertyValues, SentValues, TypeProperty, TypeRules, ValueError, entity_id,
+    entity_ids, is_empty, resolve_values, without_galleries,
 };
 
 /// The values of the form, once checked. The entities they link to can't be deleted until the end of the transaction.
 /// The images of its galleries come from `galleries`, which makes their files once the caller has checked everything
-/// else. `errors` are those already found in the form, to refuse it with them all.
+/// else. `rules` are those between the properties. `errors` are those already found in the form, to refuse it with them
+/// all.
 pub async fn checked<P: TypeProperty>(
     properties: &[P],
+    rules: Option<&TypeRules>,
     sent: SentValues,
     galleries: &Galleries,
     errors: InvalidInput,
@@ -33,13 +35,15 @@ pub async fn checked<P: TypeProperty>(
         .collect();
     let types = Entity::hold(&ids).await?;
 
-    resolve_values(properties, fields, errors, |property, value| match property.kind() {
-        PropertyKind::Entity => checked_links(property, &value, &types, &accepted),
-        PropertyKind::Gallery => galleries.checked(property, &value),
-        kind => {
-            let accepts_format = accepted.contains(&property.id().to_string());
+    resolve_values(properties, rules, fields, errors, |property, value| {
+        match property.kind() {
+            PropertyKind::Entity => checked_links(property, &value, &types, &accepted),
+            PropertyKind::Gallery => galleries.checked(property, &value),
+            kind => {
+                let accepts_format = accepted.contains(&property.id().to_string());
 
-            Ok(kind.check(value, property.rules(), accepts_format)?)
+                Ok(kind.check(value, property.rules(), accepts_format)?)
+            }
         }
     })
 }

@@ -26,6 +26,7 @@ import { pruneTemplates } from '@/lib/item-header';
 import { keepLayout, layoutFields } from '@/lib/item-layout';
 import { propertiesErrorFields } from '@/lib/property-errors';
 import { withShared } from '@/lib/shared-properties';
+import { keptRules, type RuleDraft, ruleFields } from '@/lib/type-rules';
 import type { TypeName, PropertyDraft } from '@/types';
 
 type Props = {
@@ -67,6 +68,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
         ...emptyName,
         ...(family.recordOptions ? { allows_image: false, has_page: false } : {}),
         properties: [] as PropertyDraft[],
+        validation: [] as RuleDraft[],
         // Set on the way to step 3, from the properties of step 2.
         header: null as HeaderDraft | null,
         // By the keys of the properties' rows, so that it survives renaming a slug or going back a step.
@@ -77,6 +79,7 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
     form.transform((data) => ({
         ...data,
         properties: propertyFields(properties),
+        validation: ruleFields(keptRules(data.validation, properties), properties),
         header: data.header ? headerFields(data.header, properties) : undefined,
         layout: family.layoutField(layoutFields(data.layout, properties)),
     }));
@@ -193,9 +196,10 @@ function WizardForm({ onCreated }: Pick<Props, 'onCreated'>) {
                         <PropertyList
                             typeName={form.data.plural}
                             properties={properties}
-                            onChange={(properties) => {
-                                form.setData('properties', properties);
-                                clearErrorsUnder(form, 'properties');
+                            rules={form.data.validation}
+                            onChange={(properties, validation) => {
+                                form.setData((data) => ({ ...data, properties, validation }));
+                                for (const path of ['properties', 'validation']) clearErrorsUnder(form, path);
                             }}
                             errors={form.errors}
                             onRefusalSeen={() => form.clearErrors()}

@@ -15,4 +15,9 @@ export function bodyContainer(): HTMLElement | undefined {
 /** The backdrop of an alert dialog over a form: light and without blur, so the form stays readable. */
 export const lightBackdrop = 'bg-black/30 backdrop-blur-none';
 
+/** The ids of what describes a control, for its `aria-describedby`. */
+export function describedByAll(...ids: (string | false | null | undefined)[]): string | undefined {
+    return ids.filter(Boolean).join(' ') || undefined;
+}
+
 export { cn } from 'cn';

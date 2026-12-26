@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import { propertiesErrorFields, propertiesErrors, sharedErrors } from '@/lib/property-errors';
 
 describe('propertiesErrors', () => {
+    it('shows the error of a validation rule under the list too', () => {
+        expect(propertiesErrors({ 'validation.0.properties': 'errors.rule_two_properties' })).toEqual({
+            error: 'errors.rule_two_properties',
+            refusal: undefined,
+        });
+    });
+
     it('sends a refusal to the dialog', () => {
         expect(propertiesErrors({ properties: 'errors.property_in_use' })).toEqual({
             error: undefined,

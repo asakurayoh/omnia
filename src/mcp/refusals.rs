@@ -39,6 +39,8 @@ pub fn explained(invalid: &InvalidInput, properties: &[impl TypeProperty]) -> Ve
                         format!("{} (`{}`{entry})", property.label(), property.slug())
                     }),
                 (Some("image"), None, None) => Some("Image".to_owned()),
+                // A rule between several properties, whose sentence names them.
+                (Some("rules"), Some(_), None) => Some("Values".to_owned()),
                 _ => None,
             };
         let named = named.unwrap_or_else(|| field.clone());
@@ -52,11 +54,14 @@ pub fn explained(invalid: &InvalidInput, properties: &[impl TypeProperty]) -> Ve
 /// like that of a new kind of property, still says its name.
 pub fn sentence(message: &str) -> String {
     let (key, query) = message.split_once('?').unwrap_or((message, ""));
+    // The labels of several properties have the same name.
     let parameter = |name: &str| {
-        form_urlencoded::parse(query.as_bytes())
-            .find(|(key, _)| key == name)
+        let values: Vec<String> = form_urlencoded::parse(query.as_bytes())
+            .filter(|(key, _)| key == name)
             .map(|(_, value)| value.into_owned())
-            .unwrap_or_default()
+            .collect();
+
+        values.join(", ")
     };
 
     match key {
@@ -81,6 +86,13 @@ pub fn sentence(message: &str) -> String {
         "errors.max_length_one" | "errors.max_length_other" => {
             format!("it must have at most {} characters.", parameter("count"))
         }
+        "errors.required_when_filled" => format!("a value is required when {} has one.", parameter("name")),
+        "errors.required_when_empty" => format!("a value is required when {} has none.", parameter("name")),
+        "errors.required_when_yes" => format!("a value is required when {} is true.", parameter("name")),
+        "errors.required_when_no" => format!("a value is required when {} is false.", parameter("name")),
+        "errors.at_least_one" => format!("at least one of these needs a value: {}.", parameter("any")),
+        "errors.at_most_one" => format!("only one of these can have a value: {}.", parameter("names")),
+        "errors.in_order" => format!("{} must not be above {}.", parameter("first"), parameter("second")),
         "errors.url" => "it must be an address that starts with http:// or https://.".into(),
         "errors.isbn" => "it isn't a valid ISBN: check its digits.".into(),
         "errors.barcode" => "it isn't a valid barcode: check its digits.".into(),

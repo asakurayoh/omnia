@@ -34,7 +34,9 @@ modifient ses entités : voir [Ajouter et modifier des entités](entities.md).
    si elle est **Obligatoire**, puis sélectionnez **Ajouter**. Un **Texte** peut demander un ISBN ou un code-barres, un
    **Nombre** peut avoir des limites, et une **Date** peut toujours être une année, un mois ou un jour. Une **Entité**
    demande aussi son **Type d’entité**. Les champs sont décrits dans [Types de propriétés](property-kinds.md). Glissez
-   les propriétés par leur poignée pour les ordonner.
+   les propriétés par leur poignée pour les ordonner. **Règles de validation**, sous la liste, sert à ce qu’elles
+   exigent les unes des autres : voir [Faire dépendre des propriétés les unes des
+   autres](#faire-dépendre-des-propriétés-les-unes-des-autres).
 5. Sélectionnez **En-tête →**.
 6. Vérifiez comment les entités de ce type seront nommées. Omnia propose un en-tête qui convient à la plupart des types;
    modifiez-le au besoin, comme l’explique [Configurer l’en-tête](#configurer-len-tête).
@@ -90,6 +92,41 @@ Quand le dernier gabarit a une propriété facultative, un avertissement indique
 « Auteur sans titre » : générez ses replis, ou terminez la liste par un gabarit fait seulement de propriétés
 obligatoires. Si le type n’a que des propriétés **Texte long**, **Oui/Non**, **Lien** et **Galerie**, aucune ne peut
 servir de titre : ajoutez une propriété **Texte**, **Nombre** ou **Date**, ou une **Entité** qui mène à un autre type.
+
+## Faire dépendre des propriétés les unes des autres
+
+**Obligatoire** exige une propriété à elle seule. Une **règle de validation** en lie plusieurs, comme un auteur qui doit
+avoir un nom ou un pseudonyme.
+
+1. Sur la carte du type, sélectionnez **Configurer**, puis **Propriétés**. Quand vous créez un type, vous y êtes à la
+   deuxième étape.
+2. Sous la liste, sélectionnez **Règles de validation**. Le nombre à côté indique combien le type en a, ou **Aucune**.
+3. Sélectionnez **Ajouter une règle**, puis choisissez la **Règle** :
+
+   | Règle | Ce qu’elle exige | Exemple |
+   | --- | --- | --- |
+   | **Au moins une** | Une ou plusieurs des propriétés cochées ont une valeur | Un nom ou un pseudonyme |
+   | **Obligatoire quand** | Les propriétés cochées ont une valeur quand une autre remplit une condition | La date de décès, quand **Décès** est à **Oui** |
+   | **Au plus une** | Pas plus d’une des propriétés cochées a une valeur | Une nationalité ou une note « inconnue », jamais les deux |
+   | **En ordre** | Un **Nombre** n’en dépasse pas un autre. Ils peuvent être égaux, ou rester vides | La première année d’activité ne dépasse pas la dernière |
+
+4. Remplissez le reste. Pour **Obligatoire quand**, choisissez la propriété sous **Quand**, puis sa **Condition** : **A
+   une valeur** ou **N’a aucune valeur** et, pour un **Oui/Non**, **Est à Oui** ou **Est à Non**. La règle s’affiche en
+   une phrase sous les champs.
+5. Sélectionnez **Ajouter**. Dans la liste, le crayon modifie une règle et la corbeille la supprime. Un type a au plus
+   100 règles.
+6. Fermez la liste, puis sélectionnez **Enregistrer** dans **Propriétés** : les règles sont enregistrées avec les
+   propriétés, et **Annuler** abandonne aussi leurs changements.
+
+`0` et **Non** comptent comme une valeur, contrairement à **Non défini**. Une **Galerie** en a une dès qu’elle a une
+image. Les règles s’appliquent partout où une entité est ajoutée, même depuis le formulaire d’un item. Une nouvelle
+règle ne change aucune entité : celle qui ne la respecte pas devra être corrigée la prochaine fois que quelqu’un
+l’enregistre. [Remplir les champs](my-collection.md#quand-des-champs-dépendent-les-uns-des-autres) montre ce que voient
+les utilisateurs.
+
+**Si le nom n’est plus obligatoire,** l’en-tête a besoin d’un gabarit pour chaque propriété qui peut le remplacer : avec
+« un nom ou un pseudonyme », un gabarit dont le titre est **Nom**, puis un autre dont le titre est **Pseudonyme**.
+Sinon, un auteur qui n’a qu’un pseudonyme s’affiche comme « Auteur sans titre ».
 
 ## Choisir ce qui trie les listes
 
@@ -219,6 +256,11 @@ Un type d’item, ou un autre type d’entité, peut aussi afficher la propriét
 la nationalité d’un auteur sous le titre d’un livre. Quand vous supprimez une telle propriété, ou changez son type pour
 un autre que **Texte**, **Nombre** ou **Date**, Omnia nomme ces types au moment d’enregistrer. Sélectionnez
 **Enregistrer et retirer** pour en retirer aussi la propriété, ou **Annuler** pour revenir aux propriétés.
+
+Une propriété que vous supprimez, ou changez pour un type qui ne convient pas, quitte aussi les [règles de
+validation](#faire-dépendre-des-propriétés-les-unes-des-autres) qui la nomment. Une règle à qui il reste trop peu de
+propriétés, ou qui n’a plus celle sous **Quand**, est supprimée. La boîte de dialogue vous prévient avant
+l’enregistrement.
 
 Une propriété supprimée quitte aussi la carte de l’entité. Une propriété renommée, ou dont le type change, y reste.
 

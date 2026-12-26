@@ -13,11 +13,13 @@ import {
     linkInputName,
     rowAcceptance,
     stillAccepted,
+    valuesOf,
 } from '@/lib/item-values';
 import { defaultImages, formatError, isFormatError } from '@/lib/property-rules';
-import { cn } from '@/lib/utils';
+import { requiredByRules, ruleErrorsClearedBy, ruleErrorsOf } from '@/lib/type-rules';
+import { cn, describedByAll } from '@/lib/utils';
 import { isWebAddress } from '@/lib/web-address';
-import type { Property, PropertyRules } from '@/types';
+import type { EntityType, ItemType, Property, PropertyRules } from '@/types';
 
 type ValuesData = { values: Draft; accepted: Accepted };
 
@@ -35,6 +37,10 @@ export type ValueFields = {
     setValue: (property: string, value: DraftValue) => void;
     errorOf: (field: string) => string | undefined;
     clearError: (field: string) => void;
+    /** Whether the property has a value to fill in: it's required, or a rule requires it for now. */
+    isRequired: (property: Property) => boolean;
+    /** The errors, by field, of the rules that tie it to others: they show at the top of the form. */
+    ruleErrorsOf: (property: string) => string[];
     problemOf: (
         field: string,
         acceptance: string,
@@ -43,21 +49,45 @@ export type ValueFields = {
     ) => ValueProblem | undefined;
 };
 
-/** The values of a form, their errors and the formats it accepts them without, for its fields. */
-export function useValueFields<Data extends ValuesData>(form: FormHandle<Data>): ValueFields {
+/** The id of the message of a rule at the top of a form, for the fields that it turns red. */
+export function ruleErrorId(form: string, field: string): string {
+    return `${form}-${field}`;
+}
+
+/**
+ * The values of a form, their errors and the formats it accepts them without, for its fields. `type` has the rules
+ * between its properties, if the form has them all.
+ */
+export function useValueFields<Data extends ValuesData>(
+    form: FormHandle<Data>,
+    type?: Pick<ItemType | EntityType, 'properties' | 'validation'>,
+): ValueFields {
     const t = useTranslation();
+    const { properties = [], validation: rules = null } = type ?? {};
+    const required = requiredByRules(rules, rules ? valuesOf(properties, form.data.values) : {});
+    const errors = form.errors as Record<string, string | undefined>;
+    /** Those of the rules that the property is in, which may show at the top or under other fields. */
+    const clearRuleErrors = (id: string) => {
+        for (const field of ruleErrorsClearedBy(id, rules, properties, errors)) {
+            // `rules.<position>` isn't in the data of the form, which Inertia types the errors by.
+            form.clearErrors(field as `values.${string}`);
+        }
+    };
 
     // Given a function, Inertia keeps the chosen file itself rather than a copy.
-    const setValue: ValueFields['setValue'] = (id, value) =>
+    const setValue: ValueFields['setValue'] = (id, value) => {
         form.setData((data) => ({
             ...data,
             values: { ...data.values, [id]: value },
             accepted: stillAccepted(data.accepted, id, data.values[id], value),
         }));
+        clearRuleErrors(id);
+    };
     /** By the id of a property, followed by the position of the row for a value associated with an entity. */
-    const errorOf = (field: string) => (form.errors as Record<string, string | undefined>)[`values.${field}`];
+    const errorOf = (field: string) => errors[`values.${field}`];
     const clearError = (field: string) => {
         if (errorOf(field)) form.clearErrors(`values.${field}`);
+        clearRuleErrors(field);
     };
     /**
      * What is wrong with a value: the error of its `field`, or the format it was accepted without, whose `acceptance` is
@@ -88,7 +118,15 @@ export function useValueFields<Data extends ValuesData>(form: FormHandle<Data>):
         };
     };
 
-    return { valueOf: (id) => form.data.values[id] ?? null, setValue, errorOf, clearError, problemOf };
+    return {
+        valueOf: (id) => form.data.values[id] ?? null,
+        setValue,
+        errorOf,
+        clearError,
+        isRequired: (property) => property.required || required.has(property.id),
+        ruleErrorsOf: (id) => ruleErrorsOf(id, rules, errors),
+        problemOf,
+    };
 }
 
 /**
@@ -105,10 +143,13 @@ export function ValueField({
     fields,
     beside,
     gallery,
+    form = '',
 }: {
     property: Property;
     id: string;
     fields: ValueFields;
+    /** The form it's in, which the ids of the messages at its top start with. */
+    form?: string;
     /** Whether the label sits at the left of the field where there is room. */
     beside?: boolean;
     /** What a gallery needs: the address of what has its saved images, and to tell the form that one is on its way. */
@@ -118,18 +159,22 @@ export function ValueField({
     const { setValue, errorOf, clearError, problemOf } = fields;
     const value = fields.valueOf(property.id);
     const problem = problemOf(property.id, property.id, property.rules, value);
+    const ruleErrors = fields.ruleErrorsOf(property.id);
+    const invalid = isRefused(problem) || ruleErrors.length > 0;
+    const describedBy = describedByAll(...ruleErrors.map((field) => ruleErrorId(form, field)));
+    const required = fields.isRequired(property);
     const images = isGalleryDraft(value) ? value.images : [];
     const most = property.rules?.max_images ?? defaultImages;
     /** The images that the server no longer has, by their position. */
     const goneRows = images.flatMap((_, row) => (errorOf(`${property.id}.${row}`) ? [row] : []));
 
     return (
-        <Field data-invalid={isRefused(problem)} className={cn(beside && besideField)}>
+        <Field data-invalid={invalid} className={cn(beside && besideField)}>
             <div className={cn('flex flex-wrap items-baseline gap-x-1.5', beside && '@md/field-group:pt-2')}>
                 <FieldLabel
                     id={`${id}-label`}
                     htmlFor={property.kind === 'boolean' || property.kind === 'gallery' ? undefined : id}
-                    required={property.required}
+                    required={required}
                 >
                     {property.label}
                 </FieldLabel>
@@ -150,17 +195,20 @@ export function ValueField({
                         setValue(property.id, { images });
                     }}
                     onSending={(sending) => gallery?.onSending(property.id, sending)}
-                    required={property.required}
-                    invalid={isRefused(problem) || goneRows.length > 0}
+                    required={required}
+                    invalid={invalid || goneRows.length > 0}
+                    describedBy={describedBy}
                     goneRows={goneRows}
                 />
             ) : Array.isArray(value) ? (
                 <EntityRows
                     property={property}
+                    required={required}
+                    describedBy={describedBy}
                     id={id}
                     rows={value}
                     onChange={(rows) => setValue(property.id, rows)}
-                    invalid={isRefused(problem)}
+                    invalid={invalid}
                     problemOf={(row, position) =>
                         problemOf(
                             linkInputName(property.id, position),
@@ -174,7 +222,9 @@ export function ValueField({
             ) : property.kind === 'url' ? (
                 <AddressField
                     id={id}
-                    required={property.required}
+                    required={required}
+                    invalid={ruleErrors.length > 0}
+                    describedBy={describedBy}
                     value={isWebAddress(value) ? value : { url: '', text: '' }}
                     onChange={(changed) => setValue(property.id, changed)}
                     errors={{
@@ -188,11 +238,13 @@ export function ValueField({
                     // Restated, so that TypeScript knows it isn't a web address.
                     property={{ ...property, kind: property.kind, links: property }}
                     id={id}
+                    required={required}
+                    describedBy={describedBy}
                     name={property.id}
                     value={isWebAddress(value) || isGalleryDraft(value) ? null : value}
                     onChange={(changed) => setValue(property.id, changed)}
                     onEdit={() => clearError(property.id)}
-                    invalid={isRefused(problem)}
+                    invalid={invalid}
                 />
             )}
             {goneRows.length > 0 && (

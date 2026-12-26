@@ -100,7 +100,7 @@ MB from a web address, or 8 MB as a file.
 
 It doesn’t see the links between items. When a type has a required gallery, or a required link to another item, the
 assistant can’t add anything to it: do it yourself, in Omnia. Nor can it edit an item where that property is still
-empty.
+empty. The same goes when a rule between properties requires a gallery that is empty.
 
 ## Approve what it writes
 

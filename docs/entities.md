@@ -85,7 +85,8 @@ There is no owner: deleting a user deletes no entity, and the [activity log](#ac
 - **Merging** answers `403` the same way, and redirects back too. `with` is the id of the other entity, the one that
   `POST` deletes. One of another type, the same one or one that is gone is `errors.entity_to_merge` on `with`.
 
-The values are checked like an item's, by the same `resolve_values`: see [validation](items.md#validation). Adding and
+The values are checked like an item's, by the same `resolve_values`, with the [rules between the
+properties](items.md#rules-between-properties) of their type: see [validation](items.md#validation). Adding and
 editing also ask about [duplicates](#duplicates). The writes go through `src/actions/entities.rs`.
 
 ## The title
@@ -109,7 +110,7 @@ changes.
   entity types](entity-types.md#locks) keep a title from the old header out.
 - **A migration that adds a column to the types fills them,** and takes the fill out of the migration that had it:
   `Titles` reads the types with every column that the models have today, so an earlier migration can't. The last one is
-  `2026_12_25_000005_create_item_links_table`, whose columns are those of the types' properties. `tests/sort_titles.rs`
+  `2026_12_25_000006_add_validation_to_types`. `tests/sort_titles.rs`
   migrates a database with data from before the titles were stored, `tests/fixtures/before-sort-lists.sql`, and fails
   when the fill is in the wrong one.
 

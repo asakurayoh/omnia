@@ -1,0 +1,228 @@
+{
+    "properties": [
+        { "slug": "title", "label": "Title", "kind": "text" },
+        { "slug": "series", "label": "Series", "kind": "text" },
+        { "slug": "volume", "label": "Volume", "kind": "number" },
+        { "slug": "read", "label": "Read & kept?", "kind": "boolean" },
+        { "slug": "rating", "label": "Rating", "kind": "number" },
+        { "slug": "released", "label": "Released", "kind": "date" },
+        { "slug": "website", "label": "Website", "kind": "url" },
+        { "slug": "authors", "label": "Authors", "kind": "entity", "multiple": true },
+        { "slug": "photos", "label": "Photos", "kind": "gallery" },
+        { "slug": "code", "label": "Code", "kind": "text", "required": true }
+    ],
+    "cases": [
+        {
+            "name": "at least one: none has a value",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "series"] }],
+            "values": {},
+            "errors": { "rules.0": "errors.at_least_one?any=Title&any=Series" }
+        },
+        {
+            "name": "at least one: a blank text has none",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "series"] }],
+            "values": { "title": " \u00a0\t", "series": "" },
+            "errors": { "rules.0": "errors.at_least_one?any=Title&any=Series" }
+        },
+        {
+            "name": "at least one: one has a value",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "series"] }],
+            "values": { "series": "Dune" },
+            "errors": {}
+        },
+        {
+            "name": "at least one: zero is a value",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "volume"] }],
+            "values": { "volume": 0 },
+            "errors": {}
+        },
+        {
+            "name": "at least one: No is a value",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "read"] }],
+            "values": { "read": false },
+            "errors": {}
+        },
+        {
+            "name": "at least one: a yes/no that isn't set has none",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "read"] }],
+            "values": { "read": null },
+            "errors": { "rules.0": "errors.at_least_one?any=Title&any=Read+%26+kept%3F" }
+        },
+        {
+            "name": "at least one: a year alone is a date",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "released"] }],
+            "values": { "released": "1965" },
+            "errors": {}
+        },
+        {
+            "name": "at least one: a month alone is a date",
+            "rules": [{ "rule": "at_least_one", "properties": ["title", "released"] }],
+            "values": { "released": "1965-08" },
+            "errors": {}
+        },
+        {
+            "name": "at least one: an address, an entity and an image are values",
+            "rules": [
+                { "rule": "at_least_one", "properties": ["title", "website"] },
+                { "rule": "at_least_one", "properties": ["title", "authors"] },
+                { "rule": "at_least_one", "properties": ["title", "photos"] }
+            ],
+            "values": {
+                "website": { "url": "https://example.com" },
+                "authors": ["01JFRANK"],
+                "photos": ["01JPHOTO"]
+            },
+            "errors": {}
+        },
+        {
+            "name": "at least one: empty lists have none",
+            "rules": [{ "rule": "at_least_one", "properties": ["authors", "photos"] }],
+            "values": { "authors": [], "photos": [] },
+            "errors": { "rules.0": "errors.at_least_one?any=Authors&any=Photos" }
+        },
+        {
+            "name": "required when filled: the condition is met",
+            "rules": [
+                { "rule": "required_when", "property": "series", "is": "filled", "properties": ["volume", "released"] }
+            ],
+            "values": { "series": "Dune", "released": "1965" },
+            "errors": { "values.volume": "errors.required_when_filled?name=Series" }
+        },
+        {
+            "name": "required when filled: the condition isn't met by a blank text",
+            "rules": [{ "rule": "required_when", "property": "series", "is": "filled", "properties": ["volume"] }],
+            "values": { "series": "  " },
+            "errors": {}
+        },
+        {
+            "name": "required when filled: No and zero are values, and so are met",
+            "rules": [
+                { "rule": "required_when", "property": "read", "is": "filled", "properties": ["title"] },
+                { "rule": "required_when", "property": "volume", "is": "filled", "properties": ["series"] }
+            ],
+            "values": { "read": false, "volume": 0 },
+            "errors": {
+                "values.title": "errors.required_when_filled?name=Read+%26+kept%3F",
+                "values.series": "errors.required_when_filled?name=Volume"
+            }
+        },
+        {
+            "name": "required when empty: every property without a value has the error",
+            "rules": [
+                { "rule": "required_when", "property": "photos", "is": "empty", "properties": ["title", "authors"] }
+            ],
+            "values": { "photos": [] },
+            "errors": {
+                "values.title": "errors.required_when_empty?name=Photos",
+                "values.authors": "errors.required_when_empty?name=Photos"
+            }
+        },
+        {
+            "name": "required when empty: zero isn't empty",
+            "rules": [{ "rule": "required_when", "property": "volume", "is": "empty", "properties": ["title"] }],
+            "values": { "volume": 0 },
+            "errors": {}
+        },
+        {
+            "name": "required when Yes: it is",
+            "rules": [{ "rule": "required_when", "property": "read", "is": "yes", "properties": ["rating"] }],
+            "values": { "read": true },
+            "errors": { "values.rating": "errors.required_when_yes?name=Read+%26+kept%3F" }
+        },
+        {
+            "name": "required when Yes: a rating of zero is enough",
+            "rules": [{ "rule": "required_when", "property": "read", "is": "yes", "properties": ["rating"] }],
+            "values": { "read": true, "rating": 0 },
+            "errors": {}
+        },
+        {
+            "name": "required when Yes: it is No",
+            "rules": [{ "rule": "required_when", "property": "read", "is": "yes", "properties": ["rating"] }],
+            "values": { "read": false },
+            "errors": {}
+        },
+        {
+            "name": "required when No: it is",
+            "rules": [{ "rule": "required_when", "property": "read", "is": "no", "properties": ["title"] }],
+            "values": { "read": false },
+            "errors": { "values.title": "errors.required_when_no?name=Read+%26+kept%3F" }
+        },
+        {
+            "name": "required when No: it isn't set",
+            "rules": [{ "rule": "required_when", "property": "read", "is": "no", "properties": ["title"] }],
+            "values": {},
+            "errors": {}
+        },
+        {
+            "name": "required when: the first of two rules gives the error",
+            "rules": [
+                { "rule": "required_when", "property": "series", "is": "filled", "properties": ["volume"] },
+                { "rule": "required_when", "property": "title", "is": "empty", "properties": ["volume"] }
+            ],
+            "values": { "series": "Dune" },
+            "errors": { "values.volume": "errors.required_when_filled?name=Series" }
+        },
+        {
+            "name": "required when: a required property keeps its own error",
+            "rules": [{ "rule": "required_when", "property": "series", "is": "filled", "properties": ["code"] }],
+            "values": { "series": "Dune", "code": "" },
+            "errors": { "values.code": "errors.required" }
+        },
+        {
+            "name": "at most one: two have a value",
+            "rules": [{ "rule": "at_most_one", "properties": ["title", "series", "read"] }],
+            "values": { "title": "Dune", "read": false },
+            "errors": { "rules.0": "errors.at_most_one?names=Title&names=Series&names=Read+%26+kept%3F" }
+        },
+        {
+            "name": "at most one: one has a value, or none",
+            "rules": [
+                { "rule": "at_most_one", "properties": ["title", "series"] },
+                { "rule": "at_most_one", "properties": ["authors", "photos"] }
+            ],
+            "values": { "title": "Dune", "series": " ", "authors": [], "photos": [] },
+            "errors": {}
+        },
+        {
+            "name": "in order: the first is above",
+            "rules": [{ "rule": "in_order", "properties": ["volume", "rating"] }],
+            "values": { "volume": 1, "rating": 0 },
+            "errors": { "rules.0": "errors.in_order?first=Volume&second=Rating" }
+        },
+        {
+            "name": "in order: negative numbers",
+            "rules": [{ "rule": "in_order", "properties": ["volume", "rating"] }],
+            "values": { "volume": -2, "rating": -10 },
+            "errors": { "rules.0": "errors.in_order?first=Volume&second=Rating" }
+        },
+        {
+            "name": "in order: they are equal",
+            "rules": [{ "rule": "in_order", "properties": ["volume", "rating"] }],
+            "values": { "volume": 0, "rating": 0 },
+            "errors": {}
+        },
+        {
+            "name": "in order: one is left empty",
+            "rules": [
+                { "rule": "in_order", "properties": ["volume", "rating"] },
+                { "rule": "in_order", "properties": ["rating", "volume"] }
+            ],
+            "values": { "volume": 4 },
+            "errors": {}
+        },
+        {
+            "name": "the errors of several rules and of the values show together",
+            "rules": [
+                { "rule": "at_most_one", "properties": ["authors", "photos"] },
+                { "rule": "at_least_one", "properties": ["title", "released"] },
+                { "rule": "required_when", "property": "read", "is": "yes", "properties": ["rating"] }
+            ],
+            "values": { "read": true, "code": null },
+            "errors": {
+                "rules.1": "errors.at_least_one?any=Title&any=Released",
+                "values.rating": "errors.required_when_yes?name=Read+%26+kept%3F",
+                "values.code": "errors.required"
+            }
+        }
+    ]
+}

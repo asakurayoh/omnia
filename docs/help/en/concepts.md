@@ -24,6 +24,7 @@ identifies the type in addresses and stays the same when you rename the type.
 The **properties** of an item type are the fields that describe one item of that type. Books might have an author, a
 number of pages and whether you have read them; records might have an artist and a speed. Each property has a label, a
 slug and a type (text, long text, number, yes/no, date, link, gallery, entity or item), and may be required.
+Some can also depend on each other, like a book that needs a title or a series.
 
 Defining the properties once, on the type, keeps the items of that type consistent: every book has the same fields, in
 the same order.

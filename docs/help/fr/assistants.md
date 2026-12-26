@@ -101,7 +101,7 @@ formats](my-collection.md#ajouter-une-image), jusqu’à 10 Mo depuis une adress
 
 Il ne voit pas les liens entre items. Quand un type a une galerie obligatoire, ou un lien obligatoire vers un autre
 item, l’assistant ne peut rien y ajouter : faites-le vous-même, dans Omnia. Il ne peut pas non plus modifier un item où
-cette propriété est encore vide.
+cette propriété est encore vide. Il en va de même quand une règle entre des propriétés exige une galerie qui est vide.
 
 ## Approuver ce qu’il écrit
 

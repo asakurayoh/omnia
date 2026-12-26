@@ -22,6 +22,7 @@ import {
     ComboboxTrigger,
 } from '@/components/ui/combobox';
 import { useTranslation } from '@/lib/i18n';
+import { describedByAll } from '@/lib/utils';
 
 export type RecordComboboxProps = {
     id: string;
@@ -32,6 +33,8 @@ export type RecordComboboxProps = {
     /** Said to screen readers only: its label shows it. */
     required?: boolean;
     invalid: boolean;
+    /** The id of a message about it elsewhere in the form. */
+    describedBy?: string;
     /**
      * `field` holds one record, and may be emptied; `filter` does too, but adds none; `change` holds one of a list,
      * which only another one replaces; `add` holds none: each one chosen or added goes to a list, and the search starts
@@ -70,6 +73,7 @@ export function RecordCombobox<Option extends RecordOption>({
     onChange,
     required,
     invalid,
+    describedBy,
     use = 'field',
     except = [],
     inputRef,
@@ -169,7 +173,7 @@ export function RecordCombobox<Option extends RecordOption>({
                             aria-label={label}
                             aria-required={required}
                             aria-invalid={invalid}
-                            aria-describedby={value && detail ? detailId : undefined}
+                            aria-describedby={describedByAll(value && detail && detailId, describedBy)}
                             placeholder={placeholder}
                             onKeyDown={(event: KeyboardEvent) => {
                                 // Until the results of what was typed arrive, the list still offers those of the text
