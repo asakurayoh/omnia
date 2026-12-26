@@ -1,6 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 
+import { pathOf } from '@/lib/navigation';
+
 /** How long typing pauses before its filter applies. */
 const typingPause = 300;
 
@@ -18,7 +20,7 @@ type Options = {
  * stay in the address, so that a filtered list can be bookmarked or shared.
  */
 export function useFilterVisit(): (filters: Query, options?: Options) => void {
-    const path = usePage().url.split(/[?#]/)[0];
+    const path = pathOf(usePage().url);
     const waiting = useRef<{ timer: number; onFinish?: () => void }>(undefined);
 
     const forget = () => {

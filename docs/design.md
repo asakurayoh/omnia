@@ -113,11 +113,16 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   `lg`, there are no tabs: in the phone's menu, **My collection** is itself the link to every item, with their number,
   instead of **All**, and the item types are indented under it with theirs. Both take their links from
   `collectionLinks`.
+- **Statistics has the same tabs,** from `statisticsLinks`, since it has a page for each type too. Below `lg`, a select
+  at the right of the page's title takes their place, not a second group in the phone's menu, which would double its
+  length.
 - **In the phone's menu, one separator** follows the item types, before the other links.
 - **The current page is marked** with `aria-current="page"` (`isCurrentPage`, which ignores the query string). **My
-  collection** is also marked on the page of an item type (`isCollectionPage`), and **Entities** on that of an entity
-  type. The page of an item marks **My collection** and its type (`collectionPlace`). In the phone's menu, the current
-  page's link is in bold on a muted background. Choosing a link closes the menu, even the current page's.
+  collection** is also marked on the page of an item type (`isCollectionPage`), **Statistics** on that of an item type's
+  statistics, and **Entities** on that of an entity type. The page of an item marks **My collection** and its type
+  (`collectionPlace`). A tab of the statistics is marked on its own page only (`isTab`): **All** isn't on the page of a
+  type. In the phone's menu, the current page's link is in bold on a muted background. Choosing a link closes the menu,
+  even the current page's.
 
 ## Fields
 
@@ -463,7 +468,7 @@ doesn't.
   the **Sort by** label, then the direction, whose name is only for screen readers (`SortFields`).
 - **Below `lg`,** one small select at the right of the **Filters** button has every choice in both directions, without
   group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). A long choice is cut with an ellipsis once
-  chosen, rather than widen the page, and wraps in the open list (`Choices`).
+  chosen, rather than widen the page, and wraps in the open list (`WideChoices`).
 - **The words fit what is sorted:** **A to Z**, **0 to 9**, **Newest** or **Oldest**, and for a yes/no the value that
   comes first, **Yes** or **No**. Another choice starts in its usual direction, which is the first of the two.
 - **It applies at once,** goes back to the first page, stays in the address and in the page links, and is
@@ -528,6 +533,24 @@ doesn't.
 - **Pagination** goes under the table, as [under a list](#lists), and keeps the scroll position, except on a page read
   from its top, like the entities.
 - **Nothing to show:** the [empty state](#lists) of a list.
+
+## Charts
+
+The [statistics](statistics.md) draw plain bars in HTML and CSS, without a library
+(`resources/js/components/statistics/charts.tsx`), each chart in a `Card` with an `h2`:
+
+- **They are only to look at:** no bar, name or number is a link, nor does anything show on hover.
+- **Every chart is a `dl`:** each label and each number is a text beside its bar, so it reads without color. The bars
+  are hidden from screen readers.
+- **Colors are the theme's greys,** shades of `foreground`, in light and dark.
+- **Bars are horizontal** (`HorizontalBars`), with their label at the left, which wraps, so that long names fit on a
+  phone. Only time goes in columns (`Columns`), 12 at most. In a narrow card, a month is a single letter, with its full
+  name for screen readers, and a range of years stands on its side.
+- **Parts of a whole** are one bar (`PartsBar`), with each part's label, number and percentage under it.
+- **An empty range between two others** keeps its place, with a 0.
+- **Choosing a period** is a select at the top right of its card, and changes that card alone.
+- **A long ranking** starts with a few rows, and **Show more**, an outline button under them, adds the next ones in
+  place (`ShowMoreButton`, shared with the [histories](#events)).
 
 ## Events
 
