@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { Choices } from '@/components/filters/filter-select';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
 import type { FilterMode } from '@/lib/property-filters';
 import { cn } from '@/lib/utils';
@@ -56,11 +57,7 @@ export function FilterField<Mode extends FilterMode>({
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent align="end">
-                        {choices.map(({ value, label }) => (
-                            <SelectItem key={value} value={value}>
-                                {label}
-                            </SelectItem>
-                        ))}
+                        <Choices choices={choices} />
                     </SelectContent>
                 </Select>
             </div>
