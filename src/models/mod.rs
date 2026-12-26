@@ -26,6 +26,7 @@ mod rules;
 mod setting;
 mod shared_property;
 mod sort_order;
+mod statistics;
 mod titles;
 mod user;
 mod values;
@@ -64,6 +65,7 @@ pub use rules::{PropertyRules, TextFormat};
 pub use setting::{Locale, SavedSettings, Setting, SettingPolicy, Unreadable};
 pub use shared_property::SharedProperty;
 pub use sort_order::{ListOrder, SentOrder, SortDirection, SortOrder};
+pub use statistics::{Added, AddedFilters, Chart, FrequentEntities, PropertyChart};
 pub use titles::Titles;
 pub use user::{Picture, Theme, User, UserFactory};
 pub use values::{
