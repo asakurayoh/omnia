@@ -1,8 +1,9 @@
 import { useId } from 'react';
 
+import { type Choice, Choices } from '@/components/filters/filter-select';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslation } from '@/lib/i18n';
 import { directionsOf, everyOrder, orderBy, orderKey, sortName } from '@/lib/sort-order';
 import type { ListSort, SortDirection, SortOrder } from '@/types';
@@ -13,15 +14,13 @@ type Props = {
     onChange: (order: SortOrder) => void;
 };
 
-type Choice<T extends string> = { value: T; label: string };
-
 /** What sorts a list, then its direction, joined into one control for the column of a list. */
 export function SortFields({ sort, onChange }: Props) {
     const t = useTranslation();
     const id = useId();
     const chosen = sort.choices.find(({ by }) => by === sort.by);
     const choices = sort.choices.map((choice) => ({ value: choice.by, label: sortName(choice, t) }));
-    const directions: Choice<SortDirection>[] = chosen ? directionsOf(chosen, t) : [];
+    const directions = chosen ? directionsOf(chosen, t) : [];
 
     return (
         <Field>
@@ -38,7 +37,7 @@ export function SortFields({ sort, onChange }: Props) {
                     <SelectTrigger aria-labelledby={id} className="min-w-0 flex-2">
                         <SelectValue className="block truncate" />
                     </SelectTrigger>
-                    <Choices choices={choices} />
+                    <OrderContent choices={choices} />
                 </Select>
                 <Select<SortDirection>
                     value={sort.direction}
@@ -51,7 +50,7 @@ export function SortFields({ sort, onChange }: Props) {
                     >
                         <SelectValue className="block truncate" />
                     </SelectTrigger>
-                    <Choices choices={directions} />
+                    <OrderContent choices={directions} />
                 </Select>
             </ButtonGroup>
         </Field>
@@ -75,19 +74,15 @@ export function SortSelect({ sort, onChange }: Props) {
             <SelectTrigger aria-label={t('sort.by')} size="sm" className="max-w-full min-w-0">
                 <SelectValue className="block truncate" />
             </SelectTrigger>
-            <Choices choices={orders} />
+            <OrderContent choices={orders} />
         </Select>
     );
 }
 
-function Choices<T extends string>({ choices }: { choices: Choice<T>[] }) {
+function OrderContent({ choices }: { choices: Choice[] }) {
     return (
         <SelectContent align="start" alignItemWithTrigger={false} className="w-auto max-w-80 min-w-(--anchor-width)">
-            {choices.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                    {label}
-                </SelectItem>
-            ))}
+            <Choices choices={choices} />
         </SelectContent>
     );
 }

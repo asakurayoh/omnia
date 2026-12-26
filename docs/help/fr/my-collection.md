@@ -238,6 +238,9 @@ le sous-titre.
 **Suivant**, sous la dernière carte, permettent de passer d’une page à l’autre. La page figure dans l’adresse : vous
 pouvez donc la recharger ou l’ajouter à vos favoris.
 
+Pour voir votre collection en chiffres, comme les auteurs qui reviennent le plus, ouvrez ses
+[statistiques](statistics.md).
+
 Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). Pour trouver ceux d’un auteur, de tous
 les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
 

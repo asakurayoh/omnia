@@ -31,7 +31,7 @@ pub struct StoreItem {
 }
 
 /// Redirects to the list the form was opened from, that of its type or of every item, on the page that holds the new
-/// item in the order the user chose.
+/// item in the order the user chose. From the statistics, it goes back to them.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreItem>,
@@ -50,10 +50,16 @@ pub async fn store(
     inertia::flash("added", item.without_relations())?;
 
     let type_page = format!("/collection/{}", item.item_type.slug);
-    let from_type_page = request
+    let opened_from = request
         .header("referer")
         .and_then(|referer| referer.split('?').next())
-        .is_some_and(|page| page == url::to(&type_page));
+        .unwrap_or_default();
+    let statistics = url::to("/statistics");
+    if opened_from == statistics || opened_from.starts_with(&format!("{statistics}/")) {
+        return Ok(Redirect::back());
+    }
+
+    let from_type_page = opened_from == url::to(&type_page);
     let (path, list, properties) = if from_type_page {
         (&*type_page, List::Items(item.item_type_id), &*item.item_type.properties)
     } else {
