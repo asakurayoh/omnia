@@ -1,6 +1,6 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { toast } from '@ui-sdk/react/toast';
-import { LibraryIcon, PlusIcon, ShapesIcon } from 'lucide-react';
+import { LibraryIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/history-dialog';
@@ -8,15 +8,16 @@ import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { EntityHrefContext } from '@/components/entities/entity-link';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
+import { AddItemButton, ItemDialog } from '@/components/items/add-item';
 import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
 import { ItemCard } from '@/components/items/item-card';
-import { addText, countForm, countText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
-import { ItemTypePicker } from '@/components/items/item-type-picker';
+import { countForm, countText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
+import { NoItemTypes } from '@/components/items/no-item-types';
 import { SelectionBar, SelectionBox } from '@/components/items/selection-panel';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
-import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import type { ValuesDialogTarget } from '@/components/values-dialog';
 import { rememberDeleted, useDeletedItems } from '@/hooks/use-deleted-items';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import { useItemSelection } from '@/hooks/use-item-selection';
@@ -36,7 +37,6 @@ import type {
     ListSort,
     ListViews,
     Paginator,
-    SharedProps,
     StoredLink,
 } from '@/types';
 
@@ -77,10 +77,7 @@ export default function Collection({
     const links = useEntityLinks(entityTypes, linkedEntities);
     const titleValuesOf = (item: Item, itemType: ItemType) => links.named(itemType.properties, item.values);
     const nameOf = (item: Item, itemType: ItemType) => itemTitle(itemType, titleValuesOf(item, itemType), t);
-    const { auth } = usePage<SharedProps>().props;
-    const canManageItemTypes = auth.user?.permissions.includes('manage item types') ?? false;
     const types = new Map(itemTypes.map((itemType) => [itemType.id, itemType]));
-    const [choosing, setChoosing] = useState(false);
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
     const [history, setHistory] = useState<HistoryTarget | null>(null);
@@ -169,16 +166,8 @@ export default function Collection({
     const entityName = entity && links.nameOf(entity.id, entity.entity_type_id);
     const entityFilter = shownEntityType && entityName && <EntityFilter type={shownEntityType} name={entityName} />;
 
-    // On the page of a type, or with a single type, there is nothing to choose.
-    const typeToAdd = shownType ?? (itemTypes.length === 1 ? itemTypes[0] : undefined);
-    const add = () => (typeToAdd ? setEditing({ type: typeToAdd }) : setChoosing(true));
-
     const addButton = (
-        // The long name of a type wraps rather than widens the page.
-        <Button onClick={add} className="h-auto min-h-9 max-w-full whitespace-normal">
-            <PlusIcon />
-            {shownType ? addText(shownType, t) : t('items.add')}
-        </Button>
+        <AddItemButton itemTypes={itemTypes} shownType={shownType} onAdd={(type) => setEditing({ type })} />
     );
 
     const heading = (
@@ -261,20 +250,7 @@ export default function Collection({
                     {entityName ? (
                         <NoItemOfEntity name={entityName} />
                     ) : itemTypes.length === 0 ? (
-                        <EmptyState
-                            icon={ShapesIcon}
-                            title={t('item_types.empty_title')}
-                            description={t(
-                                canManageItemTypes ? 'collection.no_item_types_create' : 'collection.no_item_types_ask',
-                            )}
-                        >
-                            {canManageItemTypes && (
-                                <Button render={<Link href="/item-types" />}>
-                                    <PlusIcon />
-                                    {t('item_types.create_first')}
-                                </Button>
-                            )}
-                        </EmptyState>
+                        <NoItemTypes />
                     ) : (
                         <EmptyState
                             icon={LibraryIcon}
@@ -308,23 +284,8 @@ export default function Collection({
             {selection.active && items.total + Object.keys(filters).length > 0 && (
                 <SelectionBar {...selectionActions} />
             )}
-            <ItemTypePicker
-                open={choosing}
-                itemTypes={itemTypes}
-                onOpenChange={setChoosing}
-                onPick={(itemType) => {
-                    setChoosing(false);
-                    setEditing({ type: itemType });
-                }}
-            />
+            <ItemDialog links={links} target={editing} onChange={setEditing} />
             <EntityLinksContext value={links}>
-                <ValuesDialog
-                    family="items"
-                    target={editing}
-                    onOpenChange={(open) => !open && setEditing(null)}
-                    onSaved={() => setEditing(null)}
-                    onAddNext={setEditing}
-                />
                 <BulkEditDialog
                     open={bulkEditing}
                     items={selection.items}
