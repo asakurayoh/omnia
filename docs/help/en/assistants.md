@@ -1,6 +1,6 @@
 ---
 section: using
-order: 7
+order: 8
 ---
 
 # Connect an AI assistant

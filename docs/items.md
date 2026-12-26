@@ -33,10 +33,10 @@ An empty value is left out: `null`, a text of nothing but spaces, and a yes/no l
 values, as in `hasValue`, in `resources/js/lib/item-header.ts`. A number is a JSON integer, a yes/no a JSON boolean, a
 text and a long text a string, a date a string [as precise as the date](item-types.md#precision-of-a-date), like
 `"1965-08"`, and a web address [an object](#web-addresses). Links to entities are a list of ids, even for a single one,
-in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. A gallery is a list of
-[images](images.md#galleries). When the property [associates a value](item-types.md#a-value-for-each-entity) with each,
-they are objects instead: see [the value of a link](#the-value-of-a-link). A GIN index on `values` finds the items that
-[use an entity](#the-items-of-an-entity).
+in the order they were chosen: `{ "01J…": ["01J…", "01J…"] }`; an empty list is an empty value. When the property
+[associates a value](item-types.md#a-value-for-each-entity) with each, they are objects instead: see [the value of a
+link](#the-value-of-a-link). A gallery is a list of [images](images.md#galleries). A GIN index on `values` finds the
+items that [use an entity](#the-items-of-an-entity).
 
 The [links to other items](#links-to-other-items) aren't in `values`: they have a table of their own.
 
@@ -95,9 +95,10 @@ format](#saving-despite-the-format), and `image`, a file. `POST` also takes `cop
 
 Adding, a copy included, redirects to the list the form was opened from, without its filters: the page of its type when
 the request comes from there, by its `Referer`, `/` otherwise. It opens on the page that holds the new item in the order
-the user chose for that list (`Item::page`). Editing redirects back to the page the user was on (`Redirect::back`), and
-deleting to [the list](#the-way-back); when deleting its only item makes that page of the list disappear, the list then
-leads to its last one. The filters stay, so an edited item that no longer matches them leaves the list.
+the user chose for that list (`Item::page`). From the [statistics](statistics.md), it goes back to them, on the same
+period. Editing redirects back to the page the user was on (`Redirect::back`), and deleting to [the
+list](#the-way-back); when deleting its only item makes that page of the list disappear, the list then leads to its last
+one. The filters stay, so an edited item that no longer matches them leaves the list.
 
 Adding also flashes the new item to the page (`inertia::flash("added", …)`), in the same shape as the items of a list.
 The page can't otherwise tell which one was just added, and its form can [open again on a copy of
@@ -393,6 +394,7 @@ to items are in `actions::item_links` (`Linking::errors`), and their errors show
 states its form field and its check in `PropertyKind::check` when it is introduced, as it states whether it can be in a
 title (`PropertyKind::fits_header`) and associated with an entity (`PropertyKind::fits_link_value`): add its row here
 and to the help's table of fields, [`my-collection.md`](help/en/my-collection.md#fill-in-the-fields), in both languages.
+It also decides whether it has a [chart](statistics.md#charts-of-properties).
 
 The form checks some of these before sending, so that their errors show together (`draftErrors`, in
 `resources/js/lib/item-values.ts`), in the rows of a property too: a required field left empty, a number that isn't
@@ -649,8 +651,9 @@ The links to these pages, **All** then one per item type, each with how many ite
 header from `lg` up. Below, the phone's menu has them, with **My collection** in place of **All** (see the [header's
 rules](design.md#the-header)). Both take them from `collectionLinks` (`resources/js/lib/navigation.ts`), which reads
 `collectionMenu`, a [shared prop](authentication.md#shared-props), since the menu shows on every page. **All** has the
-sum of the types' counts (`Item::counts_by_type`, one query, for the signed-in user only). Without any item type, there
-are no tabs, and the menu has the single link **My collection**.
+sum of the types' counts (`Item::counts_by_type`, one query, for the signed-in user only). The
+[statistics](statistics.md) have tabs of their own. Without any item type, there are no tabs, and the menu has the
+single link **My collection**.
 
 The page holds the empty states, the button that adds, the dialog to choose a type when there are several, the list and
 its dialogs; the item form is `ValuesDialog` (`resources/js/components/values-dialog.tsx`), shared with
@@ -798,6 +801,10 @@ With 100,000 items, 90,000 of them of one user, and 20,000 entities, on a develo
 | The items of a type without a publisher | 38 ms |
 | A page of entities, with their counts | 27 ms |
 | The item types | 102 ms |
+| The statistics of every item | 75 ms * |
+| The statistics of a type | 390 ms * |
+
+\* Measured on a busier computer, where a page of the collection took 56 ms.
 
 `src/config/database.rs` turns off PostgreSQL's JIT compilation, which took longer than the queries themselves.
 

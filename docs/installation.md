@@ -18,7 +18,7 @@ same time.
 
 | Tool | Version |
 | --- | --- |
-| Git | 2.31 or later |
+| Git | 2.40 or later |
 | Docker | Docker Desktop, or Docker Engine on Linux |
 | [DDEV](https://ddev.readthedocs.io/en/stable/users/install/) | 1.25 or later, with `mkcert -install` done once for HTTPS |
 
@@ -126,6 +126,29 @@ something compiled before the restart, the restart copies nothing and every depe
 `ddev worktree remove` refuses a worktree with uncommitted changes. If Git already removed the worktree, it still
 deletes the project, database and build caches; a folder left behind is yours to delete.
 
+### Merge main into a stacked branch
+
+To bring a branch up to date with `main`, run this in its checkout, with nothing uncommitted:
+
+```sh
+ddev merge-main
+```
+
+It merges `main`, as it is on GitHub, without committing, and lists the files in conflict, if any: resolve them and
+`git add` them. Then check the result like any other change, and commit it.
+
+Use it rather than `git merge` when the branch was started from another pull request's. `main` receives a pull request as
+a single squashed commit, so Git doesn't recognize the original commits that the branch still has, and reports a
+conflict in almost every file that both pull requests changed. `ddev merge-main` compares from the last commit that the
+branch took from the merged pull request, which leaves only the real conflicts. On any other branch, it gives the same
+result as `git merge --no-ff --no-commit origin/main`.
+
+If `main` reverted the pull request that the branch was started from, the merge removes its changes from the branch too:
+the command warns when `main` reverted something.
+
+A branch older than this command doesn't have it: from that branch's checkout, run the main checkout's
+`.ddev/commands/host/merge-main` instead.
+
 ### Worktrees created by another tool
 
 A tool that creates its own worktrees (an editor or an agent manager) can give them the same setup. Have it run these
@@ -162,7 +185,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | `.ddev/web-build/Dockerfile` | Adds Rust (with rustfmt and clippy) and the Laravel CLI to DDEV's web image |
 | `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
-| `.ddev/commands/` | The `ddev cargo`, `ddev laravel`, `ddev check` and `ddev worktree` commands |
+| `.ddev/commands/` | The `ddev cargo`, `ddev laravel`, `ddev check`, `ddev worktree` and `ddev merge-main` commands |
 | `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds and deletes its build cache, and prunes leftovers |
 | `.ddev/seed-build-cache.sh` | Starts a checkout's build cache from the main checkout's, for a worktree's first start, the next one after `ddev worktree slim`, and pull request evidence |
 | `.ddev/evidence-test.sh`, `.ddev/evidence-sign-in.mjs` | Helpers for [pull request evidence](pull-request-evidence.md) |

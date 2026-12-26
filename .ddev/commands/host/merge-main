@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+
+## Description: Merge main into the current branch, uncommitted, with only the real conflicts
+## Usage: merge-main
+## Example: "ddev merge-main"
+
+# Merges main into the current branch, uncommitted, with only the real conflicts (see
+# docs/installation.md#merge-main-into-a-stacked-branch). A branch started from another pull request's keeps the
+# commits of that one, which main received as a single squashed commit: Git doesn't know that they are the same, and
+# finds conflicts in every file that both changed. So the merge compares from the last commit of the other pull
+# request that the branch contains.
+# Also runs without ddev, from the checkout of a branch that doesn't have this command yet.
+
+set -euo pipefail
+
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+[[ "$(printf '%s\n' 2.40 "$(git version | cut -d' ' -f3)" | sort -V | head -1)" == 2.40 ]] || fail 'This command needs Git 2.40 or later'
+cd "${DDEV_APPROOT:-$(git rev-parse --show-toplevel)}"
+branch=$(git branch --show-current)
+[[ -n "$branch" && "$branch" != main ]] || fail 'Check out the branch to merge main into first'
+[[ -z "$(git status --porcelain --untracked-files=normal)" ]] || fail 'This checkout has uncommitted changes: commit or discard them first'
+# A merge that changes no file leaves a clean status.
+! git rev-parse --quiet --verify MERGE_HEAD >/dev/null || fail 'A merge is under way: commit or abort it first'
+
+git fetch --quiet origin main
+main=$(git rev-parse FETCH_HEAD)
+if git merge-base --is-ancestor "$main" HEAD; then
+    echo "$branch already contains main"
+    exit 0
+fi
+
+base=$(git merge-base HEAD "$main")
+
+# The pull requests that main received since, from the "(#123)" that GitHub ends a squashed commit's title with. The
+# number can also be an issue's: keep those that GitHub has a pull request for.
+titles=$(git log --first-parent --format=%s "$base..$main")
+numbers=$(sed -nE 's|.*\(#([0-9]+)\)$|refs/pull/\1/head|p' <<<"$titles")
+pulls=()
+if [[ -n "$numbers" ]]; then
+    refs=$(git ls-remote origin 'refs/pull/*/head')
+    mapfile -t pulls < <(cut -f2 <<<"$refs" | grep -xF "$numbers")
+fi
+if grep -qi '^revert' <<<"$titles"; then
+    echo 'Warning: main reverted a change. If this branch was started from it, the merge removes it here too.' >&2
+fi
+if [[ ${#pulls[@]} -gt 0 ]]; then
+    git fetch --quiet origin "${pulls[@]}"
+    while read -r head _; do
+        shared=$(git merge-base HEAD "$head")
+        if git merge-base --is-ancestor "$shared" "$base"; then
+            continue
+        elif git merge-base --is-ancestor "$base" "$shared"; then
+            base=$shared
+        elif both=$(git merge-tree --write-tree --no-messages "$base" "$shared"); then
+            # The branch also merged a newer main than this pull request had: compare from the two together.
+            base=$(git commit-tree "$both" -p "$base" -p "$shared" -m 'main and the pull request, as the branch has them')
+        else
+            echo "Some conflicts may be false: main and $(git log -1 --format=%h "$shared") conflict with each other" >&2
+        fi
+    done <"$(git rev-parse --git-path FETCH_HEAD)"
+fi
+echo "Comparing from $(git log -1 --format='%h (%s)' "$base")"
+
+# Exits with 1 when there are conflicts, after printing the same result.
+status=0
+result=$(git -c core.quotePath=false merge-tree --write-tree --no-messages --merge-base="$base" HEAD "$main") || status=$?
+tree=${result%%$'\n'*}
+conflicts=$(tail -n +2 <<<"$result")
+[[ $status -eq 0 || ($status -eq 1 && -n "$conflicts") ]] || fail 'Git could not merge main: nothing changed'
+
+# Until the merged files are in place, committing would record main as merged without its changes: undo on any failure.
+trap 'git merge --abort' EXIT
+message=$(git merge --no-commit --no-ff --strategy=ours -m "Merge branch 'main' into $branch" "$main" 2>&1) || fail "$message"
+git read-tree -m -u HEAD "$tree"
+
+if [[ -z "$conflicts" ]]; then
+    trap - EXIT
+    echo 'Merged main without conflicts: check the result, then commit it'
+    exit 0
+fi
+
+# Marks the files as in conflict, so that Git refuses to commit them until they are resolved.
+files=$(cut -f2 <<<"$conflicts" | sort -u)
+{
+    while read -r file; do printf '0 %040d\t%s\n' 0 "$file"; done <<<"$files"
+    echo "$conflicts"
+} | git update-index --index-info
+trap - EXIT
+printf 'Merged main. Resolve these conflicts, git add them, then commit:\n%s\n' "$files"
+exit 1
