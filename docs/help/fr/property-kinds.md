@@ -48,7 +48,7 @@ remplissez-la.
 | **Triable** | Si [les listes](my-collection.md#trier-une-liste) peuvent être triées par la propriété. Décoché au départ. Un **Texte long**, un **Lien** et une **Entité** à **Plusieurs valeurs** ne peuvent pas servir au tri, donc n’ont pas ce champ. Une **Entité** se trie par son nom |
 | **Plusieurs valeurs** | Pour une **Entité** seulement : si un item, ou une entité, peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si quelque chose est précisé sur chacune des entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
-| **Obligatoire** | Si la propriété doit avoir une valeur. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
+| **Obligatoire** | Si la propriété doit avoir une valeur : son champ a alors un `*` dans les formulaires. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non** |
 | **Partager avec d’autres types d’items** | Pour une propriété d’un type d’item seulement : si d’autres types d’items peuvent aussi l’utiliser. Les noms d’une **Entité** partagée sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de **Tout** |
 
 Les formats, les longueurs et les limites sont facultatifs, tout comme la précision d’une date, qui a [ses propres
@@ -101,7 +101,7 @@ utilisateurs remplissent ce rôle à côté de chaque acteur. Cette option a ses
 | **Libellé de la valeur** | Le nom de la valeur, comme « Rôle » |
 | **Type de la valeur** | **Texte**, **Nombre**, **Date**, **Entité** ou **Oui/Non**. Une **Entité** demande aussi son **Type d’entité**, comme « Personnages » |
 | **Validation/Format**, longueurs, limites et **Précision** | Les mêmes que pour une propriété, selon le **Type de la valeur** |
-| **Valeur obligatoire pour chaque entité** | Si chaque entité doit avoir une valeur |
+| **Valeur obligatoire pour chaque entité** | Si chaque entité doit avoir une valeur : son libellé a alors un `*` dans les formulaires |
 
 La valeur s’affiche sur la carte de l’item, entre parenthèses après l’entité : « Keanu Reeves (Neo, Thomas Anderson) ».
 Un **Oui/Non** affiche son libellé quand il vaut **Oui**, et rien autrement. Les titres et les sous-titres n’affichent

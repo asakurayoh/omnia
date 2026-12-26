@@ -30,6 +30,8 @@ type Props = {
     label?: string;
     value: string | null;
     onChange: (value: string | null) => void;
+    /** Said to screen readers only: its label shows it. */
+    required?: boolean;
     invalid: boolean;
     /**
      * `field` holds one entity, and may be emptied; `filter` does too, but adds none; `change` holds one of a list,
@@ -75,6 +77,7 @@ function TypeCombobox({
     label,
     value,
     onChange,
+    required,
     invalid,
     use = 'field',
     except = [],
@@ -172,6 +175,7 @@ function TypeCombobox({
                             ref={inputRef}
                             id={id}
                             aria-label={label}
+                            aria-required={required}
                             aria-invalid={invalid}
                             placeholder={use === 'add' ? `${addLabel}…` : t('entities.search')}
                             onKeyDown={(event: KeyboardEvent) => {

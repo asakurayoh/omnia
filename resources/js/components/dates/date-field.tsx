@@ -20,13 +20,24 @@ type Props = {
     onChange: (value: string) => void;
     /** The only precision it takes; without one, each date chooses its own. */
     precision?: DatePrecision | null;
+    /** Its label shows it; a button can only say it to screen readers in its description. */
+    required?: boolean;
     invalid?: boolean;
     /** The side of the button that the popover lines up with. */
     align?: 'start' | 'end';
 };
 
 /** A date: a button that shows it in words, and opens over the page what chooses it, with another one that empties it. */
-export function DateField({ id, label, value, onChange, precision, invalid = false, align = 'start' }: Props) {
+export function DateField({
+    id,
+    label,
+    value,
+    onChange,
+    precision,
+    required = false,
+    invalid = false,
+    align = 'start',
+}: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement>(null);
@@ -51,6 +62,7 @@ export function DateField({ id, label, value, onChange, precision, invalid = fal
                     aria-label={label}
                     // Its name, then its date: either would hide the other alone.
                     aria-labelledby={`${label ? id : `${id}-label`} ${id}-date`}
+                    aria-describedby={required ? `${id}-required` : undefined}
                     aria-invalid={invalid}
                 >
                     <span id={`${id}-date`} className={cn('truncate', value && 'pr-6')}>
@@ -58,6 +70,11 @@ export function DateField({ id, label, value, onChange, precision, invalid = fal
                     </span>
                     <ChevronDownIcon className="text-foreground opacity-50" />
                 </PopoverTrigger>
+                {required && (
+                    <span id={`${id}-required`} hidden>
+                        {t('common.required')}
+                    </span>
+                )}
                 <PopoverContent
                     ref={content}
                     align={align}

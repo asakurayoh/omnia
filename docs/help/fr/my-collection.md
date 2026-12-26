@@ -54,8 +54,8 @@ n’utilise l’entité, la page indique « Aucun item correspondant » : sélec
 2. Sous **Tout**, s’il y a plusieurs types d’items, choisissez le type du nouvel item. Avec un seul type, le formulaire
    s’ouvre aussitôt.
 3. Remplissez le formulaire, qui porte le nom du type, comme « Nouveau livre » ou « Nouvel album ». Il a un champ par
-   propriété du type, dans l’ordre du type. Un champ marqué **Facultatif** peut rester vide; les autres exigent une
-   valeur.
+   propriété du type, dans l’ordre du type. Un champ dont le libellé est suivi d’un `*` exige une valeur; les
+   autres peuvent rester vides.
 4. Au besoin, [ajoutez une image](#ajouter-une-image), comme la couverture d’un livre.
 5. Sélectionnez **Ajouter**.
 

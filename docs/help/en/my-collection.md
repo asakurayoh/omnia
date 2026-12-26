@@ -49,7 +49,7 @@ anymore, the page says “No matching item”: select **Show the whole collectio
 2. On **All**, if there are several item types, choose the type of the new item. With a single type, the form opens at
    once.
 3. Fill in the form, titled after the type, like “New book”. It has one field per property of the type, in the type’s
-   order. A field marked **Optional** may stay empty; the others need a value.
+   order. A field with a `*` after its label needs a value; the others may stay empty.
 4. If you like, [add an image](#add-an-image), like the cover of a book.
 5. Select **Add**.
 

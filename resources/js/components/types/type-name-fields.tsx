@@ -83,24 +83,30 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
         <FieldGroup>
             <div className="grid gap-6 sm:grid-cols-2">
                 <Field data-invalid={!!errors.singular}>
-                    <FieldLabel htmlFor="singular">{t('types.singular')}</FieldLabel>
+                    <FieldLabel htmlFor="singular" required>
+                        {t('types.singular')}
+                    </FieldLabel>
                     <Input
                         id="singular"
                         value={value.singular}
                         onChange={(event) => changeSingular(event.target.value)}
                         autoComplete="off"
                         autoFocus
+                        aria-required
                         aria-invalid={!!errors.singular}
                     />
                     <FieldError>{t.message(errors.singular)}</FieldError>
                 </Field>
                 <Field data-invalid={!!errors.plural}>
-                    <FieldLabel htmlFor="plural">{t('types.plural')}</FieldLabel>
+                    <FieldLabel htmlFor="plural" required>
+                        {t('types.plural')}
+                    </FieldLabel>
                     <Input
                         id="plural"
                         value={value.plural}
                         onChange={(event) => changePlural(event.target.value)}
                         autoComplete="off"
+                        aria-required
                         aria-invalid={!!errors.plural}
                     />
                     {suggestions.some((suggestion) => suggestion !== value.plural) && (
@@ -152,7 +158,9 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
             </Field>
             <Field data-invalid={!!errors.slug}>
                 <div className="flex items-center gap-1.5">
-                    <FieldLabel htmlFor="slug">{t('types.slug')}</FieldLabel>
+                    <FieldLabel htmlFor="slug" required>
+                        {t('types.slug')}
+                    </FieldLabel>
                     <FieldHelp label={t('common.help')}>{t(`${texts}.slug_description`)}</FieldHelp>
                 </div>
                 <Input
@@ -162,6 +170,7 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
                     autoComplete="off"
                     spellCheck={false}
                     className="font-mono"
+                    aria-required
                     aria-invalid={!!errors.slug}
                 />
                 <FieldError>{t.message(errors.slug)}</FieldError>

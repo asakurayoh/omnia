@@ -55,7 +55,9 @@ export default function Login({ googleEnabled, codeEnabled, email, honeypot }: P
                                 <FieldGroup>
                                     {honeypot && <HoneypotFields honeypot={honeypot} />}
                                     <Field data-invalid={!!errors.email}>
-                                        <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
+                                        <FieldLabel htmlFor="email" required>
+                                            {t('common.email')}
+                                        </FieldLabel>
                                         <Input
                                             id="email"
                                             name="email"

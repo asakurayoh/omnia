@@ -142,8 +142,11 @@ function MergeForm({
         <>
             <FormDialogBody>
                 <Field data-invalid={!!error}>
-                    <FieldLabel htmlFor={`${id}-with`}>{t('entities.merge_with')}</FieldLabel>
+                    <FieldLabel htmlFor={`${id}-with`} required>
+                        {t('entities.merge_with')}
+                    </FieldLabel>
                     <EntityCombobox
+                        required
                         entityType={type.id}
                         id={`${id}-with`}
                         value={other}

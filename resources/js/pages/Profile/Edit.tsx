@@ -54,7 +54,9 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
                             <>
                                 <FieldGroup>
                                     <Field data-invalid={!!errors.name}>
-                                        <FieldLabel htmlFor="name">{t('profile.name')}</FieldLabel>
+                                        <FieldLabel htmlFor="name" required>
+                                            {t('profile.name')}
+                                        </FieldLabel>
                                         <Input
                                             id="name"
                                             name="name"
@@ -67,7 +69,9 @@ export default function Edit({ name, email, pendingEmail, emailChangeable }: Pro
                                     </Field>
                                     <Field data-invalid={!!errors.email}>
                                         <div className="flex items-center gap-1.5">
-                                            <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
+                                            <FieldLabel htmlFor="email" required>
+                                                {t('common.email')}
+                                            </FieldLabel>
                                             <FieldHelp label={t('common.help')}>
                                                 {emailChangeable
                                                     ? t('profile.email_help')

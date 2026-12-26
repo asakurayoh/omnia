@@ -139,6 +139,26 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   Three exceptions stay visible, as a `FieldDescription`: the description of a settings row, which says what the whole
   setting does; the description of a form section (`FieldSet`/`FieldLegend`); and setup instructions the user must
   follow to fill the field, like where to find the Google client secret.
+- **A required field has a muted gray `*` after its label,** and a field that may stay empty has only its label. Never
+  write “Optional”, a `*` by hand or a legend. Set `required` on the `FieldLabel`, which shows the mark, and
+  `aria-required` on the control, unless it has the browser's own `required`: the mark is hidden from screen readers and
+  isn't a stop for the keyboard.
+
+  ```tsx
+  <FieldLabel htmlFor="singular" required>
+      {t('types.singular')}
+  </FieldLabel>
+  <Input id="singular" aria-required … />
+  ```
+
+  - Hovering or tapping the `*` shows **Required** in the bubble of `FieldHelp`. A label that isn't a `FieldLabel`, like
+    a column header, uses `RequiredMark` (`resources/js/components/required-mark.tsx`) alone.
+  - The rule has no exception for a form whose fields are all required, like sign-in. A choice that always has a value,
+    like a kind, has no mark, nor does a filter.
+  - The mark follows the form: in the Google sign-in dialog, **Client ID** and **Client secret** get it once any field is
+    filled, except a secret already saved.
+  - Two fields under one label, like a web address, share its mark: neither small label repeats it.
+  - A `DateField` is a plain button, which can't have `aria-required`: with `required`, a hidden description says it.
 - **A link button inside a sentence or a description is always underlined,** not only on hover, so it doesn't read as
   plain text: `<Button variant="link" className="h-auto p-0 underline">`, like **How do I get these credentials?** in
   the Google sign-in dialog. Inside a form, give it `type="button"` so it doesn't submit the form.

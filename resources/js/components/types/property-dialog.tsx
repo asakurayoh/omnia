@@ -354,7 +354,9 @@ function PropertyForm({
                 <FormDialogBody>
                     <FieldGroup>
                         <Field data-invalid={!!errors.label}>
-                            <FieldLabel htmlFor="property-label">{t('properties.label')}</FieldLabel>
+                            <FieldLabel htmlFor="property-label" required>
+                                {t('properties.label')}
+                            </FieldLabel>
                             <Input
                                 id="property-label"
                                 value={label}
@@ -364,13 +366,16 @@ function PropertyForm({
                                 }}
                                 autoComplete="off"
                                 autoFocus
+                                aria-required
                                 aria-invalid={!!errors.label}
                             />
                             <FieldError>{t.message(errors.label)}</FieldError>
                         </Field>
                         <Field data-invalid={!!errors.slug}>
                             <div className="flex items-center gap-1.5">
-                                <FieldLabel htmlFor="property-slug">{t('types.slug')}</FieldLabel>
+                                <FieldLabel htmlFor="property-slug" required>
+                                    {t('types.slug')}
+                                </FieldLabel>
                                 <FieldHelp label={t('common.help')}>
                                     {t(isShared ? 'shared_properties.slug_description' : 'properties.slug_description')}
                                 </FieldHelp>
@@ -385,6 +390,7 @@ function PropertyForm({
                                 autoComplete="off"
                                 spellCheck={false}
                                 className="font-mono"
+                                aria-required
                                 aria-invalid={!!errors.slug}
                             />
                             <FieldError>{t.message(errors.slug)}</FieldError>
@@ -591,7 +597,7 @@ function LinkValueFields({
                 <div className="ml-2 flex flex-col gap-4 border-l pl-4">
                     <div className="grid items-start gap-4 sm:grid-cols-2">
                         <Field data-invalid={!!labelError}>
-                            <FieldLabel htmlFor="property-link-value-label">
+                            <FieldLabel htmlFor="property-link-value-label" required>
                                 {t('properties.link_value_label')}
                             </FieldLabel>
                             <Input
@@ -599,6 +605,7 @@ function LinkValueFields({
                                 value={value.label}
                                 onChange={(event) => onChange({ ...value, label: event.target.value })}
                                 autoComplete="off"
+                                aria-required
                                 aria-invalid={!!labelError}
                             />
                             <FieldError>{t.message(labelError)}</FieldError>
@@ -747,13 +754,15 @@ function EntityTypeField({
 
     return (
         <Field data-invalid={!!error}>
-            <FieldLabel id={id}>{t('properties.entity_type')}</FieldLabel>
+            <FieldLabel id={id} required>
+                {t('properties.entity_type')}
+            </FieldLabel>
             <Select<string>
                 value={value}
                 onValueChange={onChange}
                 items={entityTypes.map((type) => ({ value: type.id, label: type.plural }))}
             >
-                <SelectTrigger aria-labelledby={id} aria-invalid={!!error} className="w-full">
+                <SelectTrigger aria-labelledby={id} aria-required aria-invalid={!!error} className="w-full">
                     <SelectValue placeholder={t('properties.entity_type_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>

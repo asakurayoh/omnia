@@ -4,13 +4,14 @@ import { useLayoutEffect, useRef } from 'react';
 import { EntityCombobox } from '@/components/items/entity-combobox';
 import { PropertyControl } from '@/components/items/property-control';
 import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
+import { RequiredMark } from '@/components/required-mark';
 import { Button } from '@/components/ui/button';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { type LinkDraft, linkInputName } from '@/lib/item-values';
 import { startsWithVowel } from '@/lib/text';
 import { cn } from '@/lib/utils';
-import type { Property } from '@/types';
+import type { LinkValue, Property } from '@/types';
 
 type Props = {
     property: Property;
@@ -83,6 +84,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                 value={null}
                 onChange={(entity) => entity && add(entity)}
                 except={others()}
+                required={property.required}
                 invalid={invalid}
                 inputRef={search}
                 focusOnceAdded={nextField}
@@ -93,7 +95,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                     className={cn('text-muted-foreground hidden gap-x-2 text-xs @sm/entity-rows:-mb-1', columns)}
                 >
                     <span className="truncate">{type?.singular}</span>
-                    <span className="truncate">{linkValue.label}</span>
+                    <LinkValueLabel value={linkValue} />
                 </div>
             )}
             {rows.length > 0 && (
@@ -124,12 +126,12 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                                     />
                                     {linkValue && (
                                         <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-1 @sm/entity-rows:col-start-2 @sm/entity-rows:row-start-1">
-                                            <span
+                                            <div
                                                 aria-hidden
                                                 className="text-muted-foreground text-xs @sm/entity-rows:hidden"
                                             >
-                                                {linkValue.label}
-                                            </span>
+                                                <LinkValueLabel value={linkValue} />
+                                            </div>
                                             <PropertyControl
                                                 property={linkValue}
                                                 id={valueId(key)}
@@ -169,5 +171,15 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                 </ul>
             )}
         </div>
+    );
+}
+
+/** What the values of the rows are called. */
+function LinkValueLabel({ value }: { value: LinkValue }) {
+    return (
+        <span className="flex min-w-0 gap-0.5">
+            <span className="truncate">{value.label}</span>
+            {value.required && <RequiredMark className="text-xs leading-[inherit] font-normal" />}
+        </span>
     );
 }

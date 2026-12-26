@@ -46,7 +46,7 @@ that has values can’t change between **Text** and **Link**: to turn the addres
 | **Sortable** | Whether [the lists](my-collection.md#sort-a-list) can be sorted by the property. Unchecked at first. A **Long text**, a **Link** and an **Entity** with **Several values** can’t be sorted by, so they don’t have this field. An **Entity** sorts by its name |
 | **Several values** | For an **Entity** only: whether an item, or an entity, can link to several, like a book with two authors. Otherwise, it links to one |
 | **Associate a value with each entity** | For an **Entity** with **Several values** only: whether something is said about each of the entities (see [A value for each entity](#a-value-for-each-entity)) |
-| **Required** | Whether the property must have a value. A required **Yes/No** must be **Yes** or **No** |
+| **Required** | Whether the property must have a value: its field then has a `*` in the forms. A required **Yes/No** must be **Yes** or **No** |
 | **Share with other item types** | For the property of an item type only: whether other item types can use it too. The names of a shared **Entity** are [links on the cards](my-collection.md#follow-an-author-or-another-entity) of **All** |
 
 The formats, lengths and limits are optional, and so is the precision of a date, which has [its own
@@ -97,7 +97,7 @@ that role beside each actor. It has its own fields:
 | **Value label** | What the value is called, like “Role” |
 | **Value kind** | **Text**, **Number**, **Date**, **Entity** or **Yes/No**. An **Entity** also asks for its **Entity type**, like “Characters” |
 | **Validation/Format**, lengths, limits and **Precision** | The same as for a property, by **Value kind** |
-| **Value required for each entity** | Whether each entity must have a value |
+| **Value required for each entity** | Whether each entity must have a value: its label then has a `*` in the forms |
 
 The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
 shows its label when it’s **Yes**, and nothing otherwise. Titles and subtitles show only the entities. For a
