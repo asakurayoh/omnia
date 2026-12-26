@@ -126,6 +126,27 @@ something compiled before the restart, the restart copies nothing and every depe
 `ddev worktree remove` refuses a worktree with uncommitted changes. If Git already removed the worktree, it still
 deletes the project, database and build caches; a folder left behind is yours to delete.
 
+### Limit on compile jobs
+
+Cargo runs at most 4 compile jobs at once in each checkout, so that three checkouts can compile together on a machine
+with 16 GB of memory without exhausting it. To give one command more, pass `--jobs`: `ddev cargo build --jobs 8`. The
+limit doesn't slow the tests down once they are compiled: they still use every processor thread.
+
+It is set in `.ddev/homeadditions/.bashrc.d/omnia.sh`. A checkout that was running before it got the limit, or a new
+value, takes it at the next `ddev restart`.
+
+With three checkouts compiling, 4 jobs take about as long as 6 and use less memory. These measurements compile the app
+and its tests, with the dependencies already compiled, on 12 processor threads and 16 GB of memory:
+
+| Checkouts compiling | Jobs in each | Peak memory of the builds | Swap used | Time |
+| --- | --- | --- | --- | --- |
+| 1 | 12 (Cargo's default) | 5.0 to 7.2 GB | 0.1 to 0.3 GB | 45 to 72 s |
+| 1 | 6 | 3.5 GB | 0.1 GB | 55 s |
+| 1 | 4 | 2.3 to 2.5 GB | under 0.1 GB | 54 to 57 s |
+| 3 | 12 (Cargo's default) | 12.1 GB; 14.0 GB in a run stopped for lack of memory | 2.0 to 3.7 GB | 204 s |
+| 3 | 6 | 9.3 GB | 0.3 GB | 146 s |
+| 3 | 4 | 6.7 to 7.7 GB | 0.2 to 0.4 GB | 144 to 156 s |
+
 ### Merge main into a stacked branch
 
 To bring a branch up to date with `main`, run this in its checkout, with nothing uncommitted:
@@ -183,7 +204,7 @@ OAuth client. Sign-in codes work everywhere through Mailpit.
 | --- | --- |
 | `.ddev/config.yaml` | The project: a generic web server, PostgreSQL 18, Node.js 24, the app daemon and its ports |
 | `.ddev/web-build/Dockerfile` | Adds Rust (with rustfmt and clippy) and the Laravel CLI to DDEV's web image |
-| `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME` and the checkout's build directory in every shell |
+| `.ddev/homeadditions/.bashrc.d/omnia.sh` | Sets `APP_URL`, `CARGO_HOME`, the checkout's build directory and the limit of compile jobs in every shell |
 | `.ddev/docker-compose.cache.yaml` | Mounts `~/.cache/omnia` (Cargo's registry and build caches) at the same path |
 | `.ddev/commands/` | The `ddev cargo`, `ddev laravel`, `ddev check`, `ddev worktree` and `ddev merge-main` commands |
 | `.ddev/worktree-project.sh` | Prepares and deletes a worktree's DDEV project, seeds and deletes its build cache, and prunes leftovers |
