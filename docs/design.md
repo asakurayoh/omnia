@@ -275,6 +275,17 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
   says what it is. Without one, a missing image keeps the texts of all the cards aligned.
 - **The image of a [page of one record](#the-page-of-one-record)** also shows whole, or as a missing image, with an
   empty `alt`. It's 260 px wide and 480 px high at most (`large`, on `ItemImage`).
+- **An image opens larger** on a click, over the page, darkened (`resources/js/components/larger-image.tsx`): that of a
+  card, that of the page of a record, and those of a gallery. A tile of [the grid](#the-grid-of-images) is a link
+  instead, and a missing image or an example has nothing to open.
+  - The image is a button with a zoom cursor, named after what it shows, like “Enlarge the image: Dune” or “Enlarge
+    image 2 of 10”. The larger image is a dialog, titled after its item or entity. The focus goes back to that button.
+  - It's whole, as large as the window allows, but no wider than its original on a computer, or than 384 px for a
+    smaller one. On a phone, it takes the full width. Its title is under it, then **Photos · 2 of 10** for a gallery.
+  - Round **Previous** and **Next** arrows go through the images of the cards of the list, or of the gallery. They are
+    at both sides of the window from `md` up, and below at both sides of the title. The arrow is gone at each end, and
+    an image that is alone has none. The arrow keys and a swipe do the same.
+  - Escape, the cross at the top right and a click outside the image close it.
 - **The images of a gallery** always show whole too: all have the same height, and their width follows
   (`resources/js/components/gallery.tsx`).
   - On a card, they are 52 px high, 44 on a narrow one, in a single row of at most four, fewer when they don't fit. A
@@ -302,8 +313,9 @@ is [the logo](#the-logo), the links and the avatar, which opens the account menu
 ## Cards and headings
 
 - **`CardHeading` names an item or an entity** (`resources/js/components/card-heading.tsx`): the title in semibold on a
-  card, in medium weight in a [table's row](#tables), and the subtitle in small muted text. `place` says where it is: on
-  the [page of the record](#the-page-of-one-record), it's the `h1`, in the size of any page's title.
+  card and, smaller, on a tile of [the grid](#the-grid-of-images), in medium weight in a [table's row](#tables), and the
+  subtitle in small muted text. `place` says where it is: on the [page of the record](#the-page-of-one-record), it's the
+  `h1`, in the size of any page's title.
 - **A secondary value is smaller and paler than the text around it:** 85% of its size, normal weight, muted
   (`secondaryText`, in `resources/js/components/header-text.tsx`). In a subtitle, which is muted already, it only gets
   smaller: `text-muted-foreground` is close to the 4.5:1 contrast that text needs on the light background, so a paler
@@ -360,15 +372,16 @@ A web address that a user entered shows on a card, and in its preview, as a `Web
 
 - **The page behind is blurred and dimmed.** `DialogContent` and `AlertDialogContent` do it; don't override it. The
   exceptions are the [refusal dialog](#feedback) and the [duplicate dialog](#feedback): their backdrop is lighter and
-  not blurred (`lightBackdrop`, in `resources/js/lib/utils.ts`), so the dialog they open over stays readable.
-- **Every dialog has the same frame,** except the confirmations: the header (title, then description) with a line
-  under it; the body, which alone scrolls on a short screen; the buttons in a footer with a line above it. The title
-  and the buttons always stay in view. Build every dialog with `FormDialogContent`, `FormDialogBody` and
-  `FormDialogFooter` (`resources/js/components/form-dialog.tsx`), which apply the frame, and never copy its classes.
-  A form wraps both the body and the footer, with `flex min-h-0 flex-1 flex-col`, so its primary action stays a
-  submit button. A dialog with nothing to confirm, like the dev toolbar's value dialog or a history, has no footer; a
-  choice, like the item type picker, has only **Cancel** in its footer. A badge about the whole dialog, like the
-  template the header preview uses, sits beside the title (`badge`).
+  not blurred (`lightBackdrop`, in `resources/js/lib/utils.ts`), so the dialog they open over stays readable. That of
+  the [larger image](#images) is darker instead.
+- **Every dialog has the same frame,** except the confirmations and the [larger image](#images), which has no frame: the
+  header (title, then description) with a line under it; the body, which alone scrolls on a short screen; the buttons in
+  a footer with a line above it. The title and the buttons always stay in view. Build every dialog with
+  `FormDialogContent`, `FormDialogBody` and `FormDialogFooter` (`resources/js/components/form-dialog.tsx`), which apply
+  the frame, and never copy its classes. A form wraps both the body and the footer, with `flex min-h-0 flex-1 flex-col`,
+  so its primary action stays a submit button. A dialog with nothing to confirm, like the dev toolbar's value dialog or
+  a history, has no footer; a choice, like the item type picker, has only **Cancel** in its footer. A badge about the
+  whole dialog, like the template the header preview uses, sits beside the title (`badge`).
 - **The frame is compact:** the header `pt-5 pb-3 pl-5`, as much space above the title as to its left, with `pr-10` so
   a long title stays clear of the close button; the body `px-5 py-4` with `gap-4` between its parts; the footer
   `px-5 py-2.5`. On a phone, the header's top margin and the side margins narrow to 12 px: `pt-3 pl-3` for the header,
@@ -492,7 +505,8 @@ A dialog in steps (a wizard) guides the creation of something that takes several
 - **Selecting in a list,** like the items of **My collection**, starts with an outline **Select** button, before the one
   that adds. **Select** is hidden meanwhile. There are no checkboxes: each card has a **+ Select** button at the right
   of its first actions, in place of its open, history and delete buttons. Once selected, it's **✓ Selected**, filled,
-  and the card has a dark border of 2 px. What was selected stays when the page, the filters or the order change.
+  and the card has a dark border of 2 px. What was selected stays when the page, the filters or the order change. It
+  works the same in [the grid](#the-grid-of-images).
 - **What is selected and its actions** are in a bordered box at the top of the list's column, from `lg` up
   (`SelectionBox`, in `resources/js/components/items/selection-panel.tsx`): the count with **Done** at its right, each
   name with a cross that removes it, **Select all (9)** with the number of matches, then the actions, the destructive
@@ -501,6 +515,22 @@ A dialog in steps (a wizard) guides the creation of something that takes several
   items selected can't have is disabled, and says why under it.
 - **An action on several things** opens a dialog, whose main button says how many, like **Edit 3 books**. A deletion
   asks once and names everything that goes; a long list of names scrolls in the dialog.
+
+### The grid of images
+
+The items of **My collection** show as cards or as a grid of images (`ItemGrid`, in
+`resources/js/components/items/item-grid.tsx`):
+
+- **Two joined icons,** **List** and **Grid**, each with a tooltip, switch between them (`DisplayToggle`). They are at
+  the left of **Select** from `lg` up, and below at the right of the row of the filters and the order.
+- **It has four columns** from `lg` up, three from `sm` and two on a phone.
+- **A tile has the image, then the title and the subtitle** (`CardHeading` with `place="tile"`) and, on **All**, the type
+  in small muted text. It has no property, action nor link to an entity: the whole tile leads to the page of the item.
+- **An image is whole, as wide as its tile,** or narrower once it would be taller than 2:3. The images of a row are
+  aligned at their bottom, so its titles start at the same height.
+- **Without an image,** a tile shows a [missing image](#images). It alone has a grey background.
+- **While selecting,** a tile has a border and the **+ Select** button of the cards at its bottom, across its width. A
+  click anywhere on the tile does the same.
 
 ## Sort order
 
@@ -511,12 +541,13 @@ doesn't.
   without filters. Two selects are joined into one control with `ButtonGroup`: what to sort by takes two thirds, under
   the **Sort by** label, then the direction, whose name is only for screen readers (`SortFields`).
 - **Below `lg`,** one small select at the right of the **Filters** button has every choice in both directions, without
-  group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). A long choice is cut with an ellipsis once
-  chosen, rather than widen the page, and wraps in the open list (`WideChoices`).
+  group headings: “Title, A to Z”, “Date added, newest” (`SortSelect`). They stay on one row, with the icons of [the
+  grid](#the-grid-of-images): the select shrinks, and cuts its text with an ellipsis. A long choice wraps in the open
+  list (`WideChoices`).
 - **The words fit what is sorted:** **A to Z**, **0 to 9**, **Newest** or **Oldest**, and for a yes/no the value that
   comes first, **Yes** or **No**. Another choice starts in its usual direction, which is the first of the two.
 - **It applies at once,** goes back to the first page, stays in the address and in the page links, and is
-  [remembered](items.md#the-order-each-user-chose) for the next visits.
+  [remembered](items.md#what-each-user-chose) for the next visits.
 
 ## Filters
 

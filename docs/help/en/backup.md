@@ -56,8 +56,9 @@ sudo tar --create --gzip --file=/var/backups/omnia-images-$(date +%F).tar.gz --d
 Run it as often as the database’s backup, after it. The folder exists once an item, an entity or a user has had an
 image. The originals may hold the place where a photo was taken: protect this copy as well as the database’s.
 
-Only the originals are needed: Omnia can make the reduced images, `128.webp`, `256.webp` and `384.webp`, again. To leave
-them out, add `--exclude=128.webp --exclude=256.webp --exclude=384.webp` before `images`.
+Only the originals are needed: Omnia can make the reduced images, `128.webp`, `256.webp`, `384.webp` and `1280.webp`,
+again. To leave them out, add `--exclude=128.webp --exclude=256.webp --exclude=384.webp --exclude=1280.webp` before
+`images`.
 
 ## Back up the .env file
 

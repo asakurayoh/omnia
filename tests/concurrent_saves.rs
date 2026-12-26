@@ -707,7 +707,7 @@ async fn a_copy_never_lacks_the_files_of_an_image_removed_at_the_same_time(app: 
                 copies += 1;
                 let folder = format!("images/{}/", copy.image.expect("a copied image").id);
                 let files = image_files().await?;
-                assert_eq!(files.iter().filter(|file| file.starts_with(&folder)).count(), 4);
+                assert_eq!(files.iter().filter(|file| file.starts_with(&folder)).count(), 5);
             }
             Err(refusal) => assert!(
                 format!("{refusal:?}").contains("errors.image_to_copy"),

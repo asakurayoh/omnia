@@ -118,8 +118,8 @@ shows while a picture loads, and when it can't.
 
 - **The image and its area come and go together.** A new image needs an area (`errors.invalid` on `image_crop`), and
   removing the image empties both.
-- **The area stays within the image,** and is at least a third of its shorter side: the reduced images are 384 px wide
-  at most, so a smaller one would look blurred. Anything else is refused with `errors.invalid`.
+- **The area stays within the image,** and is at least a third of its shorter side: the reduced images that show it are
+  384 px wide at most, so a smaller one would look blurred. Anything else is refused with `errors.invalid`.
 - **`image` needs an image:** without one, or when it's removed, the answer is `errors.image_required`.
 - **Another choice keeps the image,** with its area, so that the user can come back to it.
 

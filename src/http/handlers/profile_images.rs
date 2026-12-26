@@ -9,5 +9,5 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     Params((id, width)): Params<(Ulid, u32)>,
 ) -> laravel::Result<Response> {
-    reduced_images::respond(user.image, id, width)
+    reduced_images::respond(user.image, id, width).await
 }

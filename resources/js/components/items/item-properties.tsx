@@ -15,12 +15,15 @@ export function ItemProperties({
     areas,
     labels,
     values,
+    name,
     large,
     className,
 }: {
     areas: ItemAreas | null;
     labels: Map<string, string>;
     values: CardValues;
+    /** The title of the item, under the images of its galleries once they open larger; those of an example don't. */
+    name?: string;
     /** On the page of the item, which shows every image of a gallery, larger. */
     large?: boolean;
     className?: string;
@@ -52,7 +55,7 @@ export function ItemProperties({
                                 <Fragment key={key}>
                                     <dt className="text-muted-foreground">{labels.get(key)}</dt>
                                     <dd className="break-words whitespace-pre-line">
-                                        <ShownValue value={values[key]} />
+                                        <ShownValue value={values[key]} label={labels.get(key)} name={name} />
                                     </dd>
                                 </Fragment>
                             ))}
@@ -66,7 +69,7 @@ export function ItemProperties({
                         <div key={key} className="flex flex-col gap-1">
                             <dt className="text-muted-foreground">{labels.get(key)}</dt>
                             <dd className="break-words whitespace-pre-line">
-                                <ShownValue value={values[key]} large={large} />
+                                <ShownValue value={values[key]} label={labels.get(key)} name={name} large={large} />
                             </dd>
                         </div>
                     ))}

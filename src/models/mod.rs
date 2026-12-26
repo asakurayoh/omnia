@@ -62,7 +62,7 @@ pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
 pub use link::{Link, LinkValue, entity_id};
-pub use list_preference::{List, ListPreference};
+pub use list_preference::{List, ListDisplay, ListPreference};
 pub use merge::Merge;
 pub use property::{
     AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, PropertyUse, PropertyUsesOfType, RefusedChange,

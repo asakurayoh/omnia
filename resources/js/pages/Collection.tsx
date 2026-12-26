@@ -11,7 +11,9 @@ import { PropertyFilteredList } from '@/components/filters/property-filtered-lis
 import { AddItemButton, ItemDialog } from '@/components/items/add-item';
 import { BulkEditDialog } from '@/components/items/bulk-edit-dialog';
 import { EntityFilter, NoItemOfEntity } from '@/components/items/entity-filter';
+import { DisplayToggle } from '@/components/items/display-toggle';
 import { DeleteItemDialog, type ItemTarget } from '@/components/items/delete-item-dialog';
+import { ItemGrid } from '@/components/items/item-grid';
 import { ItemList } from '@/components/items/item-list';
 import { countForm, countText, emptyTitle, itemTitle, losingLinksText } from '@/components/items/item-title';
 import { NoItemTypes } from '@/components/items/no-item-types';
@@ -21,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import type { ValuesDialogTarget } from '@/components/values-dialog';
 import { rememberDeleted, useDeletedRecords } from '@/hooks/use-deleted-records';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
+import { useListDisplay } from '@/hooks/use-list-display';
 import { useItemSelection } from '@/hooks/use-item-selection';
 import { appLayout } from '@/layouts/page-layouts';
 import { entityPages, type LinkedEntities } from '@/lib/entity-links';
@@ -36,6 +39,7 @@ import type {
     EntityType,
     Item,
     ItemType,
+    ListDisplay,
     ListSort,
     ListViews,
     Paginator,
@@ -60,6 +64,8 @@ type Props = {
     /** Those that `items` match, on the page of a type. */
     filters: AppliedFilters;
     sort: ListSort;
+    /** As cards or as a grid, as the user chose for the list. */
+    display: ListDisplay;
     /** The user's views of the list. */
     views: ListViews;
 };
@@ -74,6 +80,7 @@ export default function Collection({
     linkedItems,
     filters,
     sort,
+    display: remembered,
     views,
 }: Props) {
     const t = useTranslation();
@@ -110,6 +117,7 @@ export default function Collection({
         [...items.data.map(({ id }) => id), ...Object.keys(linkedItems), ...Object.keys(linkedEntities)],
         () => router.reload(),
     );
+    const [display, setDisplay] = useListDisplay(itemTypeId, remembered);
     const selection = useItemSelection(itemTypeId, shownItems, items.total);
     const [bulkEditing, setBulkEditing] = useState(false);
     const [bulkDeleting, setBulkDeleting] = useState<SelectedItem[] | null>(null);
@@ -179,6 +187,7 @@ export default function Collection({
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <h1 className="min-w-0 text-2xl font-semibold break-words">{title}</h1>
                 <div className="flex max-w-full flex-wrap items-center gap-2">
+                    <DisplayToggle display={display} onChange={setDisplay} className="hidden lg:inline-flex" />
                     {!selection.active && (
                         <Button ref={selectButton} variant="outline" onClick={selection.start}>
                             {t('selection.start')}
@@ -199,25 +208,25 @@ export default function Collection({
 
         return (linking && entityListHref(shownType, linking, entity.id, sort)) ?? pageOf(entity);
     };
+    const shown = {
+        items: items.data,
+        itemTypes,
+        links,
+        hideType: !!shownType,
+        selectingOf: selection.active
+            ? ({ id }: Item) => ({
+                  selected: selection.ids.includes(id),
+                  onToggle: () => selection.toggle(id),
+              })
+            : undefined,
+    };
     const list = (
         <EntityHrefContext value={entityHref}>
-            <ItemList
-                items={items.data}
-                itemTypes={itemTypes}
-                links={links}
-                hideType={!!shownType}
-                selectingOf={
-                    selection.active
-                        ? ({ id }) => ({
-                              selected: selection.ids.includes(id),
-                              onToggle: () => selection.toggle(id),
-                          })
-                        : undefined
-                }
-                onEdit={setEditing}
-                onShowHistory={setHistory}
-                onDelete={setDeleting}
-            />
+            {display === 'grid' ? (
+                <ItemGrid {...shown} />
+            ) : (
+                <ItemList {...shown} onEdit={setEditing} onShowHistory={setHistory} onDelete={setDeleting} />
+            )}
             <Pagination paginator={items} preserveScroll={false} />
         </EntityHrefContext>
     );
@@ -258,6 +267,7 @@ export default function Collection({
                     address={entity ? { entity: entity.id } : undefined}
                     total={items.total}
                     heading={heading}
+                    rowEnd={<DisplayToggle small display={display} onChange={setDisplay} />}
                     aside={selection.active && <SelectionBox {...selectionActions} />}
                 >
                     {list}

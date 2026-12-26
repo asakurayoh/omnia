@@ -18,8 +18,8 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-/// The files of one image: its original and three reduced ones.
-const FILES: usize = 4;
+/// The files of one image: its original and four reduced ones.
+const FILES: usize = 5;
 
 fn picture(format: ImageFormat) -> Vec<u8> {
     let mut contents = Cursor::new(Vec::new());

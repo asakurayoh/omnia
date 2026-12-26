@@ -195,9 +195,13 @@ Ouvrez l’adresse d’Omnia : la page de configuration s’affiche. Pour créer
 5. Mettez les tables à jour : `sudo -u omnia ./omnia migrate --force`. Une grande collection peut prendre une minute.
 6. Corrigez les traits d’union dans les titres qui affichent un ISBN : `sudo -u omnia ./omnia isbn:update`. Si la
    commande échoue, faute d’accès à `www.isbn-international.org`, continuez : Omnia réessaie chaque semaine.
-7. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
+7. Refaites les images réduites, car une nouvelle version peut demander d’autres tailles :
+   `sudo -u omnia ./omnia images:regenerate`. Beaucoup de grandes images peuvent prendre un bon moment. Si vous préférez
+   ne pas attendre, lancez plutôt la commande après les étapes suivantes : d’ici là, une image ouverte en plus grand peut
+   être floue.
+8. Si votre proxy est nginx, vérifiez qu’il a le `client_max_body_size 12m;` de l’[étape 4](#4-le-démarrer), dont les
    images ont besoin.
-8. Si votre fichier `.env` contient une ligne `APP_NAME`, supprimez-la : Omnia ne s’en sert plus pour son nom. Si
+9. Si votre fichier `.env` contient une ligne `APP_NAME`, supprimez-la : Omnia ne s’en sert plus pour son nom. Si
    `MAIL_FROM_NAME` l’utilise, comme `"${APP_NAME}"`, supprimez aussi cette ligne. Retirer `APP_NAME` déconnecte tout le
    monde une fois, et annule les codes de connexion déjà envoyés.
-9. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+10. Redémarrez Omnia : `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

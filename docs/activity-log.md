@@ -90,8 +90,8 @@ Some things are never recorded:
   only updates).
 - **The new title, subtitle or place in the lists of an item or an entity when its type's header or sort title, or an
   [entity it depends on](entities.md#titles-made-of-other-entities), changes:** the entry of that change says it all.
-- **The [order that a user chooses](items.md#the-order-each-user-chose) for a list:** it changes only what they see, and
-  as often as they like.
+- **The [order that a user chooses](items.md#what-each-user-chose) for a list, and whether they see it as a [list or a
+  grid](items.md#list-or-grid):** they change only what that user sees, and as often as they like.
 - **What a [merge](entities.md#merging-two-entities) does to the items and entities that used the entity deleted,** and
   its deletion: the `merged` entry gives their numbers.
 - **The [views](items.md#views) that a user saves, renames or deletes:** nobody else sees them, and they change no item.

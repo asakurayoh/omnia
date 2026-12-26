@@ -36,10 +36,11 @@ pub async fn show(
     }
 }
 
-/// A page of the user's items, in the order of the address or else in the one they chose, with their entities, and the
-/// item types they can add and the entity types these link to, which everyone needs, not only those who manage them.
-/// With `of_type`, only the items of that type that match the filters sent for its properties; every item has no such
-/// filter nor view, as the types don't have the same properties. With `entity`, only those that use it.
+/// A page of the user's items, in the order of the address or else in the one they chose, with whether they see them as
+/// cards or as a grid, their entities, and the item types they can add and the entity types these link to, which
+/// everyone needs, not only those who manage them. With `of_type`, only the items of that type that match the filters
+/// sent for its properties; every item has no such filter nor view, as the types don't have the same properties. With
+/// `entity`, only those that use it.
 pub(super) async fn render(
     user: &User,
     of_type: Option<(&ItemType, &SentFilters)>,
@@ -61,7 +62,7 @@ pub(super) async fn render(
         properties = &item_type.properties;
         views = ListViews::of(user, list, properties, sent, &filters).await?;
     }
-    let chosen = ListPreference::order(user, list, properties).await?;
+    let (chosen, display) = ListPreference::order_and_display(user, list, properties).await?;
     let sort = ListOrder::of(sent_order, chosen, list.default_order(), properties);
     let items = Item::of(
         user,
@@ -99,6 +100,7 @@ pub(super) async fn render(
             items,
             filters,
             sort,
+            display,
             views,
         },
     )

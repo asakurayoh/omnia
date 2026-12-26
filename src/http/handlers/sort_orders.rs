@@ -44,7 +44,7 @@ pub async fn update(
     let Some(order) = order else {
         invalid!("sort" => "errors.invalid");
     };
-    ListPreference::remember(&user, list, &order).await?;
+    ListPreference::remember_order(&user, list, &order).await?;
 
     Ok(NoContent)
 }

@@ -185,9 +185,12 @@ page shows. To create the administrator and sign in, follow [Getting started](ge
 5. Update the tables: `sudo -u omnia ./omnia migrate --force`. A large collection can take a minute.
 6. Correct the hyphens in the titles that show an ISBN: `sudo -u omnia ./omnia isbn:update`. If it fails, for lack of
    access to `www.isbn-international.org`, go on: Omnia tries again every week.
-7. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
+7. Make the reduced images again, since a new version can need other sizes: `sudo -u omnia ./omnia images:regenerate`. Many
+   large images can take a while. If you would rather not wait, run it after the next steps instead: until it’s done, an
+   image that you open in a larger size can be blurry.
+8. If nginx is your proxy, check that it has the `client_max_body_size 12m;` of [step 4](#4-start-it), which
    images need.
-8. If your `.env` file has an `APP_NAME` line, delete it: Omnia no longer uses it for its name. If `MAIL_FROM_NAME` uses
+9. If your `.env` file has an `APP_NAME` line, delete it: Omnia no longer uses it for its name. If `MAIL_FROM_NAME` uses
    it, like `"${APP_NAME}"`, delete that line too. Removing `APP_NAME` signs everyone out once, and drops the sign-in
    codes already sent.
-9. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.
+10. Start Omnia again: `sudo systemctl start omnia omnia-worker omnia-scheduler.timer`.

@@ -264,7 +264,8 @@ another type.
 - **The properties** (`EntityProperties`) are those of the [card layout](entity-types.md#card-layout) that have a value.
   When the layout places nothing, they are all those with a value, in the type's order.
 - **The image**, or its grey rectangle, is there only when the type [allows one](entity-types.md#allowing-an-image).
-  Otherwise, the content takes the full width.
+  Otherwise, the content takes the full width. The image and those of the galleries [open
+  larger](images.md#the-larger-image).
 
 The link back always leads to the list of the type, [as the user left it](items.md#the-way-back) when they came from
 there. The delete button needs `manage entity types`.

@@ -1,5 +1,5 @@
-import { putJson } from '@/lib/fetch-json';
 import type { Translate, TranslationKey } from '@/lib/i18n';
+import { savePreference } from '@/lib/list-preferences';
 import type { ListSort, PropertyKind, SortChoice, SortDirection, SortOrder } from '@/types';
 
 /** The order of a list: what its choices are called, and how it's remembered. The server names them in the address. */
@@ -65,15 +65,7 @@ export function orderKey({ by, direction }: SortOrder): string {
 /** The list of an item type, that of an entity type, or that of every item without either. */
 export type SortedList = { item_type_id?: string; entity_type_id?: string };
 
-/** The last order on its way to the server: another waits for it, so that the last one chosen stays. */
-let saving: Promise<unknown> = Promise.resolve();
-
-/**
- * Remembers the order that the user chose for a list, beside the visit that shows it. The list is already sorted if this
- * fails: only the next visit without an order in its address would miss it.
- */
+/** Remembers the order that the user chose for a list, beside the visit that shows it. */
 export function rememberOrder(list: SortedList, { by, direction }: SortOrder): void {
-    const save = () => putJson('/sort-order', { ...list, sort: by, direction }).catch(() => undefined);
-
-    saving = saving.then(save);
+    savePreference('/sort-order', { ...list, sort: by, direction });
 }

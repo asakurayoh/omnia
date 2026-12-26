@@ -55,6 +55,7 @@ The [links to other items](#links-to-other-items) aren't in `values`: they have 
 | The ids of every item that matches a list's filters | `GET /items/selection` | `item_selections::index` |
 | The names of the selected items | `POST /items/selection` | `item_selections::show` |
 | Remember the order chosen for a list | `PUT /sort-order` | `sort_orders::update` (see [sort order](#sort-order)) |
+| Remember whether a list shows as cards or as a grid | `PUT /list-display` | `list_displays::update` (see [list or grid](#list-or-grid)) |
 | Save the filters of a list as a [view](#views) | `POST /saved-views` | `saved_views::store` |
 | Rename a view | `PUT /saved-views/{saved_view}` | `saved_views::update` |
 | Delete a view | `DELETE /saved-views/{saved_view}` | `saved_views::destroy` |
@@ -70,6 +71,7 @@ The first two render `Collection` (`collection::render`) with:
   first page; a page past the last one redirects to the last one, on the same route;
 - `filters`, those of the address that apply, by the slug of their property; empty on `/`;
 - `sort`, the [order](#sort-order) of the list and the others it can have;
+- `display`, `list` or `grid`: how the user chose to [see the list](#list-or-grid);
 - `views`, the user's [views](#views) of the list: `choices`, empty on `/`, and `chosen`, the id of the one chosen, or
   `null`;
 - `itemTypeId`, the id of the page's type, or `null` on `/`. An unknown slug answers `404`;
@@ -336,17 +338,18 @@ then the subtitle. `stored` (`src/models/sort_title.rs`) builds it from parts:
 
 `Titles` writes it with the title, and [keeps both in step](entities.md#titles-made-of-other-entities).
 
-### The order each user chose
+### What each user chose
 
-`list_preferences` (`ListPreference`, in `src/models/list_preference.rs`) remembers the last order that a user chose,
-for each list apart, on any device:
+`list_preferences` (`ListPreference`, in `src/models/list_preference.rs`) remembers the last order that a user chose, and
+how they [see the list](#list-or-grid), for each list apart, on any device:
 
 | Column | What |
 | --- | --- |
 | `user_id` | The user. Cascades on delete |
 | `item_type_id`, `entity_type_id` | The type of the list; neither for **All**. Cascade on delete. With `user_id`, unique, `NULL` included |
-| `sort` | `title`, `created` or the id of a property, which outlives a change of its slug |
+| `sort` | `title`, `created` or the id of a property, which outlives a change of its slug. `NULL`, like `direction`, while they chose no order |
 | `direction` | `asc` or `desc` |
+| `display` | `list` or `grid`; always `list` for entities, which have no grid |
 
 A list whose address has no `sort` takes this order, or its first one when the property is gone or no longer sortable.
 Only a choice on the page changes it, with `PUT /sort-order`, which takes `sort` and `direction` as in the address, and
@@ -360,6 +363,28 @@ changes it.
 small one below `lg`, as the [design rules](design.md#sort-order) say. `usePropertyFilters` holds the order beside the
 filters: a choice shows at once, then asks for the page with both, from the first one, and is remembered beside
 (`rememberOrder`, in `resources/js/lib/sort-order.ts`, which also words the choices).
+
+## List or grid
+
+**All** and the page of a type show their items as cards or as a grid of images, with the same items, filters, order and
+pages. Every list starts as cards. The lists of entities, and the items on [the page of an
+entity](entities.md#what-uses-it), have no grid.
+
+- **The choice is a preference, not a part of the address:** it's in [`list_preferences`](#what-each-user-chose), beside
+  the order, and `PUT /list-display` changes it alone. It takes `display` and, for the page of a type, `item_type_id`.
+  It answers `204`, and makes no entry in the [activity log](activity-log.md#what-is-recorded). A [view](#views) doesn't
+  hold it.
+- **The page changes at once,** without a visit, since it has the same items either way. `useListDisplay`
+  (`resources/js/hooks/use-list-display.ts`) keeps the choice until the application is loaded again, and it wins over
+  the prop: **Back** shows an earlier page with the props it had.
+- **`savePreference`** (`resources/js/lib/list-preferences.ts`) sends the orders and the displays one after the other,
+  so that the last choice stays.
+
+`ItemGrid` (`resources/js/components/items/item-grid.tsx`) is the grid, as the [design
+rules](design.md#the-grid-of-images) say. A tile is one link to [the page of the item](#the-page-of-an-item): that of
+its title, stretched over the whole tile, where the entities are plain text. While [selecting](#the-selection), it has
+no link, and its **+ Select** button is stretched instead. Each tile takes two rows of the grid (`grid-rows-subgrid`),
+three with the button, which lines up the images and the titles.
 
 ## Validation
 
@@ -756,6 +781,7 @@ the title can change. It gets `item`, its `itemType` with its properties, `entit
 
 - **It shows what the card shows:** the title and the subtitle (`CardHeading`), then the areas of the card layout
   (`ItemProperties`). The image is larger, up to 260 px wide, and a gallery shows all of its own, larger too (`large`).
+  They all [open larger](images.md#the-larger-image).
 - **The dates** are the days it was added and last edited, in the time zone of the browser (`showDay`). The second one
   shows only when it's another day. A new title that comes from an entity isn't an edit: it leaves `updated_at` as it
   was.

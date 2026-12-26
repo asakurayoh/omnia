@@ -13,12 +13,14 @@ Each image has its own folder, `images/{id}/`, on the framework's default disk (
 | File | What |
 | --- | --- |
 | `original.jpg`, `.png`, `.webp` or `.avif` | The file exactly as uploaded, metadata included. No route serves it; it is there to make other reduced images from |
-| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3. The [page of an item](items.md#the-page-of-an-item) or [of an entity](entities.md#the-page-of-an-entity) shows it 260 px wide |
+| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3. The [page of an item](items.md#the-page-of-an-item) or [of an entity](entities.md#the-page-of-an-entity) shows it 260 px wide, and a tile of [the grid](items.md#list-or-grid) about 130 to 290 px wide, by the window |
+| `1280.webp` | The [larger image](#the-larger-image), which a page loads only once it's opened |
 
 The reduced images are lossy WebP, quality 80, in the original's proportions. An original narrower than a width isn't
-enlarged: that file keeps the original's width. They hold no metadata, so a photo's place and date stay in the original,
-and a photo that a phone marks as turned (EXIF orientation), or an AVIF that asks to be turned or mirrored, is made
-upright before it is reduced. An animated WebP gives its first frame.
+enlarged: that file keeps the original's width. `1280.webp` is also narrower when the image would be too high for WebP
+(16,383 px) at that width, so the other widths alone decide what is refused. The reduced images hold no metadata, so a
+photo's place and date stay in the original, and a photo that a phone marks as turned (EXIF orientation), or an AVIF
+that asks to be turned or mirrored, is made upright before it is reduced. An animated WebP gives its first frame.
 
 The folder's name is a new ULID for each upload, so another image always has another address, and browsers keep each one
 for a year. The original is never overwritten. The reduced images are replaced only when they are
@@ -192,17 +194,18 @@ writes under a temporary name, then moves it into place.
 
 For other widths, another format or another quality:
 
-1. Change `src/actions/images.rs`, and `widths` in `resources/js/lib/images.ts` to match `WIDTHS`.
-2. Raise `version` in `resources/js/lib/images.ts`. It is in every address, as `?v=1`, so browsers load the new images
-   instead of those they keep.
+1. Change `src/actions/images.rs`, and `widths` and `largest` in `resources/js/lib/images.ts` to match `WIDTHS`.
+2. When the images of a width that stays change, raise `version` in `resources/js/lib/images.ts`. It is in every address,
+   as `?v=1`, so browsers load the new images instead of those they keep. A width that is only added or removed doesn't
+   need it: its address is its own.
 3. For another format, make `delete_other_widths` (`src/actions/images.rs`) delete the files of the previous one: it
    only deletes the `.webp` files of other widths.
 4. Update the file names and widths under [Files](#files), and in the `--exclude` options of
    [Back up the images](help/en/backup.md#back-up-the-images), in both languages. Never exclude `*.webp`: an original
    can be one.
-5. Add `images:regenerate` to the steps of [Update Omnia](help/en/install.md#update-omnia), in both languages, between
-   the tables and the start. Started first, Omnia would give browsers the old images under the new addresses, which they
-   keep for a year.
+5. Keep `images:regenerate` in the steps of [Update Omnia](help/en/install.md#update-omnia), in both languages, between
+   the tables and the start. With a new `version`, also remove from that step that it can run after the start: Omnia
+   would give browsers the old images under the new addresses, which they keep for a year.
 
 ## Showing
 
@@ -216,13 +219,34 @@ Three routes answer with a reduced image, as `image/webp`:
 
 All answer through `reduced_images::respond` (`src/support/reduced_images.rs`):
 
-- an image that the row doesn't have now, as its own or in a gallery, or another width, is a `404`;
+- an image that the row doesn't have now, as its own or in a gallery, or another width, is a `404`, and so is a file that
+  is missing, like that of a width added since. No browser keeps that answer: the image shows once it's [made
+  again](#making-the-reduced-images-again);
 - `Cache-Control: private, max-age=31536000, immutable` lets the browser keep it, but no shared cache.
 
 `savedImage` (`resources/js/lib/images.ts`) builds the `src`, `srcset` and `sizes` of an `<img>` from what the page
-receives, so the browser loads the smallest file that is sharp enough for `sizes`, by default the width of a card. It
-adds the [version](#changing-how-they-are-made), which the route ignores. `imageSize` gives it its place on the page
-before it loads.
+receives, so the browser loads the smallest file that is sharp enough for `sizes`, by default the width of a card, and
+never `1280.webp`. It adds the [version](#changing-how-they-are-made), which the route ignores. `imageSize` gives it its
+place on the page before it loads.
+
+### The larger image
+
+`useLargerImages` (`resources/js/components/larger-image.tsx`) opens an image over the page, by the
+[Images](design.md#images) rule. It takes the images that lead to each other, and gives what opens one of them and the
+dialog to render once:
+
+| Used by | Its images |
+| --- | --- |
+| `ItemList` | Those of the items of the page of the list, without the items that have none |
+| `Gallery` | All of its own, those behind the **+6** tile included |
+| `PageImage`, on the page of an item or of an entity | That one alone |
+
+- **`savedImage` gives the address of `1280.webp` apart,** in `larger`, so that no `<img>` of a page has it.
+  `imageAttributes` gives an `<img>` everything else.
+- **It loads only once the image is opened.** Until then, the dialog shows the reduced image that the page already has,
+  with the same `srcset` and `sizes`.
+- **When it can't load,** like that of an image saved before that width existed, the widest reduced image shows. So it
+  does for an original at most 384 px wide, for which `larger` is left out.
 
 ## Interface
 

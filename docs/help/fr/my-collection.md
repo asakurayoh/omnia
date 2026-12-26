@@ -268,7 +268,7 @@ Si les formulaires des deux items sont ouverts en même temps, le dernier que vo
 ## Consulter sa collection
 
 Les items s’affichent une carte chacun, à partir du dernier ajouté, sauf si vous [triez la liste](#trier-une-liste)
-autrement. Une carte montre :
+autrement. Pour parcourir plutôt vos images, [affichez-les en grille](#afficher-vos-items-en-grille). Une carte montre :
 
 - l’image de l’item, entière, à gauche, ou un rectangle gris s’il n’en a pas;
 - le titre de l’item, souvent avec un sous-titre, comme « Dune » avec « Frank Herbert (1965) » en dessous. Le type
@@ -282,7 +282,8 @@ autrement. Une carte montre :
 - les images d’une galerie, sur une seule rangée, au bout de laquelle un nombre comme **+6** compte celles qui n’y
   entrent pas. Sélectionnez-le pour toutes les afficher sur place.
 
-Pour voir un item seul, avec une image plus grande, [ouvrez sa page](#ouvrir-la-page-dun-item).
+Pour voir une image en plus grand, [sélectionnez-la](#voir-une-image-en-plus-grand). Pour voir un item seul, [ouvrez sa
+page](#ouvrir-la-page-dun-item).
 
 Un auteur ou un éditeur qui est une entité s’affiche sous son nom actuel : quand quelqu’un le renomme, vos cartes
 suivent. S’il y en a plusieurs, des virgules les séparent, comme « Terry Pratchett, Neil Gaiman (1990) ». La carte peut
@@ -317,6 +318,30 @@ les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
 Les titres des items [liés à celui-ci](#lier-un-item-à-dautres) sont des liens soulignés en pointillé : sélectionnez-en
 un pour ouvrir sa [page](#ouvrir-la-page-dun-item).
 
+### Afficher vos items en grille
+
+Deux icônes jointes passent de **Liste**, les cartes, à **Grille**, les images avec le titre sous chacune. Elles se
+trouvent à droite du titre de la page sur un ordinateur, et à droite de l’ordre sur un téléphone ou une tablette.
+
+La grille a les mêmes items, les mêmes filtres, le même ordre et les mêmes pages que la liste. Un item sans image a un
+rectangle gris. Sélectionnez un item pour [ouvrir sa page](#ouvrir-la-page-dun-item), où vous pouvez le modifier ou le
+supprimer.
+
+Omnia retient votre choix pour chaque liste, sur tous vos appareils. **Tout** et la page de chaque type peuvent
+différer. Les listes d’entités n’ont pas de grille.
+
+### Voir une image en plus grand
+
+Sélectionnez l’image d’une carte, ou une image d’une galerie : elle s’ouvre par-dessus la page, avec le titre de l’item
+ou de l’entité en dessous. Cela fonctionne aussi sur [la page d’un item](#ouvrir-la-page-dun-item) et sur celle d’une
+entité. Dans la grille, sélectionner une image ouvre plutôt la page de l’item.
+
+- **Pour en voir une autre,** utilisez les flèches à l’écran, les touches fléchées gauche et droite, ou balayez un écran
+  tactile. Depuis une carte, on parcourt les images des items de la page de la liste. Depuis une galerie, on reste dans
+  celle-ci, et le numéro sous l’image indique où vous en êtes, comme « Photos · 2 de 10 ». L’image de la page d’un item
+  ou d’une entité est seule.
+- **Pour la fermer,** appuyez sur Échap, ou sélectionnez le × ou n’importe où hors de l’image.
+
 ### Suivre un auteur ou une autre entité
 
 Sur les cartes, un nom souligné en pointillé est un lien, d’habitude vers les items qui l’ont en commun.
@@ -337,7 +362,8 @@ sous **Tout**, le × à côté du nom, sous le titre.
 Chaque item a sa propre page, avec son image en plus grand et les mêmes propriétés que sur sa carte. Une galerie y
 montre toutes ses images, en plus grand aussi.
 
-1. Sur la carte de l’item, sélectionnez le bouton d’ouverture (les deux flèches), en bas à droite, avant l’horloge.
+1. Sur la carte de l’item, sélectionnez le bouton d’ouverture (les deux flèches), en bas à droite, avant l’horloge. Dans
+   [la grille](#afficher-vos-items-en-grille), sélectionnez l’item lui-même.
 2. Pour revenir, sélectionnez le nom de la liste au-dessus de l’image, comme **‹ Livres**. Vous retrouvez la liste comme
    vous l’aviez laissée, avec ses filtres, son ordre et sa page.
 
@@ -538,6 +564,7 @@ Sélectionnez d’abord les items, jusqu’à 500 :
 2. Sur la carte de chaque item, sélectionnez **+ Sélectionner**, qui devient **✓ Sélectionné**. Sélectionnez-le de
    nouveau pour retirer l’item. Pendant ce temps, les cartes n’ont ni bouton d’ouverture, ni bouton d’historique,
    ni corbeille.
+   Dans [la grille](#afficher-vos-items-en-grille), sélectionner n’importe où sur l’item fait la même chose.
 3. Pour ajouter tous les items qui correspondent aux [filtres](#filtrer-une-liste), sur toutes les pages, sélectionnez
    **Tout sélectionner**. S’ils sont déjà tous sélectionnés, ce bouton les retire plutôt.
 

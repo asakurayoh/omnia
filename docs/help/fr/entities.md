@@ -105,7 +105,8 @@ image](my-collection.md#ajouter-une-image).
 
 Contrairement à celle d’un item, l’image d’une entité est partagée : tout le monde peut la voir, la remplacer ou la
 retirer. Elle s’affiche dans le formulaire de l’entité et sur [sa page](#ouvrir-la-page-dune-entité), pas dans la liste
-ni sur les items qui utilisent l’entité.
+ni sur les items qui utilisent l’entité. Sur sa page, sélectionnez-la pour la [voir en plus
+grand](my-collection.md#voir-une-image-en-plus-grand).
 
 Un type peut aussi avoir des galeries, pour plusieurs images : voir [Ajouter plusieurs
 images](my-collection.md#ajouter-plusieurs-images). Elles sont partagées aussi, et s’affichent sur la page de l’entité.

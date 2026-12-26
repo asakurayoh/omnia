@@ -293,7 +293,7 @@ async fn an_image_is_needed_to_show_it(app: Application) -> laravel::Result<()> 
         .assert_invalid_messages(&[("image", "errors.image_required")]);
     let kept = reloaded(&user).await?;
     assert_eq!((kept.picture, kept.image.is_some()), (Picture::Image, true));
-    assert_eq!(image_files().await?.len(), 4);
+    assert_eq!(image_files().await?.len(), 5);
 
     Ok(())
 }
@@ -309,7 +309,7 @@ async fn the_image_stays_until_it_is_replaced_or_removed(app: Application) -> la
         save(&app, &user, json!({ "picture": picture })).await.assert_redirect();
         let kept = reloaded(&user).await?;
         assert_eq!((&kept.image, kept.image_crop), (&first.image, first.image_crop));
-        assert_eq!(image_files().await?.len(), 4);
+        assert_eq!(image_files().await?.len(), 5);
     }
 
     upload(&app, &user, (300, 300), [0, 0, 300]).await.assert_redirect();
@@ -317,7 +317,7 @@ async fn the_image_stays_until_it_is_replaced_or_removed(app: Application) -> la
     assert_ne!(image_of(&second).id, image_of(&first).id);
     let left = image_files().await?;
     let folder = format!("images/{}/", image_of(&second).id);
-    assert_eq!(left.len(), 4);
+    assert_eq!(left.len(), 5);
     assert!(left.iter().all(|file| file.starts_with(&folder)), "{left:?}");
 
     save(&app, &user, json!({ "picture": "icon", "remove_image": true }))

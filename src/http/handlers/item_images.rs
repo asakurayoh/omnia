@@ -12,5 +12,5 @@ pub async fn show(
 ) -> laravel::Result<Response> {
     user.authorize(ItemPolicy::manage, &item).await?;
 
-    reduced_images::respond(item.images(), id, width)
+    reduced_images::respond(item.images(), id, width).await
 }

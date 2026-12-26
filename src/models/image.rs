@@ -28,8 +28,8 @@ pub struct ImageCrop {
 }
 
 impl ImageCrop {
-    /// Whether it stays within `image` and is large enough: a third of its shorter side, or the reduced images, 384 px
-    /// wide at most, would look blurred.
+    /// Whether it stays within `image` and is large enough: a third of its shorter side, or the reduced images that
+    /// show it, 384 px wide at most, would look blurred.
     pub fn fits(self, image: &Image) -> bool {
         let ends_within = |start: u32, length: u32| u64::from(start) + u64::from(self.size) <= u64::from(length);
         let shorter_side = image.width.min(image.height);

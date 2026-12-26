@@ -7,7 +7,15 @@ import { FieldError } from '@/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePageDrag } from '@/hooks/use-page-drag';
 import { type TranslationKey, useTranslation } from '@/lib/i18n';
-import { imageSize, imageTypes, previewOf, refusalOf, type ShownImage, widestReduced } from '@/lib/images';
+import {
+    imageAttributes,
+    imageSize,
+    imageTypes,
+    previewOf,
+    refusalOf,
+    type ShownImage,
+    widestReduced,
+} from '@/lib/images';
 import { cn } from '@/lib/utils';
 import type { ImageArea } from '@/types';
 
@@ -245,7 +253,7 @@ export function ImageField({
                             {area && onAreaChange ? (
                                 <AreaCropper key={shown.src} image={shown} area={area} onAreaChange={onAreaChange} />
                             ) : (
-                                <img {...shown} alt="" draggable={false} className="size-full" />
+                                <img {...imageAttributes(shown)} alt="" draggable={false} className="size-full" />
                             )}
                             {dragging && (
                                 <div className="border-foreground bg-background/80 absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md border p-1 text-center text-xs font-medium">
