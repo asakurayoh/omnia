@@ -21,14 +21,38 @@ Tant qu’il n’y a aucun type d’entité, le lien **Entités** ne s’affiche
 
 La page d’un type présente ses entités par **Titre**, d’habitude en ordre alphabétique, sauf si vous [les
 triez](#trier-une-liste-dentités) autrement, 30 à la fois; **Précédent** et **Suivant**, sous la liste, changent de
-page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et « Américain ».
-Sélectionnez **Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui
+page. Chacune affiche son nom, souvent avec une précision en dessous, comme « Frank Herbert » et « Américain ». Quand le
+nom est souligné, sélectionnez-le pour [ouvrir la page de l’entité](#ouvrir-la-page-dune-entité). Sinon, sélectionnez
+**Modifier** pour voir le reste; sur un téléphone, c’est le crayon. Les administrateurs choisissent ce qui
 nomme une entité; quand ce qu’il faut est vide, la liste indique « Auteur sans titre » et la place d’habitude à la fin.
 
-La colonne **Items** indique combien de vos propres items utilisent chaque entité. Sélectionnez le nombre pour les
-afficher ([Voir les items d’un auteur ou d’une autre
+La colonne **Items** indique combien de vos propres items utilisent chaque entité, ou **Aucun**. Sélectionnez le nombre
+pour les afficher ([Voir les items d’un auteur ou d’une autre
 entité](my-collection.md#voir-les-items-dun-auteur-ou-dune-autre-entité)). Un item compte seulement pour les entités qui
 figurent sur l’item lui-même : un livre compte pour son auteur, pas pour le pays de l’auteur.
+
+## Ouvrir la page d’une entité
+
+Quand les administrateurs donnent des pages dédiées à un type, chacune de ses entités a la sienne, avec ses propriétés,
+son image si elle en a une, et ce qui l’utilise. Pour l’ouvrir, sélectionnez le nom de l’entité, ou son nombre d’items,
+dans la liste de son type. Son nom est aussi un lien sur les pages de vos items et des autres entités, et sur certaines
+cartes de votre collection (voir [Suivre un auteur ou une autre
+entité](my-collection.md#suivre-un-auteur-ou-une-autre-entité)).
+
+Sous les propriétés, vous pouvez [modifier l’entité](#modifier-une-entité), voir [son
+historique](#voir-lhistorique-dune-entité) et, si vous êtes administrateur, [la supprimer](#supprimer-une-entité). Pour
+[la copier](#copier-une-entité), allez à sa liste : sélectionnez le nom de la liste, en haut, comme **‹ Auteurs**. Si
+vous veniez de cette liste, vous la retrouvez comme vous l’aviez laissée.
+
+Ce qui utilise l’entité vient en dernier :
+
+- **Items associés** : vos propres items qui l’utilisent, par titre. Personne d’autre ne les voit. Sélectionnez **Voir
+  dans Ma collection** pour les trier autrement ou en sélectionner plusieurs. Vous pouvez en modifier, en copier ou en
+  supprimer un depuis sa carte, comme dans votre collection. Quand vous ajoutez une copie, **Tout** s’ouvre.
+- **Entités liées** : les autres entités qui mènent à elle, comme les éditeurs d’un pays, par type. Sélectionnez-en une
+  pour ouvrir sa page, quand elle en a une.
+
+Quand il y a les deux, chacun a son onglet. Quand rien n’utilise l’entité, il n’y a rien sous ses propriétés.
 
 ## Trier une liste d’entités
 
@@ -78,8 +102,8 @@ place pour l’image que celui d’un item, et elle fonctionne de la même faço
 image](my-collection.md#ajouter-une-image).
 
 Contrairement à celle d’un item, l’image d’une entité est partagée : tout le monde peut la voir, la remplacer ou la
-retirer. Elle s’affiche seulement dans le formulaire de l’entité, pas dans la liste ni sur les items qui utilisent
-l’entité.
+retirer. Elle s’affiche dans le formulaire de l’entité et sur [sa page](#ouvrir-la-page-dune-entité), pas dans la liste
+ni sur les items qui utilisent l’entité.
 
 ## Quand le nom existe déjà
 
@@ -98,7 +122,8 @@ Omnia le demande aussi quand vous modifiez une entité et lui donnez le nom d’
 
 ## Modifier une entité
 
-1. Sur sa ligne, sélectionnez **Modifier** (sur un téléphone, le crayon).
+1. Sur sa ligne, sélectionnez **Modifier** (sur un téléphone, le crayon). Sur sa page, **Modifier** est sous ses
+   propriétés.
 2. Changez les valeurs ou l’[image](#ajouter-une-image), puis sélectionnez **Enregistrer**.
 
 Tout le monde voit le changement, y compris sur tous les items et toutes les autres entités qui l’utilisent. Quand le
@@ -122,8 +147,8 @@ d’un item : voir [Copier un item](my-collection.md#copier-un-item).
 
 Tout le monde peut modifier une entité, et tout le monde peut voir ce qui y a changé, et quand.
 
-Sur sa ligne, sélectionnez le bouton d’historique (l’horloge avec une flèche). Sur un téléphone, sélectionnez les trois
-points, puis **Historique**.
+Sur sa ligne ou sur sa page, sélectionnez le bouton d’historique (l’horloge avec une flèche). Sur un téléphone, pour une
+ligne, sélectionnez les trois points, puis **Historique**.
 
 Les modifications s’affichent comme dans l’historique d’un item : voir [Voir l’historique d’un
 item](my-collection.md#voir-lhistorique-dun-item). L’historique d’une entité n’indique pas qui les a faites, sauf aux
@@ -161,15 +186,16 @@ Ensuite, l’[historique](#voir-lhistorique-dune-entité) de l’entité conserv
 
 ## Supprimer une entité
 
-Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille) sur chaque ligne;
-sur un téléphone, c’est **Supprimer**, sous les trois points. Sélectionnez-le, puis confirmez avec **Supprimer** :
-l’entité est retirée pour tout le monde, avec son image. C’est irréversible.
+Seuls les administrateurs qui gèrent les types d’entités ont le bouton de suppression (la corbeille), sur chaque ligne
+et sur la page de l’entité; sur un téléphone, pour une ligne, c’est **Supprimer**, sous les trois points.
+Sélectionnez-le, puis confirmez avec **Supprimer** : l’entité est retirée pour tout le monde, avec son image. C’est
+irréversible. Depuis sa page, vous revenez à la liste de son type.
 
 Une entité que des items ou d’autres entités utilisent, même seulement comme valeur d’une autre, comme le personnage
 d’un acteur, ne peut pas être supprimée. Une petite boîte de dialogue indique combien, comme « 6 items l’utilisent,
 toutes collections confondues. » ou, pour un pays, « 2 éditeurs l’utilisent. » Elle compte les items de tout le monde :
-elle peut donc refuser une entité dont la colonne **Items** indique 0. Sélectionnez **OK** : rien ne change. L’entité
-pourra être supprimée quand plus rien ne l’utilisera. Si elle est là en double, [fusionnez plutôt les
+elle peut donc refuser une entité dont la colonne **Items** indique **Aucun**. Sélectionnez **OK** : rien ne change.
+L’entité pourra être supprimée quand plus rien ne l’utilisera. Si elle est là en double, [fusionnez plutôt les
 deux](#fusionner-deux-entités).
 
 Si vous n’avez pas ce bouton, demandez à un administrateur.

@@ -1,6 +1,4 @@
-use laravel::db::{self, Transaction};
-
-use crate::models::Titles;
+use laravel::db::Transaction;
 
 /// What the lists compare in the order of titles: each item and each entity has it as one text, made of the title and
 /// the subtitle of its header, or of the properties that an administrator chose for its type. See
@@ -39,12 +37,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         tx.query(statement).statement().await?;
     }
 
-    // Only the application knows what a type makes. A new installation has nothing to fill.
-    if db::table("items").exists().await? || db::table("entities").exists().await? {
-        Titles::lock().await?.refresh_all().await?;
-    }
-
-    // Once filled, which makes them faster.
     for statement in [
         "CREATE INDEX entities_entity_type_id_sort_title_index ON entities (entity_type_id, sort_title)",
         "CREATE INDEX items_user_id_sort_title_index ON items (user_id, sort_title)",
@@ -52,6 +44,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     ] {
         tx.query(statement).statement().await?;
     }
+
+    // Nothing fills them here, as in `2026_12_24_000001_sort_lists`.
 
     Ok(())
 }

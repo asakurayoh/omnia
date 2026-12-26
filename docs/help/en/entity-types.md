@@ -26,6 +26,8 @@ entities there: see [Add and edit entities](entities.md).
      like `/entities/authors`.
    - **Allow an image**, so that each entity of the type can have one, like an author’s portrait or a publisher’s logo.
      It is off at first.
+   - **Dedicated page**, so that each entity of the type has [its own page](entities.md#open-the-page-of-an-entity),
+     with its properties and what uses it. It is off at first.
 3. Select **Properties →**. If another entity type already uses the slug, Omnia says so here.
 4. Add at least one property: select **Add a property**, fill in its **Label**, its **Type** and whether it is
    **Required**, then select **Add**. A **Text** can ask for an ISBN or a barcode, a **Number** can have limits, and a
@@ -143,8 +145,9 @@ A **Text** property isn’t converted. To replace a Country typed as text, add a
 
 ## Choose the displayed properties
 
-The **Layout** step and dialog choose which properties an entity’s card shows under its header, and in which order. They
-have two parts:
+The **Layout** step and dialog choose which properties an entity’s card shows under its header, and in which order. Its
+[dedicated page](entities.md#open-the-page-of-an-entity) shows the same ones or, when the card has none, all those with
+a value. They have two parts:
 
 - **Available properties**, first: the properties the card doesn’t show. A property left there still shows in the header
   if a template uses it.
@@ -159,13 +162,17 @@ the others sit beside theirs. Select **Preview**, at the right of **Card**, to s
 
 ## Change an entity type
 
-On the type’s card, **Edit** opens its definition: names, gender, slug and image. Renaming a type keeps its slug: change
-the slug yourself if needed. A new slug changes the address of the type’s page: links to the old one stop working.
+On the type’s card, **Edit** opens its definition: names, gender, slug, image and dedicated page. Renaming a type keeps
+its slug: change the slug yourself if needed. A new slug changes the address of the type’s page: links to the old one
+stop working.
 
 You can turn **Allow an image** on or off at any time. Turning it off deletes the images that the type’s entities have.
 When there are some, Omnia first says how many: select **Turn off and delete** to go on, or **Cancel** to go back to the
 form. If that number has grown in the meantime, nothing is saved and Omnia asks again with the new one. Deleted images
 can’t be recovered.
+
+You can turn **Dedicated page** on or off at any time too. Turning it off deletes nothing: the pages of the entities,
+and the links to them, come back when you turn it on again.
 
 The card’s **Configure** menu opens **Properties**, **Header**, **Sort title** and **Layout**, each in its own dialog.
 Nothing changes until you select **Save**, which stays disabled until you change something.

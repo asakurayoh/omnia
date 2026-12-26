@@ -56,6 +56,8 @@ pub struct StoreEntityType {
     slug: String,
     #[serde(default)]
     allows_image: bool,
+    #[serde(default)]
+    has_page: bool,
     #[validate(
         required.message("errors.properties_required"),
         max_items(100).message("errors.invalid")
@@ -76,6 +78,7 @@ pub async fn store(Valid(form): Valid<StoreEntityType>) -> laravel::Result<Redir
             slug: form.slug,
         },
         form.allows_image,
+        form.has_page,
         form.properties,
         form.header,
         form.layout,
@@ -105,6 +108,8 @@ pub struct UpdateEntityType {
     slug: String,
     /// Left out, it stays as it is.
     allows_image: Option<bool>,
+    /// The same.
+    has_page: Option<bool>,
     /// How many images turning the option off may delete.
     #[serde(default)]
     delete_images: u64,
@@ -117,7 +122,14 @@ pub async fn update(mut entity_type: EntityType, Valid(form): Valid<UpdateEntity
         gender: form.gender,
         slug: form.slug,
     };
-    entity_types::update(&mut entity_type, names, form.allows_image, form.delete_images).await?;
+    entity_types::update(
+        &mut entity_type,
+        names,
+        form.allows_image,
+        form.has_page,
+        form.delete_images,
+    )
+    .await?;
 
     toast::success_naming("entity_types.saved", &entity_type.plural)?;
 

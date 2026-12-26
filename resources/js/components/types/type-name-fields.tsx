@@ -34,6 +34,22 @@ function genderExample(name: TypeName): string | null {
     return name.singular.trim() ? newItemTitle(name, translator('fr')) : null;
 }
 
+/** What an entity type allows its entities. */
+const options = [
+    {
+        option: 'allows_image',
+        id: 'allows-image',
+        label: 'entity_types.allows_image',
+        description: 'entity_types.allows_image_description',
+    },
+    {
+        option: 'has_page',
+        id: 'has-page',
+        label: 'entity_types.has_page',
+        description: 'entity_types.has_page_description',
+    },
+] as const;
+
 type Props = {
     value: TypeDefinition;
     onChange: (value: TypeDefinition) => void;
@@ -44,11 +60,11 @@ type Props = {
 
 /**
  * Step 1 of the wizard: the names of the type, its gender in French and its slug, and whether the entities of an entity
- * type can have an image.
+ * type can have an image, and have a page.
  */
 export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
     const t = useTranslation();
-    const { texts, imageOption } = useTypeFamily();
+    const { texts, recordOptions } = useTypeFamily();
     const suggestions = pluralSuggestions(value.singular, t.locale);
     const example = genderExample(value);
     // Coming back to this step, a plural or slug typed by hand stays as it is.
@@ -175,18 +191,22 @@ export function TypeNameFields({ value, onChange, errors, autoFill }: Props) {
                 />
                 <FieldError>{t.message(errors.slug)}</FieldError>
             </Field>
-            {imageOption && (
-                <Field orientation="horizontal">
-                    <Checkbox
-                        id="allows-image"
-                        checked={value.allows_image ?? false}
-                        onCheckedChange={(checked) => onChange({ ...value, allows_image: checked === true })}
-                    />
-                    <div className="flex items-center gap-1.5">
-                        <FieldLabel htmlFor="allows-image">{t('entity_types.allows_image')}</FieldLabel>
-                        <FieldHelp label={t('common.help')}>{t('entity_types.allows_image_description')}</FieldHelp>
-                    </div>
-                </Field>
+            {recordOptions && (
+                <div className="flex flex-col gap-3">
+                    {options.map(({ option, id, label, description }) => (
+                        <Field key={option} orientation="horizontal">
+                            <Checkbox
+                                id={id}
+                                checked={value[option] ?? false}
+                                onCheckedChange={(checked) => onChange({ ...value, [option]: checked === true })}
+                            />
+                            <div className="flex items-center gap-1.5">
+                                <FieldLabel htmlFor={id}>{t(label)}</FieldLabel>
+                                <FieldHelp label={t('common.help')}>{t(description)}</FieldHelp>
+                            </div>
+                        </Field>
+                    ))}
+                </div>
             )}
         </FieldGroup>
     );

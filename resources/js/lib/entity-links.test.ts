@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     entityHeading,
     entityName,
+    entityPages,
     linkSegments,
     linksText,
     titleTextProperty,
@@ -59,6 +60,7 @@ const author: EntityType = {
     sort_title: null,
     layout: null,
     allows_image: false,
+    has_page: false,
 };
 
 const t = translator('en');
@@ -345,6 +347,46 @@ describe('entityHeading', () => {
                 shippedFormats,
             ),
         ).toEqual({ title: 'Gollancz (UK)', subtitle: 'United Kingdom · Europe' });
+    });
+});
+
+describe('entityPages', () => {
+    const country: EntityType = { ...author, id: 'countries', slug: 'countries', has_page: true };
+    const book = [property('author', 'entity', 'authors'), property('country', 'entity', 'countries')];
+    const linkValue: LinkValue = { label: 'For', kind: 'entity', entity_type_id: 'countries', required: false };
+    const translating = { ...property('translator', 'entity', 'authors'), link_value: linkValue };
+    const pageOf = entityPages([author, country], [...book, translating], 'france');
+
+    it('leads to the page of an entity whose type gives it one', () => {
+        expect(pageOf({ id: 'japan', property: 'country' })).toBe('/entities/countries/japan');
+    });
+
+    it('leads to that of an entity associated with another, by its own type', () => {
+        const segments = linkSegments(
+            [{ entity: 'terry', value: 'japan' }],
+            'authors',
+            (id) => ({ id, name: id, values: {} }),
+            shippedFormats,
+            linkValue,
+            [],
+            'translator',
+        );
+
+        expect(plainText(segments)).toBe('terry (japan)');
+        expect(segments.map(({ text, entity }) => [text, entity && pageOf(entity)])).toEqual([
+            ['terry', undefined],
+            [' (', undefined],
+            ['japan', '/entities/countries/japan'],
+            [')', undefined],
+        ]);
+    });
+
+    it.each([
+        ['of a type without pages', { id: 'terry', property: 'author' }],
+        ['whose page this is', { id: 'france', property: 'country' }],
+        ['of a property that is gone', { id: 'japan', property: 'origin' }],
+    ])('leads nowhere for an entity %s', (_, entity) => {
+        expect(pageOf(entity)).toBeUndefined();
     });
 });
 

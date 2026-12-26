@@ -4,26 +4,27 @@ import { useState } from 'react';
 
 import { HistoryDialog, type HistoryTarget } from '@/components/activity-log/history-dialog';
 import { CardHeading } from '@/components/card-heading';
-import { DeleteDialog } from '@/components/delete-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { DeleteEntityDialog, type EntityUses } from '@/components/entities/delete-entity-dialog';
 import { EntityActions } from '@/components/entities/entity-actions';
+import { EntityHrefContext } from '@/components/entities/entity-link';
 import { MergeDialog } from '@/components/entities/merge-dialog';
 import { OwnItemCount } from '@/components/entities/own-item-count';
 import { PropertyFilteredList } from '@/components/filters/property-filtered-list';
-import { addText, emptyTitle, itemTitle, toastItem } from '@/components/items/item-title';
+import { addText, emptyTitle, itemTitle } from '@/components/items/item-title';
 import { Pagination } from '@/components/pagination';
-import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ValuesDialog, type ValuesDialogTarget } from '@/components/values-dialog';
+import { useDeletedRecords } from '@/hooks/use-deleted-records';
 import { EntityLinksContext, useEntityLinks } from '@/hooks/use-entity-links';
 import { appLayout } from '@/layouts/page-layouts';
-import type { LinkedEntities } from '@/lib/entity-links';
+import { entityPage, entityPages, type LinkedEntities } from '@/lib/entity-links';
 import { useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
 import type { AppliedFilters, Entity, EntityType, ListSort, ListViews, Paginator, SharedProps } from '@/types';
 
-type Props = {
+type Props = EntityUses & {
     /** With its properties and header. */
     entityType: EntityType;
     /** Every entity type, with its properties and header, for the links of the form. */
@@ -39,10 +40,6 @@ type Props = {
     views: ListViews;
     /** How many of the user's own items use each entity of the page, by entity id, without those at 0. */
     ownItemCounts: Record<string, number>;
-    /** How many items, of every user, use each entity of the page, by entity id, for those who can delete them. */
-    itemCounts: Record<string, number>;
-    /** How many other entities of each type use each entity of the page, by entity id then type id, the same way. */
-    entityCounts: Record<string, Record<string, number>>;
 };
 
 export default function Entities({
@@ -63,13 +60,13 @@ export default function Entities({
     const [editing, setEditing] = useState<ValuesDialogTarget | null>(null);
     const [deleting, setDeleting] = useState<Entity | null>(null);
     const [merging, setMerging] = useState<Entity | null>(null);
-    const [undeletable, setUndeletable] = useState<Entity | null>(null);
     const [history, setHistory] = useState<HistoryTarget | null>(null);
     const { gender } = entityType;
     const links = useEntityLinks(entityTypes, linkedEntities);
     /** The values as titles show them. */
     const titleValues = ({ values }: Entity) => links.named(entityType.properties, values);
     const nameOf = (entity: Entity) => itemTitle(entityType, titleValues(entity), t);
+    useDeletedRecords([...entities.data.map(({ id }) => id), ...Object.keys(linkedEntities)], () => router.reload());
 
     const addButton = (
         <Button onClick={() => setEditing({ type: entityType })}>
@@ -78,38 +75,6 @@ export default function Entities({
         </Button>
     );
 
-    const remove = (entity: Entity) =>
-        router.delete(`/entities/${entity.id}`, {
-            preserveScroll: true,
-            onSuccess: () => toastItem('deleted', entityType, titleValues(entity), t),
-            // Something may have started to use it since the page loaded.
-            onError: () => setUndeletable(entity),
-        });
-
-    const isUsed = ({ id }: Entity) => id in itemCounts || id in entityCounts;
-
-    /** “1 item uses it, in all collections. 2 publishers use it.” */
-    const refusalOf = (entity: Entity): Refusal => {
-        const items = itemCounts[entity.id];
-        const byType = entityCounts[entity.id] ?? {};
-        const sentences = [
-            ...(items ? [t(`entities.used_${items === 1 ? 'one' : 'other'}`, { count: items })] : []),
-            ...entityTypes.flatMap(({ id, singular, plural }) => {
-                const count = byType[id];
-                if (!count) return [];
-
-                return count === 1
-                    ? [t('entities.used_by_one', { count, name: lowercaseName(singular.trim()) })]
-                    : [t('entities.used_by_other', { count, name: lowercaseName(plural.trim()) })];
-            }),
-        ];
-
-        return {
-            title: t('entities.delete_refused_title', { name: nameOf(entity) }),
-            description: sentences.length > 0 ? sentences.join(' ') : t('errors.entity_in_use'),
-        };
-    };
-
     const heading = (
         <div className="flex flex-wrap items-end justify-between gap-4">
             <h1 className="min-w-0 text-2xl font-semibold break-words">{entityType.plural}</h1>
@@ -117,7 +82,7 @@ export default function Entities({
         </div>
     );
     const list = (
-        <>
+        <EntityHrefContext value={entityPages(entityTypes, entityType.properties)}>
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -137,11 +102,12 @@ export default function Entities({
                                     singular={entityType.singular}
                                     header={entityType.header}
                                     values={titleValues(entity)}
+                                    href={entityPage(entityType, entity.id)}
                                 />
                             </TableCell>
                             <TableCell className="pr-4 text-right align-top sm:pr-10">
                                 <OwnItemCount
-                                    entity={entity.id}
+                                    href={entityPage(entityType, entity.id) ?? `/?entity=${entity.id}`}
                                     name={nameOf(entity)}
                                     count={ownItemCounts[entity.id] ?? 0}
                                 />
@@ -158,11 +124,7 @@ export default function Entities({
                                             name: nameOf(entity),
                                         })
                                     }
-                                    onDelete={
-                                        canDelete
-                                            ? () => (isUsed(entity) ? setUndeletable(entity) : setDeleting(entity))
-                                            : undefined
-                                    }
+                                    onDelete={canDelete ? () => setDeleting(entity) : undefined}
                                 />
                             </TableCell>
                         </TableRow>
@@ -170,7 +132,7 @@ export default function Entities({
                 </TableBody>
             </Table>
             <Pagination paginator={entities} preserveScroll={false} />
-        </>
+        </EntityHrefContext>
     );
 
     return (
@@ -219,15 +181,16 @@ export default function Entities({
                     onClose={() => setMerging(null)}
                 />
             </EntityLinksContext>
-            <DeleteDialog
+            <DeleteEntityDialog
                 target={deleting}
-                title={(entity) => t('items.delete_title', { name: nameOf(entity) })}
-                description={() => t('entities.delete_description')}
-                onOpenChange={(open) => !open && setDeleting(null)}
-                onConfirm={remove}
+                type={entityType}
+                entityTypes={entityTypes}
+                links={links}
+                itemCounts={itemCounts}
+                entityCounts={entityCounts}
+                onClose={() => setDeleting(null)}
             />
             <HistoryDialog target={history} onClose={() => setHistory(null)} />
-            <RefusalDialog refusal={undeletable && refusalOf(undeletable)} onClose={() => setUndeletable(null)} />
         </>
     );
 }

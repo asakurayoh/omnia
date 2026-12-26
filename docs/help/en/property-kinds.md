@@ -101,7 +101,7 @@ that role beside each actor. It has its own fields:
 
 The value shows on the item’s card, in parentheses after the entity: “Keanu Reeves (Neo, Thomas Anderson)”. A **Yes/No**
 shows its label when it’s **Yes**, and nothing otherwise. Titles and subtitles show only the entities. For a
-property of an entity type, the value shows in the entity’s form.
+property of an entity type, the value shows in the entity’s form and, if it has one, on its page.
 
 A property has one such value at most. To change or remove it once it’s filled in, see the help page **Manage item
 types** or **Manage entity types**, depending on what you manage.

@@ -145,6 +145,7 @@ pub fn routes(route: &mut Router) {
             route.get("/entities", entity_lists::index);
             route.get("/entities/{entity_type:slug}", entities::index);
             route.get("/entities/{entity_type:slug}/options", entity_options::index);
+            route.get("/entities/{entity_type:slug}/{entity}", entities::show);
             route.get("/entities/{entity}/history", entity_histories::show);
             route.get("/entities/{entity}/images/{image}/{width}", entity_images::show);
             route.get("/entities/{entity}/merge", entity_merges::create);

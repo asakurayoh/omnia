@@ -9,8 +9,9 @@ What users add to a type, on its own page, is in [Entities](entities.md).
 ## Data
 
 `entity_types` (`app::models::EntityType`) has the [columns of `item_types`](item-types.md#data), but its `layout` has a
-[single list](#card-layout), and it has one more, `allows_image`, `false` by default (see [allowing an
-image](#allowing-an-image)). Its `slug` is unique among entity types only, so an item type may have the same one.
+[single list](#card-layout), and it has two more, `false` by default: `allows_image` (see [allowing an
+image](#allowing-an-image)) and `has_page` (see [a dedicated page](#a-dedicated-page)). Its `slug` is unique among
+entity types only, so an item type may have the same one.
 
 `entity_type_properties` (`app::models::EntityTypeProperty`) has the columns of `item_type_properties` and the same
 deferrable unique constraint, on `(entity_type_id, slug)`, with two differences:
@@ -47,7 +48,7 @@ Every route needs the `manage entity types` [permission](permissions.md) (`Entit
 | --- | --- | --- |
 | The page, with every type (`entityTypes`), the number of entities that use each property (`propertyEntityCounts`), the number with [several entities](item-types.md#when-items-use-a-property) in each (`severalValuesEntityCounts`) and with [values for them](item-types.md#deleting-the-values) (`linkValueEntityCounts`), those with dates of each [precision](item-types.md#precision-of-a-date) (`dateEntityCounts`), the number of entities of each type that have an image (`imageCounts`), the names of the item types and of the other entity types that link to each type (`linkedItemTypes`, `linkedEntityTypes`), and the names of the types that show each property (`showingTypes`) | `GET /entity-types` | `entity_types::index` |
 | Create a type and its properties | `POST /entity-types` (`precognitive()`) | `entity_types::store` |
-| Rename a type, and allow an image or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
+| Rename a type, and give its entities an image and a page or not | `PUT /entity-types/{entity_type}` | `entity_types::update` |
 | Replace its properties | `PUT /entity-types/{entity_type}/properties` | `entity_type_properties::update` |
 | Replace its header | `PUT /entity-types/{entity_type}/header` | `entity_type_headers::update` |
 | Replace its [sort title](item-types.md#sort-title) | `PUT /entity-types/{entity_type}/sort-title` | `entity_type_sort_titles::update` |
@@ -139,8 +140,8 @@ the locks](#locks).
 
 ## Allowing an image
 
-Each entity of a type can have an [image](images.md) once the type allows it: **Allow an image**, the last field of the
-**Definition** step, for entity types only. An item can always have one.
+Each entity of a type can have an [image](images.md) once the type allows it: **Allow an image**, in the **Definition**
+step, for entity types only. An item can always have one.
 
 `POST /entity-types` and `PUT /entity-types/{entity_type}` take `allows_image`. Left out, a new type doesn't allow it,
 and an edited one stays as it is.
@@ -161,6 +162,14 @@ again.
 
 The type's row is locked meanwhile, and saving an entity takes a shared lock on it: no image can slip in. The activity
 log has one entry, the type's, with the number of images (`images`), rather than one per entity.
+
+## A dedicated page
+
+Each entity of a type has [a page of its own](entities.md#the-page-of-an-entity) once the type asks for it: **Dedicated
+page**, the last field of the **Definition** step, for entity types only. An item always has one.
+
+`POST /entity-types` and `PUT /entity-types/{entity_type}` take `has_page`, with the same defaults as `allows_image`.
+Without it, nothing links to such a page, and its address answers `404`. Turning it off deletes nothing.
 
 ## Deleting a type
 
@@ -200,8 +209,9 @@ turns into ids:
 
 `EntityCardContent` (`resources/js/components/entities/entity-card.tsx`) renders a card: the title and subtitle, then
 the listed properties that have a value, in order. A long text goes under its label, the others beside theirs. The card
-has no type badge, since a page shows a single type. For now, only the previews of the **Header** and **Layout** steps
-show a card: the [page of a type](entities.md#the-page-of-a-type) is a table.
+has no type badge, since a page shows a single type. Only the previews of the **Header** and **Layout** steps show a
+card: the [page of a type](entities.md#the-page-of-a-type) is a table. The [page of an
+entity](entities.md#the-page-of-an-entity) shows the same properties (`EntityProperties`).
 
 ## The interface
 
@@ -217,7 +227,7 @@ is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the c
 | `emptyLayout`, `layoutField` | A layout with nothing placed, and the layout as the server takes it |
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
-| `imageOption` | Whether the definition has [**Allow an image**](#allowing-an-image): for entity types only |
+| `recordOptions` | Whether the definition has [**Allow an image**](#allowing-an-image) and [**Dedicated page**](#a-dedicated-page): for entity types only |
 | `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property |
 | `sharing` | For item types only, the [shared properties](item-types.md#shared-properties), and the item types to tell which use each. Without it, nothing about sharing shows |
 | `showingTypes` | For entity types only, the names of the types that [show each property](#properties-shown-by-other-types) |

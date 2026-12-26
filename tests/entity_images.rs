@@ -510,7 +510,7 @@ async fn deleting_an_entity_or_its_type_deletes_the_files(app: Application) -> l
     app.delete(format!("/entities/{}", frank.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/");
+        .assert_redirect_to("/entities/authors");
     assert_eq!(image_files().await?.len(), 4);
     assert_eq!(last_activity().await?.properties.get("image"), None);
 
@@ -606,7 +606,7 @@ async fn a_copy_asks_about_its_title_then_gets_its_own_image(app: Application) -
     app.delete(format!("/entities/{}", frank.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/");
+        .assert_redirect_to("/entities/authors");
     let left = image_files().await?;
     assert_eq!(left.len(), 4);
     assert!(

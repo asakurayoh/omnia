@@ -318,6 +318,8 @@ async fn demo_data_replaces_the_application_and_signs_in_its_administrator(app: 
         .map(|entity_type| entity_type.allows_image)
         .collect();
     assert_eq!(allowing, [true, false, false, false], "only authors can have an image");
+    let with_page: Vec<_> = entity_types.iter().map(|entity_type| entity_type.has_page).collect();
+    assert_eq!(with_page, [true, true, true, false], "all but the actors have a page");
     let portraits: Vec<_> = entities
         .iter()
         .filter(|entity| entity.image.is_some())

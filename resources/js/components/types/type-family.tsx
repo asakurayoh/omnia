@@ -70,8 +70,8 @@ export type TypeFamily = {
     layoutField: (layout: Layout) => object;
     examples: Examples;
     card: (content: CardContent) => ReactNode;
-    /** Whether each type says if what it describes can have an image; an item always can. */
-    imageOption: boolean;
+    /** Whether each type says if what it describes can have an image and a page; an item always can. */
+    recordOptions: boolean;
     /** What properties can link to, from the page of the types. */
     links?: PropertyLinks;
     /** The properties that several types can use, from the page of the item types; entity types share none. */
@@ -103,7 +103,7 @@ export const itemTypes: TypeFamily = {
     emptyLayout: () => ({ areas: emptyAreas(), fields: {} }),
     layoutField: ({ areas, fields }) => ({ ...areas, fields }),
     examples: itemExamples,
-    imageOption: false,
+    recordOptions: false,
     card: ({ singular, header, areas: { left, right, wide }, properties, titleValues, values }) => (
         <ItemCardContent
             singular={singular}
@@ -127,7 +127,7 @@ export const entityTypes: TypeFamily = {
     emptyLayout: () => ({ areas: { list: [] }, fields: {} }),
     layoutField: ({ areas: { list }, fields }) => ({ list, fields }),
     examples: entityExamples,
-    imageOption: true,
+    recordOptions: true,
     card: ({ areas: { list }, ...content }) => <EntityCardContent {...content} layout={list} />,
 };
 

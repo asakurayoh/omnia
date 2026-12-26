@@ -65,8 +65,15 @@ impl Item {
             .appends(order.query()))
     }
 
-    /// A page of the same items, the last ones added first, for an AI assistant, which can also ask for the `dates` of
-    /// the items.
+    /// A page of the user's items that name `entity`, by title, for the page of that entity.
+    pub async fn associated_with(user: &User, entity: Ulid) -> laravel::Result<Paginator<Self>> {
+        let items = Self::matching(user, None, Some(entity), &PropertyFilters::default());
+
+        SortOrder::title().sort(items).paginate(PER_PAGE).await
+    }
+
+    /// A page of the items of `Item::of`, the last ones added first, for an AI assistant, which can also ask for the
+    /// `dates` of the items.
     pub async fn search(
         user: &User,
         item_type: Option<Ulid>,

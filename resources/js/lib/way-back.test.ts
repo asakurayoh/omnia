@@ -28,6 +28,23 @@ describe('wayBack', () => {
     });
 });
 
+describe('wayBack to a single list', () => {
+    const authors = { href: '/entities/authors', label: 'Authors' };
+
+    it('keeps the address of that list', () => {
+        const address = '/entities/authors?filters%5Bnationality%5D=French&sort=title&direction=desc&page=2';
+
+        expect(wayBack([authors], address)).toEqual({ ...authors, href: address });
+    });
+
+    it.each(['', '/items/01j', '/entities/countries/01j', '/entities/authors/01j', '//evil.example/entities/authors'])(
+        'leads to its start from “%s”',
+        (address) => {
+            expect(wayBack([authors], address)).toEqual(authors);
+        },
+    );
+});
+
 describe('the list that the tab keeps', () => {
     const list = '/collection/books?page=3';
     const arrive = (type: string, referrer = '') => {

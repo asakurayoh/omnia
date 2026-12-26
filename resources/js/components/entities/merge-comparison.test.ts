@@ -30,6 +30,7 @@ const authors = (...titles: string[][]): EntityType => ({
     sort_title: [],
     layout: null,
     allows_image: false,
+    has_page: false,
 });
 
 describe('comparedProperties', () => {

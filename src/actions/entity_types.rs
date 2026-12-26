@@ -30,6 +30,7 @@ pub struct Names {
 pub async fn create(
     names: Names,
     allows_image: bool,
+    has_page: bool,
     properties: Vec<PropertyFields>,
     header: HeaderFields,
     layout: Option<EntityLayoutFields>,
@@ -55,6 +56,7 @@ pub async fn create(
             gender: names.gender,
             slug: names.slug,
             allows_image,
+            has_page,
             position,
             header,
             layout,
@@ -67,19 +69,21 @@ pub async fn create(
     .await
 }
 
-/// Rename the type, and allow its entities an image or not; `None` leaves that as it is. No longer allowing it deletes
-/// their images, which the type's entry counts. When there are more than `delete_images`, it's refused, with their
-/// number as the error on `images`, so that the page asks before sending it again.
+/// Rename the type, and give its entities an image and a page or not; `None` leaves that as it is. No longer allowing
+/// an image deletes theirs, which the type's entry counts. When there are more than `delete_images`, it's refused, with
+/// their number as the error on `images`, so that the page asks before sending it again.
 pub async fn update(
     entity_type: &mut EntityType,
     names: Names,
     allows_image: Option<bool>,
+    has_page: Option<bool>,
     delete_images: u64,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
         // No entity gets an image from here on.
         lock(entity_type).await?;
         let allows_image = allows_image.unwrap_or(entity_type.allows_image);
+        let has_page = has_page.unwrap_or(entity_type.has_page);
         let images = if allows_image {
             Vec::new()
         } else {
@@ -98,6 +102,7 @@ pub async fn update(
                 gender: names.gender,
                 slug: names.slug,
                 allows_image,
+                has_page,
             })
             .await
         })

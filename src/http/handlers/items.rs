@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use crate::actions::images::ImageChange;
 use crate::actions::items;
-use crate::models::{Entity, EntityType, Item, ItemPolicy, ItemType, ItemTypeProperty, List, ListPreference, User};
+use crate::models::{
+    Entity, EntityType, Item, ItemPolicy, ItemType, ItemTypeProperty, List, ListPreference, User, entity_ids,
+};
 use crate::support::{forms, pagination, way_back};
 
 /// A new item. Its values are checked against its type's properties by `actions::items`.
@@ -120,14 +122,20 @@ pub struct DestroyItem {
 }
 
 /// Redirects to the list that the item was deleted from: the one the user was on or, from the page of the item, which is
-/// gone, the one it was opened from. An address that isn't one of theirs leads to the list of its type.
+/// gone, the one it was opened from. The page of an entity that the item uses is such a list for its cards only. An
+/// address that isn't one of theirs leads to the list of its type.
 pub async fn destroy(item: Item, input: ValidRequest<DestroyItem>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let type_page = ItemType::find_or_fail(item.item_type_id).await?.page();
+    let item_type = ItemType::find_with_properties(item.item_type_id).await?;
+    let type_page = item_type.page();
+    let mut lists = vec!["/".to_owned(), type_page.clone()];
+    if form.back.is_none() {
+        lists.extend(Entity::pages(&entity_ids(&item_type.properties, &item.values)).await?);
+    }
     items::delete(item).await?;
 
     let from = form.back.as_deref().or_else(|| request.header("referer"));
-    let list = way_back::to_one_of(&["/", &type_page], from.unwrap_or("/"));
+    let list = way_back::to_one_of(&lists, from.unwrap_or("/"));
 
     Ok(Redirect::to(list.unwrap_or(type_page)))
 }

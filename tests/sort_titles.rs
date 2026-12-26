@@ -799,6 +799,7 @@ async fn an_installation_with_data_migrates_from_before_the_titles_were_stored(
     );
     let author = Entity::query().first_or_fail().await?;
     assert_eq!(author.sort_title.as_deref(), Some("Frank Herbert"));
+    assert!(!EntityType::find_or_fail(author.entity_type_id).await?.has_page);
 
     Ok(())
 }

@@ -35,8 +35,10 @@ ajouter un.
 
 1. Ouvrez la liste de l’entité, comme **Auteurs**, depuis le menu **Entités** (voir [Ouvrir une liste
    d’entités](entities.md#ouvrir-une-liste-dentités)).
-2. Dans la colonne **Items**, sélectionnez le nombre sur sa ligne. Un 0 ne se sélectionne pas : aucun de vos items
+2. Dans la colonne **Items**, sélectionnez le nombre sur sa ligne. **Aucun** ne se sélectionne pas : aucun de vos items
    n’utilise cette entité.
+3. Si [la page de l’entité](entities.md#ouvrir-la-page-dune-entité) s’ouvre, vos items sont sous ses propriétés. Pour
+   les trier ou en sélectionner plusieurs, sélectionnez **Voir dans Ma collection**.
 
 **Ma collection** affiche alors seulement ces items, de tous les types, avec l’entité sous le titre, comme « Auteur :
 Frank Herbert ». Sélectionnez le × à côté pour revoir toute votre collection.
@@ -251,15 +253,18 @@ les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
 
 ### Suivre un auteur ou une autre entité
 
-Sur les cartes, un nom souligné en pointillé est un lien vers les items qui l’ont en commun. Sélectionnez-le :
+Sur les cartes, un nom souligné en pointillé est un lien, d’habitude vers les items qui l’ont en commun.
+Sélectionnez-le :
 
 - **Sur la page d’un type,** comme **Livres**, la liste ne garde que les items qui ont cet auteur, cet éditeur ou cette
   autre entité. Ce filtre remplace ceux que vous aviez. Le nom est un lien quand la page a un filtre pour sa propriété.
 - **Sous Tout,** la liste ne garde que les items, de tous les types, qui l’utilisent. Le nom est un lien quand sa
   propriété est partagée entre des types d’items.
+- **Partout ailleurs,** il ouvre [la page de l’entité](entities.md#ouvrir-la-page-dune-entité). Le nom est un lien quand
+  l’entité a une page.
 
-L’[ordre](#trier-une-liste) reste le même. Pour revoir toute la liste, sélectionnez **Tout effacer** ou, sous **Tout**,
-le × à côté du nom, sous le titre.
+Dans une liste, l’[ordre](#trier-une-liste) reste le même. Pour revoir toute la liste, sélectionnez **Tout effacer** ou,
+sous **Tout**, le × à côté du nom, sous le titre.
 
 ## Ouvrir la page d’un item
 
@@ -442,8 +447,8 @@ d’activité ne les a plus. Un changement apporté au type d’item par un admi
    corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page de votre
-collection, ou passez à la dernière si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
+L’item est retiré de votre collection, avec son image. C’est irréversible. Vous restez à la même page, ou
+passez à la dernière de la liste si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
 

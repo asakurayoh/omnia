@@ -13,7 +13,7 @@ Each image has its own folder, `images/{id}/`, on the framework's default disk (
 | File | What |
 | --- | --- |
 | `original.jpg`, `.png`, `.webp` or `.avif` | The file exactly as uploaded, metadata included. No route serves it; it is there to make other reduced images from |
-| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3. The [page of an item](items.md#the-page-of-an-item) shows it 260 px wide |
+| `128.webp`, `256.webp`, `384.webp` | The reduced images that pages show, by their width in pixels (`WIDTHS`): a card or a form shows an image 128 px wide, 88 on a phone, on screens of density 1, 2 and 3. The [page of an item](items.md#the-page-of-an-item) or [of an entity](entities.md#the-page-of-an-entity) shows it 260 px wide |
 
 The reduced images are lossy WebP, quality 80, in the original's proportions. An original narrower than a width isn't
 enlarged: that file keeps the original's width. They hold no metadata, so a photo's place and date stay in the original,
@@ -178,8 +178,9 @@ anywhere on the dialog around it, or, with `onAreaChange`, only on its box or it
 change the item's image, since that form is inside the item's in the React tree. It ignores an image dragged from the
 page itself, which browsers also give as a file. `PictureCard` shows it on the profile. `ValuesDialog` shows it for an
 item, and for an entity whose type allows an image. `ItemImage` (`resources/js/components/items/item-image.tsx`) shows
-the image of a card, or, without one, the grey rectangle of `MissingImage`
-(`resources/js/components/missing-image.tsx`). An entity's image shows only in its form for now.
+the image of a card or of a page, or, without one, the grey rectangle of `MissingImage`
+(`resources/js/components/missing-image.tsx`). An entity's image shows in its form and on
+[its page](entities.md#the-page-of-an-entity).
 
 ## Tests
 

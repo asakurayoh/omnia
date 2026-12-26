@@ -20,13 +20,35 @@ When there is no entity type yet, the **Entities** link doesn’t show: ask an a
 
 The page of a type lists its entities by **Title**, usually in alphabetical order, unless you [sort
 them](#sort-a-list-of-entities) another way, 30 at a time; **Previous** and **Next**, under the list, change page. Each
-one shows its name, often with a detail below it, like “Frank Herbert” and “American”. Select **Edit** to see the rest;
-on a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty, the list says
+one shows its name, often with a detail below it, like “Frank Herbert” and “American”. When the name is underlined,
+select it to [open the page of the entity](#open-the-page-of-an-entity). Otherwise, select **Edit** to see the rest; on
+a phone, it’s the pencil. The administrators choose what names an entity; when what it uses is empty, the list says
 “Untitled author” and usually puts it last.
 
-The **Items** column says how many of your own items use each entity. Select the number to see them ([See the items of
-an author or another entity](my-collection.md#see-the-items-of-an-author-or-another-entity)). An item counts only for
-the entities on the item itself: a book counts for its author, not for the author’s country.
+The **Items** column says how many of your own items use each entity, or **None**. Select the number to see them ([See
+the items of an author or another entity](my-collection.md#see-the-items-of-an-author-or-another-entity)). An item
+counts only for the entities on the item itself: a book counts for its author, not for the author’s country.
+
+## Open the page of an entity
+
+When the administrators give a type dedicated pages, each of its entities has its own, with its properties, its image if
+it has one, and what uses it. To open it, select the name of the entity, or its number of items, in the list of its
+type. Its name is also a link on the pages of your items and of other entities, and on some cards of your collection
+(see [Follow an author or another entity](my-collection.md#follow-an-author-or-another-entity)).
+
+Under the properties, you can [edit the entity](#edit-an-entity), see [its history](#see-the-history-of-an-entity) and,
+if you are an administrator, [delete it](#delete-an-entity). To [copy it](#copy-an-entity), go to its list: select the
+name of the list at the top, like **‹ Authors**. If you came from that list, you find it as you left it.
+
+What uses the entity comes last:
+
+- **Associated items** are your own items that use it, by title. Nobody else sees them. Select **View in My collection**
+  to sort them another way, or to select several. You can edit, copy or delete one from its card, as in your collection.
+  When you add a copy, **All** opens.
+- **Linked entities** are the other entities that link to it, like the publishers of a country, by type. Select one to
+  open its page, when it has one.
+
+When there are both, each has its tab. When nothing uses the entity, there is nothing under its properties.
 
 ## Sort a list of entities
 
@@ -73,8 +95,8 @@ missing](my-collection.md#add-one-that-is-missing).
 An entity can have one image, like an author’s portrait, when its type allows it. The form then has the same place for
 it as an item’s, which works the same way: see [Add an image](my-collection.md#add-an-image).
 
-Unlike an item’s, an entity’s image is shared: everyone can see it, replace it or remove it. It shows only in the
-entity’s form, not in the list nor on the items that use the entity.
+Unlike an item’s, an entity’s image is shared: everyone can see it, replace it or remove it. It shows in the entity’s
+form and on [its page](#open-the-page-of-an-entity), not in the list nor on the items that use the entity.
 
 ## When the name already exists
 
@@ -91,7 +113,7 @@ Omnia also asks when you edit an entity and give it a name that another one has;
 
 ## Edit an entity
 
-1. On its row, select **Edit** (on a phone, the pencil).
+1. On its row, select **Edit** (on a phone, the pencil). On its page, **Edit** is under its properties.
 2. Change the values or the [image](#add-an-image), then select **Save**.
 
 The change shows for everyone, on every item and every other entity that uses it too. When the name of others is made
@@ -113,7 +135,8 @@ item: see [Copy an item](my-collection.md#copy-an-item).
 
 Everyone can edit an entity, and everyone can see what changed in it, and when.
 
-On its row, select the history button (the clock with an arrow). On a phone, select the three dots, then **History**.
+On its row or its page, select the history button (the clock with an arrow). On a phone, for a row, select the three
+dots, then **History**.
 
 The changes show as in the history of an item: see [See the history of an
 item](my-collection.md#see-the-history-of-an-item). An entity’s history doesn’t say who made them, except to the
@@ -145,14 +168,15 @@ The [history](#see-the-history-of-an-entity) of the entity kept then says “Mer
 
 ## Delete an entity
 
-Only administrators, who manage entity types, have the delete button (the bin) on each row; on a phone, it’s **Delete**,
-under the three dots. Select it, then confirm with **Delete**: the entity is removed for everyone, with its image. This
-can’t be undone.
+Only administrators, who manage entity types, have the delete button (the bin), on each row and on the page of the
+entity; on a phone, for a row, it’s **Delete**, under the three dots. Select it, then confirm with **Delete**: the
+entity is removed for everyone, with its image. This can’t be undone. From its page, you go back to the list of its
+type.
 
 An entity that items or other entities use, even only as the value of another one, like an actor’s character, can’t be
 deleted. A small dialog says how many use it, like “6 items use it, in all collections.” or, for a country, “2
-publishers use it.” It counts everyone’s items, so it can refuse an entity whose **Items** column says 0. Select **OK**:
-nothing changes. The entity can be deleted once nothing uses it anymore. If it’s there twice, [merge the
+publishers use it.” It counts everyone’s items, so it can refuse an entity whose **Items** column says **None**. Select
+**OK**: nothing changes. The entity can be deleted once nothing uses it anymore. If it’s there twice, [merge the
 two](#merge-two-entities) instead.
 
 If you don’t have the button, ask an administrator.
