@@ -15,6 +15,7 @@ const directionNames: Record<PropertyKind, DirectionNames> = {
     entity: letters,
     // Never sortable.
     gallery: letters,
+    item: letters,
     number: { asc: 'sort.0_to_9', desc: 'sort.9_to_0' },
     date: { asc: 'sort.oldest', desc: 'sort.newest' },
     boolean: { asc: 'common.no', desc: 'common.yes' },

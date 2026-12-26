@@ -712,3 +712,57 @@ it('counts the images that each gallery gained and lost, by the name it had', ()
         'Damage: +0 -3',
     ]);
 });
+
+describe('the links to other items', () => {
+    const links = (event: string, changes: object) =>
+        entry({
+            event,
+            properties: {
+                labels: { sequel: 'Sequel to', 'sequel.other': 'Prequel to' },
+                items: {
+                    dune: { title: 'Dune', singular: 'Book' },
+                    messiah: { title: 'Dune Messiah', singular: 'Book' },
+                },
+                links: changes,
+            },
+        });
+
+    it('show by title what each side gained and lost', () => {
+        expect(
+            lines(
+                links('updated', {
+                    sequel: { old: ['dune'], new: null },
+                    'sequel.other': { old: ['dune'], new: ['dune', 'messiah'] },
+                }),
+            ),
+        ).toEqual(['Sequel to: [-Dune-]', 'Prequel to: Dune, {+Dune Messiah+}']);
+        expect(lines(links('updated', { sequel: { old: ['dune', 'messiah'], new: ['messiah', 'dune'] } }))).toEqual([
+            'Sequel to: Dune Messiah, Dune (new order)',
+        ]);
+        expect(lines(links('created', { sequel: { old: null, new: ['dune'] } }))).toEqual(['Sequel to: {+Dune+}']);
+    });
+});
+
+it('says what a property that links to items is', () => {
+    const attributes = {
+        kind: 'item',
+        multiple: true,
+        linked_item_types: ['books', 'gone'],
+        two_way: true,
+        other_label: 'Prequel to',
+        filterable: false,
+    };
+
+    expect(
+        lines(entry({ log: 'item_types', event: 'created', subject_type: 'shared_property', changes: { attributes } })),
+    ).toEqual(['Item types: Books, a deleted type', 'Two-way: Yes', 'Label the other way: Prequel to']);
+    expect(
+        lines(
+            entry({
+                log: 'item_types',
+                subject_type: 'item_type_property',
+                changes: { old: { linked_item_types: ['books'] }, attributes: { linked_item_types: 'all' } },
+            }),
+        ),
+    ).toEqual(['Item types: [-Books-]{+All item types+}']);
+});

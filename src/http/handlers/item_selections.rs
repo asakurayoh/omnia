@@ -54,5 +54,5 @@ pub async fn show(
 ) -> laravel::Result<Json<Vec<SelectedItem>>> {
     let items = Item::owned_among(&user, &BTreeSet::from_iter(form.ids)).get().await?;
 
-    Ok(Json(items.into_iter().map(SelectedItem::from).collect()))
+    Ok(Json(SelectedItem::all(items).await?))
 }

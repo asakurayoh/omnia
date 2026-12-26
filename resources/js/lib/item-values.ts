@@ -1,14 +1,16 @@
 import { isGallery } from '@/lib/galleries';
 import type { Translate } from '@/lib/i18n';
 import type { Values } from '@/lib/item-header';
+import { withSides } from '@/lib/item-links';
 import { formatError, isFormatError, maxTextLength, ruleError } from '@/lib/property-rules';
 import { addressText, isWebAddress, maxAddressLength, typedUrl } from '@/lib/web-address';
 import type { ItemValue, Property, PropertyKind, SavedImage, StoredLink, WebAddress } from '@/types';
 
 /**
  * The value of each field as the form of an item or an entity holds it: the text typed, even for a number, `yes`, `no`
- * or `null` (not set) for a yes/no, both texts of a web address, the id of an entity or `null`, or a row for each
- * entity when a property takes several. A gallery has its images, those just sent included.
+ * or `null` (not set) for a yes/no, both texts of a web address, the id of an entity or of an item or `null`, or a row
+ * for each when a property takes several, the other side of a two-way property apart. A gallery has its images, those
+ * just sent included.
  */
 export type Draft = Record<string, DraftValue>;
 
@@ -16,7 +18,10 @@ export type DraftValue = string | null | AddressDraft | LinkDraft[] | GalleryDra
 
 export type AddressDraft = Required<WebAddress>;
 
-/** A row of a property that takes several entities: `value` is what it associates with this one, if anything. */
+/**
+ * A row of a property that takes several entities, or several items, by their ids in `entity`: `value` is what it
+ * associates with this one, if anything.
+ */
 export type LinkDraft = { key: string; entity: string; value: string | null };
 
 export type GalleryDraft = { images: SavedImage[] };
@@ -36,9 +41,14 @@ export function readLink(link: StoredLink): { entity: string; value?: ItemValue 
     return typeof link === 'string' ? { entity: link } : link;
 }
 
+/** Whether a property of this kind links to entities or to items: its value is then a list of ids. */
+function isLink(kind: PropertyKind): boolean {
+    return kind === 'entity' || kind === 'item';
+}
+
 function draftOfValue(kind: PropertyKind, value: ItemValue | null | undefined): string | null {
     if (kind === 'boolean') return value === true ? 'yes' : value === false ? 'no' : null;
-    if (value === undefined || value === null) return kind === 'entity' ? null : '';
+    if (value === undefined || value === null) return isLink(kind) ? null : '';
 
     return String(value);
 }
@@ -61,11 +71,11 @@ function addressOfDraft(draft: AddressDraft): WebAddress | null {
 /** A row's key is its position in the item: the same item always makes the same draft. */
 export function draftOf(properties: Property[], values: StoredValues): Draft {
     return Object.fromEntries(
-        properties.map(({ id, kind, multiple, link_value }) => {
+        withSides(properties).map(({ id, kind, multiple, link_value }) => {
             const value = values[id];
             if (kind === 'url') return [id, { url: '', text: '', ...(isWebAddress(value) ? value : {}) }];
             if (kind === 'gallery') return [id, { images: isGallery(value) ? value : [] }];
-            if (kind !== 'entity') return [id, draftOfValue(kind, typeof value === 'object' ? null : value)];
+            if (!isLink(kind)) return [id, draftOfValue(kind, typeof value === 'object' ? null : value)];
 
             const links = (Array.isArray(value) && !isGallery(value) ? value : []).map(readLink);
             if (!multiple) return [id, draftOfValue(kind, links[0]?.entity)];
@@ -85,7 +95,7 @@ export function draftOf(properties: Property[], values: StoredValues): Draft {
 /** The values as the server takes them: `null` when empty, numbers and yes/no as such, entities as lists. */
 export function valuesOf(properties: Property[], draft: Draft): StoredValues {
     return Object.fromEntries(
-        properties.map(({ id, kind, link_value }) => {
+        withSides(properties).map(({ id, kind, link_value }) => {
             const field = draft[id] ?? null;
             if (isWebAddress(field)) return [id, addressOfDraft(field)];
             if (isGalleryDraft(field))
@@ -93,7 +103,7 @@ export function valuesOf(properties: Property[], draft: Draft): StoredValues {
             if (!Array.isArray(field)) {
                 const value = valueOfDraft(kind, field);
 
-                return [id, kind === 'entity' && value !== null ? [String(value)] : value];
+                return [id, isLink(kind) && value !== null ? [String(value)] : value];
             }
             if (field.length === 0) return [id, null];
 

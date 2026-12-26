@@ -7,7 +7,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::validation::invalid;
+use laravel::validation::{InvalidInput, invalid};
 use serde_json::{Map, Value, json};
 use spatie_activitylog::without_logging;
 
@@ -54,7 +54,7 @@ pub async fn create(
             original_values.unwrap_or_default(),
         )
         .await?;
-        let mut values = values::checked(&entity_type.properties, values, &galleries).await?;
+        let mut values = values::checked(&entity_type.properties, values, &galleries, InvalidInput::new()).await?;
         refuse_image_not_allowed(entity_type, &image)?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let StoredTitles { title, sort_title } = titles.of(entity_type, &values).await?;
@@ -114,7 +114,7 @@ pub async fn update(
         load_type(entity).await?;
         let properties = &entity.entity_type.properties;
         let galleries = Galleries::hold(properties, &values, entity.values.0.clone(), PropertyValues::new()).await?;
-        let mut values = values::checked(properties, values, &galleries).await?;
+        let mut values = values::checked(properties, values, &galleries, InvalidInput::new()).await?;
         refuse_image_not_allowed(&entity.entity_type, &image)?;
         let StoredTitles { title, sort_title } = titles.of(&*entity.entity_type, &values).await?;
         if !accept_duplicate && title != entity.title {

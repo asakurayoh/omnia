@@ -12,11 +12,13 @@ use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
+use crate::models::entity::OPTIONS;
+use crate::models::filters::titled;
 use crate::models::gallery::values_for_page;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
-    DateFilters, DateUses, Image, ItemType, ItemTypeProperty, LogName, Merge, PropertyFilters, PropertyUses,
-    PropertyValues, SortOrder, User, gallery_images, gallery_of, records, values,
+    DateFilters, Image, ItemLink, ItemType, ItemTypeProperty, LinkedItemTypes, LogName, Merge, PropertyFilters,
+    PropertyUses, PropertyValues, SortOrder, User, gallery_images, gallery_of, records, values,
 };
 
 /// The most items that one action takes, like `mostSelected` in `resources/js/lib/item-selection.ts`.
@@ -133,6 +135,24 @@ impl Item {
             .order_by(Self::id)
     }
 
+    /// The first of the user's items, of the `types` of a property that links to items, whose title has `search` in it,
+    /// as `Entity::options` finds them. `except` are those left out.
+    pub async fn options(
+        user: &User,
+        types: &LinkedItemTypes,
+        search: &str,
+        except: &[Ulid],
+    ) -> laravel::Result<Vec<Self>> {
+        let of_types = matches!(types, LinkedItemTypes::Only(_)).then(|| Self::item_type_id.is_in(types.named()));
+        let options = Self::owned_by(user.id, None)
+            .with(Self::item_type)
+            .filter(of_types)
+            .filter(titled(search))
+            .filter(!Self::id.is_in(except));
+
+        SortOrder::title().sort(options).limit(OPTIONS).get().await
+    }
+
     /// The page of `Item::of` that holds the item, without any filter; only among those of its type with `of_type`.
     pub async fn page(&self, of_type: bool, order: &SortOrder) -> laravel::Result<u64> {
         let items = Self::owned_by(self.user_id, of_type.then_some(self.item_type_id));
@@ -211,24 +231,6 @@ impl Item {
     pub async fn property_uses() -> laravel::Result<PropertyUses> {
         records::ITEMS.property_uses().await
     }
-
-    /// How many items of the type, of every user, link to several entities through each property, by property id; only
-    /// properties with such items are there.
-    pub async fn counts_with_several(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ITEMS.counts_with_several(item_type).await
-    }
-
-    /// The precisions of the dates that the items of the type, of every user, have for each property, by property id; only
-    /// properties with dates are there.
-    pub async fn date_uses(item_type: Ulid) -> laravel::Result<HashMap<Ulid, Vec<DateUses>>> {
-        records::ITEMS.date_uses(Some(item_type)).await
-    }
-
-    /// How many items of the type, of every user, have a value for each property, by property id; only properties with
-    /// values are there.
-    pub async fn counts_by_property(item_type: Ulid) -> laravel::Result<HashMap<Ulid, u64>> {
-        records::ITEMS.counts_by_property(item_type).await
-    }
 }
 
 /// No more ids than one action takes.
@@ -257,10 +259,25 @@ pub struct SelectedItem {
     title: Option<String>,
     /// The entities it links to, by property.
     links: PropertyValues,
+    /// The items that lose a link when it's deleted, by id.
+    linked_by: Vec<Ulid>,
 }
 
-impl From<Item> for SelectedItem {
-    fn from(item: Item) -> Self {
+impl SelectedItem {
+    pub async fn all(items: Vec<Item>) -> laravel::Result<Vec<Self>> {
+        let ids: Vec<Ulid> = items.iter().map(|item| item.id).collect();
+        let mut showing = ItemLink::showing(&ids).await?;
+
+        Ok(items
+            .into_iter()
+            .map(|item| {
+                let linked_by = showing.remove(&item.id).unwrap_or_default();
+                Self::new(item, linked_by)
+            })
+            .collect())
+    }
+
+    fn new(item: Item, linked_by: Vec<Ulid>) -> Self {
         let mut links = item.values.0;
         // Only links and galleries are lists.
         links.retain(|_, value| value.is_array() && gallery_of(value).is_empty());
@@ -270,6 +287,7 @@ impl From<Item> for SelectedItem {
             item_type_id: item.item_type_id,
             title: item.title,
             links,
+            linked_by,
         }
     }
 }

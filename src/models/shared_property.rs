@@ -1,4 +1,4 @@
-use laravel::db::Builder;
+use laravel::db::{self, Builder};
 use laravel::model::{HasMany, create, model};
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
@@ -6,7 +6,9 @@ use laravel::validation::invalid;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 
 use crate::models::link::names_entity_type;
-use crate::models::{ItemTypeProperty, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules};
+use crate::models::{
+    ItemTypeProperty, LinkValue, LinkedItemTypes, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules,
+};
 
 /// A property defined once, for any item type to use, like the year of books, records and films. The property of each
 /// type that uses it has a copy of all this, which `actions::shared_properties` keeps up to date: whatever reads the
@@ -19,9 +21,16 @@ pub struct SharedProperty {
     pub kind: PropertyKind,
     /// The type of the entities it links to, only for `PropertyKind::Entity`.
     pub entity_type_id: Option<Ulid>,
-    /// Whether an item may link to several entities.
+    /// Whether an item may link to several entities, or to several items.
     #[default]
     pub multiple: bool,
+    /// The types of the items it can link to, only for `PropertyKind::Item`.
+    pub linked_item_types: Option<LinkedItemTypes>,
+    /// Whether its links show on both items, only when it's shared.
+    #[default]
+    pub two_way: bool,
+    /// What the other item calls a two-way link; without it, both have the same label.
+    pub other_label: Option<String>,
     /// What it associates with each entity, only when an item may link to several.
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
@@ -52,6 +61,27 @@ impl SharedProperty {
     /// Those that link to the entities of a type, or associate them with others: the type can't be deleted.
     pub fn linking_to(entity_type: Ulid) -> Builder<Self> {
         Self::query().filter(names_entity_type(Self::entity_type_id.eq(entity_type), entity_type))
+    }
+
+    /// This one as it is, which can't change until the end of the transaction. Not with `lock_for_update`, which a save
+    /// of the links of a two-way property would wait for, because of its foreign key, while this waits for the item
+    /// types.
+    pub async fn lock(id: Ulid) -> laravel::Result<Self> {
+        let key = id.to_string();
+        db::query!("SELECT id FROM shared_properties WHERE id = {key} FOR NO KEY UPDATE")
+            .select()
+            .await?;
+
+        Self::find_or_fail(id).await
+    }
+
+    /// Every one, the same way, for what takes an item type off those that link to its items.
+    pub async fn lock_all() -> laravel::Result<Vec<Self>> {
+        db::query!("SELECT id FROM shared_properties ORDER BY id FOR NO KEY UPDATE")
+            .select()
+            .await?;
+
+        Self::ordered().await
     }
 
     /// Keep those that `fields` name as they are until the end of the transaction. Before locking an item type, in the
@@ -118,6 +148,9 @@ impl ActivityModel for SharedProperty {
             "kind",
             "entity_type_id",
             "multiple",
+            "linked_item_types",
+            "two_way",
+            "other_label",
             "link_value",
             "rules",
             "filterable",

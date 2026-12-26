@@ -36,10 +36,12 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `shared_property_id` | The [shared property](#shared-properties) it uses, or `NULL`. A type uses each only once |
 | `label` | The name of the property |
 | `slug` | Required, and unique within its type |
-| `kind` | `text`, `long_text`, `number`, `boolean`, `date`, `url`, `entity` or `gallery` (`PropertyKind`) |
+| `kind` | `text`, `long_text`, `number`, `boolean`, `date`, `url`, `entity`, `gallery` or `item` (`PropertyKind`) |
 | `required` | Whether every item must fill it |
 | `entity_type_id` | For the `entity` kind only, the [entity type](entity-types.md) it links to; `NULL` for the others. Without a cascade: a type that a property links to [can't be deleted](entity-types.md#deleting-a-type) |
-| `multiple` | For the `entity` kind only, whether an item may link to several entities (**Several values**). `false` by default |
+| `multiple` | For the `entity` and `item` kinds only, whether an item may link to several (**Several values**). `false` by default |
+| `linked_item_types` | JSONB, for the `item` kind only: the [types of the items](#properties-that-link-to-items) it links to, `"all"` or a list of ids; `NULL` for the others |
+| `two_way`, `other_label` | For a shared property of the `item` kind only: whether its links [show on both items](#two-way-properties), and what the other one says, if it isn't the same |
 | `link_value` | JSONB, nullable: the [value associated with each entity](#a-value-for-each-entity), only with `multiple` |
 | `rules` | JSONB, nullable: [what its values must respect](#rules), like a format, limits or a precision |
 | `filterable` | Boolean: whether the lists have a filter for the property. Its [default](#filterable) depends on the kind |
@@ -48,8 +50,8 @@ with `NULL` shows nothing under its items' header until an administrator sets it
 | `position` | The order of the properties within their type |
 
 `shared_properties` (`app::models::SharedProperty`) has the `label`, `slug`, `kind`, `entity_type_id`, `multiple`,
-`link_value`, `rules`, `filterable`, `default_filter` and `sortable` of each [shared property](#shared-properties). Its
-slug isn't unique there, only in the types that use it.
+`linked_item_types`, `two_way`, `other_label`, `link_value`, `rules`, `filterable`, `default_filter` and `sortable` of
+each [shared property](#shared-properties). Its slug isn't unique there, only in the types that use it.
 
 A type's [items](items.md), every user's, go with it (see [deleting a type](#deleting-a-type)).
 
@@ -80,7 +82,9 @@ Properties dialog word their messages with them (see [when items use a property]
 gets `severalValuesItemCounts`, the number of items with several entities in each property, `linkValueItemCounts`, the
 number with a [value for an entity](#a-value-for-each-entity) in each, `dateItemCounts`, the number with dates of each
 [precision](#precision-of-a-date), `galleryImageCounts`, the number of images in each [gallery](#deleting-a-gallery),
-and `entityTypes`, with their properties: the property dialog offers the types, and the header and layout editors their
+`linkedTypeItemCounts`, the number of items of each type that others [link to](#when-items-are-linked) through each
+property, `losingLinkCounts`, the number of items that lose a link [with each type](#deleting-a-type), and
+`entityTypes`, with their properties: the property dialog offers the types, and the header and layout editors their
 [fields](#fields-of-an-entity). `sharedProperties` lists the [shared properties](#shared-properties), oldest first, for
 their section under the types.
 
@@ -172,7 +176,7 @@ With **Several values**, a property can also associate one value with each entit
 | Key | What |
 | --- | --- |
 | `label` | **Value label**: what the value is called in the form |
-| `kind` | **Value kind**: any [kind](#data) but `long_text`, `url` and `gallery` (`PropertyKind::fits_link_value`) |
+| `kind` | **Value kind**: any [kind](#data) but `long_text`, `url`, `gallery` and `item` (`PropertyKind::fits_link_value`) |
 | `entity_type_id` | For the `entity` kind only, the type of the entities it can be. Like the property's own, that type can't be deleted |
 | `required` | **Value required for each entity** |
 | `rules` | [What each value must respect](#rules), left out without any |
@@ -182,11 +186,63 @@ With **Several values**, a property can also associate one value with each entit
 | Refused | Error on | Key |
 | --- | --- | --- |
 | No label, or one of more than 255 characters | `label` | `errors.required`, `errors.too_long` |
-| `long_text`, `url` or `gallery` | `kind` | `errors.invalid` |
+| `long_text`, `url`, `gallery` or `item` | `kind` | `errors.invalid` |
 | No entity type for the `entity` kind, or one that doesn't exist | `entity_type_id` | `errors.required`, `errors.invalid` |
 
 For another kind of property, or without **Several values**, it ignores `link_value` and stores `NULL`. How items hold
 the values is in [items](items.md#the-value-of-a-link).
+
+## Properties that link to items
+
+A property of the `item` kind links the items of its type to [other items](items.md#links-to-other-items) of the same
+user, like a book to its sequel. It's for item types only: everyone shares the entities, not the items. An entity type
+refuses it on `properties.{i}.kind` (`errors.invalid`).
+
+**Item types** says what it can link to (`LinkedItemTypes`, in `src/models/item_link.rs`): `"all"`, which has the types
+added later too, or a list of ids, its own type included. A new type can't name itself, since it doesn't exist while the
+wizard is open: choose **All item types**, or add the property afterwards, from **Properties**.
+
+`ItemType::save_properties` and `actions::shared_properties` check it (`check_item_types`, in `src/models/property.rs`):
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| No item type | `properties.{i}.linked_item_types` | `errors.required` |
+| An item type that doesn't exist | The same | `errors.invalid` |
+| The same label both ways | `properties.{i}.other_label` | `errors.other_label_same` |
+
+It's never in a [header](#eligible-properties) nor in a [sort title](#fitting-properties), and has no
+[filter](#filterable), not even for the empty ones. The Layout step places it like any other.
+
+### Two-way properties
+
+With **Two-way**, which only a [shared property](#shared-properties) has, each link shows on both items. **Label the
+other way** is what the other item says: with **Sequel to** and **Prequel to**, linking Dune Messiah to Dune writes
+“Prequel to: Dune Messiah” on Dune. Such a property then has two fields, always together, in the form and on the card.
+Without a second label, both items have the same label and a single field, like **Other editions**.
+
+- **It always takes several values and is never required:** `check_item_types` sets both, whatever the request says.
+  Without being shared, `two_way` and `other_label` are ignored.
+- **It can link to an item whose type doesn't use it.** The link is kept, and shows on that side once the type uses the
+  property.
+- **On the page,** the other side has the key of the property followed by `.other` (`otherSide`, in
+  `resources/js/lib/item-links.ts`), as `LinkField` writes it on the server. `withSides` adds it to a list of
+  properties, and `cardAreas` places it under its property.
+
+### When items are linked
+
+While items are linked through a property, these changes are refused, besides [those of any
+property](#when-items-use-a-property):
+
+| Refused | Error on | Key |
+| --- | --- | --- |
+| Checking or unchecking **Two-way** | `properties.{i}.two_way` | `errors.property_linked` |
+| Adding or removing the second label. Changing its text is allowed | `properties.{i}.other_label` | `errors.property_linked` |
+| Leaving out a type of the items that are linked to | `properties.{i}.linked_item_types` | `errors.property_links_to_type` |
+| No longer sharing a two-way property | `shared_property` | `errors.shared_property_two_way` |
+
+They are cases of `RefusedChange`, which the page refuses first too, in the same dialogs, from `propertyItemCounts` and
+`linkedTypeItemCounts`. For a shared property, the keys are `errors.shared_property_linked` and
+`errors.shared_property_links_to_type`, under `property`, with the names of the types that use it.
 
 ## Rules
 
@@ -423,6 +479,7 @@ Its kind can't change while an item has an image in it.
 | --- | --- |
 | `text`, `number`, `boolean`, `date`, `entity` | Yes |
 | `long_text`, `url`, `gallery` | No, but it can be |
+| `item` | Never (`PropertyKind::fits_filter`, and `canBeFilterable`) |
 
 The filter of a `url` or a `gallery` only finds the [empty or the filled ones](items.md#filters).
 
@@ -453,7 +510,7 @@ administrator checks it, whatever the kind, and `false` when a request leaves it
 | --- | --- |
 | `text`, `number`, `boolean`, `date` | When checked |
 | `entity` | When checked, but never with **Several values**, which have no single title to sort by |
-| `long_text`, `url`, `gallery` | Never |
+| `long_text`, `url`, `gallery`, `item` | Never |
 
 A property that can't be sortable has no checkbox (`canBeSortable`, in `resources/js/lib/property-filters.ts`), and
 `check_rules` makes it `false` whatever the request says (`PropertyKind::fits_sort`). So a property that starts to link
@@ -466,7 +523,7 @@ is under the types, on the same page; entity types share none.
 
 | Common to every type that uses it | Each type's own |
 | --- | --- |
-| The label, the slug, the kind and its entity type, **Several values**, the value for each entity, the rules, **Filterable**, the default filter, **Sortable** | **Required**, the order, the place in the header and on the card |
+| The label, the slug, the kind and its entity type or its item types, **Several values**, **Two-way** and the label the other way, the value for each entity, the rules, **Filterable**, the default filter, **Sortable** | **Required**, the order, the place in the header and on the card |
 
 Each type that uses it has a row in `item_type_properties`, with its own id and **a copy of what is common**. Items,
 headers and layouts only know that id, so sharing a property, adding it to a type or no longer sharing it rewrites none
@@ -533,7 +590,8 @@ accepts at least as many, like `"delete_values": 3`.
 
 - **Deleting** is refused on `shared_property` while a type uses it (`errors.shared_property_used`).
 - **Stop sharing** (`stop_sharing`) clears `shared_property_id` in every type, then deletes the shared property. Each
-  type has its copy already, so nothing else changes.
+  type has its copy already, so nothing else changes. A [two-way property](#two-way-properties) becomes one-way, and is
+  refused while it links items.
 
 An entity type that a shared property links to [can't be deleted](entity-types.md#deleting-a-type), even when no type
 uses the property.
@@ -541,10 +599,16 @@ uses the property.
 ### Locks
 
 Every transaction takes its locks in the same order, so that none blocks another: the shared properties, by id, then the
-item types, by id (`ItemType::hold`), then the [entity types, the entities and the items](entity-types.md#locks). A
-change of a shared property locks it and every type that uses it. A type's save takes a shared lock on the shared
-properties it names (`SharedProperty::hold`) before it locks the type, so none changes or goes meanwhile. A new order of
-the types, and a [merge of two entities](entities.md#merging-two-entities), lock every item type (`ItemType::lock_all`).
+item types, by id (`ItemType::hold`), then the [entity types, the entities and the items](entity-types.md#locks).
+
+- **A change of a shared property** locks it, every type that uses it, and those it links to. Its own lock is a `FOR NO
+  KEY UPDATE` (`SharedProperty::lock`): the foreign key of a [link between items](items.md#links-to-other-items) would
+  wait for a `FOR UPDATE`, while the change waits for the item types.
+- **A type's save** takes a shared lock on the shared properties it names (`SharedProperty::hold`) before it locks the
+  type, so none changes or goes meanwhile, and locks the types that its properties link to.
+- **Deleting a type, reordering the types** and [merging two entities](entities.md#merging-two-entities) lock them all
+  (`ItemType::lock_all`).
+- **Saving or deleting an item** shares them all (`item_links::hold_types`), since its links reach items of any type.
 
 ## Deleting a type
 
@@ -554,6 +618,20 @@ first, so the type's `deleted` entry gives their number in its `items` property.
 commits (see [images](images.md#deleting)). The confirmation says how many go, from `items_count`,
 like “Its properties and its 12 books will be deleted too. This can’t be undone.”; without items, “Its properties will
 be deleted too.”
+
+The links to its items go with them, in the items of the other types. The confirmation says how many lose one, from
+`losingLinkCounts` (`ItemLink::losing_with_types`), and the activity log has no entry for them. The type also leaves
+**Item types** in the [properties that name it](#properties-that-link-to-items) among others (`stop_linking_to`), each
+with an `updated` entry. When a property would then link to nothing, the deletion is refused on `item_type`:
+
+| It's the only type of | Key |
+| --- | --- |
+| A property of another type | `errors.item_type_in_use`, with the names of these types |
+| A shared property that no type uses | `errors.item_type_in_shared_property`, with its label |
+
+A shared property that only the deleted type uses, and that links to it alone, goes with it.
+
+The page refuses it first, in a [refusal dialog](design.md#feedback), as it has every property.
 
 ## Header
 
@@ -641,6 +719,7 @@ Only short values fit a title or a subtitle:
 | `boolean` | no |
 | `url` | no: a link can’t be opened from there |
 | `gallery` | no |
+| `item` | no |
 
 `PropertyKind::fits_header` holds the rule on the server, and `fitsHeader` in `resources/js/lib/item-header.ts`
 in the interface. A new property kind states its eligibility when it is introduced: add its row here, its case to

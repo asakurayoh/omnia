@@ -24,6 +24,8 @@ type Props = {
     linkedItemTypes?: Record<string, string[]>;
     /** The names of the other entity types that link to each one, the same way. */
     linkedEntityTypes?: Record<string, string[]>;
+    /** Why each item type can't be deleted, by its id; those that can be are left out. */
+    refusals?: Record<string, string>;
     /** How many entities of each entity type have an image, by its id; types without any are left out. */
     imageCounts?: Record<string, number>;
     /** What the page has under the types. */
@@ -37,6 +39,7 @@ export function TypesPage({
     valueCounts,
     linkedItemTypes = {},
     linkedEntityTypes = {},
+    refusals = {},
     imageCounts = {},
     children,
 }: Props) {
@@ -62,7 +65,8 @@ export function TypesPage({
     // A shared property that changes while the dialog is open changes the type too.
     const editedProperties = types.find(({ id }) => id === editingProperties?.id) ?? editingProperties;
 
-    const isLinked = ({ id }: ManagedType) => !!(linkedItemTypes[id]?.length || linkedEntityTypes[id]?.length);
+    const isLinked = ({ id }: ManagedType) =>
+        !!(refusals[id] || linkedItemTypes[id]?.length || linkedEntityTypes[id]?.length);
 
     const refusalOf = ({ type: { id, plural }, error }: NonNullable<typeof undeletable>): Refusal => {
         const sentences = (
@@ -75,9 +79,11 @@ export function TypesPage({
         );
 
         return {
-            title: t('entity_types.delete_refused_title', { name: plural }),
+            title: t(`${texts}.delete_refused_title`, { name: plural }),
             description:
-                sentences.length > 0 ? sentences.join(' ') : (t.message(error) ?? t('errors.entity_type_in_use')),
+                sentences.length > 0
+                    ? sentences.join(' ')
+                    : (t.message(error) ?? refusals[id] ?? t('errors.entity_type_in_use')),
         };
     };
 
@@ -85,7 +91,7 @@ export function TypesPage({
         router.delete(`${path}/${type.id}`, {
             preserveScroll: true,
             // Another type may have linked to it since the page loaded, or a shared property links to it.
-            onError: (errors) => setUndeletable({ type, error: errors.entity_type }),
+            onError: (errors) => setUndeletable({ type, error: errors.entity_type ?? errors.item_type }),
         });
 
     const reorder = (changed: ManagedType[]) => {

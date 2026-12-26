@@ -1,7 +1,16 @@
 import type { FieldChoices } from '@/lib/entity-fields';
 import { type CardValues, hasValue, keepFields } from '@/lib/item-header';
+import { sidesOf } from '@/lib/item-links';
 import { slugsByKey } from '@/lib/slug';
-import type { EntityField, ItemAreas, ItemLayout, LinkValue, PropertyKind, PropertyRules } from '@/types';
+import type {
+    EntityField,
+    ItemAreas,
+    ItemLayout,
+    LinkedItemTypes,
+    LinkValue,
+    PropertyKind,
+    PropertyRules,
+} from '@/types';
 
 /**
  * Where a card shows its properties, under its header, from the layout of its type: the rules shared by the Layout
@@ -29,6 +38,8 @@ export type LayoutProperty = {
     kind: PropertyKind;
     entity_type_id?: string | null;
     link_value?: LinkValue | null;
+    linked_item_types?: LinkedItemTypes | null;
+    other_label?: string | null;
     rules?: PropertyRules | null;
 };
 
@@ -145,9 +156,12 @@ export function settleBoard(board: Board, keys: string[]): Board {
     return boardOf(keys, areas);
 }
 
-/** The properties of an area that its card shows: those with a value, in the area's order. */
+/**
+ * The properties of an area that its card shows: those with a value, in the area's order, each with its other side
+ * right after it.
+ */
 export function shownProperties(keys: string[], values: CardValues): string[] {
-    return keys.filter((key) => hasValue(values, key));
+    return keys.flatMap(sidesOf).filter((key) => hasValue(values, key));
 }
 
 /** The properties each area of an item's card shows. */

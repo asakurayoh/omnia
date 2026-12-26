@@ -4,7 +4,7 @@ use laravel::str::Ulid;
 
 use crate::models::{
     Entity, EntityType, Item, ItemType, ItemTypeProperty, LinkedEntity, List, ListOrder, ListPreference, ListViews,
-    PropertyFilters, SentFilters, SentOrder, User,
+    PropertyFilters, SentFilters, SentOrder, ShownLinks, User,
 };
 use crate::support::pagination;
 
@@ -84,6 +84,9 @@ pub(super) async fn render(
             .or_insert_with(|| LinkedEntity::named(title.clone()));
     }
 
+    let links = ShownLinks::of(items.items()).await?;
+    let items = items.map(|item| links.show(item));
+
     Ok(inertia::render(
         "Collection",
         props! {
@@ -92,6 +95,7 @@ pub(super) async fn render(
             itemTypes => item_types,
             entityTypes => EntityType::ordered().await?,
             linkedEntities => linked_entities,
+            linkedItems => links.items,
             items,
             filters,
             sort,

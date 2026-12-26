@@ -2,6 +2,7 @@
 //! copied to the property of each, whose id never changes: no header, layout nor value is rewritten.
 
 use std::collections::HashSet;
+use std::slice;
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -11,15 +12,17 @@ use serde_json::{Map, json};
 use spatie_activitylog::without_logging;
 
 use crate::actions::activity_log::{self, Entry};
+use crate::actions::item_types::linked_types;
 use crate::models::{
-    Item, ItemType, ItemTypeProperty, LogName, PropertyFields, RefusedChange, SharedProperty, Titles, TypeProperty,
-    changes_format,
+    ItemLink, ItemType, ItemTypeProperty, LogName, PropertyFields, PropertyUsesOfType, RefusedChange, SharedProperty,
+    Titles, TypeProperty, changes_format,
 };
 use crate::support::messages::naming;
 
 /// A new shared property, that no type uses yet.
 pub async fn create(mut fields: PropertyFields) -> laravel::Result<SharedProperty> {
     db::transaction(async move |_| {
+        ItemType::hold(&linked_types(slice::from_ref(&fields))).await?;
         fields.check_shared().await?;
 
         create!(SharedProperty { ..&fields }).await
@@ -38,7 +41,7 @@ pub async fn update(
     delete_values: u64,
 ) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        let item_types = lock(shared).await?;
+        let item_types = lock(shared, linked_types(slice::from_ref(&fields))).await?;
         fields.check_shared().await?;
         fields.shared_property_id = Some(shared.id);
         let mut properties = shared.properties().order_by(ItemTypeProperty::id).get().await?;
@@ -72,7 +75,7 @@ pub async fn update(
         activity_log::record_event(shared, "updated", Some(&old), logged).await?;
 
         for mut property in properties {
-            let (required, position) = (property.required, property.position);
+            let (required, position) = (property.required && !fields.two_way, property.position);
             without_logging(property.save_fields(&fields, required, position)).await?;
         }
         let mut retitled = HashSet::new();
@@ -90,7 +93,7 @@ pub async fn update(
 /// Delete it, unless a type uses it.
 pub async fn delete(mut shared: SharedProperty) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        let item_types = lock(&mut shared).await?;
+        let item_types = lock(&mut shared, Vec::new()).await?;
         if !item_types.is_empty() {
             invalid!("shared_property" => naming("errors.shared_property_used", names(&item_types, |_| true)));
         }
@@ -100,14 +103,24 @@ pub async fn delete(mut shared: SharedProperty) -> laravel::Result<()> {
     .await
 }
 
-/// Leave each type that uses it with a property of its own, which has the copy already, and delete the shared one.
+/// Leave each type that uses it with a property of its own, which has the copy already, and delete the shared one. The
+/// links of a two-way property are common to its types: it's refused while there are some, and it becomes one-way.
 pub async fn stop_sharing(mut shared: SharedProperty) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        let item_types = lock(&mut shared).await?;
+        let item_types = lock(&mut shared, Vec::new()).await?;
+        if ItemLink::query()
+            .filter(ItemLink::shared_property_id.eq(shared.id))
+            .exists()
+            .await?
+        {
+            invalid!("shared_property" => "errors.shared_property_two_way");
+        }
         for mut property in shared.properties().get().await? {
             without_logging(async {
                 update!(property {
-                    shared_property_id: None::<Ulid>
+                    shared_property_id: None::<Ulid>,
+                    two_way: false,
+                    other_label: None::<String>,
                 })
                 .await
             })
@@ -125,15 +138,13 @@ pub async fn stop_sharing(mut shared: SharedProperty) -> laravel::Result<()> {
 }
 
 /// Read the shared property again and keep its other changes waiting until the end of the transaction, then the types
-/// that use it, with the saves of their items. No type starts using it in the meantime: see [`SharedProperty::hold`].
-async fn lock(shared: &mut SharedProperty) -> laravel::Result<Vec<ItemType>> {
-    *shared = SharedProperty::query()
-        .lock_for_update()
-        .find_or_fail(shared.id)
-        .await?;
+/// that use it and those that it is about to link to, `linked`, with the saves of their items. No type starts using it
+/// in the meantime: see [`SharedProperty::hold`].
+async fn lock(shared: &mut SharedProperty, linked: Vec<Ulid>) -> laravel::Result<Vec<ItemType>> {
+    *shared = SharedProperty::lock(shared.id).await?;
     let using =
         async || -> laravel::Result<Vec<Ulid>> { shared.properties().pluck(ItemTypeProperty::item_type_id).await };
-    let mut item_types = ItemType::hold(&using().await?).await?;
+    let mut item_types = ItemType::hold(&[using().await?, linked].concat()).await?;
     // A type may have stopped using it before its lock was free.
     let still_using = using().await?;
     item_types.retain(|item_type| still_using.contains(&item_type.id));
@@ -176,12 +187,12 @@ async fn check_items(
     let mut refused: Vec<((&str, &str), Ulid)> = Vec::new();
     for property in properties {
         let id = property.item_type_id;
-        let used = Item::counts_by_property(id).await?.contains_key(&property.id);
-        let several = Item::counts_with_several(id).await?.contains_key(&property.id);
-        let dates = Item::date_uses(id).await?.remove(&property.id).unwrap_or_default();
-        if let Some(change) = property.refused_change(fields, used, several, &dates) {
+        let uses = PropertyUsesOfType::of(ItemTypeProperty::records(), id).await?;
+        if let Some(change) = property.refused_change(fields, &uses.property(property.id)) {
             let message = match change {
                 RefusedChange::Kind | RefusedChange::EntityType => "errors.shared_property_in_use",
+                RefusedChange::TwoWay | RefusedChange::OtherLabel => "errors.shared_property_linked",
+                RefusedChange::LinkedItemTypes => "errors.shared_property_links_to_type",
                 RefusedChange::SingleValue => "errors.shared_property_has_several",
                 RefusedChange::Precision | RefusedChange::LinkPrecision => "errors.shared_property_precision",
             };

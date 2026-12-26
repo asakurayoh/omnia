@@ -7,6 +7,7 @@ import { FormDialogBody, FormDialogContent, FormDialogFooter } from '@/component
 import { ImageField } from '@/components/image-field';
 import { type AddingNext, AddButton } from '@/components/items/add-button';
 import { itemTitle, newItemTitle, toastItem } from '@/components/items/item-title';
+import { EditedItemContext } from '@/components/items/item-combobox';
 import { useValueFields, ValueField } from '@/components/items/value-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
@@ -18,6 +19,7 @@ import { useShake } from '@/hooks/use-shake';
 import { isConnectionLost, toastConnectionLost } from '@/lib/connection';
 import { useTranslation } from '@/lib/i18n';
 import { savedImage } from '@/lib/images';
+import { withSides } from '@/lib/item-links';
 import { isUnreadable } from '@/lib/inputs';
 import {
     type Accepted,
@@ -336,6 +338,7 @@ function ValuesForm({
                 ...(original && properties.some(({ kind }) => kind === 'gallery')
                     ? { copy_galleries_from: original.id }
                     : {}),
+                ...(original && properties.some(({ kind }) => kind === 'item') ? { copy_links_from: original.id } : {}),
                 ...(acceptDuplicate ? { accept_duplicate: true } : {}),
             },
             {
@@ -353,74 +356,76 @@ function ValuesForm({
     };
 
     return (
-        <form ref={formElement} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-            <FormDialogBody>
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                    {hasImage && (
-                        <div className="shrink-0 sm:w-32">
-                            <ImageField
-                                file={form.data.image}
-                                saved={
-                                    source && image && !form.data.remove_image
-                                        ? savedImage(`${path}/${source.id}`, image)
-                                        : null
-                                }
-                                onChange={(file) => setImage(file)}
-                                onRemove={() => setImage(null, !!image)}
-                                onRestore={
-                                    image && (form.data.image || form.data.remove_image)
-                                        ? () => setImage(null)
-                                        : undefined
-                                }
-                                onRefuse={(error) => form.setError('image', error)}
-                                onReading={setIsReadingImage}
-                                error={t.message(form.errors.image)}
-                            />
-                        </div>
+        <EditedItemContext value={record?.id}>
+            <form ref={formElement} onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+                <FormDialogBody>
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                        {hasImage && (
+                            <div className="shrink-0 sm:w-32">
+                                <ImageField
+                                    file={form.data.image}
+                                    saved={
+                                        source && image && !form.data.remove_image
+                                            ? savedImage(`${path}/${source.id}`, image)
+                                            : null
+                                    }
+                                    onChange={(file) => setImage(file)}
+                                    onRemove={() => setImage(null, !!image)}
+                                    onRestore={
+                                        image && (form.data.image || form.data.remove_image)
+                                            ? () => setImage(null)
+                                            : undefined
+                                    }
+                                    onRefuse={(error) => form.setError('image', error)}
+                                    onReading={setIsReadingImage}
+                                    error={t.message(form.errors.image)}
+                                />
+                            </div>
+                        )}
+                        <FieldGroup ref={fields}>
+                            {withSides(properties).map((property) => (
+                                <ValueField
+                                    key={property.id}
+                                    property={property}
+                                    // Two forms over each other can be of the same type.
+                                    id={`value-${level}-${property.id}`}
+                                    fields={valueFields}
+                                    beside={!hasImage}
+                                    gallery={gallery}
+                                />
+                            ))}
+                        </FieldGroup>
+                    </div>
+                </FormDialogBody>
+                <FormDialogFooter>
+                    {onAddNext && !record ? (
+                        <AddButton
+                            type={type}
+                            withImage={hasImage}
+                            disabled={form.processing || isWaiting}
+                            onAddNext={saveIfValid}
+                            {...shaking}
+                        />
+                    ) : (
+                        <Button
+                            type="submit"
+                            disabled={form.processing || isWaiting || (!!record && !form.isDirty)}
+                            {...shaking}
+                        >
+                            {t(record ? 'common.save' : 'common.add')}
+                        </Button>
                     )}
-                    <FieldGroup ref={fields}>
-                        {properties.map((property) => (
-                            <ValueField
-                                key={property.id}
-                                property={property}
-                                // Two forms over each other can be of the same type.
-                                id={`value-${level}-${property.id}`}
-                                fields={valueFields}
-                                beside={!hasImage}
-                                gallery={gallery}
-                            />
-                        ))}
-                    </FieldGroup>
-                </div>
-            </FormDialogBody>
-            <FormDialogFooter>
-                {onAddNext && !record ? (
-                    <AddButton
-                        type={type}
-                        withImage={hasImage}
-                        disabled={form.processing || isWaiting}
-                        onAddNext={saveIfValid}
-                        {...shaking}
-                    />
-                ) : (
-                    <Button
-                        type="submit"
-                        disabled={form.processing || isWaiting || (!!record && !form.isDirty)}
-                        {...shaking}
-                    >
-                        {t(record ? 'common.save' : 'common.add')}
-                    </Button>
-                )}
-                <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
-            </FormDialogFooter>
-            <DuplicateDialog
-                existing={duplicate}
-                type={type}
-                editing={!!record}
-                disabled={isWaiting}
-                onClose={() => form.clearErrors('duplicate' as keyof typeof form.errors)}
-                onAccept={() => save(true)}
-            />
-        </form>
+                    <DialogClose render={<Button type="button" variant="outline" />}>{t('common.cancel')}</DialogClose>
+                </FormDialogFooter>
+                <DuplicateDialog
+                    existing={duplicate}
+                    type={type}
+                    editing={!!record}
+                    disabled={isWaiting}
+                    onClose={() => form.clearErrors('duplicate' as keyof typeof form.errors)}
+                    onAccept={() => save(true)}
+                />
+            </form>
+        </EditedItemContext>
     );
 }

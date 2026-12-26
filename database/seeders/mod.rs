@@ -11,8 +11,8 @@ use spatie_activitylog::without_logging;
 
 use crate::actions::entity_types::Names;
 use crate::actions::images::ImageChange;
-use crate::actions::{entities, entity_types, galleries, item_types, items};
-use crate::models::{EntityType, Gender, ItemType, SentValues, TypeProperty, User};
+use crate::actions::{entities, entity_types, galleries, item_types, items, shared_properties};
+use crate::models::{EntityType, Gender, ItemType, SentValues, SharedProperty, TypeProperty, User};
 
 const PEPPER_CARROT: &[u8] = include_bytes!("images/pepper-carrot-3.jpg");
 const DAVID_REVOY: &[u8] = include_bytes!("images/david-revoy.jpg");
@@ -33,7 +33,8 @@ pub async fn database() -> laravel::Result<()> {
 /// countries, publishers and actors, and their entities, and three item types, books, records and films, each with a
 /// card layout and a few items in their collection, some with an image, and two books with a gallery of photos. Authors
 /// can have one too, and one does. All the entities but the actors have a page. Publishers link to their country, books
-/// to their authors and to their publisher, and films to their actors, with the role of each. The dev toolbar's
+/// to their authors and to their publisher, and films to their actors, with the role of each. Books and films share a
+/// two-way property, Sequel to and Prequel to, which links the first three books of Dune. The dev toolbar's
 /// shortcut fills the application with it too. The activity log records none of it.
 pub async fn demo_data() -> laravel::Result<User> {
     // On the heap, since a scope around this many steps overflows a thread's stack in a debug build, and without its own
@@ -216,7 +217,11 @@ async fn fill() -> laravel::Result<User> {
 
     let mut author = entry("author");
     author["fields"] = name_and(&authors, "nationality");
-    let books = item_type(
+    let books_layout = json!({
+        "left": ["publisher", "isbn", "website"], "right": ["read"], "wide": ["summary", "photos"],
+        "fields": { "publisher": name_and(&publishers, "city") },
+    });
+    let mut books = item_type(
         ("Book", "Books", Gender::Masculine, "books"),
         json!([
             { "label": "Title", "slug": "title", "kind": "text", "required": true },
@@ -240,10 +245,7 @@ async fn fill() -> laravel::Result<User> {
             { "title": [entry("title")], "subtitle": [author] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
-        json!({
-            "left": ["publisher", "isbn", "website"], "right": ["read"], "wide": ["summary", "photos"],
-            "fields": { "publisher": name_and(&publishers, "city") },
-        }),
+        books_layout.clone(),
     )
     .await?;
     let records = item_type(
@@ -263,7 +265,8 @@ async fn fill() -> laravel::Result<User> {
         json!({ "left": ["label"], "right": ["speed"] }),
     )
     .await?;
-    let films = item_type(
+    let films_layout = json!({ "left": [], "right": [], "wide": ["actors"] });
+    let mut films = item_type(
         ("Film", "Films", Gender::Masculine, "films"),
         json!([
             { "label": "Title", "slug": "title", "kind": "text", "required": true },
@@ -278,12 +281,20 @@ async fn fill() -> laravel::Result<User> {
             { "title": [entry("title"), secondary(year())], "subtitle": [] },
             { "title": [entry("title")], "subtitle": [] },
         ]),
-        json!({ "left": [], "right": [], "wide": ["actors"] }),
+        films_layout.clone(),
     )
     .await?;
+    // It names both types, which have to exist first.
+    let sequel = Box::pin(shared_properties::create(serde_json::from_value(json!({
+        "label": "Sequel to", "slug": "sequel-to", "kind": "item", "linked_item_types": [books.id, films.id],
+        "two_way": true, "other_label": "Prequel to",
+    }))?))
+    .await?;
+    share_with(&mut books, &sequel, books_layout).await?;
+    share_with(&mut films, &sequel, films_layout).await?;
 
     // Oldest first, so the collection shows the last one on top.
-    item(
+    let dune = item(
         &demo,
         &books,
         &[
@@ -299,6 +310,30 @@ async fn fill() -> laravel::Result<User> {
             ),
             ("read", json!(true)),
             ("isbn", json!("9780441013593")),
+        ],
+        None,
+    )
+    .await?;
+    let dune_messiah = item(
+        &demo,
+        &books,
+        &[
+            ("title", json!("Dune Messiah")),
+            ("author", json!([frank_herbert])),
+            ("year", json!(1969)),
+            ("sequel-to", json!([dune])),
+        ],
+        None,
+    )
+    .await?;
+    item(
+        &demo,
+        &books,
+        &[
+            ("title", json!("Children of Dune")),
+            ("author", json!([frank_herbert])),
+            ("year", json!(1976)),
+            ("sequel-to", json!([dune_messiah])),
         ],
         None,
     )
@@ -504,9 +539,24 @@ async fn item_type(
         Some(serde_json::from_value(layout)?),
     ))
     .await?;
-    item_type.load(ItemType::properties).await?;
+    item_type.load(ItemType::properties_in_order()).await?;
 
     Ok(item_type)
+}
+
+/// Make the type use a shared property, first in the left column of its cards.
+async fn share_with(item_type: &mut ItemType, shared: &SharedProperty, mut layout: Value) -> laravel::Result<()> {
+    let mut properties: Vec<Value> = item_type.properties.iter().map(|property| json!(property)).collect();
+    properties.push(json!({ "shared_property_id": shared.id }));
+    let properties = serde_json::from_value(properties.into())?;
+    Box::pin(item_types::replace_properties(item_type, properties, &[], &[])).await?;
+
+    if let Some(left) = layout["left"].as_array_mut() {
+        left.insert(0, json!(shared.slug));
+    }
+    Box::pin(item_types::replace_layout(item_type, serde_json::from_value(layout)?)).await?;
+
+    item_type.load(ItemType::properties_in_order()).await
 }
 
 async fn entity_type(
@@ -536,15 +586,16 @@ async fn entity_type(
     Ok(entity_type)
 }
 
-/// An item of `item_type` in the user's collection, with its values by property slug, and its image if any.
+/// The id of a new item of `item_type` in the user's collection, with its values by property slug, and its image if
+/// any.
 async fn item(
     user: &User,
     item_type: &ItemType,
     values: &[(&str, Value)],
     image: Option<&[u8]>,
-) -> laravel::Result<()> {
+) -> laravel::Result<Ulid> {
     let fields = fields(&item_type.properties, values);
-    Box::pin(items::create(
+    let item = Box::pin(items::create(
         user,
         item_type.id,
         SentValues::from(fields).by(user),
@@ -553,7 +604,7 @@ async fn item(
     ))
     .await?;
 
-    Ok(())
+    Ok(item.id)
 }
 
 /// The value of a gallery with these parts of the images, each by its place, its width and its height, once sent by the

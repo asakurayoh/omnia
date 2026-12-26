@@ -6,8 +6,9 @@ use std::io::Cursor;
 use app::actions::images::ImageChange;
 use app::actions::{assistant_reviews, items};
 use app::models::{
-    AssistantReview, DatePrecision, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemType,
-    ItemTypeProperty, PropertyKind, PropertyRules, PropertyValues, SentValues, SubtitlePosition, TextFormat, User,
+    AssistantReview, DatePrecision, Entity, EntityType, Header, HeaderEntry, HeaderTemplate, Item, ItemLink, ItemType,
+    ItemTypeProperty, LinkedItemTypes, PropertyKind, PropertyRules, PropertyValues, SentValues, SubtitlePosition,
+    TextFormat, User,
 };
 use app::testing::{activities, call_tool, connected_assistant, enable_assistants, image_files, mcp};
 use base64::Engine;
@@ -769,6 +770,49 @@ async fn an_edit_keeps_a_gallery_that_only_the_user_can_change(app: Application)
     let dune = Item::find_or_fail(dune.id).await?;
     assert_eq!(dune.values[&photos.id], gallery);
     assert_eq!(dune.values[&shelf.year.id], json!(1965));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_edit_keeps_the_links_to_other_items_that_only_the_user_can_change(app: Application) -> laravel::Result<()> {
+    let shelf = Shelf::new().await?;
+    let sequel = create!(shelf.books.properties() {
+        label: "Sequel",
+        slug: "sequel",
+        kind: PropertyKind::Item,
+        required: false,
+        filterable: false,
+        linked_item_types: Some(LinkedItemTypes::ALL),
+        position: 5,
+    })
+    .await?;
+    let messiah = shelf.book(&shelf.user, "Dune Messiah", 1969).await?;
+    let dune = shelf.book(&shelf.user, "Dune", 1964).await?;
+    create!(ItemLink {
+        item_type_property_id: Some(sequel.id),
+        shared_property_id: None,
+        item_id: dune.id,
+        linked_item_id: messiah.id,
+        position: 0,
+        linked_position: 0,
+    })
+    .await?;
+
+    let edit = |values: Value| json!({ "edits": [{ "id": dune.id, "values": values }] });
+    let refused = shelf
+        .prepare(&app, edit(json!({ "year": 1965, "sequel": [] })))
+        .await
+        .expect_err("a refusal");
+    assert!(refused.contains("`sequel` links to other items"), "{refused}");
+
+    let (review, _) = shelf
+        .prepare(&app, edit(json!({ "year": 1965 })))
+        .await
+        .expect("a review");
+    shelf.confirm(&app, &review).await.expect("saved");
+    assert_eq!(Item::find_or_fail(dune.id).await?.values[&shelf.year.id], json!(1965));
+    assert_eq!(ItemLink::query().count().await?, 1);
 
     Ok(())
 }

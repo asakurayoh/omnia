@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::db::Json;
 use laravel::str::Ulid;
+use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 use spatie_activitylog::ActivityModel;
 
@@ -17,11 +18,12 @@ use crate::models::{
 
 /// The values of the form, once checked. The entities they link to can't be deleted until the end of the transaction.
 /// The images of its galleries come from `galleries`, which makes their files once the caller has checked everything
-/// else.
+/// else. `errors` are those already found in the form, to refuse it with them all.
 pub async fn checked<P: TypeProperty>(
     properties: &[P],
     sent: SentValues,
     galleries: &Galleries,
+    errors: InvalidInput,
 ) -> laravel::Result<PropertyValues> {
     let SentValues { fields, accepted, .. } = sent;
     let ids: Vec<Ulid> = properties
@@ -31,7 +33,7 @@ pub async fn checked<P: TypeProperty>(
         .collect();
     let types = Entity::hold(&ids).await?;
 
-    resolve_values(properties, fields, |property, value| match property.kind() {
+    resolve_values(properties, fields, errors, |property, value| match property.kind() {
         PropertyKind::Entity => checked_links(property, &value, &types, &accepted),
         PropertyKind::Gallery => galleries.checked(property, &value),
         kind => {

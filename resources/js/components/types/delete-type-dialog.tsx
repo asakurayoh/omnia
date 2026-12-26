@@ -1,4 +1,5 @@
 import { DeleteDialog } from '@/components/delete-dialog';
+import { losingLinksText } from '@/components/items/item-title';
 import { type ManagedType, useTypeFamily } from '@/components/types/type-family';
 import { type Translate, useTranslation } from '@/lib/i18n';
 import { lowercaseName } from '@/lib/text';
@@ -13,7 +14,7 @@ function description(type: ManagedType, t: Translate): string {
         : t('types.delete_description_other', { count, name: lowercaseName(type.plural) });
 }
 
-/** Asks before deleting a type, since its properties, and its items or its entities, go with it. */
+/** Asks before deleting a type, since its properties, and its items or its entities, go with it, and the links to them. */
 export function DeleteTypeDialog({
     type,
     onOpenChange,
@@ -24,13 +25,17 @@ export function DeleteTypeDialog({
     onConfirm: (type: ManagedType) => void;
 }) {
     const t = useTranslation();
-    const { texts } = useTypeFamily();
+    const { texts, links } = useTypeFamily();
 
     return (
         <DeleteDialog
             target={type}
             title={({ plural }) => t(`${texts}.delete_title`, { name: plural })}
-            description={(shown) => description(shown, t)}
+            description={(shown) =>
+                [description(shown, t), losingLinksText(links?.losingLinkCounts?.[shown.id] ?? 0, t, true)]
+                    .filter(Boolean)
+                    .join(' ')
+            }
             onOpenChange={onOpenChange}
             onConfirm={onConfirm}
         />

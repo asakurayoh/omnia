@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 export const EntityHrefContext = createContext<(entity: EntityRef) => string | undefined>(() => undefined);
 
 /**
- * A link to an entity, or to what uses it: discreet, unlike the link to a web address. `solid` is for the table of the
- * entities of a type, whose links are what each row is about.
+ * A link to an entity, to what uses it, or to a linked item: discreet, unlike the link to a web address. `solid` is for
+ * the table of the entities of a type, whose links are what each row is about.
  */
 export function EntityLink({
     solid,

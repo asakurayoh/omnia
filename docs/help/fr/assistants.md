@@ -92,15 +92,16 @@ Documents*). Sinon, il ne peut pas se connecter à Omnia.
 | Ajouter des items, avec une image | Non | Oui, avec votre approbation |
 | Modifier vos items, et ajouter ou remplacer leur image | Non | Oui, avec votre approbation |
 | Ajouter une entité, comme un auteur manquant | Non | Oui, avec votre approbation |
-| Supprimer quoi que ce soit, modifier une entité, retirer une image ou changer celles d’une galerie | Non | Non |
+| Supprimer quoi que ce soit, modifier une entité, retirer une image, ou changer une galerie ou les liens entre items | Non | Non |
 | Voir ou modifier les items de quelqu’un d’autre | Non | Non |
 
 Il suit les mêmes règles que vous, mais il ne peut pas [enregistrer un ISBN ou un code-barres malgré
 l’erreur](my-collection.md#remplir-les-champs) : vous seul pouvez le faire, dans le formulaire. Une image a les [mêmes
 formats](my-collection.md#ajouter-une-image), jusqu’à 10 Mo depuis une adresse web, ou 8 Mo sous forme de fichier.
 
-Quand un type a une galerie obligatoire, l’assistant ne peut rien y ajouter : faites-le vous-même, dans Omnia. Il ne
-peut pas non plus modifier un item dont la galerie obligatoire est encore vide.
+Il ne voit pas les liens entre items. Quand un type a une galerie obligatoire, ou un lien obligatoire vers un autre
+item, l’assistant ne peut rien y ajouter : faites-le vous-même, dans Omnia. Il ne peut pas non plus modifier un item où
+cette propriété est encore vide.
 
 ## Approuver ce qu’il écrit
 

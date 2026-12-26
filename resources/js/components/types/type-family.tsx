@@ -4,6 +4,7 @@ import { EntityCardContent } from '@/components/entities/entity-card';
 import { ItemCardContent } from '@/components/items/item-card';
 import type { TranslationKey } from '@/lib/i18n';
 import type { CardValues, TitleValues } from '@/lib/item-header';
+import { labelsById } from '@/lib/item-links';
 import { type Areas, emptyAreas, type Layout, type LayoutProperty } from '@/lib/item-layout';
 import { entityExamples, type Examples, itemExamples } from '@/lib/sample-values';
 import type { DateUses, EntityType, Property, SharedProperty, SortTitle, TypeDefinition, TypeHeader } from '@/types';
@@ -35,10 +36,17 @@ export type PropertyLinks = {
     /** With what can be shown of their entities, among their properties. */
     entityTypes: Pick<EntityType, 'id' | 'plural' | 'gender' | 'properties'>[];
     /**
-     * How many items, or entities, have several entities for each property, by property id; properties without any are
-     * left out.
+     * How many items, or entities, have several entities or items for each property, by property id; properties without
+     * any are left out.
      */
     severalValuesCounts: Record<string, number>;
+    /**
+     * How many items of each type are linked to through each property, by property id then by type id: the property has
+     * to keep these types.
+     */
+    linkedTypeCounts?: Record<string, Record<string, number>>;
+    /** How many items of the other types lose a link when each item type is deleted, by its id. */
+    losingLinkCounts?: Record<string, number>;
     /** How many associate a value with an entity of each property, the same way. */
     linkValueCounts: Record<string, number>;
     /** How many images each gallery has, the same way. */
@@ -111,7 +119,7 @@ export const itemTypes: TypeFamily = {
             singular={singular}
             header={header}
             areas={{ left, right, wide }}
-            labels={new Map(properties.map(({ key, label }) => [key, label]))}
+            labels={labelsById(properties.map((property) => ({ ...property, id: property.key })))}
             titleValues={titleValues}
             values={values}
         />

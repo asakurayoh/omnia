@@ -3,7 +3,7 @@ use std::slice;
 
 use laravel::auth::policy;
 use laravel::db;
-use laravel::db::{Condition, Json};
+use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::pagination::Paginator;
 use laravel::str::Ulid;
@@ -12,9 +12,8 @@ use laravel::time::Timestamp;
 use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions};
 use spatie_permission::HasRoles;
 
-use crate::models::filters::{containing, indexed, narrowed};
+use crate::models::filters::{indexed, titled};
 use crate::models::gallery::values_for_page;
-use crate::models::rules::searched_number;
 use crate::models::sort_order::PER_PAGE;
 use crate::models::{
     EntityType, EntityTypeProperty, Formats, Image, Item, ItemType, LinkedEntities, LinkedEntity, LogName, Merge,
@@ -22,8 +21,8 @@ use crate::models::{
     shown_values, values,
 };
 
-/// The most entities offered at once for a property.
-const OPTIONS: u64 = 20;
+/// The most entities, or items, offered at once for a property.
+pub(super) const OPTIONS: u64 = 20;
 
 /// One person, company or place that items refer to, like the author Frank Herbert, with a value for some of its type's
 /// properties. Entities belong to nobody: every user sees the same ones.
@@ -349,23 +348,6 @@ impl Entity {
 
         records::ENTITIES.merge(merge, &properties).await
     }
-}
-
-/// The entities whose title has `search` in it, or `None` for all of them without a search.
-fn titled(search: &str) -> Option<Condition> {
-    // A title shows an ISBN with hyphens, but a card copies its digits only.
-    let number = searched_number(search).map(|number| containing(&number));
-    let search = search.trim();
-    let pattern = containing(search);
-
-    (!search.is_empty()).then(|| {
-        let matches = db::raw!(
-            "(title COLLATE ignore_case_accents LIKE {pattern} \
-             OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
-        );
-
-        narrowed("title_key", search, matches)
-    })
 }
 
 /// Every signed-in user adds and edits entities; only those who manage entity types delete them, or merge

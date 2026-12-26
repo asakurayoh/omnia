@@ -145,15 +145,17 @@ impl ItemType {
 
     /// Make the type's properties match `fields`, in their order: a field with an `id` updates that property, one
     /// without adds a property, and properties left out are deleted. A property that an item has a value for can't be
-    /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. The
-    /// header drops the properties deleted or no longer fit for it, unless that leaves a template without a title, and
-    /// the fields of a property that links to another entity type, or to none; the sort title drops those that no
-    /// longer fit it, and the layout these fields too, and the properties deleted; a new property is in no area. Run it
-    /// in a transaction, as `actions::item_types` does: a field that fails returns the validation error after earlier
-    /// fields were written. New properties take their ids from `new_ids`, in their order, then fresh ones. A change
-    /// that no longer fits the values associated with the entities of a property deletes them, once `delete_values`
-    /// accepts as many, and deleting a gallery deletes its images, once `delete_images` does. A property that is shared
-    /// takes everything but whether it's required from the shared one, and a field with `share` makes one of it.
+    /// deleted, nor change kind or entity type, and one that links an item to several entities keeps allowing it. One
+    /// that links to items keeps the types of those that are linked to, whether it's two-way and whether it has another
+    /// label. The header drops the properties deleted or no longer fit for it, unless that leaves a template without a
+    /// title, and the fields of a property that links to another entity type, or to none; the sort title drops those
+    /// that no longer fit it, and the layout these fields too, and the properties deleted; a new property is in no
+    /// area. Run it in a transaction, as `actions::item_types` does: a field that fails returns the validation error
+    /// after earlier fields were written. New properties take their ids from `new_ids`, in their order, then fresh
+    /// ones. A change that no longer fits the values associated with the entities of a property deletes them, once
+    /// `delete_values` accepts as many, and deleting a gallery deletes its images, once `delete_images` does. A
+    /// property that is shared takes everything but whether it's required from the shared one, and a field with `share`
+    /// makes one of it.
     pub async fn save_properties(
         &mut self,
         mut fields: Vec<PropertyFields>,

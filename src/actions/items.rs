@@ -1,7 +1,8 @@
 //! The items of a user's collection. Each write loads the item's type with its properties first: the values are
 //! checked against them, its header gives the title, and the activity log names them (see
-//! `Item::before_activity_logged`). A save shares the locks on the type, then on the entity types (see `Titles`), then
-//! locks the item. What changes several items takes the same locks, each kind in the order of the ids.
+//! `Item::before_activity_logged`). A save shares the locks on the item types, then on the entity types (see `Titles`),
+//! then locks the item with those it links to (see `item_links`). What changes several items takes the same locks, each
+//! kind in the order of the ids.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -9,13 +10,14 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::validation::invalid;
+use laravel::validation::{InvalidInput, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use spatie_activitylog::without_logging;
 
 use crate::actions::galleries::Galleries;
 use crate::actions::images::{self, ImageChange, Regeneration};
+use crate::actions::item_links::{self, Linking, Unlinking};
 use crate::actions::values;
 use crate::models::{
     Item, ItemType, PropertyKind, PropertyValues, SentValues, StoredTitles, Titles, User, as_stored_now,
@@ -43,28 +45,28 @@ pub struct PropertyEdit {
 
 /// A new item of the type `item_type_id` in the user's collection. Without a file in `image`, it gets a copy of the
 /// image of `copy_image_from`, another of the user's items. Its galleries can have copies of the images of those of
-/// `values.copied_from`, the same way.
+/// `values.copied_from`, the same way, and it can link to the same items.
 pub async fn create(
     user: &User,
     item_type_id: Ulid,
-    values: SentValues,
+    mut values: SentValues,
     image: ImageChange,
     copy_image_from: Option<Ulid>,
 ) -> laravel::Result<Item> {
     db::transaction(async move |_| {
-        let Some(item_type) = locked_type(item_type_id).await? else {
+        item_links::hold_types().await?;
+        let item_type = ItemType::query().with(ItemType::properties_in_order());
+        let Some(item_type) = item_type.find(item_type_id).await? else {
             invalid!("item_type_id" => "errors.invalid");
         };
         let titles = Titles::hold().await?;
-        // Locked where an edit locks its item, but refused only once the values are right.
-        let original = match (&image, copy_image_from) {
-            (ImageChange::Keep, Some(id)) => Some(to_copy(user, id).await?.and_then(|item| item.image)),
-            _ => None,
-        };
-        let original_values = match values.copied_from {
-            Some(id) => to_copy(user, id).await?.map(|item| item.values.0),
-            None => None,
-        };
+        let copy_image_from = copy_image_from.filter(|_| matches!(image, ImageChange::Keep));
+        let copied = [copy_image_from, values.copied_from].into_iter().flatten().collect();
+        // Its images stay where they are until the end of the transaction. An image that can't be copied is refused
+        // only once the values are right.
+        let linking = Linking::hold(user.id, &item_type.properties, &mut values, None, copied).await?;
+        let original = copy_image_from.map(|id| linking.copied(Some(id)).and_then(|item| item.image.clone()));
+        let original_values = linking.copied(values.copied_from).map(|item| item.values.0.clone());
         let galleries = Galleries::hold(
             &item_type.properties,
             &values,
@@ -72,7 +74,8 @@ pub async fn create(
             original_values.unwrap_or_default(),
         )
         .await?;
-        let mut values = values::checked(&item_type.properties, values, &galleries).await?;
+        let errors = linking.errors(&item_type.properties);
+        let mut values = values::checked(&item_type.properties, values, &galleries, errors).await?;
         let StoredTitles { title, sort_title } = titles.of(&item_type, &values).await?;
         let image = original.map_or(Ok(image), ImageChange::copy_of)?;
         let (image, image_event) = images::apply(image, None).await?;
@@ -93,6 +96,7 @@ pub async fn create(
         })
         .await?;
         load_type(&mut item).await?;
+        logged.extend(Box::pin(linking.apply(&item, &item_type.properties)).await?);
         record(&item, "created", None, logged).await?;
 
         Ok(item)
@@ -100,39 +104,42 @@ pub async fn create(
     .await
 }
 
-/// An item of the user whose images are copied, under a lock that keeps their files in place until the end of the
-/// transaction. Someone else's item is as good as none.
-async fn to_copy(user: &User, id: Ulid) -> laravel::Result<Option<Item>> {
-    Item::query()
-        .filter(Item::user_id.eq(user.id))
-        .shared_lock()
-        .find(id)
-        .await
-}
-
 /// Replace the item's values, and make `image` to its image; its type never changes.
-pub async fn update(item: &mut Item, values: SentValues, image: ImageChange) -> laravel::Result<()> {
+pub async fn update(item: &mut Item, mut values: SentValues, image: ImageChange) -> laravel::Result<()> {
     db::transaction(async move |_| {
-        ItemType::query().shared_lock().find_or_fail(item.item_type_id).await?;
+        item_links::hold_types().await?;
         let titles = Titles::hold().await?;
+        // Gone with its type, maybe, before the locks.
+        *item = Item::find_or_fail(item.id).await?;
+        load_type(item).await?;
+        let linking = Linking::hold(
+            item.user_id,
+            &item.item_type.properties,
+            &mut values,
+            Some(item.id),
+            BTreeSet::new(),
+        )
+        .await?;
         *item = locked(item.id).await?;
         load_type(item).await?;
         let properties = &item.item_type.properties;
         let galleries = Galleries::hold(properties, &values, item.values.0.clone(), PropertyValues::new()).await?;
-        let values = values::checked(properties, values, &galleries).await?;
-        write(item, values, &titles, image, galleries).await
+        let values = values::checked(properties, values, &galleries, linking.errors(properties)).await?;
+        write(item, values, &titles, image, galleries, Some(linking)).await
     })
     .await
 }
 
 /// Give the item `values`, once checked, with the title they make, the images of `galleries`, and make `image` to its
-/// image. The caller holds the locks, and has loaded its type. A new order of the images alone has no entry.
+/// image, and the links of `linking`, or keep its own without. The caller holds the locks, and has loaded its type. A
+/// new order of the images alone has no entry.
 async fn write(
     item: &mut Item,
     mut values: PropertyValues,
     titles: &Titles,
     image: ImageChange,
     galleries: Galleries,
+    linking: Option<Linking>,
 ) -> laravel::Result<()> {
     let StoredTitles { title, sort_title } = titles.of(&*item.item_type, &values).await?;
     let (image, image_event) = images::apply(image, item.image.clone()).await?;
@@ -151,6 +158,17 @@ async fn write(
         .await
     })
     .await?;
+    if let Some(linking) = linking.filter(Linking::changes_links) {
+        // A change of the links alone is an edit too, though none of the columns changes.
+        without_logging(async {
+            update!(item {
+                updated_at: laravel::now()
+            })
+            .await
+        })
+        .await?;
+        logged.extend(Box::pin(linking.apply(item, &item.item_type.properties)).await?);
+    }
     if logged.is_empty() && without_galleries(&item.values) == without_galleries(&old.values) {
         return Ok(());
     }
@@ -184,7 +202,7 @@ pub async fn update_many(user: &User, ids: &BTreeSet<Ulid>, edit: PropertyEdit) 
             }
             if values != current {
                 let galleries = Galleries::kept(&item.values);
-                Box::pin(write(&mut item, values, &titles, ImageChange::Keep, galleries)).await?;
+                Box::pin(write(&mut item, values, &titles, ImageChange::Keep, galleries, None)).await?;
             }
         }
 
@@ -202,8 +220,8 @@ async fn checked_change(edit: &PropertyEdit, item_type: &ItemType) -> laravel::R
     else {
         invalid!("property_id" => "errors.property_not_common");
     };
-    // The same images can't be in several items.
-    if property.kind == PropertyKind::Gallery {
+    // The same images can't be in several items, and links are made one item at a time.
+    if matches!(property.kind, PropertyKind::Gallery | PropertyKind::Item) {
         invalid!("property_id" => "errors.invalid");
     }
     if edit.action == PropertyAction::Add && !property.multiple {
@@ -214,7 +232,13 @@ async fn checked_change(edit: &PropertyEdit, item_type: &ItemType) -> laravel::R
     let mut asked = property.clone();
     asked.id = edit.property;
     asked.required |= edit.action != PropertyAction::Empty;
-    let mut values = values::checked(&[asked], edit.values.clone(), &Galleries::default()).await?;
+    let mut values = values::checked(
+        &[asked],
+        edit.values.clone(),
+        &Galleries::default(),
+        InvalidInput::new(),
+    )
+    .await?;
 
     Ok((property.id, values.remove(&edit.property)))
 }
@@ -237,34 +261,43 @@ fn add_links(values: &mut PropertyValues, property: Ulid, added: &Value) {
     values.insert(property, links.into());
 }
 
+/// Delete an item, with its links: the items that lose one get an entry for it.
 pub async fn delete(item: Item) -> laravel::Result<()> {
-    db::transaction(async move |_| {
-        let mut item = locked(item.id).await?;
-        load_type(&mut item).await?;
-        record(&item, "deleted", None, Map::new()).await?;
-        images::delete_after_commit(item.images()).await?;
-        without_logging(item.delete()).await
-    })
-    .await
+    db::transaction(async move |_| delete_held(item.user_id, &BTreeSet::from([item.id]), || laravel::abort(404)).await)
+        .await
 }
 
 /// Delete several items of the user, or none of them.
 pub async fn delete_many(user: &User, ids: &BTreeSet<Ulid>) -> laravel::Result<()> {
-    db::transaction(async move |_| {
-        let (_, items) = lock_many(user, ids).await?;
-        for item in &items {
-            record(item, "deleted", None, Map::new()).await?;
-        }
-        images::delete_after_commit(items.iter().flat_map(Item::images)).await?;
-        Item::owned_among(user, ids).delete().await?;
-
-        Ok(())
-    })
-    .await
+    db::transaction(async move |_| delete_held(user.id, ids, items_gone).await).await
 }
 
-/// Lock several items of the user, each with its type and its properties. A deletion takes the locks of a save too:
-/// whoever changes a type or an entity writes many items at once, in any order, and the two would block each other.
+/// Delete the items `ids` of the user, or fail with `gone` when one isn't there. A deletion takes the locks of a save
+/// too: whoever changes a type or an entity writes many items at once, in any order, and the two would block each
+/// other.
+async fn delete_held(user: u64, ids: &BTreeSet<Ulid>, gone: impl FnOnce() -> laravel::Error) -> laravel::Result<()> {
+    item_links::hold_types().await?;
+    // The titles stay as they are.
+    let _titles = Titles::hold().await?;
+    let unlinking = Unlinking::hold(user, ids).await?;
+    if unlinking.items.len() != ids.len() {
+        return Err(gone());
+    }
+    for item in &unlinking.items {
+        record(item, "deleted", None, Map::new()).await?;
+    }
+    let images: Vec<_> = unlinking.items.iter().flat_map(Item::images).collect();
+    images::delete_after_commit(images).await?;
+    Item::query().filter(Item::id.is_in(ids)).delete().await?;
+
+    Box::pin(unlinking.record_losses()).await
+}
+
+fn items_gone() -> laravel::Error {
+    InvalidInput::new().with("ids", "errors.items_gone").into()
+}
+
+/// Lock several items of the user, each with its type and its properties, to change their values but not their links.
 /// Refuses them all when one is gone, or someone else's, without telling which.
 async fn lock_many(user: &User, ids: &BTreeSet<Ulid>) -> laravel::Result<(Titles, Vec<Item>)> {
     // An item never changes type.
@@ -286,7 +319,7 @@ async fn lock_many(user: &User, ids: &BTreeSet<Ulid>) -> laravel::Result<(Titles
         .get()
         .await?;
     if items.len() != ids.len() {
-        invalid!("ids" => "errors.items_gone");
+        return Err(items_gone());
     }
 
     Ok((titles, items))
@@ -311,16 +344,6 @@ pub async fn regenerate_gallery_image(id: Ulid, image: Ulid) -> laravel::Result<
         images::regenerate(item.and_then(|item| gallery_images(&item.values).find(|kept| kept.id == image))).await
     })
     .await
-}
-
-/// The type with its properties, which can't change until the end of the transaction, since `replace_properties` locks
-/// the type: the values are checked against them.
-async fn locked_type(id: Ulid) -> laravel::Result<Option<ItemType>> {
-    ItemType::query()
-        .with(ItemType::properties_in_order())
-        .shared_lock()
-        .find(id)
-        .await
 }
 
 /// The item as it is, which can't change until the end of the transaction: two edits at once would each replace the

@@ -33,7 +33,7 @@ propriétés :
 
 - Un item qui a deux auteurs compte une fois pour chacun.
 - Une propriété pour laquelle aucun de vos items n’a de valeur ne s’affiche pas.
-- Les autres types de propriétés, comme **Texte**, **Lien** ou **Galerie**, n’ont pas de graphique.
+- Les autres types de propriétés, comme **Texte**, **Lien**, **Galerie** ou **Item**, n’ont pas de graphique.
 
 ## Voir quand vous avez ajouté vos items
 

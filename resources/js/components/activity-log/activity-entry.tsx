@@ -35,6 +35,9 @@ const fieldLabels: Record<string, TranslationKey> = {
     // An entity type's property: `entity_type_id` is there the type it belongs to.
     linked_entity_type_id: 'properties.entity_type',
     multiple: 'properties.multiple',
+    linked_item_types: 'properties.linked_item_types',
+    two_way: 'properties.two_way',
+    other_label: 'properties.other_label',
     link_value: 'activity.field_link_value',
     rules: 'activity.field_rules',
     ...limitLabels,
@@ -220,7 +223,7 @@ export type FieldChange = { key: string; label: string } & (
 export function details(
     entry: LoggedChange,
     t: Translate,
-    { entityTypes }: Pick<TypeNames, 'entityTypes'>,
+    { itemTypes, entityTypes }: TypeNames,
 ): { changes: FieldChange[]; notes: string[] } {
     const props = properties(entry);
     const { old = {}, attributes = {} } = changesOf(entry);
@@ -245,6 +248,11 @@ export function details(
         }
         if ((field === 'entity_type_id' || field === 'linked_entity_type_id') && typeof raw === 'string') {
             return entityTypes.get(raw) ?? t('activity.deleted_entity_type');
+        }
+        if (field === 'linked_item_types') {
+            return raw === 'all'
+                ? t('properties.all_item_types')
+                : (raw as string[]).map((id) => itemTypes.get(id) ?? t('activity.deleted_entity_type')).join(', ');
         }
         if (field === 'link_value') {
             // “Role (Entity: Characters, Required)”.
@@ -354,6 +362,26 @@ export function details(
         }
     }
 
+    // The links to other items, on both sides of a two-way one, by the titles they had.
+    if (!isDeletion) {
+        const itemsOf = (ids: unknown): NamedEntity[] =>
+            (Array.isArray(ids) ? ids : []).map((id: string) => ({
+                id,
+                text: entityTitle(record(props.items)[id], t),
+            }));
+
+        for (const [field, change] of Object.entries(record(props.links))) {
+            const label = record(props.labels)[field];
+            const { old: before, new: after } = record(change);
+            const parts = diffEntities(itemsOf(before), itemsOf(after));
+            const isReordered = parts.every(({ type }) => type === 'same');
+            push(
+                field,
+                typeof label === 'string' ? label : field,
+                isReordered ? [...parts, { type: 'same', text: ` ${t('activity.new_order')}` }] : parts,
+            );
+        }
+    }
     for (const [id, counts] of Object.entries(record(props.galleries))) {
         const label = record(props.labels)[id];
         const { added, removed } = record(counts);
@@ -400,6 +428,17 @@ export function details(
     if (property.kind === 'entity') {
         const linked = 'linked_entity_type_id' in property ? 'linked_entity_type_id' : 'entity_type_id';
         for (const field of [linked, 'multiple', ...(property.link_value ? ['link_value'] : [])]) {
+            notes.push(
+                t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
+            );
+        }
+    }
+
+    if (property.kind === 'item') {
+        const fields = property.two_way
+            ? ['linked_item_types', 'two_way', ...(property.other_label ? ['other_label'] : [])]
+            : ['linked_item_types', 'multiple'];
+        for (const field of fields) {
             notes.push(
                 t('activity.field_value', { field: t(fieldLabels[field]), value: value(field, property[field]) }),
             );

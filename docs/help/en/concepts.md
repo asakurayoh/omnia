@@ -23,7 +23,7 @@ identifies the type in addresses and stays the same when you rename the type.
 
 The **properties** of an item type are the fields that describe one item of that type. Books might have an author, a
 number of pages and whether you have read them; records might have an artist and a speed. Each property has a label, a
-slug and a type (text, long text, number, yes/no, date, link, gallery or entity), and may be required.
+slug and a type (text, long text, number, yes/no, date, link, gallery, entity or item), and may be required.
 
 Defining the properties once, on the type, keeps the items of that type consistent: every book has the same fields, in
 the same order.
@@ -42,6 +42,12 @@ An **item** is one thing you own, like a particular book, with values for the pr
 author, whether you have read it. Required properties always have a value; the others may stay empty. Your
 **collection** is all your items, and other users don’t see it. You add, edit and delete them under **My collection**,
 as [Manage your collection](my-collection.md) explains.
+
+### Link items to each other
+
+An item can link to other items of your collection, like a book to its sequel or a film to the book it comes from. It
+takes a property of the **Item** type, which an administrator adds to the item type. The link can show on one of the two
+items only, or on both: “Dune Messiah” is the sequel to “Dune”, and “Dune” the prequel to “Dune Messiah”.
 
 ## Entity types and entities
 

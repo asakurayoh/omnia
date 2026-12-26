@@ -14,6 +14,7 @@ mod header;
 mod image;
 mod isbn;
 mod item;
+mod item_link;
 mod item_type;
 mod item_type_property;
 mod layout;
@@ -55,6 +56,7 @@ pub use header::{
 pub use image::{Image, ImageCrop};
 pub use isbn::{IsbnRange, IsbnRanges, IsbnTable};
 pub use item::{AtOnce, Item, ItemFactory, ItemPolicy, SelectedItem};
+pub use item_link::{ItemLink, ItemLinks, LinkField, LinkedItem, LinkedItemTypes, ShownItem, ShownLinks};
 pub use item_type::{Gender, ItemType, ItemTypeFactory, ItemTypePolicy};
 pub use item_type_property::ItemTypeProperty;
 pub use layout::{EntityLayoutFields, EntityTypeLayout, ItemTypeLayout, LayoutFields};
@@ -62,8 +64,8 @@ pub use link::{Link, LinkValue, entity_id};
 pub use list_preference::{List, ListPreference};
 pub use merge::Merge;
 pub use property::{
-    AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, RefusedChange, SavedProperties, Slug, TypeProperty,
-    changes_format, named, named_fields,
+    AcceptedDeletion, NamedProperty, PropertyFields, PropertyKind, PropertyUse, PropertyUsesOfType, RefusedChange,
+    SavedProperties, Slug, TypeProperty, changes_format, named, named_fields,
 };
 pub use records::{DateUses, PropertyUses};
 pub use rules::{PropertyRules, TextFormat};

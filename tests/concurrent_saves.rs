@@ -11,16 +11,19 @@ use app::actions::google_credentials::{self, Rejected};
 use app::actions::images::ImageChange;
 use app::actions::isbn_table::{self, Updated};
 use app::actions::items::{PropertyAction, PropertyEdit};
-use app::actions::{activity_log, assistants, entities, entity_types, galleries, item_types, items};
+use app::actions::{
+    activity_log, assistant_reviews, assistants, entities, entity_types, galleries, item_types, items,
+    shared_properties,
+};
 use app::models::{
     AcceptedDeletion, Assistant, AssistantCode, Author, Entity, EntityType, EntityTypeProperty, HeaderFields, Item,
-    ItemType, PropertyFields, PropertyKind, PropertyRules, PropertyValues, SavedView, SentImage, SentValues, Setting,
-    TextFormat, User,
+    ItemLink, ItemType, ItemTypeProperty, LinkedItemTypes, PropertyFields, PropertyKind, PropertyRules, PropertyValues,
+    SavedView, SentImage, SentValues, Setting, SharedProperty, TextFormat, User,
 };
 use app::support::tokens;
 use app::testing::{
-    ASSISTANT_CALLBACK, ASSISTANT_ID, GOOGLE_TOKEN_URL, google_accepts, image_files, isbn_agency, isbn_file,
-    isbn_file_date, last_activity, request_change, revert_link, with_google,
+    ASSISTANT_CALLBACK, ASSISTANT_ID, GOOGLE_TOKEN_URL, connected_assistant, google_accepts, image_files, isbn_agency,
+    isbn_file, isbn_file_date, last_activity, request_change, revert_link, with_google,
 };
 use image::{ImageFormat, RgbImage};
 use laravel::auth::social::{self, Provider};
@@ -1181,6 +1184,271 @@ async fn an_image_sent_goes_to_a_single_gallery_and_none_loses_nor_leaves_its_fi
         as_console(item_types::delete(item_type)).await?;
         SentImage::query().delete().await?;
         app::actions::images::delete_all().await?;
+    }
+
+    Ok(())
+}
+
+fn item_links() -> Application {
+    app::testing::committing("item_links")
+}
+
+/// Books and films that share a two-way property, with the same label on both sides, and an item of each.
+async fn linked_types() -> laravel::Result<(User, [ItemType; 2], SharedProperty)> {
+    let user = User::factory().create().await?;
+    let shared = create!(SharedProperty {
+        label: "Goes with",
+        slug: "goes-with",
+        kind: PropertyKind::Item,
+        multiple: true,
+        linked_item_types: Some(LinkedItemTypes::ALL),
+        two_way: true,
+    })
+    .await?;
+    let mut types = Vec::new();
+    for slug in ["books", "films"] {
+        let item_type = create!(ItemType::factory() { slug }).await?;
+        create!(item_type.properties() {
+            shared_property_id: Some(shared.id),
+            label: "Goes with",
+            slug: "goes-with",
+            kind: PropertyKind::Item,
+            required: false,
+            multiple: true,
+            linked_item_types: Some(LinkedItemTypes::ALL),
+            two_way: true,
+            position: 0,
+        })
+        .await?;
+        types.push(item_type);
+    }
+
+    Ok((user, types.try_into().expect("two types"), shared))
+}
+
+/// Save an item as its form does, linked to `others`.
+async fn save_links<const N: usize>(item: &Item, others: [&Item; N]) -> laravel::Result<()> {
+    let property = ItemTypeProperty::query()
+        .filter(ItemTypeProperty::item_type_id.eq(item.item_type_id))
+        .first_or_fail()
+        .await?;
+    let ids: Vec<Ulid> = others.into_iter().map(|other| other.id).collect();
+    let values = SentValues::from(HashMap::from([(property.id.to_string(), json!(ids))]));
+
+    as_console(items::update(&mut item.clone(), values, ImageChange::Keep)).await
+}
+
+/// The items that each of `items` shows as linked, in the order of their ids.
+async fn shown_links(items: &[&Item]) -> laravel::Result<Vec<BTreeSet<Ulid>>> {
+    let ids: Vec<Ulid> = items.iter().map(|item| item.id).collect();
+    let links = ItemLink::of(&ids).await?;
+
+    Ok(ids
+        .iter()
+        .map(|id| {
+            links
+                .get(id)
+                .into_iter()
+                .flat_map(|links| links.values().flatten().copied())
+                .collect()
+        })
+        .collect())
+}
+
+#[laravel::test(app = item_links)]
+async fn both_sides_of_the_links_saved_at_the_same_time_agree(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (user, [books, films], shared) = linked_types().await?;
+    let add = async |item_type: &ItemType| {
+        create!(Item::factory() {
+            user_id: user.id,
+            item_type_id: item_type.id,
+        })
+        .await
+    };
+
+    for round in 0..ROUNDS {
+        let [first, second, third] = [add(&books).await?, add(&films).await?, add(&books).await?];
+        // Each names the others, in every order, while one is deleted, the types are changed, and an entity type is.
+        let deleted = [add(&films).await?, add(&books).await?];
+        save_links(&deleted[0], [&deleted[1], &first]).await?;
+        let (mut sorted, mut renamed) = (books.clone(), shared.clone());
+        let (selected, order) = (BTreeSet::from([deleted[1].id]), [films.id, books.id]);
+        let title = vec![vec!["goes-with".to_owned()]];
+        let own = books.properties().first_or_fail().await?;
+        let copied = SentValues::from(HashMap::from([(own.id.to_string(), json!([third.id, first.id]))]));
+        let (one, two, three, copy, gone, selection, reordered, refused, changed) = join!(
+            save_links(&first, [&second, &third]),
+            save_links(&second, [&third, &first]),
+            save_links(&third, [&first]),
+            as_console(items::create(
+                &user,
+                books.id,
+                copied.copied_from(Some(third.id)),
+                ImageChange::Keep,
+                None,
+            )),
+            async {
+                sleep((round % 5).milliseconds()).await;
+                as_console(items::delete(deleted[0].clone())).await
+            },
+            as_console(items::delete_many(&user, &selected)),
+            as_console(item_types::reorder(&order)),
+            as_console(item_types::replace_sort_title(&mut sorted, title)),
+            as_console(shared_properties::update(
+                &mut renamed,
+                serde_json::from_value(json!({
+                    "label": format!("Goes with {round}"), "slug": "goes-with", "kind": "item",
+                    "linked_item_types": "all", "two_way": true,
+                }))?,
+                0,
+            )),
+        );
+        // A deadlock would be an error of the database.
+        for done in [one, two, three, gone, selection, reordered, changed] {
+            done?;
+        }
+        // The property can't be in a sort title, whoever comes first.
+        assert_refused(refused, Ok(()), &["errors.invalid"]);
+
+        let copy = copy?;
+        let items = [&first, &second, &third, &copy];
+        let shown = shown_links(&items).await?;
+        for (item, linked) in items.iter().zip(&shown) {
+            for (other, back) in items.iter().zip(&shown) {
+                assert_eq!(linked.contains(&other.id), back.contains(&item.id));
+            }
+            assert!(linked.iter().all(|id| items.iter().any(|item| item.id == *id)));
+        }
+        // Each pair once, whoever linked them.
+        let rows = ItemLink::query().filter(ItemLink::item_id.is_in(items.map(|item| item.id)));
+        let pairs: usize = shown.iter().map(BTreeSet::len).sum();
+        assert_eq!(rows.count().await?, pairs as u64 / 2);
+    }
+
+    Ok(())
+}
+
+fn reviewed_links() -> Application {
+    app::testing::committing("reviewed_links")
+}
+
+#[laravel::test(app = reviewed_links)]
+async fn an_assistant_edits_linked_items_while_they_are_saved(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+    let (user, [books, films], _) = linked_types().await?;
+    let (assistant, _) = connected_assistant(&user, true).await?;
+    entity_type("authors").await?;
+    let year = create!(books.properties() {
+        label: "Year",
+        slug: "year",
+        kind: PropertyKind::Number,
+        required: false,
+        position: 1,
+    })
+    .await?;
+    let mut items = Vec::new();
+    for item_type in [&books, &films, &books, &films] {
+        items.push(
+            create!(Item::factory() {
+                user_id: user.id,
+                item_type_id: item_type.id,
+            })
+            .await?,
+        );
+    }
+    let [first, second, third, fourth] = [&items[0], &items[1], &items[2], &items[3]];
+    save_links(first, [second, fourth]).await?;
+    save_links(third, [second, fourth]).await?;
+
+    for round in 0..ROUNDS {
+        let change = |year: i64| -> laravel::Result<assistant_reviews::Changes<assistant_reviews::SentImage>> {
+            Ok(serde_json::from_value(json!({
+                // It locks the entity types, which a save shares.
+                "entities": [{ "type": "authors", "values": {} }],
+                "edits": [
+                    { "id": third.id, "values": { "year": year } },
+                    { "id": first.id, "values": { "year": year } },
+                ],
+            }))?)
+        };
+        let bulk = PropertyEdit {
+            property: year.id,
+            action: PropertyAction::Replace,
+            values: SentValues::from(HashMap::from([(year.id.to_string(), json!(round))])),
+        };
+        let selected = BTreeSet::from([first.id, third.id]);
+        let (reviewed, one, two, several) = join!(
+            as_console(async {
+                sleep((round % 5).milliseconds()).await;
+                let prepared = assistant_reviews::prepare(&user, &assistant, change(1000 + round)?).await?;
+                match assistant_reviews::confirm(&user, &assistant, prepared.id).await {
+                    // The bulk edit changed one of its items since.
+                    Err(error) if error.to_string().contains("changed since") => Ok(()),
+                    confirmed => confirmed.map(|_| ()),
+                }
+            }),
+            save_links(second, [first, third]),
+            save_links(fourth, [third, first]),
+            as_console(items::update_many(&user, &selected, bulk)),
+        );
+        // A deadlock would be an error of the database.
+        for done in [reviewed, one, two, several] {
+            done?;
+        }
+    }
+
+    Ok(())
+}
+
+fn linked_type_deleted() -> Application {
+    app::testing::committing("linked_type_deleted")
+}
+
+#[laravel::test(app = linked_type_deleted)]
+async fn a_type_deleted_while_items_link_to_its_own_leaves_no_link(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+
+    for round in 0..ROUNDS {
+        let (user, [books, films], shared) = linked_types().await?;
+        let add = async |item_type: &ItemType| {
+            create!(Item::factory() {
+                user_id: user.id,
+                item_type_id: item_type.id,
+            })
+            .await
+        };
+        let (book, film) = (add(&books).await?, add(&films).await?);
+        let names = json!([{ "label": "Film", "slug": "film", "kind": "item", "linked_item_types": [films.id] }]);
+        let mut fields: Vec<PropertyFields> = serde_json::from_value(names)?;
+        let own = books.properties().first_or_fail().await?;
+        fields.push(serde_json::from_value(
+            json!({ "id": own.id, "shared_property_id": shared.id }),
+        )?);
+
+        let mut naming = books.clone();
+        let (saved, deleted, named) = join!(
+            save_links(&book, [&film]),
+            async {
+                sleep((round % 6).milliseconds()).await;
+                as_console(item_types::delete(films.clone())).await
+            },
+            as_console(item_types::replace_properties(&mut naming, fields, &[], &[])),
+        );
+        if let Err(error) = saved {
+            assert_refused(Err(error), Ok(()), &["errors.invalid"]);
+        }
+        // Either the type goes first, and can't be named, or the property names it alone, and it stays.
+        let is_gone = deleted.is_ok();
+        assert_refused(deleted, named, &["errors.item_type_in_use", "errors.invalid"]);
+        assert_eq!(ItemType::find(films.id).await?.is_none(), is_gone);
+        let links = shown_links(&[&book]).await?;
+        assert_eq!(links[0].is_empty(), is_gone || ItemLink::query().count().await? == 0);
+
+        for left in ItemType::query().get().await? {
+            left.delete().await?;
+        }
+        shared.delete().await?;
     }
 
     Ok(())

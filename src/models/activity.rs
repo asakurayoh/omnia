@@ -21,13 +21,15 @@ const HISTORY_PER_PAGE: u64 = 30;
 
 /// What a history needs of an entry's properties: the names its values had, what happened to its images, the title of an
 /// entity merged into it, and the AI assistant that wrote it.
-const HISTORY_PROPERTIES: [&str; 8] = [
+const HISTORY_PROPERTIES: [&str; 10] = [
     "labels",
     "entities",
     "link_values",
     "dates",
     "image",
     "galleries",
+    "links",
+    "items",
     "merged",
     "assistant",
 ];

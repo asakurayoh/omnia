@@ -293,7 +293,11 @@ impl Chart {
                 (!ranges.is_empty()).then_some(Self::Date { ranges })
             }
             PropertyKind::Boolean => boolean_counts(user, property).await?,
-            PropertyKind::Text | PropertyKind::LongText | PropertyKind::Url | PropertyKind::Gallery => None,
+            PropertyKind::Text
+            | PropertyKind::LongText
+            | PropertyKind::Url
+            | PropertyKind::Gallery
+            | PropertyKind::Item => None,
         })
     }
 }

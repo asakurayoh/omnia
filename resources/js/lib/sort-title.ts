@@ -34,6 +34,7 @@ export function fitsSortTitle({
         case 'long_text':
         case 'url':
         case 'gallery':
+        case 'item':
             return false;
     }
 }

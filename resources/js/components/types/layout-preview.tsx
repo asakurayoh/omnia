@@ -43,7 +43,7 @@ export function LayoutPreviewDialog({ open, onOpenChange, singular, gender, head
                             areas: layout.areas,
                             properties,
                             titleValues,
-                            values: withCardValues(properties, titleValues, formats, layout.fields),
+                            values: withCardValues(properties, titleValues, formats, layout.fields, singular.trim()),
                         })}
                     </Card>
                 </FormDialogBody>

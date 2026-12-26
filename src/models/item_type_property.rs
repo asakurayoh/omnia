@@ -8,8 +8,8 @@ use spatie_activitylog::{ActivityDraft, ActivityModel, LogOptions, Model, ModelR
 use crate::models::link::names_entity_type;
 use crate::models::records::{self, Records};
 use crate::models::{
-    Item, ItemType, LinkValue, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules, SharedProperty,
-    TypeProperty,
+    Item, ItemType, LinkValue, LinkedItemTypes, LogName, NumberFilter, PropertyFields, PropertyKind, PropertyRules,
+    SharedProperty, TypeProperty,
 };
 
 /// One field of the items of a type, like the author of a book.
@@ -27,9 +27,16 @@ pub struct ItemTypeProperty {
     pub required: bool,
     /// The type of the entities it links to, only for `PropertyKind::Entity`.
     pub entity_type_id: Option<Ulid>,
-    /// Whether an item may link to several entities.
+    /// Whether an item may link to several entities, or to several items.
     #[default]
     pub multiple: bool,
+    /// The types of the items it can link to, only for `PropertyKind::Item`.
+    pub linked_item_types: Option<LinkedItemTypes>,
+    /// Whether its links show on both items, only when it's shared.
+    #[default]
+    pub two_way: bool,
+    /// What the other item calls a two-way link; without it, both have the same label.
+    pub other_label: Option<String>,
     /// What it associates with each entity, only when an item may link to several.
     pub link_value: Option<LinkValue>,
     /// What its values must respect.
@@ -69,6 +76,9 @@ impl ItemTypeProperty {
             required,
             entity_type_id: fields.entity_type_id,
             multiple: fields.multiple,
+            linked_item_types: &fields.linked_item_types,
+            two_way: fields.two_way,
+            other_label: &fields.other_label,
             link_value: &fields.link_value,
             rules: &fields.rules,
             filterable: fields.is_filterable(),
@@ -130,8 +140,24 @@ impl TypeProperty for ItemTypeProperty {
     }
 
     fn links_to_own_type(&self) -> bool {
-        // No property links to items.
+        // No header nor sort title has the items that it links to.
         false
+    }
+
+    fn can_link_to_items() -> bool {
+        true
+    }
+
+    fn linked_item_types(&self) -> Option<&LinkedItemTypes> {
+        self.linked_item_types.as_ref()
+    }
+
+    fn two_way(&self) -> bool {
+        self.two_way
+    }
+
+    fn other_label(&self) -> Option<&str> {
+        self.other_label.as_deref()
     }
 
     fn records() -> &'static Records {
@@ -165,6 +191,9 @@ impl TypeProperty for ItemTypeProperty {
             required: fields.required,
             entity_type_id: fields.entity_type_id,
             multiple: fields.multiple,
+            linked_item_types: fields.linked_item_types,
+            two_way: fields.two_way,
+            other_label: fields.other_label,
             link_value: fields.link_value,
             rules: fields.rules,
             default_filter: fields.default_filter,
@@ -197,6 +226,9 @@ impl ActivityModel for ItemTypeProperty {
             "required",
             "entity_type_id",
             "multiple",
+            "linked_item_types",
+            "two_way",
+            "other_label",
             "link_value",
             "rules",
             "filterable",

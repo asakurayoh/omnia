@@ -79,7 +79,7 @@ impl PropertyRules {
                 max_images: Some(self.most_images()),
                 ..Self::default()
             },
-            PropertyKind::Boolean | PropertyKind::Url | PropertyKind::Entity => Self::default(),
+            PropertyKind::Boolean | PropertyKind::Url | PropertyKind::Entity | PropertyKind::Item => Self::default(),
         };
 
         (rules != Self::default()).then_some(rules)

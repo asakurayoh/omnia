@@ -3,11 +3,12 @@ import { InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { DeleteDialog } from '@/components/delete-dialog';
+import { type Refusal, RefusalDialog } from '@/components/refusal-dialog';
 import { useTypeFamily } from '@/components/types/type-family';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n';
-import { typesUsing } from '@/lib/shared-properties';
+import { propertiesUsing, typesUsing } from '@/lib/shared-properties';
 
 const noteQuantities: Record<number, 'one' | 'two' | 'three'> = { 1: 'one', 2: 'two', 3: 'three' };
 const stopQuantities: Record<number, 'one' | 'two'> = { 1: 'one', 2: 'two' };
@@ -32,10 +33,17 @@ export function SharedPropertyNote({
     onStopped: () => void;
 }) {
     const t = useTranslation();
-    const { sharing } = useTypeFamily();
+    const { sharing, links } = useTypeFamily();
+    const [refusal, setRefusal] = useState<Refusal | null>(null);
     const [stopping, setStopping] = useState<string[] | null>(null);
     const users = typesUsing(sharing?.itemTypes ?? [], property.id).map(({ plural }) => plural);
     const names = isNew && typeName ? [...users, typeName] : users;
+    /** Whether items are linked both ways through it: these links are common to its types. */
+    const isLinking = propertiesUsing(sharing?.itemTypes ?? [], property.id).some(
+        ({ id, two_way }) => two_way && links?.linkedTypeCounts?.[id],
+    );
+    const refuse = (description: string) =>
+        setRefusal({ title: t('shared_properties.stop_refused_title', { name: property.label }), description });
     if (names.length === 0) return null;
 
     const sentences = [
@@ -50,6 +58,8 @@ export function SharedPropertyNote({
         router.delete(`/item-types/shared-properties/${property.id}/sharing`, {
             preserveScroll: true,
             onSuccess: onStopped,
+            // Items may have been linked since the page loaded.
+            onError: (errors) => refuse(t.message(errors.shared_property) ?? t('errors.unexpected')),
         });
 
     return (
@@ -64,7 +74,7 @@ export function SharedPropertyNote({
                         size="sm"
                         className="text-foreground mt-2"
                         disabled={disabled}
-                        onClick={() => setStopping(users)}
+                        onClick={() => (isLinking ? refuse(t('errors.shared_property_two_way')) : setStopping(users))}
                     >
                         {t('shared_properties.stop')}
                     </Button>
@@ -85,6 +95,7 @@ export function SharedPropertyNote({
                 onOpenChange={(open) => !open && setStopping(null)}
                 onConfirm={stop}
             />
+            <RefusalDialog refusal={refusal} onClose={() => setRefusal(null)} />
         </Alert>
     );
 }

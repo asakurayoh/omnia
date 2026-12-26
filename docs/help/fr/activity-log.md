@@ -35,6 +35,9 @@ Sous la phrase, chaque valeur changée a sa ligne :
 - une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même;
 - une galerie indique combien d’images elle a gagnées et perdues, comme « 2 images ajoutées, 1 retirée », mais pas un
   nouvel ordre seul;
+- un lien vers un autre item s’affiche avec le titre de cet item. Quand il s’affiche sur les deux items, chacun a son
+  entrée, même si un seul a été modifié. Quand un item est supprimé, chaque item qui perd son lien vers lui a aussi une
+  entrée;
 - un item ou une entité qui vient d’être ajouté montre toutes ses valeurs de départ. L’entrée d’une suppression n’en
   montre aucune;
 - une modification faite par un [assistant IA](assistants.md) est celle de son utilisateur, avec le nom de l’assistant

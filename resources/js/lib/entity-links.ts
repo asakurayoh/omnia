@@ -16,6 +16,7 @@ import {
     type Values,
 } from '@/lib/item-header';
 import type { CardFields } from '@/lib/item-layout';
+import { itemSegments, withSides } from '@/lib/item-links';
 import { readLink, type StoredValues } from '@/lib/item-values';
 import { type Formats, formatValue } from '@/lib/formats';
 import { uncopiedHyphen } from '@/lib/property-rules';
@@ -25,6 +26,7 @@ import type {
     EntityType,
     ItemValue,
     LinkedEntity,
+    LinkedItem,
     LinkValue,
     Property,
     StoredLink,
@@ -189,7 +191,7 @@ function mapLinks<T>(
         properties.flatMap((property) => {
             const links = values[property.id];
 
-            return Array.isArray(links) && !isGallery(links) && property.kind !== 'gallery'
+            return Array.isArray(links) && !isGallery(links) && property.kind !== 'gallery' && property.kind !== 'item'
                 ? [[property.id, show(links, property)]]
                 : [];
         }),
@@ -215,9 +217,9 @@ export function withTitles(
 }
 
 /**
- * The values of an item or an entity as the rest of its card shows them: its entities by the `fields` of their property,
- * or by their names, with the values associated with them. The hyphens of a format aren't copied, those of `entityOf`
- * included.
+ * The values of an item or an entity as the rest of its card shows them: its entities by the `fields` of their
+ * property, or by their names, with the values associated with them. The hyphens of a format aren't copied, those of
+ * `entityOf` included. `linkedItems` gives the items that its links lead to.
  */
 export function withDetails(
     properties: Property[],
@@ -226,10 +228,28 @@ export function withDetails(
     formats: Formats,
     fields: CardFields = {},
     path = '',
+    linkedItems?: { of: (id: string) => LinkedItem | undefined; t: Translate },
 ): CardValues {
     const galleries = Object.entries(values).flatMap(([id, value]) =>
         isGallery(value) ? [[id, { images: value.map((image) => savedImage(path, image)) }]] : [],
     );
+
+    const items = withSides(properties).flatMap((property): [string, Segment[]][] => {
+        const ids = values[property.id];
+        if (property.kind !== 'item' || !linkedItems || !Array.isArray(ids)) return [];
+
+        return [
+            [
+                property.id,
+                itemSegments(
+                    (ids as StoredLink[]).map((id) => readLink(id).entity),
+                    property,
+                    linkedItems.of,
+                    linkedItems.t,
+                ),
+            ],
+        ];
+    });
 
     return {
         ...shownTexts(properties, values, formats, uncopiedHyphen),
@@ -237,6 +257,7 @@ export function withDetails(
             linkSegments(links, type, entityOf, formats, linkValue, fields[id], id),
         ),
         ...(Object.fromEntries(galleries) as CardValues),
+        ...Object.fromEntries(items),
     };
 }
 

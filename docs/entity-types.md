@@ -67,7 +67,8 @@ format of a property also gives the entities, and what shows them, their new [ti
 
 A property of an entity type can link to entities too, of any type, its own included: a publisher to its country, or to
 the publisher that owns it. It follows the [rules of an item type's](item-types.md#properties-that-link-to-entities),
-[the value for each entity](item-types.md#a-value-for-each-entity) included. Two things are particular to entity types.
+[the value for each entity](item-types.md#a-value-for-each-entity) included. It can't [link to
+items](item-types.md#properties-that-link-to-items), which aren't shared. Two things are particular to entity types.
 
 **A new type can't link to itself,** since it doesn't exist while the wizard is open. Add such a property afterwards,
 from **Properties**.
@@ -108,8 +109,11 @@ types](item-types.md#locks):
    - **What only reads them** shares them (`EntityType::hold_all`): saving an item, and writing the titles of the items
      of a type whose header, sort title or format changed. Saving an item type shares the types it links to
      (`EntityType::hold`).
-2. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows.
-   A change of [several items](items.md#several-items-at-once) locks them by id.
+2. **The links of the user's items,** when saving or deleting an item, for [its own](items.md#saving-the-links), but not
+   for a change of several items, which leaves the links as they are: an advisory lock (`hold_user`), and not the user's
+   row, which an [assistant's review](mcp.md#writing-in-two-steps) locks before the types.
+3. **The entities and the items,** in the order that [saving one](entities.md#titles-made-of-other-entities) follows. A
+   change of [several items](items.md#several-items-at-once), or of an item and those it links to, locks them by id.
 
 `tests/concurrent_saves.rs` runs two saves at once against these rules.
 
@@ -229,7 +233,7 @@ is a `TypeFamily` (`type-family.tsx`), `itemTypes` or `entityTypes`, which the c
 | `examples` | The example values of the previews: `entityExamples` (`resources/js/lib/sample-values.ts`) describes Dune's author, Frank Herbert, in the order of the properties of the demo data's **Authors** |
 | `card` | The card of the layout's preview |
 | `recordOptions` | Whether the definition has [**Allow an image**](#allowing-an-image) and [**Dedicated page**](#a-dedicated-page): for entity types only |
-| `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property, and the number of images in each gallery |
+| `links` | What [properties that link to entities](item-types.md#properties-that-link-to-entities) need: the entity types, and the number of items, or of entities, with several entities, and with values for them, in each property, the number of images in each gallery and, for item types, how many items are [linked to](item-types.md#when-items-are-linked) through each |
 | `sharing` | For item types only, the [shared properties](item-types.md#shared-properties), and the item types to tell which use each. Without it, nothing about sharing shows |
 | `showingTypes` | For entity types only, the names of the types that [show each property](#properties-shown-by-other-types) |
 

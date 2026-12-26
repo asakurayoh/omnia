@@ -32,7 +32,7 @@ A type shows how many items it has, when you added them, then a chart for each o
 
 - An item with two authors counts once for each.
 - A property that none of your items has a value for doesn’t show.
-- The other types of properties, like **Text**, **Link** or **Gallery**, have no chart.
+- The other types of properties, like **Text**, **Link**, **Gallery** or **Item**, have no chart.
 
 ## See when you added your items
 

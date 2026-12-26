@@ -19,6 +19,7 @@ modifie.
 | **Lien** | Une adresse web, avec un texte facultatif à afficher à sa place | Le site d’un éditeur, une page sur l’item | Non |
 | **Galerie** | Plusieurs images, dans un ordre | Des photos, une quatrième de couverture, des traces d’usure | Non |
 | **Entité** | Un lien vers une ou plusieurs entités partagées | Les auteurs d’un livre, le pays d’un éditeur | Oui, sauf si elle mène à des entités du même type |
+| **Item** | Un lien vers un ou plusieurs autres items du même utilisateur; pour les types d’items seulement | Le livre dont un autre est la suite, une autre édition | Non |
 
 **Titre et sous-titre** indique si la propriété peut faire partie du titre ou du sous-titre d’un item ou
 d’une entité, dans l’**En-tête** de son type.
@@ -37,6 +38,9 @@ Une **Galerie** s’ajoute à l’image qu’un item ou une entité peut déjà 
 plusieurs, chacune avec son nom, comme **Photos** et **Dommages**. Sur la carte d’un item, elle va seulement dans la
 zone pleine largeur (voir [Ajouter plusieurs images](my-collection.md#ajouter-plusieurs-images)).
 
+Un **Item** lie des items entre eux (voir [Liens entre des items](#liens-entre-des-items)). La carte affiche leurs
+titres, qui mènent chacun à la page de l’item.
+
 ## Autres champs d’une propriété
 
 | Champ | Ce qu’il fait |
@@ -44,18 +48,20 @@ zone pleine largeur (voir [Ajouter plusieurs images](my-collection.md#ajouter-pl
 | **Libellé** | Le nom de la propriété, tel que les utilisateurs le voient |
 | **Slug** | Identifie la propriété : lettres minuscules et chiffres, en mots reliés par un seul trait d’union, comme `premiere-edition`. Unique dans son type; deux types peuvent tous deux avoir une propriété `auteur`. Il suit le libellé tant que vous ne le changez pas |
 | **Type d’entité** | Pour une **Entité** seulement : les entités qu’elle propose, comme **Auteurs**. Une propriété d’un type d’entité peut mener à des entités du même type. Tant qu’aucun administrateur n’a créé de type d’entité, **Entité** ne peut pas être choisi |
+| **Types d’items** | Pour un **Item** seulement : les items qu’il propose, ceux d’un type, de plusieurs ou de **Tous les types d’items**, même ceux ajoutés plus tard. Le type de la propriété elle-même peut en faire partie |
 | **Validation/Format** | Pour un **Texte** seulement : ce que les utilisateurs peuvent écrire (voir [Formats](#formats)) |
 | **Longueur minimale**, **Longueur maximale** | Pour un **Texte long**, ou un **Texte** en **Texte libre** : combien de caractères il faut, et combien il peut y en avoir. Un **Texte** n’en a jamais plus de 255 |
 | **Minimum**, **Maximum** | Pour un **Nombre** seulement : le plus petit et le plus grand nombre acceptés, comme 1450 et 2100 pour une année |
 | **Précision** | Pour une **Date** seulement : ce que les utilisateurs choisissent (voir [Précision d’une date](#précision-dune-date)) |
 | **Nombre maximal d’images** | Pour une **Galerie** seulement : combien d’images elle prend, de 1 à 50; 10 au départ. Le baisser ne supprime rien : une galerie qui en a plus garde ses images, et n’en prend pas d’autre tant qu’elle n’en a pas moins |
-| **Filtrable** | Si [les listes](my-collection.md#filtrer-une-liste) ont un filtre pour la propriété. Coché au départ, sauf pour un **Texte long**, un **Lien** et une **Galerie**. Choisir un autre **Type** le remet au choix habituel de ce type, sauf si vous l’avez modifié depuis l’ouverture de la boîte de dialogue. Le filtre d’un **Lien** ou d’une **Galerie** trouve seulement les vides ou les remplis. Avec un filtre, les noms d’une **Entité** sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de la page d’un type d’item. Sans filtre, la propriété reste dans les formulaires et sur les cartes, et ses valeurs sont conservées |
+| **Filtrable** | Si [les listes](my-collection.md#filtrer-une-liste) ont un filtre pour la propriété. Coché au départ, sauf pour un **Texte long**, un **Lien** et une **Galerie**. Choisir un autre **Type** le remet au choix habituel de ce type, sauf si vous l’avez modifié depuis l’ouverture de la boîte de dialogue. Le filtre d’un **Lien** ou d’une **Galerie** trouve seulement les vides ou les remplis. Un **Item** n’a pas de filtre, donc n’a pas ce champ. Avec un filtre, les noms d’une **Entité** sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de la page d’un type d’item. Sans filtre, la propriété reste dans les formulaires et sur les cartes, et ses valeurs sont conservées |
 | **Filtre par défaut** | Pour un **Nombre** ou une **Date** **Filtrable** seulement : la façon dont son filtre commence, dans [les listes](my-collection.md#filtrer-une-liste). **Exactement** cherche une seule valeur, comme un nombre de joueurs; **Entre** cherche de l’une à l’autre, comme des années. Les utilisateurs peuvent passer à l’autre |
-| **Triable** | Si [les listes](my-collection.md#trier-une-liste) peuvent être triées par la propriété. Décoché au départ. Un **Texte long**, un **Lien**, une **Galerie** et une **Entité** à **Plusieurs valeurs** ne peuvent pas servir au tri, donc n’ont pas ce champ. Une **Entité** se trie comme dans sa propre liste triée par **Titre**. Le **Titre de tri** d’un type n’a pas besoin de cette case |
-| **Plusieurs valeurs** | Pour une **Entité** seulement : si un item, ou une entité, peut en avoir plusieurs, comme un livre à deux auteurs. Sinon, il n’en a qu’une |
+| **Triable** | Si [les listes](my-collection.md#trier-une-liste) peuvent être triées par la propriété. Décoché au départ. Un **Texte long**, un **Lien**, une **Galerie**, un **Item** et une **Entité** à **Plusieurs valeurs** ne peuvent pas servir au tri, donc n’ont pas ce champ. Une **Entité** se trie comme dans sa propre liste triée par **Titre**. Le **Titre de tri** d’un type n’a pas besoin de cette case |
+| **Plusieurs valeurs** | Pour une **Entité** ou un **Item** seulement : si un item, ou une entité, peut mener à plusieurs, comme un livre à deux auteurs. Sinon, il ne mène qu’à un seul élément. Une propriété **Bidirectionnelle** en accepte toujours plusieurs |
 | **Associer une valeur à chaque entité** | Pour une **Entité** à **Plusieurs valeurs** seulement : si quelque chose est précisé sur chacune des entités (voir [Une valeur pour chaque entité](#une-valeur-pour-chaque-entité)) |
-| **Obligatoire** | Si la propriété doit avoir une valeur : son champ a alors un `*` dans les formulaires. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non**, et une **Galerie** obligatoire a besoin d’au moins une image |
+| **Obligatoire** | Si la propriété doit avoir une valeur : son champ a alors un `*` dans les formulaires. Un **Oui/Non** obligatoire doit valoir **Oui** ou **Non**, et une **Galerie** obligatoire a besoin d’au moins une image. Une propriété **Bidirectionnelle** n’est jamais obligatoire |
 | **Partager avec d’autres types d’items** | Pour une propriété d’un type d’item seulement : si d’autres types d’items peuvent aussi l’utiliser. Les noms d’une **Entité** partagée sont des [liens sur les cartes](my-collection.md#suivre-un-auteur-ou-une-autre-entité) de **Tout** |
+| **Bidirectionnelle**, **Libellé dans l’autre sens** | Pour un **Item** partagé seulement : si chaque lien s’affiche sur les deux items, et ce que dit l’autre (voir [Liens entre des items](#liens-entre-des-items)) |
 
 Les formats, les longueurs et les limites sont facultatifs, tout comme la précision d’une date, qui a [ses propres
 règles](#précision-dune-date). Vous pouvez changer un format, une longueur ou une limite en tout temps, même quand des
@@ -116,6 +122,34 @@ une, sur sa page.
 
 Une propriété a une seule valeur de ce genre au plus. Pour la changer ou la retirer une fois qu’elle est remplie, voir
 la page d’aide **Gérer les types d’items** ou **Gérer les types d’entités**, selon ce que vous gérez.
+
+## Liens entre des items
+
+Une propriété **Item** lie un item à d’autres de la même collection, comme un livre à sa suite. Les utilisateurs n’y
+trouvent que leurs propres items, et ne voient que leurs propres liens.
+
+Au départ, un lien va dans un seul sens : avec **Suite de**, « Le Messie de Dune » indique « Suite de : Dune », et
+« Dune » n’indique rien. Pour l’afficher sur les deux, cochez **Partager avec d’autres types d’items**, puis
+**Bidirectionnelle**. Ajouter ou retirer le lien sur un item fait alors de même sur l’autre.
+
+**Libellé dans l’autre sens** est ce que dit l’autre item :
+
+| Libellé | Libellé dans l’autre sens | Le Messie de Dune indique | Dune indique |
+| --- | --- | --- | --- |
+| Suite de | Suivi de | Suite de : Dune | Suivi de : Le Messie de Dune |
+| Autres éditions | Vide | Autres éditions : Dune | Autres éditions : Le Messie de Dune |
+
+Avec un second libellé, les utilisateurs ont deux champs, un pour chaque sens, car un livre peut être la suite d’un
+livre et être suivi d’un autre. Ils restent ensemble dans le formulaire et sur la carte.
+
+- **Pour choisir les types des deux items,** nommez-les tous dans **Types d’items** : chaque champ ne trouve que les
+  items de ces types.
+- **Les deux types devraient utiliser la propriété.** Un lien vers un item dont le type ne l’utilise pas est conservé,
+  et s’affiche sur cet item une fois que son type l’utilise.
+- **Une fois que des items sont liés,** une partie de ces choix ne peut plus changer (voir la page d’aide **Gérer les
+  types d’items**).
+
+Quand une propriété nomme plusieurs types, ou tous, chaque item lié indique le sien après son titre : « Dune · Film ».
 
 ## Dans le formulaire
 

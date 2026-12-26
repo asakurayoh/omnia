@@ -101,9 +101,10 @@ application's context, so its handler passes the call to the request, which runs
 
 `src/actions/assistant_reviews.rs` has both steps. A review adds items and entities, and edits items, 50 changes at
 most. No tool deletes anything, edits an entity, or removes an image. A [gallery](images.md#galleries) reads as the
-number of its images, and is refused in a change: its images are sent one by one before the form that saves them. So a
-type with a required gallery takes nothing new from an assistant, nor an edit of an item whose required gallery is
-empty.
+number of its images, and is refused in a change: its images are sent one by one before the form that saves them. The
+[links to other items](items.md#links-to-other-items) don't show, and are refused too, or a review would save what it
+doesn't say. So a type where one of these two is required takes nothing new from an assistant, nor an edit of an item
+where it's empty.
 
 **Preparing** makes the changes for real, with the actions of the forms (`items::create`, `items::update`,
 `entities::create`), in a transaction that it always rolls back. So nothing that a form refuses gets through, and the
@@ -122,8 +123,9 @@ use. A user prepares 30 reviews an hour at most.
 
 **Confirming** makes the same changes again, all in one transaction: one refusal cancels everything. The review must be
 of the same assistant, not used and not expired, and nothing it depends on may have changed: neither the items and the
-types, nor what the review says, like the name of an author it links to. It locks the user, the review, the item types,
-the entity types, then the items, in the order of the other saves.
+types, nor what the review says, like the name of an author it links to. It locks the user, the review, then, in the
+order of the [other saves](entity-types.md#locks), the item types, the entity types, the links of the user's items, and
+the items with those they're linked to.
 
 **The limit:** Omnia can't know whether the assistant showed the review and waited for an answer. The tools'
 descriptions ask for it, `confirm_changes` is announced as writing, and most assistants then ask before calling it. The

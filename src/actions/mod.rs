@@ -15,6 +15,7 @@ pub mod google_sign_in;
 pub mod gravatar;
 pub mod images;
 pub mod isbn_table;
+pub mod item_links;
 pub mod item_types;
 pub mod items;
 pub mod language;

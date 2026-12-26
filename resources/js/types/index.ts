@@ -64,7 +64,7 @@ export type HelpSection = 'start' | 'using' | 'administration' | 'installation';
 
 export type Gender = 'masculine' | 'feminine';
 
-export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'date' | 'url' | 'entity' | 'gallery';
+export type PropertyKind = 'text' | 'long_text' | 'number' | 'boolean' | 'date' | 'url' | 'entity' | 'gallery' | 'item';
 
 export type Property = {
     id: string;
@@ -74,8 +74,14 @@ export type Property = {
     required: boolean;
     /** The type of the entities an `entity` property links to. */
     entity_type_id?: string | null;
-    /** Whether an item, or an entity, may link to several entities through it. */
+    /** Whether an item, or an entity, may link to several entities, or to several items, through it. */
     multiple?: boolean;
+    /** The types of the items an `item` property links to, by id. */
+    linked_item_types?: LinkedItemTypes | null;
+    /** Whether its links show on both items; only when it's shared. */
+    two_way?: boolean;
+    /** What the other item calls a two-way link; without it, both have the same label. */
+    other_label?: string | null;
     /** What it associates with each entity, like the role of each actor; only when it may link to several. */
     link_value?: LinkValue | null;
     /** What its values must respect. */
@@ -89,6 +95,9 @@ export type Property = {
     /** The shared property it uses, if any: all but `required` is then the same for every item type that uses it. */
     shared_property_id?: string | null;
 };
+
+/** Every item type, those added later included, or some. */
+export type LinkedItemTypes = 'all' | string[];
 
 /** A property that several item types can use, with what is the same for all of them. */
 export type SharedProperty = Omit<Property, 'required' | 'shared_property_id'>;
@@ -148,7 +157,7 @@ export type PropertyRules = {
     max_images?: number | null;
 };
 
-export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url' | 'gallery'>;
+export type LinkValueKind = Exclude<PropertyKind, 'long_text' | 'url' | 'gallery' | 'item'>;
 
 export type LinkValue = {
     label: string;
@@ -256,14 +265,16 @@ export type ItemValue = string | number | boolean;
 export type WebAddress = { url: string; text?: string };
 
 /**
- * An item of the collection; its values are keyed by property id. An `entity` property lists its entities, and a
- * `gallery` its images.
+ * An item of the collection; its values are keyed by property id. An `entity` property lists its entities, a `gallery`
+ * its images, and an `item` one its items, those of its other side apart: see `lib/item-links.ts`.
  */
 export type Item = {
     id: string;
     item_type_id: string;
     values: Record<string, ItemValue | WebAddress | StoredLink[] | SavedImage[]>;
     image: SavedImage | null;
+    /** The items that lose a link when it's deleted, by id. */
+    linked_by: string[];
     created_at: string;
     updated_at: string;
 };
@@ -287,6 +298,9 @@ export type Entity = {
 
 /** What a page gets of an entity that its items or entities link to: its values are only those that they show. */
 export type LinkedEntity = { title: string | null } & Pick<Entity, 'values'>;
+
+/** What a page gets of an item that another one links to, with the name of its type. */
+export type LinkedItem = { title: string | null; singular: string };
 
 /** One page of a Laravel paginator, as the server sends it. */
 export type Paginator<T> = {

@@ -2,12 +2,15 @@ import { XIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { EntityCombobox } from '@/components/items/entity-combobox';
+import { ItemCombobox } from '@/components/items/item-combobox';
 import { PropertyControl } from '@/components/items/property-control';
+import type { RecordComboboxProps } from '@/components/items/record-combobox';
 import { isRefused, ValueError, type ValueProblem } from '@/components/items/value-error';
 import { RequiredMark } from '@/components/required-mark';
 import { Button } from '@/components/ui/button';
 import { useLinkedEntities } from '@/hooks/use-entity-links';
 import { useTranslation } from '@/lib/i18n';
+import { linkedItemName } from '@/lib/item-links';
 import { type LinkDraft, linkInputName } from '@/lib/item-values';
 import { startsWithVowel } from '@/lib/text';
 import { cn } from '@/lib/utils';
@@ -28,8 +31,8 @@ type Props = {
 };
 
 /**
- * The field of a property that takes several entities: a search that adds one, then a row for each, with the value that
- * the property associates with it, if any. On a phone, the value is under its entity.
+ * The field of a property that takes several entities, or several items: a search that adds one, then a row for each,
+ * with the value that the property associates with an entity, if any. On a phone, the value is under its entity.
  */
 export function EntityRows({ property, id, rows, onChange, invalid, problemOf, onEdit }: Props) {
     const t = useTranslation();
@@ -39,6 +42,7 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
     const added = useRef<string | null>(null);
     const linkValue = property.link_value;
     const type = links.typeOf(property.entity_type_id);
+    const isItem = property.kind === 'item';
     const valueId = (key: string) => `${id}-${key}-value`;
 
     /** The field that takes the focus once a row is added: its value or, without one, the search again. */
@@ -75,20 +79,24 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
     const columns =
         linkValue && '@sm/entity-rows:grid @sm/entity-rows:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_--spacing(9)]';
 
+    const adding: RecordComboboxProps = {
+        id,
+        use: 'add',
+        value: null,
+        onChange: (entity) => entity && add(entity),
+        except: others(),
+        required: property.required,
+        invalid,
+        inputRef: search,
+    };
+
     return (
         <div className="@container/entity-rows flex min-w-0 flex-col gap-2">
-            <EntityCombobox
-                entityType={property.entity_type_id}
-                id={id}
-                use="add"
-                value={null}
-                onChange={(entity) => entity && add(entity)}
-                except={others()}
-                required={property.required}
-                invalid={invalid}
-                inputRef={search}
-                focusOnceAdded={nextField}
-            />
+            {isItem ? (
+                <ItemCombobox property={property} {...adding} />
+            ) : (
+                <EntityCombobox entityType={property.entity_type_id} focusOnceAdded={nextField} {...adding} />
+            )}
             {linkValue && rows.length > 0 && (
                 <div
                     aria-hidden
@@ -102,8 +110,19 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                 <ul className="flex flex-col gap-2">
                     {rows.map((row, index) => {
                         const { key, entity, value } = row;
-                        const name = links.nameOf(entity, property.entity_type_id);
+                        const name = isItem
+                            ? linkedItemName(links.itemOf(entity), t)
+                            : links.nameOf(entity, property.entity_type_id);
                         const problem = problemOf(row, index);
+                        const changing: RecordComboboxProps = {
+                            id: `${id}-${key}`,
+                            label: isItem ? property.label : type?.singular,
+                            use: 'change',
+                            value: entity,
+                            onChange: (chosen) => chosen && change(key, { entity: chosen }),
+                            except: others(key),
+                            invalid: isRefused(problem) && !linkValue,
+                        };
 
                         return (
                             <li
@@ -114,16 +133,11 @@ export function EntityRows({ property, id, rows, onChange, invalid, problemOf, o
                                 )}
                             >
                                 <div className={cn('grid grid-cols-[minmax(0,1fr)_--spacing(9)] gap-2', columns)}>
-                                    <EntityCombobox
-                                        entityType={property.entity_type_id}
-                                        id={`${id}-${key}`}
-                                        label={type?.singular}
-                                        use="change"
-                                        value={entity}
-                                        onChange={(chosen) => chosen && change(key, { entity: chosen })}
-                                        except={others(key)}
-                                        invalid={isRefused(problem) && !linkValue}
-                                    />
+                                    {isItem ? (
+                                        <ItemCombobox property={property} {...changing} />
+                                    ) : (
+                                        <EntityCombobox entityType={property.entity_type_id} {...changing} />
+                                    )}
                                     {linkValue && (
                                         <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-1 @sm/entity-rows:col-start-2 @sm/entity-rows:row-start-1">
                                             <div

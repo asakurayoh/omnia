@@ -91,6 +91,7 @@ Chaque champ dépend du type de sa propriété :
 | **Lien** | **Adresse** et **Texte à afficher** | Une adresse `http` ou `https` d’au plus 2048 caractères, et un texte facultatif d’au plus 255 (voir [Ajouter une adresse web](#ajouter-une-adresse-web)) |
 | **Galerie** | Les images, puis une case **Ajouter** | Plusieurs images, jusqu’au nombre indiqué à côté du nom de la propriété (voir [Ajouter plusieurs images](#ajouter-plusieurs-images)) |
 | **Entité** | Une liste de choix, avec un bouton **+** | Une entité, ou plusieurs quand la propriété le permet (voir [Choisir un auteur, un éditeur ou une autre entité](#choisir-un-auteur-un-éditeur-ou-une-autre-entité)) |
+| **Item** | Une liste de choix | Un autre de vos items, ou plusieurs quand la propriété le permet (voir [Lier un item à d’autres](#lier-un-item-à-dautres)) |
 | **Oui/Non** | **Non défini**, **Oui** et **Non** | Laissez **Non défini** quand la propriété ne s’applique pas ou que vous ne savez pas. Quand la propriété est obligatoire, seuls **Oui** et **Non** sont proposés, et il faut en choisir un |
 
 Une propriété peut aussi demander une certaine longueur, ou un nombre entre deux limites, comme une année entre 1450 et
@@ -227,6 +228,26 @@ item. Dans les deux cas, le formulaire de l’item garde ce que vous y avez remp
 Le formulaire de la nouvelle entité peut aussi avoir un **+**, comme celui d’un éditeur pour son pays. Le formulaire
 suivant n’en a pas : pour ajouter ce qu’il lui faut, passez d’abord par la page **Entités**.
 
+## Lier un item à d’autres
+
+Quand le type d’item a une propriété pour cela, comme **Suite de**, vous pouvez lier un item à d’autres de votre
+collection.
+
+1. Dans le formulaire de l’item, sélectionnez le champ, puis tapez une partie du titre de l’autre item. Seuls vos
+   propres items s’affichent, ceux que la propriété accepte. Quand elle accepte plusieurs types, chacun indique le sien,
+   comme « Dune · Film ».
+2. Sélectionnez l’item. Quand la propriété en accepte plusieurs, il se place sur une ligne sous la recherche, et vous
+   pouvez en choisir un autre. Le × d’une ligne le retire.
+3. Sélectionnez **Ajouter** ou **Enregistrer**.
+
+Il n’y a pas de bouton **+** : ajoutez d’abord l’autre item à votre collection.
+
+Certains liens s’affichent sur les deux items. Le formulaire peut alors avoir deux champs, l’un après l’autre, comme
+**Suite de** et **Suivi de** : remplissez celui qui décrit cet item. Indiquer que « Le Messie de Dune » est la suite de
+« Dune » indique aussi que « Dune » est suivi du « Messie de Dune », et retirer le lien d’un côté le retire de l’autre.
+
+Si les formulaires des deux items sont ouverts en même temps, le dernier que vous enregistrez décide s’ils sont liés.
+
 ## Consulter sa collection
 
 Les items s’affichent une carte chacun, à partir du dernier ajouté, sauf si vous [triez la liste](#trier-une-liste)
@@ -275,6 +296,9 @@ Pour voir votre collection en chiffres, comme les auteurs qui reviennent le plus
 
 Pour trouver certains items d’un type, [filtrez sa liste](#filtrer-une-liste). Pour trouver ceux d’un auteur, de tous
 les types, voyez [ses items](#voir-les-items-dun-auteur-ou-dune-autre-entité).
+
+Les titres des items [liés à celui-ci](#lier-un-item-à-dautres) sont des liens soulignés en pointillé : sélectionnez-en
+un pour ouvrir sa [page](#ouvrir-la-page-dun-item).
 
 ### Suivre un auteur ou une autre entité
 
@@ -341,8 +365,9 @@ cet ordre, et garde le sien pour la prochaine fois.
 ## Filtrer une liste
 
 La page d’un type d’item a un filtre pour chaque propriété que les administrateurs ont choisi de rendre filtrable :
-habituellement toutes, sauf les **Texte long**, les **Lien** et les **Galerie**. Sans aucun filtre, la page n’a pas de
-**Filtres**. **Tout** n’en a jamais, car les types n’ont pas les mêmes propriétés.
+habituellement toutes, sauf les **Texte long**, les **Lien** et les **Galerie**. Une propriété **Item** n’a jamais de
+filtre. Sans aucun filtre, la page n’a pas de **Filtres**. **Tout** n’en a jamais, car les types n’ont pas les mêmes
+propriétés.
 
 1. Ouvrez [la page d’un type](#voir-les-items-dun-seul-type), comme **Livres**. Sur un ordinateur, les filtres sont à
    droite de la liste. Sur un téléphone ou une tablette, sélectionnez **Filtres**, sous le titre : ils s’ouvrent dans un
@@ -432,14 +457,15 @@ Pour ajouter un item qui ressemble à un autre, comme le tome suivant d’une s�
 de nouveau.
 
 1. Sur la carte de l’item, sélectionnez **Copier**. Le formulaire d’un nouvel item s’ouvre, avec « Copié de Dune. » sous
-   son titre. Les valeurs, l’image et celles des galeries y sont déjà.
+   son titre. Les valeurs, l’image, celles des galeries et les liens vers d’autres items y sont déjà.
 2. Changez ce qui diffère. Vous pouvez aussi remplacer ou retirer l’[image](#ajouter-une-image), puis retrouver celle de
    l’original avec **Remettre l’image précédente**.
 3. Sélectionnez **Ajouter**, ou la flèche à côté pour [en ajouter plusieurs de
    suite](#ajouter-plusieurs-items-de-suite).
 
 Rien n’est ajouté avant : **Annuler** laisse votre collection comme elle était. L’original ne change jamais, et la copie
-a ses propres images : supprimer un des deux items laisse celles de l’autre en place.
+a ses propres images : supprimer un des deux items laisse celles de l’autre en place. Quand un lien s’affiche sur les
+deux items, les items liés affichent aussi la copie.
 
 Les valeurs sont vérifiées comme celles de tout nouvel item. Une valeur qui n’est plus acceptée doit être
 [corrigée](#corriger-une-valeur-refusée), et **Enregistrer malgré l’erreur** doit être coché de nouveau. Si l’original a
@@ -459,6 +485,9 @@ Les modifications sont regroupées par jour, de la plus récente à la plus anci
 - Une image s’affiche comme **Ajoutée**, **Remplacée** ou **Retirée**, sans l’image elle-même.
 - Une galerie indique combien d’images elle a gagnées et perdues, comme « 2 images ajoutées, 1 retirée ». Un nouvel
   ordre seul ne figure pas dans l’historique.
+- Un lien vers un autre item s’affiche avec le titre de cet item. Quand il s’affiche sur les deux items, il figure dans
+  l’historique des deux, même si vous l’avez changé d’un seul côté. La suppression d’un item figure aussi dans
+  l’historique de chaque item qui perd son lien vers lui.
 - **Par l’entremise de Claude**, sous une modification, signifie que vous l’avez faite avec cet [assistant
   IA](assistants.md).
 
@@ -475,8 +504,10 @@ d’activité ne les a plus. Un changement apporté au type d’item par un admi
    corbeille).
 2. Sélectionnez **Supprimer**.
 
-L’item est retiré de votre collection, avec ses images. C’est irréversible. Vous restez à la même page, ou passez à la
-dernière de la liste si c’était son seul item. Depuis la page de l’item, vous revenez à la liste.
+L’item est retiré de votre collection, avec ses images. C’est irréversible. Les items [liés à
+celui-ci](#lier-un-item-à-dautres) perdent leur lien, même obligatoire : la confirmation indique combien. Vous restez à
+la même page, ou passez à la dernière de la liste si c’était son seul item. Depuis la page de l’item, vous revenez à la
+liste.
 
 Quand un administrateur supprime un type d’item, ses items sont aussi supprimés, de toutes les collections.
 
@@ -504,8 +535,8 @@ sélectionnez **Terminer** ou fermez l’onglet, ou quand vous vous déconnectez
 ### Modifier une propriété des items sélectionnés
 
 1. Sélectionnez **Modifier une propriété**.
-2. Choisissez la **Propriété**. Une **Galerie** n’est pas dans la liste : changez les images de chaque item dans son
-   propre formulaire.
+2. Choisissez la **Propriété**. Une **Galerie** ou un **Item** n’est pas dans la liste : changez les images et les liens
+   de chaque item dans son propre formulaire.
 3. Choisissez l’**Action** :
    - **Ajouter**, pour une propriété qui accepte plusieurs entités, comme les auteurs d’un livre : ajoute celles que
      vous choisissez après celles que chaque item a déjà. Un item qui les a toutes ne change pas. Quand la propriété
@@ -527,7 +558,8 @@ Les items restent sélectionnés : vous pouvez donc modifier une autre propriét
 1. Sélectionnez **Supprimer**. Omnia nomme les items qui seront supprimés.
 2. Sélectionnez le bouton qui indique leur nombre, comme **Supprimer 3 livres**.
 
-Les items sont retirés de votre collection, avec leurs images, et la sélection prend fin. C’est irréversible.
+Les items sont retirés de votre collection, avec leurs images, et la sélection prend fin. C’est irréversible. Les autres
+items [liés à ceux-ci](#lier-un-item-à-dautres) perdent leur lien : Omnia indique combien avant que vous confirmiez.
 
 ### Quand rien ne change
 

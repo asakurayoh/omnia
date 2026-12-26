@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::actions::images::{self, ImageChange};
-use crate::actions::{entities, items};
+use crate::actions::{entities, item_links, items};
 use crate::mcp::{Catalog, Refused, explained, review, sentence};
 use crate::models::{
     Assistant, AssistantReview, Entity, EntityType, Item, ItemType, PropertyKind, SentValues, TypeProperty, User,
@@ -327,7 +327,8 @@ struct Plan<'a> {
 }
 
 impl<'a> Plan<'a> {
-    /// The locks are in the order of every other save: the item types, the entity types, then the items.
+    /// The locks are in the order of every other save: the item types, the entity types, the links of the user's items,
+    /// then the items, with those they're linked to.
     async fn open(user: &User, changes: &'a Changes<Waiting>) -> laravel::Result<Self> {
         ItemType::query().order_by(ItemType::id).shared_lock().get().await?;
         if changes.entities.is_empty() {
@@ -335,14 +336,8 @@ impl<'a> Plan<'a> {
         } else {
             EntityType::lock_all().await?;
         }
-        let ids: Vec<Ulid> = changes.edits.iter().map(|edit| edit.id).collect();
-        let items = Item::query()
-            .filter(Item::user_id.eq(user.id))
-            .filter(Item::id.is_in(&ids))
-            .order_by(Item::id)
-            .lock_for_update()
-            .get()
-            .await?;
+        let ids = changes.edits.iter().map(|edit| edit.id).collect();
+        let items = item_links::hold_items(user.id, &ids).await?;
         let catalog = Catalog::load().await?;
 
         let mut versions = BTreeMap::new();
@@ -358,21 +353,21 @@ impl<'a> Plan<'a> {
             .items
             .iter()
             .filter_map(|item| catalog.item_type(&item.item_type));
-        let edited = items.iter().filter_map(|item| catalog.type_of(item).ok());
+        let edited = items.values().filter_map(|item| catalog.type_of(item).ok());
         for item_type in added.chain(edited) {
             let version = version(item_type.updated_at, &item_type.properties, |property| {
                 property.updated_at
             });
             versions.insert(item_type.id.to_string(), version);
         }
-        for item in &items {
+        for item in items.values() {
             versions.insert(item.id.to_string(), item.updated_at.to_string());
         }
 
         Ok(Self {
             changes,
             catalog,
-            items: items.into_iter().map(|item| (item.id, item)).collect(),
+            items,
             versions,
         })
     }
@@ -514,6 +509,10 @@ fn by_id(
             // Its images are sent one by one from the form, before the save.
             Some(property) if property.kind() == PropertyKind::Gallery => unknown.push(format!(
                 "`{slug}` is a gallery: only the user can change its images, in Omnia."
+            )),
+            // The review doesn't show them.
+            Some(property) if property.kind() == PropertyKind::Item => unknown.push(format!(
+                "`{slug}` links to other items: only the user can change it, in Omnia."
             )),
             Some(property) => {
                 let value = if property.kind() == PropertyKind::Entity {

@@ -91,15 +91,16 @@ Otherwise, it can’t connect to Omnia.
 | Add items, with an image | No | Yes, with your approval |
 | Edit your items, and add or replace their image | No | Yes, with your approval |
 | Add an entity, like a missing author | No | Yes, with your approval |
-| Delete anything, edit an entity, remove an image or change those of a gallery | No | No |
+| Delete anything, edit an entity, remove an image, or change a gallery or the links between items | No | No |
 | See or change someone else’s items | No | No |
 
 It follows the same rules as you, but it can’t [save a wrong ISBN or barcode](my-collection.md#fill-in-the-fields)
 despite the error: only you can, in the form. An image has the [same formats](my-collection.md#add-an-image), up to 10
 MB from a web address, or 8 MB as a file.
 
-When a type has a required gallery, the assistant can’t add anything to it: do it yourself, in Omnia. It can’t edit an
-item whose required gallery is still empty either.
+It doesn’t see the links between items. When a type has a required gallery, or a required link to another item, the
+assistant can’t add anything to it: do it yourself, in Omnia. Nor can it edit an item where that property is still
+empty.
 
 ## Approve what it writes
 

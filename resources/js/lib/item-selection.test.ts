@@ -111,6 +111,7 @@ describe('alreadyLinked', () => {
         item_type_id: 'books',
         title: id,
         links: { 'books-author': links },
+        linked_by: [],
     });
     const items = [item('omens', ['pratchett', 'gaiman']), item('dune', ['herbert']), item('coraline', ['gaiman'])];
 
@@ -130,8 +131,16 @@ describe('alreadyLinked', () => {
     });
 });
 
-it('leaves the galleries out of what several items can get', () => {
-    const property = (kind: 'text' | 'gallery') => ({ id: kind, label: kind, slug: kind, kind, required: false });
+it('leaves the galleries and the links to items out of what several items can get', () => {
+    const property = (kind: 'text' | 'gallery' | 'item') => ({
+        id: kind,
+        label: kind,
+        slug: kind,
+        kind,
+        required: false,
+    });
 
-    expect(bulkEditable([property('text'), property('gallery')]).map(({ id }) => id)).toEqual(['text']);
+    expect(bulkEditable([property('text'), property('gallery'), property('item')]).map(({ id }) => id)).toEqual([
+        'text',
+    ]);
 });

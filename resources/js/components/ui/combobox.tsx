@@ -127,8 +127,43 @@ function ComboboxEmpty({
     );
 }
 
+/** The values chosen as chips, each with its × button, before the input: for `multiple`. */
+function ComboboxChipList({
+    children,
+    removeLabel,
+}: {
+    children: React.ReactNode;
+    removeLabel: (label: string) => string;
+}) {
+    return (
+        <ComboboxPrimitive.ComboboxChips className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <ComboboxPrimitive.ComboboxValue>
+                {({ value, labels }) =>
+                    (value as string[]).map((chosen, index) => (
+                        <ComboboxPrimitive.ComboboxChip
+                            key={chosen}
+                            value={chosen}
+                            className="bg-secondary text-secondary-foreground focus-visible:ring-ring/50 flex max-w-full items-center gap-1 rounded-sm py-0.5 pr-0.5 pl-1.5 text-sm outline-none focus-visible:ring-[3px]"
+                        >
+                            <span className="truncate">{labels[index]}</span>
+                            <ComboboxPrimitive.ComboboxChipRemove
+                                aria-label={removeLabel(labels[index])}
+                                className="text-muted-foreground hover:text-foreground flex size-5 shrink-0 items-center justify-center rounded-sm outline-none"
+                            >
+                                <XIcon aria-hidden="true" className="size-3.5" />
+                            </ComboboxPrimitive.ComboboxChipRemove>
+                        </ComboboxPrimitive.ComboboxChip>
+                    ))
+                }
+            </ComboboxPrimitive.ComboboxValue>
+            {children}
+        </ComboboxPrimitive.ComboboxChips>
+    );
+}
+
 export {
     Combobox,
+    ComboboxChipList,
     ComboboxClear,
     ComboboxContent,
     ComboboxControl,

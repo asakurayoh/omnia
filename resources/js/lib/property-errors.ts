@@ -6,6 +6,8 @@ const refusals = [
     'errors.property_in_use',
     'errors.property_has_several',
     'errors.property_precision',
+    'errors.property_linked',
+    'errors.property_links_to_type',
     'errors.header_title_emptied',
 ] as const satisfies TranslationKey[];
 
@@ -48,7 +50,15 @@ const precisionFields = ['rules.precision', 'link_value.rules.precision'] as con
 
 export type PrecisionField = (typeof precisionFields)[number];
 
-const refusedFields = ['kind', 'entity_type_id', 'multiple', ...precisionFields] as const;
+const refusedFields = [
+    'kind',
+    'entity_type_id',
+    'two_way',
+    'other_label',
+    'linked_item_types',
+    'multiple',
+    ...precisionFields,
+] as const;
 
 export function isPrecisionField(field: SharedRefusal['field']): field is PrecisionField {
     return precisionFields.some((precision) => precision === field);

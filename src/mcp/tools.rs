@@ -55,7 +55,7 @@ pub fn listed(can_write: bool) -> Vec<Tool> {
         tool(
             "read_item",
             "Read an item",
-            "Read one item of the user, with all its values.",
+            "Read one item of the user, with all its values but its links to other items (`item`).",
             json!({
                 "type": "object",
                 "properties": { "id": { "type": "string", "description": "The id that `search_items` gives." } },
@@ -98,7 +98,7 @@ fn prepare_changes() -> Tool {
                         boolean is true or false; a url is { \"url\": …, \"text\": … }, whose text is \
                         optional; an entity is a list of links, each the id of an entity, the `ref` of one added in \
                         this review, or { \"entity\": …, \"value\": … } when the property has a value of each link; \
-                        a gallery can't be changed here.",
+                        a gallery, or links to other items (`item`), can't be changed here.",
     });
     let image = json!({
         "type": "object",

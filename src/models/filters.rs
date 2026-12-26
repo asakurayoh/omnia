@@ -186,7 +186,8 @@ impl Wanted {
                 | PropertyKind::Date
                 | PropertyKind::Url
                 | PropertyKind::Entity
-                | PropertyKind::Gallery,
+                | PropertyKind::Gallery
+                | PropertyKind::Item,
                 _,
             ) => None,
         }
@@ -468,6 +469,24 @@ pub(super) fn narrowed(key: &'static str, search: &str, matches: impl Into<Condi
         Some(search) => col(key).like_case_sensitive(db::raw!("'%' || search_key({search}) || '%'")) & matches,
         None => matches.into(),
     }
+}
+
+/// Whether the stored title of an item or an entity has `search` in it, ignoring case and accents, and the hyphens
+/// around the digits of a number; `None` without a search.
+pub(super) fn titled(search: &str) -> Option<Condition> {
+    // A title shows an ISBN with hyphens, but a card copies its digits only.
+    let number = searched_number(search).map(|number| containing(&number));
+    let search = search.trim();
+    let pattern = containing(search);
+
+    (!search.is_empty()).then(|| {
+        let matches = db::raw!(
+            "(title COLLATE ignore_case_accents LIKE {pattern} \
+             OR replace(title, '-', '') COLLATE ignore_case_accents LIKE {number})"
+        );
+
+        narrowed("title_key", search, matches)
+    })
 }
 
 /// The `LIKE` pattern of the texts that have `search` in them, whose own wildcards are ordinary characters.

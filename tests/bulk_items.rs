@@ -543,7 +543,7 @@ async fn the_page_only_knows_the_selected_items_of_the_user(app: Application) ->
         .await
         .assert_ok()
         .assert_exact_json(json!([
-            { "id": mine.id, "item_type_id": books.id, "title": "Dune", "links": {} }
+            { "id": mine.id, "item_type_id": books.id, "title": "Dune", "links": {}, "linked_by": [] }
         ]));
 
     Ok(())
