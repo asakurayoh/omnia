@@ -63,7 +63,8 @@ export function FilterSelect({ label, allLabel, value, choices = [], groups = []
     );
 }
 
-function Choices({ choices }: { choices: Choice[] }) {
+/** The options of a select. */
+export function Choices({ choices }: { choices: Choice[] }) {
     return choices.map(({ value, label }) => (
         <SelectItem key={value} value={value}>
             {label}

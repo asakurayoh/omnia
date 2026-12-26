@@ -31,7 +31,7 @@ pub struct StoreItem {
 }
 
 /// Redirects to the first page of the list the form was opened from, where the new item is: that of its type, or of
-/// every item.
+/// every item. From the statistics, it goes back to them.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreItem>,
@@ -50,11 +50,20 @@ pub async fn store(
     inertia::flash("added", item.without_relations())?;
 
     let type_page = format!("/collection/{}", item.item_type.slug);
-    let from_type_page = request
+    let opened_from = request
         .header("referer")
         .and_then(|referer| referer.split('?').next())
-        .is_some_and(|page| page == url::to(&type_page));
-    Ok(Redirect::to(if from_type_page { type_page } else { "/".into() }))
+        .unwrap_or_default();
+    let statistics = url::to("/statistics");
+    Ok(
+        if opened_from == statistics || opened_from.starts_with(&format!("{statistics}/")) {
+            Redirect::back()
+        } else if opened_from == url::to(&type_page) {
+            Redirect::to(type_page)
+        } else {
+            Redirect::to("/")
+        },
+    )
 }
 
 #[laravel::input]
