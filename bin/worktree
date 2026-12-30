@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Gives the current Git worktree its own DDEV project and database. Orca runs it (see orca.yaml); by hand, run it from
+# the worktree's root:
+#   bin/worktree setup    Names the project, starts it and waits until the application answers
+#   bin/worktree archive  Deletes the project with its containers and volumes, before the worktree itself is removed
+set -euo pipefail
+
+config=.ddev/config.local.yaml
+
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+[[ -f .git && -f .ddev/config.yaml ]] || fail 'Run this from the root of a Git worktree, not of the main checkout'
+
+setup() {
+    local main project url
+    main=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+    project=$(tr '[:upper:]' '[:lower:]' <<<"$main-$(basename "$PWD")" | sed -E 's/[^a-z0-9]+/-/g; s/-$//')
+    url=https://$project.ddev.site
+
+    # The file proves that this worktree owns the project: archive deletes nothing without it.
+    if [[ ! -f $config ]]; then
+        ! ddev describe "$project" >/dev/null 2>&1 || fail "Another folder already uses the DDEV project $project"
+        echo "name: $project" >"$config"
+    fi
+
+    bin/create-env
+    sed -i.bak "s|^APP_URL=.*|APP_URL=$url|" .env
+    rm .env.bak
+
+    ddev start --skip-confirmation
+    echo 'Compiling the application: this takes a few minutes'
+    for _ in {1..180}; do
+        if ddev exec curl --silent --fail --output /dev/null http://localhost:8000/up 2>/dev/null; then
+            echo "Ready: $url"
+            return
+        fi
+        sleep 5
+    done
+    fail 'The application did not start in 15 minutes. See: ddev logs'
+}
+
+archive() {
+    local project
+    [[ -f $config ]] || return 0
+    project=$(sed -n 's/^name: //p' "$config")
+    [[ -n $project ]] || fail "$config names no project"
+    # By name: from the folder, DDEV could resolve to another project.
+    ddev delete --omit-snapshot --yes "$project"
+    rm "$config"
+}
+
+case "${1:-}" in
+    setup | archive) "$1" ;;
+    *) fail 'Usage: bin/worktree setup|archive' ;;
+esac

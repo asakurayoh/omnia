@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+## Description: Run Cargo
+## Usage: cargo [arguments]
+## Example: "ddev cargo test posts"
+## ExecRaw: true
+
+exec cargo "$@"

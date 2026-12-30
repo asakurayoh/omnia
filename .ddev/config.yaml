@@ -1,0 +1,38 @@
+# No `name` on purpose: the main checkout is named after its folder, and `bin/worktree` names each worktree's project
+# in the untracked `.ddev/config.local.yaml`.
+type: generic
+webserver_type: generic
+docroot: ''
+nodejs_version: '24'
+database:
+    type: postgres
+    version: '18'
+webimage_extra_packages: [build-essential]
+
+web_environment:
+    # Downloaded crates are shared by every checkout. What they compile to stays in each checkout's own `target/`.
+    - CARGO_HOME=/mnt/ddev-global-cache/cargo
+    # Several checkouts may compile at once: this keeps them from running out of memory.
+    - CARGO_BUILD_JOBS=4
+    - SERVER_HOST=0.0.0.0
+    - SERVER_PORT=8000
+    - TRUSTED_PROXIES=*
+
+web_extra_exposed_ports:
+    - name: app
+      container_port: 8000
+      http_port: 80
+      https_port: 443
+    - name: vite
+      container_port: 5173
+      http_port: 5172
+      https_port: 5173
+
+web_extra_daemons:
+    - name: app
+      command: bin/dev
+      directory: /var/www/html
+
+hooks:
+    pre-start:
+        - exec-host: bin/create-env

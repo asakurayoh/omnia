@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+## Description: Run one of the application's console commands
+## Usage: laravel [command]
+## Example: "ddev laravel route:list"
+## ExecRaw: true
+
+exec cargo run --quiet -- "$@"

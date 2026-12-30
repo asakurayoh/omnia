@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs the application in the DDEV web container: the server, the queue worker and Vite. DDEV starts it with the project
+# and restarts it if it stops, so a failed migration must not end it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+npm ci --no-audit --no-fund
+cargo run -- migrate --force || echo 'The migrations failed. Fix the error, then run: ddev laravel migrate' >&2
+
+exec npm run dev

@@ -1,0 +1,5 @@
+# Orca gives each worktree its own DDEV project and database, and deletes them with it.
+scripts:
+    setup: bin/worktree setup
+    archive: bin/worktree archive
+setupAgentStartupPolicy: wait-for-setup

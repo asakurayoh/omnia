@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+## Description: Run every check that CI runs: formatting, lint, types, tests and build
+## Usage: check [rust|frontend]
+## Example: "ddev check"
+
+exec bin/check "$@"

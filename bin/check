@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Runs every check, or only one side's: bin/check [rust|frontend]. CI runs the same script, and `ddev check` runs it in
+# the web container.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+rust() {
+    cargo fmt --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+}
+
+frontend() {
+    npm run types:check
+    npm run check
+    npm test
+    npm run build
+}
+
+log=
+
+# Both sides at once, each one's output in one piece.
+both() {
+    local failed=0
+    log=$(mktemp)
+    trap 'rm -f "$log"' EXIT
+    bin/check frontend >"$log" 2>&1 &
+    bin/check rust || failed=1
+    wait $! || failed=1
+    cat "$log"
+    if [[ $failed -ne 0 ]]; then
+        echo 'Some checks failed' >&2
+        exit 1
+    fi
+    echo 'All checks passed'
+}
+
+# Vitest loads laravel-vite-plugin, which otherwise refuses to start in CI.
+export LARAVEL_BYPASS_ENV_CHECK=1
+
+case "${1:-both}" in
+    rust | frontend | both) "${1:-both}" ;;
+    *)
+        echo 'Usage: bin/check [rust|frontend]' >&2
+        exit 1
+        ;;
+esac

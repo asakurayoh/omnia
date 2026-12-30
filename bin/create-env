@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Creates .env from .env.example, with a new application key, unless it exists. DDEV runs it on the host at each start.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ ! -f .env ]]; then
+    key=$(head -c 32 /dev/urandom | base64)
+    sed "s|^APP_KEY=.*|APP_KEY=base64:$key|" .env.example >.env
+    echo 'Created .env'
+fi
