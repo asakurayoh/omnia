@@ -57,7 +57,8 @@ use with `ddev stop`.
 ### AI agents
 
 `AGENTS.md` holds the conventions and the workflow that AI agents follow. The workflow relies on the
-[Superpowers](https://github.com/obra/superpowers) plugin. In Claude Code, install it once, from the project's folder:
+[Superpowers](https://github.com/obra/superpowers) plugin. Installed from a worktree, it stops working in
+every checkout once that worktree is deleted. In Claude Code, install it once, from the main checkout:
 
 ```sh
 claude plugin install superpowers@claude-plugins-official --scope project
