@@ -63,6 +63,9 @@ use with `ddev stop`.
 claude plugin install superpowers@claude-plugins-official --scope project
 ```
 
+Agents also use [GitHub CLI](https://cli.github.com) on the host, to read issues, move them in the GitHub Project and
+open pull requests. Log in with `gh auth login`, then give it access to projects with `gh auth refresh -s project`.
+
 ## License
 
 Omnia is open source, under the [MIT license](LICENSE.md).
