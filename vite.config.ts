@@ -18,7 +18,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', '.agents/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', '.agents/**', 'skills-lock.json'],
     },
     test: {
         include: ['resources/js/**/*.test.{ts,tsx}'],

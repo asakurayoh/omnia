@@ -54,6 +54,15 @@ git worktree remove ../omnia-worktrees/my-feature
 Run Git on the host: in a worktree, it doesn't work inside the container. To free memory, stop the projects you don't
 use with `ddev stop`.
 
+### AI agents
+
+`AGENTS.md` holds the conventions and the workflow that AI agents follow. The workflow relies on the
+[Superpowers](https://github.com/obra/superpowers) plugin. In Claude Code, install it once, from the project's folder:
+
+```sh
+claude plugin install superpowers@claude-plugins-official --scope project
+```
+
 ## License
 
 Omnia is open source, under the [MIT license](LICENSE.md).
