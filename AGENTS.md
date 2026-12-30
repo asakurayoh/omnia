@@ -15,6 +15,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `.claude/` — Claude Code's project settings and agents. `.claude/skills` is a link to `.agents/skills`.
 
 ## Commands
 
@@ -29,11 +30,26 @@ The application runs in DDEV: run Rust, Node.js and database commands through `d
 - Lint/format frontend: `ddev npm run check` / `ddev npm run check:fix`
 - Build frontend assets: `ddev npm run build` (or `ddev npm run build:ssr` for SSR)
 
+## Workflow
+
+The [Superpowers](https://github.com/obra/superpowers) plugin guides the work from the idea to the pull request. These rules take precedence over its skills:
+
+- **Worktrees:** Orca creates and deletes them (see `README.md`). Never create or remove one yourself, and never commit on `main`: it only accepts pull requests.
+- **Specs and plans:** save them in `.superpowers/specs/` and `.superpowers/plans/`, which Git ignores, instead of `docs/superpowers/`. Never commit them.
+- **Checks:** `ddev check` is the full test suite. It must pass before the reviews, and again after the last fix.
+- **Reviews:** once per branch, before opening the pull request, run two reviewers in parallel. Superpowers' code reviewer (`requesting-code-review`) reviews the code: ask it to read this file and to check the conventions below, duplicated code included. The `docs-reviewer` agent reviews the documentation. Skip the code reviewer when the branch changes no code. Fix what they find, and have the same reviewers check the fixes.
+- **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request.
+
 ## Conventions
 
+- Write everything in this repository in English, even when the user speaks another language: code, documentation, commits, issues and pull requests.
+- Follow [Conventional Commits](https://www.conventionalcommits.org) for commit messages and pull request titles: `<type>(<optional scope>): <imperative summary>`.
+- Never add `Co-Authored-By` or any other AI attribution to commits, pull requests or any other content.
+- Update the documentation in the same pull request as the change it describes. Write it with the `documentation` and `documentation-writer` skills.
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
-- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/` (create it when needed), and never write the same logic twice.
+- Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
@@ -50,3 +66,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+- `documentation` — Writing READMEs, runbooks, and architecture and onboarding documentation.
+- `documentation-writer` — Structuring documentation with Diátaxis: tutorial, how-to guide, reference or explanation.
+
+The last two come from other repositories, recorded in `skills-lock.json`. Never edit them by hand. Install a skill with `ddev npx skills add <source> --skill <name> -p -a universal`, and update them with `ddev npx skills update -p`.

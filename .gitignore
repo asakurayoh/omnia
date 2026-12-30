@@ -4,10 +4,12 @@
 .env.backup
 .env.production
 /.cargo/config.local.toml
+/.claude/settings.local.json
 /.codex
 /.cursor/
 /.idea
 /.nova
+/.superpowers
 /.vite
 /.vscode
 /.zed
