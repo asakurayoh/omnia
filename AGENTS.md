@@ -38,7 +38,19 @@ The [Superpowers](https://github.com/obra/superpowers) plugin guides the work fr
 - **Specs and plans:** save them in `.superpowers/specs/` and `.superpowers/plans/`, which Git ignores, instead of `docs/superpowers/`. Never commit them.
 - **Checks:** `ddev check` is the full test suite. It must pass before the reviews, and again after the last fix.
 - **Reviews:** once per branch, before opening the pull request, run two reviewers in parallel. Superpowers' code reviewer (`requesting-code-review`) reviews the code: ask it to read this file and to check the conventions below, duplicated code included. The `docs-reviewer` agent reviews the documentation. Skip the code reviewer when the branch changes no code. Fix what they find, and have the same reviewers check the fixes.
+- **Approvals:** the user approves the design, then the plan. When an issue is small and precise, present both in one message and ask once.
 - **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request.
+
+## Issues and pull requests
+
+A feature or a bug starts from a GitHub issue. A small fix that the user asks for directly doesn't need one.
+
+- **Before starting:** read the issue with its comments, and check that no open issue blocks it. If one does, tell the user and stop: the issue waits until the other's pull request is merged.
+- **When starting:** move the issue to `En cours` in its GitHub Project, with `gh project item-edit`. If it isn't in the Project yet, add it first with `gh project item-add`. The Project's automations handle the later statuses.
+- **Branches:** always start from an up-to-date `main`, never from another pull request's branch.
+- **Open pull requests:** two at most, not counting Dependabot's. At the limit, tell the user instead of opening a third.
+- **Pull request:** write `Closes #<number>` in its description, so that GitHub links the issue and closes it on merge.
+- **Decisions:** specs and plans disappear with the worktree. Record in the issue or the pull request any decision worth keeping, and in the documentation what readers need to know.
 
 ## Conventions
 
