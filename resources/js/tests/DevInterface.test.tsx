@@ -59,7 +59,7 @@ test('a field announces its help and its error', () => {
 
 test('each value of the table has the name of its column, for phones', () => {
     show('en');
-    const [, row] = within(screen.getByRole('table')).getAllByRole('row');
+    const [, row] = within(screen.getByRole('table', { name: 'Books' })).getAllByRole('row');
 
     expect(
         within(row)

@@ -6,7 +6,7 @@ import { EnterSpace } from '@/components/enter-space';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Table } from '@/components/ui/table';
+import { Actions, Table } from '@/components/ui/table';
 import { useAddresses } from '@/hooks/use-addresses';
 import { type Locale, useTranslate } from '@/i18n';
 import { MainLayout } from '@/layouts/main-layout';
@@ -124,7 +124,13 @@ export default function Index({ spaces }: Props) {
                                     )}
                                 </div>
                             ),
-                            eraseOn ? '—' : <EnterSpace name={name} visit={links.visit} />,
+                            eraseOn ? (
+                                '—'
+                            ) : (
+                                <Actions>
+                                    <EnterSpace name={name} visit={links.visit} />
+                                </Actions>
+                            ),
                         ],
                     }),
                 )}
