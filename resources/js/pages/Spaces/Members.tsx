@@ -73,7 +73,7 @@ export default function Members({ members, requests, invitations, links }: Props
                             {member.isYou ? t(':name (you)', { name: member.name }) : member.name}
                         </span>,
                         member.email,
-                        t(roleNames[member.role]),
+                        <RoleName role={member.role} />,
                         actions(member),
                     ],
                 }))}
@@ -93,7 +93,7 @@ export default function Members({ members, requests, invitations, links }: Props
                             key: invitation.id,
                             cells: [
                                 <span className="font-semibold">{invitation.email}</span>,
-                                t(roleNames[invitation.role]),
+                                <RoleName role={invitation.role} />,
                                 invitation.expired ? (
                                     <Badge>{t('Expired')}</Badge>
                                 ) : (
@@ -110,6 +110,13 @@ export default function Members({ members, requests, invitations, links }: Props
 }
 
 Members.layout = (page: ReactElement) => <SpaceLayout>{page}</SpaceLayout>;
+
+/** From 1024 px, never breaks inside a word, even when a long name or email takes the room. */
+function RoleName({ role }: { role: Role }) {
+    const t = useTranslate();
+
+    return <span className="lg:wrap-normal">{t(roleNames[role])}</span>;
+}
 
 function Invite({ action }: { action: string }) {
     const t = useTranslate();
