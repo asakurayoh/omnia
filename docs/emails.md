@@ -23,4 +23,4 @@ made-up data, in English or French, as HTML or plain text, at desktop or phone w
 ## Add an email
 
 Create its mailable in `src/mail/`, its view in `resources/views/mail/` and its French text in `lang/fr.json`.
-Then add its preview to `previews()` in `src/mail/mod.rs`: a test fails without it.
+Then add its preview to `previews()` in `src/mail/mod.rs`. A test fails without the preview or the French text.

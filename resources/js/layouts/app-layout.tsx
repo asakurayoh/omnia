@@ -34,7 +34,7 @@ export function AppLayout({ menu, account, children }: Props) {
         <>
             <a
                 href="#content"
-                className="sr-only z-50 rounded-md bg-card px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+                className="z-50 rounded-md bg-card font-semibold not-focus:sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
             >
                 {t('Skip to content')}
             </a>
