@@ -46,7 +46,7 @@ translation in `lang/fr.json`.
    | Rust code | `lang::get!("Go to the home page")` |
    | Email view | `{{ __("Go to the home page") }}` |
    | Email subject | `#[mail(subject = "Omnia can send emails")]` |
-   | Validation | `.message("..")`, `label = ".."` and `field.reject("..")` |
+   | Validation | `.message("..")`, `label = ".."`, `field.reject("..")`, `invalid = ".."` and `.invalid("..")` |
 
 2. Add its French translation to `lang/fr.json`.
 
@@ -57,16 +57,16 @@ such function yet.
 When you use a text of Laravel itself, like the message of a validation rule, add its translation too, and list it in
 `FRAMEWORK_TEXTS` in `tests/translations.rs`.
 
-The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see a text written
-without these functions, so never write one directly in a page.
+The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see Laravel's own
+texts, nor a text written without these functions, so never write one directly in a page.
 
 The server chooses the language, from `APP_LOCALE` in `.env`.
 
 ## Use the colors
 
 `resources/css/app.css` gives each role its color. Use the role, like `bg-card` or `text-muted-foreground`, never the
-color itself, so that another palette can be added later. Only the icon of the browser tab, `public/images/logo.svg`, has
-its own colors: it follows the browser's appearance, not the page's.
+color itself, so that another palette can be added later. Two places keep their own colors: the icon of the browser tab,
+`public/images/logo.svg`, which follows the browser's appearance, and the preview of emails, `/_dev/mail`.
 
 | Role | For |
 | --- | --- |

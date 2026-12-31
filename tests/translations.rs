@@ -3,8 +3,9 @@ use std::fs;
 
 use app::testing::sources;
 use serde::Deserialize;
+use serde_json::json;
 
-/// The texts that only Laravel's own views use, like the footer of the emails.
+/// The texts of Laravel itself that Omnia uses, like the footer of the emails.
 const FRAMEWORK_TEXTS: [&str; 1] = ["All rights reserved."];
 
 #[derive(Debug, Deserialize)]
@@ -23,8 +24,24 @@ impl Translation {
         }
     }
 
+    /// The form of an exact number or of the singular may write the number in words, like "Un livre".
+    fn keeps_placeholders(&self, english: &str) -> bool {
+        let expected = placeholders(english);
+
+        match self {
+            Self::Text(text) => placeholders(text) == expected,
+            Self::Plural(forms) => forms.iter().all(|(category, form)| {
+                let mut found = placeholders(form);
+                if (category == "one" || category.starts_with('=')) && expected.contains("count") {
+                    found.insert("count".to_owned());
+                }
+                found == expected
+            }),
+        }
+    }
+
     fn is_empty(&self) -> bool {
-        self.forms().iter().all(|form| form.trim().is_empty())
+        self.forms().is_empty() || self.forms().iter().any(|form| form.trim().is_empty())
     }
 }
 
@@ -57,13 +74,10 @@ fn every_french_translation_is_used() {
 #[test]
 fn translations_keep_the_placeholders() {
     for (english, french) in french() {
-        for form in french.forms() {
-            assert_eq!(
-                placeholders(&english),
-                placeholders(form),
-                "in the French of {english:?}"
-            );
-        }
+        assert!(
+            french.keeps_placeholders(&english),
+            "in the French of {english:?}: {french:?}"
+        );
     }
 }
 
@@ -95,6 +109,8 @@ fn texts_of(source: &str) -> BTreeSet<String> {
         (".message(", 0),
         ("label = ", 0),
         (".reject(", 0),
+        ("invalid = ", 0),
+        (".invalid(", 0),
     ]
     .into_iter()
     .flat_map(|(function, position)| {
@@ -146,6 +162,8 @@ fn the_search_finds_every_way_to_write_a_text() {
         );
         #[validate(required.message("Enter your :attribute."), label = "email address")]
         field.reject("This address is taken.");
+        #[validate(invalid = "Choose a date.")]
+        date.invalid("This date is over.");
         #[mail(subject = "Your \"code\"")]
         {{ __("Welcome") }} {{ trans_choice(count, ":count day", ":count days") }}
         {{ __('Say "hi"') }}
@@ -155,9 +173,11 @@ fn the_search_finds_every_way_to_write_a_text() {
         ":count days",
         ":count items",
         "Enter your :attribute.",
+        "Choose a date.",
         "Hello :name",
         "Say \"hi\"",
         "This address is taken.",
+        "This date is over.",
         "Welcome",
         "Your \"code\"",
         "email address",
@@ -170,8 +190,14 @@ fn the_search_finds_every_way_to_write_a_text() {
 }
 
 #[test]
-fn a_plural_has_several_forms() {
-    let plural = serde_json::from_str::<Translation>(r#"{ "one": ":count livre", "other": ":count livres" }"#).unwrap();
+fn every_form_of_a_plural_is_checked() {
+    let plural = |forms| serde_json::from_value::<Translation>(forms).unwrap();
+    let english = ":count books";
 
-    assert_eq!(plural.forms(), [":count livre", ":count livres"]);
+    let natural = plural(json!({ "=0": "Aucun livre", "one": "Un livre", "other": ":count livres" }));
+    assert!(natural.keeps_placeholders(english) && !natural.is_empty());
+    assert!(!plural(json!({ "one": "Un livre", "other": "Des livres" })).keeps_placeholders(english));
+    assert!(!plural(json!({ "one": ":nombre livre", "other": ":count livres" })).keeps_placeholders(english));
+    assert!(plural(json!({ "one": "Un livre", "other": "" })).is_empty());
+    assert!(plural(json!({})).is_empty());
 }
