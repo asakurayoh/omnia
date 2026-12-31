@@ -7,6 +7,8 @@ use laravel::mail::{Address, Attachment, Email, SentMessage, Transport};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::config::mail::Mailpit;
+
 /// Sends email to Mailpit through its HTTP API, because Laravel has no SMTP transport.
 pub struct MailpitTransport {
     pub url: String,
@@ -16,6 +18,52 @@ pub struct MailpitTransport {
 struct Accepted {
     #[serde(rename = "ID")]
     id: String,
+}
+
+#[derive(Deserialize)]
+struct Received {
+    messages: Vec<Summary>,
+}
+
+#[derive(Deserialize)]
+struct Summary {
+    #[serde(rename = "ID")]
+    id: String,
+}
+
+#[derive(Deserialize)]
+struct Content {
+    #[serde(rename = "HTML", default)]
+    html: String,
+}
+
+/// The first link of this site with a token, in the latest emails that Mailpit received.
+pub async fn latest_link() -> laravel::Result<Option<String>> {
+    let config = laravel::config();
+    let api = format!("{}/api/v1", config.section::<Mailpit>().url.trim_end_matches('/'));
+    let received: Received = client::get(format!("{api}/messages?limit=20"))
+        .ensure_successful()
+        .await?
+        .json()?;
+
+    for Summary { id } in received.messages {
+        let content: Content = client::get(format!("{api}/message/{id}"))
+            .ensure_successful()
+            .await?
+            .json()?;
+        if let Some(link) = link_with_token(&content.html, &config.app.url) {
+            return Ok(Some(link.to_owned()));
+        }
+    }
+
+    Ok(None)
+}
+
+fn link_with_token<'a>(html: &'a str, site: &str) -> Option<&'a str> {
+    html.split("href=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('"').map(|(link, _)| link))
+        .find(|link| link.starts_with(site) && link.contains("?token="))
 }
 
 impl Transport for MailpitTransport {

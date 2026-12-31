@@ -6,6 +6,8 @@ import { Failure } from '@/dev/failure';
 import { Logs } from '@/dev/logs';
 import {
     eraseSpace,
+    expireInvitation,
+    latestLink,
     loadDemoData,
     loadStatus,
     newSignInCode,
@@ -76,6 +78,7 @@ function Panel({ section, onHide }: PanelProps) {
     const [token, setToken] = useState<string>();
     const [copied, setCopied] = useState(false);
     const [code, setCode] = useState<string | null>();
+    const [emailResult, setEmailResult] = useState<string>();
     const [erase, setErase] = useState<Erase>();
     const [showLogs, setShowLogs] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -262,6 +265,34 @@ function Panel({ section, onHide }: PanelProps) {
                 <Button asChild variant="outline">
                     <a href="/_dev/mail">{t('Previews')}</a>
                 </Button>
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        act(async () => {
+                            const link = await latestLink();
+                            setEmailResult(link ? undefined : t('No recent email has a link.'));
+                            if (link) window.location.assign(link);
+                        })
+                    }
+                >
+                    {t('Open the latest link received')}
+                </Button>
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        act(async () => {
+                            const email = await expireInvitation();
+                            setEmailResult(
+                                email ? t('The invitation of :email expired', { email }) : t('No invitation waits.'),
+                            );
+                        })
+                    }
+                >
+                    {t('Make the latest invitation expire')}
+                </Button>
+                <p role="status" className="w-full">
+                    {emailResult}
+                </p>
             </Group>
 
             <Group title={t('Tools')}>

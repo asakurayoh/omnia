@@ -1,5 +1,6 @@
 mod email_changes;
 mod from_site;
+mod invitations;
 mod previews;
 mod sign_in_code;
 mod space_deletion;
@@ -9,11 +10,13 @@ pub use email_changes::{
     ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone,
 };
 pub use from_site::FromSite;
+pub use invitations::{FirstManagerInvitation, SpaceInvitation};
 pub use previews::Preview;
 pub use sign_in_code::SignInCode;
 pub use space_deletion::{SpaceDeleted, SpaceRestored};
 pub use test_email::TestEmail;
 
+use crate::models::Role;
 use crate::support::dates;
 use crate::support::locale::Locale;
 
@@ -47,5 +50,22 @@ pub fn previews() -> Vec<Preview> {
             Ok(SpaceDeleted::new("Roy", date))
         }),
         Preview::new(|| Ok(SpaceRestored::new("Roy", "https://example.com/roy", false))),
+        Preview::new(|| {
+            Ok(SpaceInvitation::new(
+                "Famille",
+                "https://example.com/famille",
+                "Ann Roy",
+                Role::Member,
+                "https://example.com/invitation?token=K7MXR4",
+            ))
+        }),
+        Preview::new(|| {
+            Ok(FirstManagerInvitation::new(
+                "Famille",
+                "https://example.com/famille",
+                "Ann Roy",
+                "https://example.com/invitation?token=K7MXR4",
+            ))
+        }),
     ]
 }

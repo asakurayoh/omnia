@@ -9,7 +9,8 @@ use crate::actions::{journal, memberships};
 use crate::mail::{FromSite, SpaceDeleted, SpaceRestored};
 use crate::models::{Installation, Space, SpaceState, User};
 use crate::spaces;
-use crate::support::{addresses, dates};
+use crate::support::addresses::site_url;
+use crate::support::dates;
 
 /// The name typed isn't the name of the space.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +69,7 @@ pub async fn restore(by: &User, space: &Space) -> laravel::Result<bool> {
             }
 
             update!(space { erase_at: None }).await?;
-            let url = addresses::of_space(&space);
+            let url = site_url(&format!("/{}", space.address));
             let is_closed = space.state == SpaceState::Closed;
             for manager in memberships::managers(&space).await? {
                 mail::to(&manager)

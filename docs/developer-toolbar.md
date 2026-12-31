@@ -15,6 +15,8 @@ exists only when `APP_ENV` is `local`.
 | Open a space | Lists every space, except those being deleted. One that the user isn't a member of answers 404, as for anyone |
 | Make the 30 days pass | For each space [being deleted](spaces.md#delete-a-space), erases it at once, as the daily task would |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
+| Open the latest link received | Opens the latest link with a token, such as an invitation or a confirmation, found in the 20 latest emails of Mailpit |
+| Make the latest invitation expire | Ends the validity of the latest [invitation](spaces.md#invite-people) that still works, whatever its space |
 | Logs | Shows the 100 latest entries, with a lowest level and a search. Press an entry for its details |
 | Demo data | Erases everything, then creates the [demo data](#demo-data) |
 | Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |
@@ -37,6 +39,9 @@ Laravel's own error page, which shows the details of a failure, doesn't have the
 | `sam@example.com` | | Manager | Reader |
 | `lou@example.com` | | Member | |
 | `kim@example.com` | | | Manager |
+
+Two invitations to `/famille`, as a reader, also wait: `alex@example.com`, and `max@example.com`, which expired. No email
+was sent for them: use "Send again" to get a link.
 
 The main site is in French. This command gives the same data, but keeps the uploaded files:
 

@@ -1,9 +1,10 @@
-use app::actions::memberships;
-use app::mail::{FromSite, SpaceDeleted, SpaceRestored};
+use app::actions::memberships::{self, invitations};
+use app::mail::{FromSite, SpaceDeleted, SpaceInvitation, SpaceRestored};
 use app::models::{JournalEntry, Role, Space, SpaceState, User};
 use app::support::dates;
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, rebuild_database};
+use app::support::tokens;
+use app::testing::{create_committing, install, journal, rebuild_database};
 use laravel::mail;
 use laravel::model::create;
 use laravel::time::Timestamp;
@@ -21,11 +22,7 @@ fn deletion(space: &Space) -> String {
 }
 
 async fn actions(space: &Space) -> laravel::Result<Vec<String>> {
-    let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::id).get().await })
-        .await?;
-
-    Ok(entries.into_iter().map(|entry| entry.action).collect())
+    Ok(journal(space).await?.into_iter().map(|(_, action, _)| action).collect())
 }
 
 #[laravel::test]
@@ -112,7 +109,14 @@ async fn a_space_being_deleted_keeps_its_address_and_refuses_changes(app: Applic
     let ann = install(Locale::En).await?;
     let family = create!(Space::factory().being_deleted() { name: "Famille", address: "famille" }).await?;
     let page = format!("/admin/spaces/{}", family.id);
-    let form = |address| [("name", "Tribu"), ("address", address), ("language", "en")];
+    let form = |address| {
+        [
+            ("name", "Tribu"),
+            ("address", address),
+            ("language", "en"),
+            ("manager_email", "lou@example.com"),
+        ]
+    };
 
     app.post("/admin/spaces")
         .acting_as(&ann)
@@ -136,6 +140,44 @@ async fn a_space_being_deleted_keeps_its_address_and_refuses_changes(app: Applic
 
     let family = Space::find_or_fail(family.id).await?;
     assert_eq!((family.name.as_str(), family.state), ("Famille", SpaceState::Open));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_invitations_of_a_space_being_deleted_wait_for_its_restoration(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let ann = install(Locale::En).await?;
+    let family = create!(Space::factory() { name: "Famille" }).await?;
+    let sam = member(&family, Role::Manager).await?;
+    let invite = async |email| invitations::invite(&sam, &family, email, Role::Reader).await;
+    let invitation = invite("lou@example.com").await?.unwrap();
+    let url = mail.queued::<FromSite<SpaceInvitation>>()[0]
+        .mailable()
+        .email
+        .url
+        .clone();
+    let hash = tokens::hash(url.split_once("token=").unwrap().1);
+    let lou = create!(User::factory() { email: "lou@example.com" }).await?;
+    app.post(deletion(&family))
+        .acting_as(&ann)
+        .form([("name", "Famille")])
+        .await;
+
+    assert!(invitations::find(&hash).await?.is_none());
+    assert!(invitations::accept(&lou, &hash).await?.is_err());
+    assert!(invite("kim@example.com").await.is_err());
+    // A job that was waiting for its turn...
+    invitations::send(invitation.id).await?;
+    mail.assert_queued_times::<FromSite<SpaceInvitation>>(1);
+    app.post(format!("/admin/spaces/{}/manager", family.id))
+        .acting_as(&ann)
+        .form([("email", "kim@example.com")])
+        .await
+        .assert_not_found();
+
+    app.delete(deletion(&family)).acting_as(&ann).await;
+    assert!(invitations::accept(&lou, &hash).await?.is_ok());
 
     Ok(())
 }

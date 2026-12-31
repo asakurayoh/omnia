@@ -1,6 +1,8 @@
 pub mod database;
 pub mod demo_data;
+pub mod email_link;
 pub mod interface;
+pub mod invitation;
 pub mod logs;
 pub mod mail;
 pub mod session;

@@ -71,6 +71,20 @@ export async function setupToken(replace: boolean): Promise<string> {
     return ((await response.json()) as { token: string }).token;
 }
 
+/** The latest link of this site received by email, or `null` when no recent email has one. */
+export async function latestLink(): Promise<string | null> {
+    const response = await send('GET', 'email-link');
+
+    return ((await response.json()) as { url: string | null }).url;
+}
+
+/** Makes the latest invitation expire: gives its address, or `null` when none waits. */
+export async function expireInvitation(): Promise<string | null> {
+    const response = await send('DELETE', 'invitation');
+
+    return ((await response.json()) as { email: string | null }).email;
+}
+
 export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
 /** Make the 30 days of a space being deleted pass: its data is erased. */
 export const eraseSpace = (id: string) => send('POST', 'space-erasure', { space_id: id });

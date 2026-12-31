@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use app::actions::memberships;
+use app::actions::memberships::{self, invitations};
 use app::jobs::of_space;
 use app::models::{JournalEntry, Role, Space, User};
 use app::spaces;
@@ -38,6 +38,7 @@ fn app_with(database: &'static str) -> Application {
 /// A new table of spaces needs a row here: `nothing_of_an_erased_space_remains` fails without it.
 async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
     memberships::add(user, space, Role::Manager).await?;
+    invitations::prepare_first_manager(user, space, "lou@example.com").await?;
 
     space
         .run(async {

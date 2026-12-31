@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use laravel::db::Builder;
 use laravel::model::{Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
@@ -37,6 +38,11 @@ pub enum SpaceState {
 impl Space {
     pub const TIME_TO_RESTORE: Duration = Duration::from_secs(30 * 24 * 3600);
 
+    /// The spaces that can be opened or changed: one being deleted can only be restored.
+    pub fn not_deleted() -> Builder<Self> {
+        Self::query().filter(Self::erase_at.is_null())
+    }
+
     pub fn is_being_deleted(&self) -> bool {
         self.erase_at.is_some()
     }
@@ -56,10 +62,7 @@ impl Tenantable for Space {
     /// A closed space too: `enter_space` tells its members that it is closed. Not a space being deleted, which nobody
     /// may open.
     async fn find_by_path(address: &str) -> laravel::Result<Option<Self>> {
-        Space::query()
-            .filter(Space::address.eq(address) & Space::erase_at.is_null())
-            .first()
-            .await
+        Space::not_deleted().filter(Space::address.eq(address)).first().await
     }
 }
 

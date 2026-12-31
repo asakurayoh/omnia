@@ -19,6 +19,10 @@ interface Props {
         state: 'open' | 'closed';
         /** The day its data will be erased, when it is being deleted. */
         eraseOn: string | null;
+        managers: string[];
+        members: number;
+        /** The one of the first manager, until there is one. */
+        invitation: { email: string; expired: boolean } | null;
         links: { edit: string };
     }[];
 }
@@ -28,6 +32,14 @@ export default function Index({ spaces }: Props) {
     const { adminNewSpace } = useAddresses();
     const languages = { fr: t('French'), en: t('English') };
     const states = { open: t('Open'), closed: t('Closed') };
+
+    const invited = (invitation: Props['spaces'][number]['invitation']) => {
+        if (!invitation) return t('Nobody invited');
+
+        return invitation.expired
+            ? t('The invitation of :email expired', { email: invitation.email })
+            : t(':email was invited', { email: invitation.email });
+    };
 
     const create = (
         <Button asChild>
@@ -57,30 +69,34 @@ export default function Index({ spaces }: Props) {
             <PageHeader title={t('Spaces')} count={spaces.length} action={create} />
             <Table
                 label={t('Spaces')}
-                columns={[t('Name'), t('Address'), t('Language'), t('Status')]}
-                rows={spaces.map(({ id, name, address, language, state, eraseOn, links }) => ({
-                    key: id,
-                    cells: [
-                        <Link
-                            href={links.edit}
-                            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 max-lg:text-right lg:min-h-0"
-                        >
-                            {name}
-                        </Link>,
-                        `/${address}`,
-                        languages[language],
-                        eraseOn ? (
-                            <div className="flex flex-col items-end gap-1 lg:items-start">
-                                <Badge>{t('Being deleted')}</Badge>
-                                <span className="text-right text-muted-foreground lg:text-left">
-                                    {t('Its data will be erased on :date', { date: eraseOn })}
-                                </span>
-                            </div>
-                        ) : (
-                            <Badge>{states[state]}</Badge>
-                        ),
-                    ],
-                }))}
+                columns={[t('Name'), t('Address'), t('Language'), t('Managers'), t('Members'), t('Status')]}
+                rows={spaces.map(
+                    ({ id, name, address, language, managers, members, invitation, state, eraseOn, links }) => ({
+                        key: id,
+                        cells: [
+                            <Link
+                                href={links.edit}
+                                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 max-lg:text-right lg:min-h-0"
+                            >
+                                {name}
+                            </Link>,
+                            `/${address}`,
+                            languages[language],
+                            managers.length > 0 ? managers.join(', ') : invited(invitation),
+                            members,
+                            eraseOn ? (
+                                <div className="flex flex-col items-end gap-1 lg:items-start">
+                                    <Badge>{t('Being deleted')}</Badge>
+                                    <span className="text-right text-muted-foreground lg:text-left">
+                                        {t('Its data will be erased on :date', { date: eraseOn })}
+                                    </span>
+                                </div>
+                            ) : (
+                                <Badge>{states[state]}</Badge>
+                            ),
+                        ],
+                    }),
+                )}
             />
         </div>
     );

@@ -3,20 +3,26 @@ use laravel::http::MiddlewareGroup;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use tenancy::http::IdentifyTenantByPath;
+use tenancy::prelude::*;
 
+use crate::http::handlers::admin::first_manager::FirstManager;
 use crate::http::handlers::admin::installation::InstallationForm;
 use crate::http::handlers::admin::space_deletion::Confirmation;
 use crate::http::handlers::admin::spaces::SpaceForm;
 use crate::http::handlers::email_links::{FollowLink, Link};
+use crate::http::handlers::members::{MemberParams, NewRole};
+use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
 use crate::http::handlers::{
-    admin, email_changes, email_confirmations, email_restorations, home, other_sessions, profile, setup, sign_in,
-    sign_in_code, sign_out, spaces,
+    admin, departure, email_changes, email_confirmations, email_restorations, home, invitation, invitation_session,
+    members, other_sessions, profile, setup, sign_in, sign_in_code, sign_out, space_invitations, spaces,
 };
-use crate::http::middleware::{enter_space, in_current_language, only_superadmins};
+use crate::http::middleware::{enter_space, in_current_language, only_managers, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
-    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACES,
-    Address, CONFIRM_EMAIL, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, UNDO_EMAIL,
+    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
+    ADMIN_SPACE_MANAGER, ADMIN_SPACES, Address, CONFIRM_EMAIL, INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER,
+    MEMBERS, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION,
+    SPACE_INVITATIONS, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -110,6 +116,11 @@ pub fn routes(route: &mut Router) {
             );
         });
 
+    route.get(INVITATION, invitation::show);
+    route.post(INVITATION, invitation::store);
+    route.post(INVITATION_SESSION, invitation_session::store);
+    route.delete(INVITATION_SESSION, invitation_session::destroy);
+
     route
         .middleware((
             Authenticate,
@@ -119,14 +130,68 @@ pub fn routes(route: &mut Router) {
         .group(administration);
 
     // `{tenant}` is the address of a space. Every page of a space goes in this group, which opens it...
-    route
-        .prefix("/{tenant}")
-        .middleware(inside_space(addresses::SPACES))
-        .group(|route| {
-            route.get("/", spaces::show);
-        });
+    route.middleware(inside_space(addresses::SPACES)).group(|route| {
+        route.get("/{tenant}", spaces::show);
+
+        route.get(LEAVE_SPACE.en, departure::create);
+        route.get(
+            LEAVE_SPACE.fr,
+            async |user: Authenticated<User>, space: Current<Space>| departure::create(user, space).await,
+        );
+        route.post(LEAVE_SPACE.en, departure::store);
+        route.post(
+            LEAVE_SPACE.fr,
+            async |user: Authenticated<User>, space: Current<Space>| departure::store(user, space).await,
+        );
+
+        route.middleware(only_managers).group(management);
+    });
 
     route.fallback(async || laravel::abort(404));
+}
+
+/// The pages of a space for its managers.
+fn management(route: &mut Router) {
+    route.get(MEMBERS.en, members::index);
+    route.get(MEMBERS.fr, async |user: Authenticated<User>, space: Current<Space>| {
+        members::index(user, space).await
+    });
+    route.put(MEMBER.en, members::update);
+    route.put(
+        MEMBER.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<MemberParams>, form: Valid<NewRole>| {
+            members::update(user, space, params, form).await
+        },
+    );
+    route.delete(MEMBER.en, members::destroy);
+    route.delete(
+        MEMBER.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<MemberParams>| {
+            members::destroy(user, space, params).await
+        },
+    );
+
+    route.post(SPACE_INVITATIONS.en, space_invitations::store);
+    route.post(
+        SPACE_INVITATIONS.fr,
+        async |user: Authenticated<User>, space: Current<Space>, form: Valid<NewInvitation>| {
+            space_invitations::store(user, space, form).await
+        },
+    );
+    route.put(SPACE_INVITATION.en, space_invitations::update);
+    route.put(
+        SPACE_INVITATION.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<InvitationParams>| {
+            space_invitations::update(user, space, params).await
+        },
+    );
+    route.delete(SPACE_INVITATION.en, space_invitations::destroy);
+    route.delete(
+        SPACE_INVITATION.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<InvitationParams>| {
+            space_invitations::destroy(user, space, params).await
+        },
+    );
 }
 
 fn administration(route: &mut Router) {
@@ -173,6 +238,24 @@ fn administration(route: &mut Router) {
     route.delete(
         ADMIN_SPACE_DELETION.fr,
         async |user: Authenticated<User>, space: Space| admin::space_deletion::destroy(user, space).await,
+    );
+
+    route.post(ADMIN_SPACE_MANAGER.en, admin::first_manager::store);
+    route.post(
+        ADMIN_SPACE_MANAGER.fr,
+        async |user: Authenticated<User>, space: Space, form: Valid<FirstManager>| {
+            admin::first_manager::store(user, space, form).await
+        },
+    );
+    route.put(ADMIN_SPACE_MANAGER.en, admin::first_manager::update);
+    route.put(
+        ADMIN_SPACE_MANAGER.fr,
+        async |user: Authenticated<User>, space: Space| admin::first_manager::update(user, space).await,
+    );
+    route.delete(ADMIN_SPACE_MANAGER.en, admin::first_manager::destroy);
+    route.delete(
+        ADMIN_SPACE_MANAGER.fr,
+        async |user: Authenticated<User>, space: Space| admin::first_manager::destroy(user, space).await,
     );
 
     route.get(ADMIN_INSTALLATION.en, admin::installation::edit);

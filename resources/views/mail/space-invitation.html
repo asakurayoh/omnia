@@ -1,0 +1,17 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Join “:space”", space=space) }}</h1>
+    {% if role == "manager" %}
+        <p>{{ __(":inviter invites you to the space “:space”, as a manager. You will see everything in it, and manage its settings and its members.", inviter=inviter, space=space) }}</p>
+    {% elif role == "member" %}
+        <p>{{ __(":inviter invites you to the space “:space”, as a member. You will see everything in it, and take care of its items.", inviter=inviter, space=space) }}</p>
+    {% else %}
+        <p>{{ __(":inviter invites you to the space “:space”, as a reader. You will see everything in it.", inviter=inviter, space=space) }}</p>
+    {% endif %}
+    {{ mail.button(__("Accept the invitation"), url) }}
+    <p>{{ __("This link works once, for 7 days.") }}</p>
+    <p>{{ __("You will then find the space at this address: :url", url=space_url) }}</p>
+    <p>{{ __("Omnia has no password: to sign in, enter your email, then the code that you receive.") }}</p>
+{% endblock %}

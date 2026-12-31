@@ -2,13 +2,20 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains who can open a space, how superadmins manage them, how their data stays apart, and how to run the
-database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+This page explains who can open a space, how people join and leave it, how superadmins manage the spaces, how their
+data stays apart, and how to run the database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
-People open a space only if they are members of it, with a role: `manager`, `member` or `reader`. The
-[roles](../src/models/membership.rs) don't limit anything yet.
+People open a space only if they are members of it, with a [role](../src/models/membership.rs):
+
+| | Reader | Member | Manager |
+| --- | --- | --- | --- |
+| See the whole space | Yes | Yes | Yes |
+| Manage the items, once there are some | | Yes | Yes |
+| Invite people and manage the members | | | Yes |
+
+A page of a space that the role doesn't allow answers 403. Who can open the space at all:
 
 | Person | Open space | Closed space, or no space at this address |
 | --- | --- | --- |
@@ -20,13 +27,54 @@ A space that is [being deleted](#delete-a-space) answers like an address without
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
-There is no page to add members yet: the [demo data](developer-toolbar.md#demo-data) comes with some.
+## Invite people
+
+A manager opens **Members** in the menu, then gives an email and a role. The person gets an email, in the language of the
+space, with a link to accept.
+
+| Rule | Value |
+| --- | --- |
+| The link works for | 7 days, once |
+| Sending it again, or inviting the same address again | Replaces the link: the previous one stops working |
+| Sendings to an address | 5 an hour for a space |
+| Sendings from a space | 30 an hour |
+
+An expired invitation stays in the list, marked "Expired", until someone sends it again or cancels it. Someone who is
+already a member can't be invited.
+
+What the link shows depends on who opens it. Opening it changes nothing by itself, because some email programs open links
+to check them.
+
+| Person | What they do |
+| --- | --- |
+| Has no account | Gives their name. This creates the account and signs them in |
+| Has an account, signed out | Signs in with a code first, then accepts. The link alone never opens an account, since it can be forwarded |
+| Signed in with the invited address | Accepts |
+| Signed in with another address | Signs out first |
+| Has an address that another account [just left](accounts.md#change-the-email) | Waits until that account can no longer take it back |
+
+While the space is closed, nothing is sent and nobody can accept. A link that hasn't expired works again once the space
+reopens.
+
+## Change a role, remove someone or leave
+
+In **Members**, a manager changes the role of a member or a reader, or removes them. Both apply at the person's next
+request. Nobody can remove a manager or give them another role yet, so a manager can't undo making someone a manager.
+Removing someone also cancels an invitation that still waits for their address.
+
+Anyone can leave, with **Leave the space** in the account menu, except the last manager. This holds even if two managers
+leave at the same time: each change to the members of a space waits for the previous one.
+
+A superadmin who isn't a member never appears in the list.
 
 ## Manage the spaces
 
-A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and restore spaces. There, a guest
-is sent to the sign-in page, and anyone else gets a 404.
+A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and
+restore spaces. There, a guest is sent to the sign-in page, and anyone else gets a 404.
 
+- **First manager:** creating a space asks for the email of its manager, who gets an invitation. Until someone accepts it,
+  the page of the space can send it again, cancel it, or invite someone else instead. Then only the managers invite. The
+  list shows the managers and the number of members, or the invitation that waits.
 - **Address:** 2 to 40 characters: lowercase letters without accents, digits and hyphens. A hyphen can't come first or
   last. It can't be the first word of a page of the main site, like `login`, nor start with a path of the server, like
   `build` or `up`. Two spaces can't have the same address, even when one is closed.
@@ -35,8 +83,9 @@ is sent to the sign-in page, and anyone else gets a 404.
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
 
-The journal of the space records when it is created, changed, closed, reopened, deleted or restored. The entry is written just after the
-change, with another connection. If that fails, the change stays without its entry, and the error is in the logs.
+The journal of the space records when it is created, changed, closed, reopened, deleted or restored, and every change to its
+members and its invitations. The entry is written just after the change, with another connection. If that fails, the
+change stays without its entry, and the error is in the logs.
 
 ## Delete a space
 
@@ -49,6 +98,7 @@ To delete a space, open it in **Administration** and type its name. It disappear
 | Its address | Still taken | Free |
 | In **Administration** | "Being deleted", with the date of the erasure. It can only be restored | Gone |
 | Its data and its members | Kept | Erased. The accounts remain |
+| Its invitations | Kept, but their links don't work and none is sent | Erased |
 | Its queued jobs | Dropped when their turn comes, even if the space is restored later | Erased |
 
 Its managers get an email when it is deleted, with the date, and another if it is restored. Restoring gives the space
@@ -85,6 +135,10 @@ so the application connects with an ordinary role, and refuses to open a space w
 | `db` | `bin/create-db-role` and one test (`DATABASE_ADMIN_URL`), `ddev psql` | Superuser: it sees the rows of every space |
 
 `bin/create-db-role` creates the `omnia` role. DDEV runs it at each start, and CI before the checks.
+
+The memberships and the invitations are read outside a space, so PostgreSQL doesn't protect them. Only
+[`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` module use these tables, always for a
+given space or user.
 
 ## Database commands
 
