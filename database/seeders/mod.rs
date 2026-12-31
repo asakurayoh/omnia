@@ -1,7 +1,8 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::{Language, Space, User};
+use crate::models::{Space, User};
+use crate::support::locale::Locale;
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -16,13 +17,13 @@ pub async fn database() -> laravel::Result<()> {
     create!(Space {
         address: "famille",
         name: "Famille",
-        language: Language::Fr
+        language: Locale::Fr
     })
     .await?;
     create!(Space {
         address: "club",
         name: "Club",
-        language: Language::En
+        language: Locale::En
     })
     .await?;
 

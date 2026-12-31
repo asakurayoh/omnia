@@ -5,6 +5,8 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use tenancy::Tenantable;
 
+use crate::support::locale::Locale;
+
 /// A family, a club or anyone else whose data stays apart from everyone else's.
 ///
 /// Its `id` is written in every row of the space, so it never changes. Its `address` may.
@@ -13,18 +15,11 @@ pub struct Space {
     pub id: Ulid,
     pub address: String,
     pub name: String,
-    pub language: Language,
+    pub language: Locale,
     #[default]
     pub state: SpaceState,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
-#[serde(rename_all = "snake_case")]
-pub enum Language {
-    Fr,
-    En,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
@@ -82,7 +77,7 @@ impl SpaceFactory {
         create!(Space {
             address: str::ulid().to_string(),
             name: fake.company(),
-            language: Language::Fr,
+            language: Locale::Fr,
         })
     }
 

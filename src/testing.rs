@@ -35,7 +35,8 @@ pub async fn rebuild_database(app: &Application) {
         .assert_successful();
 }
 
-fn configure_without_database() -> ApplicationBuilder {
+/// For the tests that change `APP_ENV`: the database is only refreshed in the `testing` environment.
+pub fn configure_without_database() -> ApplicationBuilder {
     crate::configure().for_testing(env!("CARGO_MANIFEST_DIR")).with_envs([
         ("APP_ENV", "testing"),
         ("APP_DEBUG", "true"),

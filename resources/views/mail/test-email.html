@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Emails work") }}</h1>
+    <p>{{ __("Hello :recipient,", recipient=recipient) }}</p>
+    <p>{{ __("If you can read this, Omnia can send emails.") }}</p>
+
+    {{ mail.button(__("Open Omnia"), app_url) }}
+{% endblock %}
