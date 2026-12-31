@@ -1,6 +1,8 @@
 //! Who belongs to a space. PostgreSQL doesn't protect this shared table, nor the invitations, so nothing else reads or
 //! writes them, and every function asks for a space or a user.
 
+pub mod invitations;
+
 use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;

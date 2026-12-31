@@ -13,6 +13,9 @@ pub struct Address {
     pub fr: &'static str,
 }
 
+/// The page of the links that invite someone to a space. Both languages have the same word.
+pub const INVITATION: &str = "/invitation";
+
 pub const SIGN_IN: Address = Address {
     en: "/login",
     fr: "/connexion",
@@ -99,11 +102,9 @@ impl Address {
         }
     }
 
-    /// The whole address, for an email. Its host comes from the configuration: the request's could be forged.
+    /// The whole address, for an email.
     pub fn url(&self, language: Locale) -> String {
-        let site = &laravel::config().app.url;
-
-        format!("{}{}", site.trim_end_matches('/'), self.path_in(language))
+        site_url(self.path_in(language))
     }
 
     /// The path in the language of the request, with the values of its parameters.
@@ -119,6 +120,13 @@ impl Address {
             .collect::<Vec<_>>()
             .join("/")
     }
+}
+
+/// The whole address of a path, for an email. Its host comes from the configuration: the request's could be forged.
+pub fn site_url(path: &str) -> String {
+    let site = &laravel::config().app.url;
+
+    format!("{}{path}", site.trim_end_matches('/'))
 }
 
 /// The addresses that the pages link to.

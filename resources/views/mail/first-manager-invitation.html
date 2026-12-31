@@ -1,0 +1,16 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Take charge of “:space”", space=space) }}</h1>
+    <p>{{ __(":inviter created the space “:space” and invites you to be its manager. You will see everything in it, and manage its settings and its members.", inviter=inviter, space=space) }}</p>
+    {{ mail.button(__("Accept the invitation"), url) }}
+    <p>{{ __("This link works once, for 7 days.") }}</p>
+    <h2>{{ __("Your first steps") }}</h2>
+    <ol>
+        <li>{{ __("Accept the invitation. If you have no account yet, also give your name.") }}</li>
+        <li>{{ __("Open the space at this address, and keep it: :url", url=space_url) }}</li>
+        <li>{{ __("In “Members”, invite the people who will use the space with you.") }}</li>
+    </ol>
+    <p>{{ __("Omnia has no password: to sign in, enter your email, then the code that you receive.") }}</p>
+{% endblock %}
