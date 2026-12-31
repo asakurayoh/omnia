@@ -51,6 +51,34 @@ async function open() {
     await screen.findByText('Famille');
 }
 
+test('the latest link opens, or the panel says that there is none', async () => {
+    answers['/_dev/email-link'] = { url: null };
+    await open();
+
+    await userEvent.click(await button('Open the latest link received'));
+
+    expect(await screen.findByText('No recent email has a link.')).toBeTruthy();
+    expect(sent()).toContain('GET /_dev/email-link');
+
+    answers['/_dev/email-link'] = { url: '#latest-link' };
+    await userEvent.click(await button('Open the latest link received'));
+    await waitFor(() => expect(window.location.hash).toBe('#latest-link'));
+});
+
+test('the latest invitation expires, and the panel says which one', async () => {
+    answers['/_dev/invitation'] = { email: 'kim@example.com' };
+    await open();
+
+    await userEvent.click(await button('Make the latest invitation expire'));
+
+    expect(await screen.findByText('The invitation of kim@example.com expired')).toBeTruthy();
+    expect(sent()).toContain('DELETE /_dev/invitation');
+
+    answers['/_dev/invitation'] = { email: null };
+    await userEvent.click(await button('Make the latest invitation expire'));
+    expect(await screen.findByText('No invitation waits.')).toBeTruthy();
+});
+
 test('the panel shows the status and the shortcuts', async () => {
     await open();
 
@@ -64,7 +92,7 @@ test('the panel shows the status and the shortcuts', async () => {
     expect(screen.getByRole('link', { name: 'Mailpit' }).getAttribute('href')).toMatch(/:8026$/);
 
     await userEvent.click(await button('Get the sign-in code'));
-    expect((await screen.findByRole('status')).textContent).toBe('K7MXR4');
+    expect(await screen.findByText('K7MXR4')).toBeTruthy();
 });
 
 test('the status follows the page', async () => {

@@ -120,6 +120,23 @@ pub async fn cancel(by: &User, space: &Space, id: Ulid) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Make the latest invitation of the installation expire, and return its address. Only the development tools call it.
+pub async fn expire_latest() -> laravel::Result<Option<String>> {
+    let now = laravel::now().timestamp();
+    let latest = Invitation::query()
+        .filter(Invitation::closed_at.is_null() & Invitation::expires_at.gt(now))
+        .latest(Invitation::created_at)
+        .order_by(Invitation::id.desc())
+        .first()
+        .await?;
+    let Some(mut invitation) = latest else {
+        return Ok(None);
+    };
+    update!(invitation { expires_at: now }).await?;
+
+    Ok(Some(invitation.email))
+}
+
 /// Record the invitation of the first manager of a new space, in the transaction that creates it. Once it is committed,
 /// call `announce`.
 pub async fn prepare_first_manager(by: &User, space: &Space, email: &str) -> laravel::Result<Invitation> {
