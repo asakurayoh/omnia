@@ -29,8 +29,7 @@ async fn an_address_opens_its_space(app: Application) -> laravel::Result<()> {
         .assert_ok()
         .assert_see_html("Famille · Omnia</title>")
         .assert_inertia()
-        .component("Spaces/Show")
-        .equals("space.name", "Famille");
+        .component("Spaces/Show");
 
     Ok(())
 }
@@ -190,8 +189,7 @@ async fn a_space_keeps_its_data_when_its_address_changes() -> laravel::Result<()
             .acting_as(&ann)
             .await
             .assert_ok()
-            .assert_inertia()
-            .equals("space.name", "Famille");
+            .assert_see_html("Famille · Omnia</title>");
         let space = Space::find_or_fail(space.id).await?;
         assert_eq!(space.run(async { JournalEntry::query().count().await }).await?, 1);
 

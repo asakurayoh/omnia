@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
+import { focusContent } from '@/lib/focus';
 import { type Role, roleNames } from '@/lib/roles';
 
 interface Member {
@@ -94,11 +95,6 @@ Members.layout = (page: ReactElement) => <SpaceLayout>{page}</SpaceLayout>;
 
 function Actions({ children }: { children: ReactNode }) {
     return <div className="flex flex-wrap gap-2 max-lg:justify-end">{children}</div>;
-}
-
-/** The button that had the focus may be gone with its row. */
-function focusContent() {
-    document.querySelector('main')?.focus({ preventScroll: true });
 }
 
 function Invite({ action }: { action: string }) {

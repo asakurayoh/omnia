@@ -157,6 +157,40 @@ async fn one_can_sign_in_as_anyone() -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn one_can_change_their_own_role() -> laravel::Result<()> {
+    let app = local("test_toolbar_role");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let ann = install(Locale::En).await?;
+        let family = create!(Space::factory() { address: "famille" }).await?;
+        let club = create!(Space::factory() { address: "club" }).await?;
+        let (sam, lou) = (User::factory().create().await?, User::factory().create().await?);
+        for (user, space) in [(&sam, &family), (&sam, &club), (&lou, &family)] {
+            memberships::add(user, space, Role::Manager).await?;
+        }
+        let change = async |user: &User, address: &str| {
+            app.put("/_dev/role")
+                .acting_as(user)
+                .json(json!({ "address": address, "role": "reader" }))
+                .await
+        };
+
+        change(&sam, "famille").await.assert_status(204);
+        change(&ann, "famille").await.assert_not_found();
+        change(&sam, "unknown").await.assert_not_found();
+
+        assert_eq!(memberships::role(&sam, &family).await?, Some(Role::Reader));
+        assert_eq!(memberships::role(&sam, &club).await?, Some(Role::Manager));
+        assert_eq!(memberships::role(&lou, &family).await?, Some(Role::Manager));
+        assert_eq!(memberships::role(&ann, &family).await?, None);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
 async fn the_code_shown_signs_in() -> laravel::Result<()> {
     let app = local("test_toolbar_code");
 

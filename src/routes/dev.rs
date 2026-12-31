@@ -12,6 +12,7 @@ pub fn routes(route: &mut Router) {
     route.post("/_dev/setup-token", dev::setup_token::store);
     route.put("/_dev/setup-token", dev::setup_token::update);
     route.post("/_dev/session", dev::session::store);
+    route.put("/_dev/role", dev::role::update);
     route.post("/_dev/sign-in-code", dev::sign_in_code::store);
     route.get("/_dev/email-link", dev::email_link::show);
     route.delete("/_dev/invitation", dev::invitation::destroy);

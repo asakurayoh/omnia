@@ -2,8 +2,9 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains who can open a space, how people join and leave it, how superadmins manage and delete the spaces, how
-their data stays apart, and how to run the database commands. A server needs a scheduler to
+This page explains who can open a space, how people reach, join and leave it, how managers change its settings and read
+its journal, how superadmins manage and delete the spaces, how their data stays apart, and how to run the database
+commands. A server needs a scheduler to
 [erase the deleted spaces](#run-the-erasure). The rules to follow when you write code are in
 [AGENTS.md](../AGENTS.md#spaces).
 
@@ -16,6 +17,7 @@ People open a space only if they are members of it, with a [role](../src/models/
 | See the whole space | Yes | Yes | Yes |
 | Manage the items, once there are some | | Yes | Yes |
 | Invite people and manage the members | | | Yes |
+| Change the settings and read the journal | | | Yes |
 
 A page of a space that the role doesn't allow answers 403. Who can open the space at all:
 
@@ -28,6 +30,23 @@ A page of a space that the role doesn't allow answers 403. Who can open the spac
 A space that is [being deleted](#delete-a-space) answers like an address without a space, even to its members.
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
+
+## Reach a space
+
+After signing in, people go to the page that they asked for. Otherwise, the home page of the main site, `/`, depends on
+their spaces:
+
+| Person | Home page |
+| --- | --- |
+| Has a single space, which is open | That space opens at once |
+| Has several spaces, or a single one that is closed | The list of their spaces. A closed one is marked "Closed" and doesn't open |
+| Has no space | Says to ask a manager for an invitation |
+| Superadmin | The same list, even with a single space, and a link to **Administration** |
+
+The list never shows a space that the person doesn't belong to, nor one that is being deleted. With several spaces,
+**Change space** in the account menu leads back to it.
+
+The interface names the current space only in the tab of the browser and in its settings, or when leaving it.
 
 ## Invite people
 
@@ -69,6 +88,30 @@ leave at the same time: each change to the members of a space waits for the prev
 
 A superadmin who isn't a member never appears in the list.
 
+## Choose the language, on the first visit
+
+The superadmin who creates a space chooses its language. The first manager who opens its home page confirms that choice
+or changes it. This happens once for a space, and saving the settings counts as a confirmation. Members and readers never
+see this step.
+
+## Change the settings
+
+In **Settings**, a manager changes the name and the language of the space. The page shows the address, which only a
+superadmin can [change](#manage-the-spaces). After a change of language, the page opens again at its address in the new
+language.
+
+## Read the journal
+
+In **Journal**, a manager sees who did what in the space and when, the newest entry first, 25 a page. It names people as
+they were called at that time.
+
+It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members and
+its invitations. The entry is written just after the change, with another connection. If that fails, the change stays
+without its entry, and the error is in the logs.
+
+[`src/support/journal.rs`](../src/support/journal.rs) gives each action its title, and each detail its label. The page
+still shows an entry without them, with their codes.
+
 ## Manage the spaces
 
 A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and
@@ -84,10 +127,6 @@ restore spaces. There, a guest is sent to the sign-in page, and anyone else gets
 - **Change of language:** the pages of the space switch to it. Where an address has fixed words, they change too, and
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
-
-The journal of the space records when it is created, changed, closed, reopened, deleted or restored, and every change to its
-members and its invitations. The entry is written just after the change, with another connection. If that fails, the
-change stays without its entry, and the error is in the logs.
 
 ## Delete a space
 

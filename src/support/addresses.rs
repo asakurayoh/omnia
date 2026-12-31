@@ -96,6 +96,19 @@ pub const SPACE_INVITATION: Address = Address {
     en: "/{tenant}/members/invitations/{invitation}",
     fr: "/{tenant}/membres/invitations/{invitation}",
 };
+pub const SPACE_LANGUAGE: Address = Address {
+    en: "/{tenant}/language",
+    fr: "/{tenant}/langue",
+};
+pub const SPACE_SETTINGS: Address = Address {
+    en: "/{tenant}/settings",
+    fr: "/{tenant}/reglages",
+};
+/// Both languages have the same word, so it needs a single route.
+pub const SPACE_JOURNAL: Address = Address {
+    en: "/{tenant}/journal",
+    fr: "/{tenant}/journal",
+};
 pub const LEAVE_SPACE: Address = Address {
     en: "/{tenant}/leave",
     fr: "/{tenant}/quitter",
@@ -121,7 +134,15 @@ pub const MAIN_SITE: &[&Address] = &[
 ];
 
 /// The pages of a space, which start with `/{tenant}`.
-pub const SPACES: &[&Address] = &[&MEMBERS, &MEMBER, &SPACE_INVITATIONS, &SPACE_INVITATION, &LEAVE_SPACE];
+pub const SPACES: &[&Address] = &[
+    &MEMBERS,
+    &MEMBER,
+    &SPACE_INVITATIONS,
+    &SPACE_INVITATION,
+    &SPACE_LANGUAGE,
+    &SPACE_SETTINGS,
+    &LEAVE_SPACE,
+];
 
 impl Address {
     /// The path in the language of the request.

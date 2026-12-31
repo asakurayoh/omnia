@@ -8,6 +8,7 @@ use serde_json::json;
 
 use crate::actions;
 use crate::models::{EmailChange, User};
+use crate::rules;
 use crate::support::addresses::PROFILE;
 
 pub async fn show(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
@@ -28,11 +29,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, session: Session) ->
 #[laravel::input]
 #[validate(authenticated)]
 pub struct Profile {
-    #[validate(
-        required.message("Fill in this field."),
-        max_length(255).message("This text is too long."),
-        not_regex(r"\p{Cc}").message("This text must fit on one line.")
-    )]
+    #[validate(required.message("Fill in this field."), rules::OneLine)]
     name: String,
 }
 

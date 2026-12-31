@@ -72,7 +72,7 @@ pub async fn restore(by: &User, space: &Space) -> laravel::Result<bool> {
 
             spaces::name_in_jobs(&space);
             update!(space { erase_at: None }).await?;
-            let url = site_url(&format!("/{}", space.address));
+            let url = site_url(&space.path());
             let is_closed = space.state == SpaceState::Closed;
             for manager in memberships::managers(&space).await? {
                 mail::to(&manager)

@@ -190,7 +190,7 @@ pub async fn send(id: Ulid) -> laravel::Result<()> {
         })
         .await?;
         let url = site_url(&format!("{INVITATION}?token={token}"));
-        let space_url = site_url(&format!("/{}", space.address));
+        let space_url = site_url(&space.path());
         let inviter = inviter(&invitation, &installation).await?;
         let to = mail::to(&invitation.email).locale(space.language.code());
 

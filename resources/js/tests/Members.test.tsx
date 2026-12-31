@@ -16,10 +16,18 @@ const page = vi.hoisted(() => ({
         user: { name: 'Sam', superadmin: false },
         currentSpace: {
             role: 'manager',
-            links: { home: '/family', members: '/family/members' as string | null, leave: '/family/leave' },
+            links: {
+                home: '/family',
+                members: '/family/members' as string | null,
+                settings: '/family/settings' as string | null,
+                journal: '/family/journal' as string | null,
+                leave: '/family/leave',
+            },
         },
     },
 }));
+
+const managerLinks = { members: '/family/members', settings: '/family/settings', journal: '/family/journal' };
 
 const answers = vi.hoisted((): Record<string, Record<string, string>> => ({}));
 
@@ -38,7 +46,7 @@ afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     delete answers['/family/members/invitations'];
-    page.props.currentSpace.links.members = '/family/members';
+    Object.assign(page.props.currentSpace.links, managerLinks);
 });
 
 const member = (id: number, name: string, role: 'manager' | 'member' | 'reader', isYou = false) => ({
@@ -128,14 +136,20 @@ test('a refused invitation keeps the dialog open and says why', async () => {
     expect(screen.getByText('This person is already a member of the space.')).toBeTruthy();
 });
 
-test('the menu shows the members to managers only', () => {
+const menu = () =>
+    within(screen.getByRole('navigation'))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+
+test('the menu shows the pages of managers to them only', () => {
     render(<SpaceLayout>content</SpaceLayout>);
+    expect(menu()).toEqual(['Home page', 'Members', 'Settings', 'Journal']);
     expect(screen.getByRole('link', { name: 'Members' }).getAttribute('aria-current')).toBe('page');
 
     cleanup();
-    page.props.currentSpace.links.members = null;
+    Object.assign(page.props.currentSpace.links, { members: null, settings: null, journal: null });
     render(<SpaceLayout>content</SpaceLayout>);
-    expect(screen.queryByRole('link', { name: 'Members' })).toBeNull();
+    expect(menu()).toEqual(['Home page']);
 });
 
 test('the account menu leads to leaving the space', async () => {

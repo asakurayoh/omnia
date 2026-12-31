@@ -43,11 +43,7 @@ pub async fn create() -> Page {
 #[laravel::input]
 #[validate(authenticated, rules = first_manager)]
 pub struct SpaceForm {
-    #[validate(
-        required.message("Fill in this field."),
-        max_length(255).message("This text is too long."),
-        not_regex(r"\p{Cc}").message("This text must fit on one line.")
-    )]
+    #[validate(required.message("Fill in this field."), rules::OneLine)]
     name: String,
     #[transform(lowercase)]
     #[validate(

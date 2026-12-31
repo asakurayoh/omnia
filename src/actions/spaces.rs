@@ -1,4 +1,4 @@
-//! Creating and changing spaces, from the administration.
+//! Creating and changing spaces, from the administration or, for some choices, from the space itself.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -16,6 +16,16 @@ pub struct Choices {
     pub name: String,
     pub address: String,
     pub language: Locale,
+}
+
+impl Choices {
+    fn of(space: &Space) -> Self {
+        Self {
+            name: space.name.clone(),
+            address: space.address.clone(),
+            language: space.language,
+        }
+    }
 }
 
 /// Why a space can't have an address.
@@ -64,15 +74,50 @@ pub async fn change(by: &User, space: &Space, choices: Choices) -> laravel::Resu
     if choices.address != space.address && is_reserved(&choices.address) {
         return Ok(Err(Refused::Reserved));
     }
-    let Choices {
-        name,
-        address,
-        language,
-    } = choices;
 
-    let changed = db::connection("postgres")?
+    let changed = save(by, space, |space| (choices, space.language_confirmed)).await;
+
+    Ok(unless_taken(changed)?.ok_or(Refused::Taken))
+}
+
+/// Change what the managers may. This confirms the language too, since the form shows it.
+pub async fn adjust(by: &User, space: &Space, name: String, language: Locale) -> laravel::Result<()> {
+    save(by, space, |space| {
+        let choices = Choices {
+            name,
+            language,
+            ..Choices::of(space)
+        };
+
+        (choices, true)
+    })
+    .await
+}
+
+/// Choose the language, unless another manager just did.
+pub async fn confirm_language(by: &User, space: &Space, language: Locale) -> laravel::Result<()> {
+    save(by, space, |space| {
+        let mut choices = Choices::of(space);
+        if !space.language_confirmed {
+            choices.language = language;
+        }
+
+        (choices, true)
+    })
+    .await
+}
+
+/// Save what `choose` makes of the space as it is at that moment, and whether its language is confirmed.
+async fn save(by: &User, space: &Space, choose: impl FnOnce(&Space) -> (Choices, bool)) -> laravel::Result<()> {
+    let details = db::connection("postgres")?
         .transaction(async |_| {
             let mut space = Space::not_deleted().lock_for_update().find_or_fail(space.id).await?;
+            let (choices, language_confirmed) = choose(&space);
+            let Choices {
+                name,
+                address,
+                language,
+            } = choices;
             let details = changes([
                 ("name", json!(space.name), json!(name)),
                 ("address", json!(space.address), json!(address)),
@@ -81,21 +126,19 @@ pub async fn change(by: &User, space: &Space, choices: Choices) -> laravel::Resu
             update!(space {
                 name: name,
                 address: address,
-                language: language
+                language: language,
+                language_confirmed: language_confirmed
             })
             .await?;
 
             Ok(details)
         })
-        .await;
-    let Some(details) = unless_taken(changed)? else {
-        return Ok(Err(Refused::Taken));
-    };
+        .await?;
     if !details.is_empty() {
         journal::record(space, by, "space.changed", details.into()).await;
     }
 
-    Ok(Ok(()))
+    Ok(())
 }
 
 /// Close the space to its members. It keeps its data.
