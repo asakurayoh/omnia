@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/toaster';
+import { VisitBanner } from '@/components/visit-banner';
 import { Wordmark } from '@/components/wordmark';
 import { useBreakpointChange } from '@/hooks/use-breakpoint';
 import { useNavigation } from '@/hooks/use-navigation';
@@ -49,25 +50,29 @@ export function AppLayout({ menu, account, children }: Props) {
                 <AccountMenu account={account} />
             </aside>
 
-            <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-background px-4 lg:hidden">
-                <Wordmark />
-                <div className="flex gap-1">
-                    <Panel label={t('Menu')} icon={MenuIcon}>
-                        {(close) => <Navigation menu={menu} onNavigate={close} />}
-                    </Panel>
-                    <Panel label={t('Account')} title={account.name} icon={UserIcon}>
-                        {(close) => (
-                            <ul className="min-h-0 grow overflow-y-auto px-2.5 py-4">
-                                {account.links.map((link) => (
-                                    <li key={link.href}>
-                                        <NavigationLink link={link} onNavigate={close} />
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Panel>
-                </div>
-            </header>
+            {/* On a phone held sideways, only the banner of a visit stays, not the header. */}
+            <div className="sticky top-0 z-40 lg:ml-64 max-lg:not-focus-within:has-data-visit:[@media(max-height:30rem)]:-top-14">
+                <header className="flex h-14 items-center justify-between border-b bg-background px-4 lg:hidden">
+                    <Wordmark />
+                    <div className="flex gap-1">
+                        <Panel label={t('Menu')} icon={MenuIcon}>
+                            {(close) => <Navigation menu={menu} onNavigate={close} />}
+                        </Panel>
+                        <Panel label={t('Account')} title={account.name} icon={UserIcon}>
+                            {(close) => (
+                                <ul className="min-h-0 grow overflow-y-auto px-2.5 py-4">
+                                    {account.links.map((link) => (
+                                        <li key={link.href}>
+                                            <NavigationLink link={link} onNavigate={close} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </Panel>
+                    </div>
+                </header>
+                <VisitBanner />
+            </div>
 
             <div className="lg:pl-64">
                 <main id="content" tabIndex={-1} className="mx-auto max-w-[1120px] p-4 outline-none lg:p-8">

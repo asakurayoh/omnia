@@ -43,6 +43,7 @@ const entry = {
     who: 'Sam',
     what: 'Invitation envoyée',
     details: [{ label: 'Courriel', value: 'lou@example.com' }],
+    duringVisit: false,
     at: '2026-12-31T17:00:00Z',
 };
 const pages = { path: '/famille/journal', current: 2, last: 3 };
@@ -59,6 +60,14 @@ test('an entry tells who did what and when', () => {
     ]);
     expect(within(second).getByText('—')).toBeTruthy();
     expect(screen.queryByRole('navigation')).toBeNull();
+});
+
+test('an entry made during a visit is marked', () => {
+    render(<Journal entries={[{ ...entry, duringVisit: true }, entry]} pages={{ ...pages, last: 1 }} />);
+
+    const [, first, second] = screen.getAllByRole('row');
+    expect(within(first).getByText('Pendant une visite')).toBeTruthy();
+    expect(within(second).queryByText('Pendant une visite')).toBeNull();
 });
 
 test('the pager leads to the newer and older entries, then gives the focus to the content', async () => {

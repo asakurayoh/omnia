@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { type ReactElement, useRef, useState } from 'react';
 
 import { DialogButtons } from '@/components/dialog-buttons';
+import { EnterSpace } from '@/components/enter-space';
 import { PageHeader } from '@/components/page-header';
 import { type RequestToDecide, RequestsToDecide } from '@/components/requests-to-decide';
 import { DeleteSpace, RestoreSpace } from '@/components/space-deletion';
@@ -28,14 +29,20 @@ interface Props {
         invitation: { email: string; expiresAt: string; expired: boolean } | null;
         /** Those about its managers that wait for a superadmin. */
         requests: RequestToDecide[];
-        links: { edit: string; closure: string; deletion: string; manager: string };
+        links: { edit: string; closure: string; deletion: string; manager: string; visit: string };
     };
 }
 
 export default function Edit({ space }: Props) {
     const t = useTranslate();
     const { adminSpaces } = useAddresses();
-    const header = <PageHeader eyebrow={space.name} title={t('Change a space')} />;
+    const header = (
+        <PageHeader
+            eyebrow={space.name}
+            title={t('Change a space')}
+            action={!space.eraseOn && <EnterSpace name={space.name} visit={space.links.visit} />}
+        />
+    );
 
     if (space.eraseOn) {
         return (

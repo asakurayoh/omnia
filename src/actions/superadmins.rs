@@ -3,6 +3,8 @@
 use laravel::db;
 use laravel::model::update;
 
+use crate::actions::memberships::manager_requests;
+use crate::actions::visits::{self, End};
 use crate::models::User;
 
 pub async fn grant(email: &str) -> laravel::Result<User> {
@@ -12,11 +14,12 @@ pub async fn grant(email: &str) -> laravel::Result<User> {
     Ok(user)
 }
 
-/// Take the right away, unless nobody else has it.
+/// Take the right away, unless nobody else has it. This also ends their visit of a space, and the requests about
+/// managers that they made as a visitor.
 pub async fn revoke(email: &str) -> laravel::Result<User> {
     let mut user = account(email).await?;
 
-    db::connection("postgres")?
+    let (user, visit) = db::connection("postgres")?
         .transaction(async |_| {
             // Locked, so that two superadmins removed at the same time can't both be the one before last...
             let superadmins = User::query()
@@ -31,9 +34,17 @@ pub async fn revoke(email: &str) -> laravel::Result<User> {
 
             update!(user { superadmin: false }).await?;
 
-            Ok(user)
+            let visit = visits::take(&user).await?;
+
+            Ok((user, visit))
         })
-        .await
+        .await?;
+    if let Some(visit) = visit {
+        visits::record_end(&user, &visit, End::RightTakenAway).await?;
+    }
+    manager_requests::end_of_visitor(&user).await?;
+
+    Ok(user)
 }
 
 /// The account that a command names.

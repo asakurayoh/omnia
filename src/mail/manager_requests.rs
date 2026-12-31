@@ -50,7 +50,7 @@ impl ManagerAgreement {
     }
 }
 
-/// To the manager who asked.
+/// To the manager, or the visitor, who asked.
 #[derive(Mailable)]
 #[mail(subject = Self::subject)]
 pub struct ManagerRequestAnswered {

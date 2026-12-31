@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use app::actions::memberships::{self, invitations};
 use app::actions::space_deletion;
 use app::jobs::of_space;
-use app::models::{JournalEntry, ManagerChange, ManagerRequest, Role, Space, User};
+use app::models::{JournalEntry, ManagerChange, ManagerRequest, Role, Space, User, Visit};
 use app::spaces;
 use app::support::locale::Locale;
 use app::testing::{configure_committing, install, rebuild_database};
@@ -50,6 +50,13 @@ async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
         user_id: user.id,
         asker_id: user.id,
         change: ManagerChange::Removal,
+        expires_at: laravel::now().timestamp()
+    })
+    .await?;
+    // Not the same one for two spaces: a superadmin visits one at a time...
+    create!(Visit {
+        user_id: User::factory().superadmin().create().await?.id,
+        space_id: space.id,
         expires_at: laravel::now().timestamp()
     })
     .await?;

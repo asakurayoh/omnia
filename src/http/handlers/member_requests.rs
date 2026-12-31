@@ -1,4 +1,4 @@
-//! The request about a manager, for the manager who makes it: see `agreements` for the one it is about.
+//! The request about a manager, for the manager or the visitor who makes it: see `agreements` for the one it is about.
 
 use laravel::auth::Authenticated;
 use laravel::prelude::*;

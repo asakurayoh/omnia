@@ -90,6 +90,7 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                     "closure": format!("/admin/espaces/{}/fermeture", club.id),
                     "manager": format!("/admin/espaces/{}/responsable", club.id),
                     "deletion": format!("/admin/espaces/{}/suppression", club.id),
+                    "visit": format!("/admin/espaces/{}/visite", club.id),
                 },
             }),
         );

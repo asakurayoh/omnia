@@ -1,5 +1,6 @@
-//! Removing a manager, or giving them a lower role, with their agreement. After a refusal or 7 days without an answer, a
-//! superadmin decides. A request ends when either of the two is no longer a manager.
+//! Removing a manager, or giving them a lower role, with their agreement. After a refusal or 7 days without an answer,
+//! a superadmin decides. A request ends when either of the two is no longer a manager. The one of a superadmin who
+//! visits the space outlives the visit, but not their right.
 
 use std::time::Duration;
 
@@ -11,9 +12,9 @@ use laravel::str::Ulid;
 use serde_json::{Value, json};
 
 use super::{Changed, can_leave, give_role, locked, member, role, take_out};
-use crate::actions::journal;
+use crate::actions::{journal, visits};
 use crate::mail::{Answer, FromSite, ManagerAgreement, ManagerRequestAnswered, ManagerRequestDecided};
-use crate::models::{Installation, ManagerChange, ManagerRequest, Membership, Role, Space, User};
+use crate::models::{Installation, ManagerChange, ManagerRequest, Membership, Role, Space, SpaceState, User};
 use crate::spaces;
 use crate::support::addresses::{AGREEMENT, site_url};
 use crate::support::limits::{Limit, TooSoon, wait};
@@ -28,7 +29,7 @@ pub enum Refused {
     Gone,
     /// This person isn't a manager of the space, or no longer.
     NotManager,
-    /// The person who asks is no longer a manager.
+    /// The person who asks is no longer a manager, or their visit just ended.
     NotAllowed,
     /// One leaves the space instead.
     Yourself,
@@ -38,6 +39,8 @@ pub enum Refused {
     TooEarly,
     /// The person can no longer answer.
     TooLate,
+    /// The person couldn't open the space to answer.
+    SpaceClosed,
     TooSoon(TooSoon),
 }
 
@@ -47,12 +50,13 @@ impl Refused {
         match self {
             Self::Gone => lang::get!("This request no longer waits."),
             Self::NotManager => lang::get!("This person is no longer a manager."),
-            Self::NotAllowed => lang::get!("You are no longer a manager."),
+            Self::NotAllowed => lang::get!("You can no longer ask this."),
             Self::Yourself => lang::get!("You can't ask this about yourself. You can leave the space."),
             Self::AlreadyAsked => lang::get!("A request already waits for this person."),
             Self::LastManager => lang::get!("The space would have no manager left. Name another one first."),
             Self::TooEarly => lang::get!("This person can still answer."),
             Self::TooLate => lang::get!("An administrator of the site now decides."),
+            Self::SpaceClosed => lang::get!("The space is closed, so this person couldn't answer. Reopen it first."),
             Self::TooSoon(too_soon) => too_soon.explain(),
         }
     }
@@ -100,9 +104,16 @@ pub async fn ask(
     let installation = Installation::current().await?;
 
     let asked = locked(space, async |space| {
-        // They may have agreed to a change about themselves since the page was opened. As long as they are a manager, the
-        // space keeps one...
-        if role(by, &space).await? != Some(Role::Manager) {
+        // They may have agreed to a change about themselves since the page was opened...
+        let is_allowed = if visits::is_under_way() {
+            // Locked, so that the right can't be taken away before this request exists. The weaker lock lets another
+            // superadmin ask about this one meanwhile...
+            User::query().lock_for_no_key_update().find_or_fail(by.id).await?;
+            visits::is_visiting(by, &space).await?
+        } else {
+            role(by, &space).await? == Some(Role::Manager)
+        };
+        if !is_allowed {
             return Ok(Err(Refused::NotAllowed));
         }
         let Some(manager) = member(&space, member_id)
@@ -113,6 +124,13 @@ pub async fn ask(
         };
         if manager.user_id == by.id {
             return Ok(Err(Refused::Yourself));
+        }
+        // Only a visitor can ask these: a manager who asks is one more, and can't open a closed space...
+        if !can_leave(&manager.user, &space).await? {
+            return Ok(Err(Refused::LastManager));
+        }
+        if space.state == SpaceState::Closed {
+            return Ok(Err(Refused::SpaceClosed));
         }
         if about(&manager.user, &space).exists().await? {
             return Ok(Err(Refused::AlreadyAsked));
@@ -296,8 +314,13 @@ pub async fn expire_latest() -> laravel::Result<Option<String>> {
 /// Close the open requests about someone who stops being a manager, and those that they made: nobody else could cancel
 /// them. The space must be locked.
 pub(super) async fn end_for(user: &User, space: &Space) -> laravel::Result<Vec<ManagerRequest>> {
-    let found = with_people(open(space))
-        .filter(ManagerRequest::user_id.eq(user.id) | ManagerRequest::asker_id.eq(user.id))
+    let theirs = ManagerRequest::user_id.eq(user.id) | ManagerRequest::asker_id.eq(user.id);
+
+    close_all(open(space).filter(theirs)).await
+}
+
+async fn close_all(requests: Builder<ManagerRequest>) -> laravel::Result<Vec<ManagerRequest>> {
+    let found = with_people(requests)
         .order_by(ManagerRequest::created_at)
         .order_by(ManagerRequest::id)
         .get()
@@ -309,6 +332,31 @@ pub(super) async fn end_for(user: &User, space: &Space) -> laravel::Result<Vec<M
     }
 
     Ok(ended)
+}
+
+/// End the requests that someone made while visiting spaces, now that they are no longer a superadmin: nobody else
+/// could cancel them.
+pub async fn end_of_visitor(user: &User) -> laravel::Result<()> {
+    let ids = ManagerRequest::query()
+        .filter(ManagerRequest::asker_id.eq(user.id) & ManagerRequest::closed_at.is_null())
+        .pluck(ManagerRequest::space_id)
+        .await?;
+    // Those of a space being deleted stay, like all that it has. If it is restored, a superadmin decides in the end...
+    let spaces = Space::not_deleted().filter(Space::id.is_in(&ids)).get().await?;
+
+    for space in spaces {
+        let ended = locked(&space, async |space| {
+            if role(user, &space).await? == Some(Role::Manager) {
+                return Ok(Vec::new());
+            }
+
+            close_all(open(&space).filter(ManagerRequest::asker_id.eq(user.id))).await
+        })
+        .await?;
+        record_ended(&space, user, &ended).await;
+    }
+
+    Ok(())
 }
 
 pub(super) async fn record_ended(space: &Space, by: &User, ended: &[ManagerRequest]) {

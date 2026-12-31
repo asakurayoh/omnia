@@ -175,12 +175,12 @@ test('the account menu leads to leaving the space', async () => {
 });
 
 test('leaving asks to confirm, except for the last manager, who reads why they stay', () => {
-    render(<Leave name="Family" canLeave />);
+    render(<Leave name="Family" canLeave action="/family/leave" />);
     const leave = screen.getByRole<HTMLButtonElement>('button', { name: 'Leave the space' });
     expect(leave.form?.getAttribute('action')).toBe('/family/leave');
 
     cleanup();
-    render(<Leave name="Family" canLeave={false} />);
+    render(<Leave name="Family" canLeave={false} action="/family/leave" />);
     expect(screen.getByText(/only manager/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
 });

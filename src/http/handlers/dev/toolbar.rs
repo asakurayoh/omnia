@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 use tenancy::Tenantable;
 
-use crate::actions::{developer, memberships};
+use crate::actions::{developer, memberships, visits};
 use crate::models::{Installation, SignInRequest, Space, User};
 
 #[laravel::query]
@@ -17,9 +17,12 @@ pub async fn show(Query(page): Query<Page>, request: Request) -> laravel::Result
     let user: Option<User> = request.user().await?;
     let address = page.path.split('/').nth(1).unwrap_or_default();
     let space = Space::find_by_path(address).await?;
-    let role = match (&user, &space) {
-        (Some(user), Some(space)) => memberships::role(user, space).await?,
-        _ => None,
+    let (role, visiting) = match (&user, &space) {
+        (Some(user), Some(space)) => (
+            memberships::role(user, space).await?,
+            visits::is_visiting(user, space).await?,
+        ),
+        _ => (None, false),
     };
     let waits_for_code = SignInRequest::of(request.session()?)
         .await?
@@ -32,6 +35,7 @@ pub async fn show(Query(page): Query<Page>, request: Request) -> laravel::Result
         "user": user.map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
         "space": space.map(|space| space.name),
         "role": role,
+        "visiting": visiting,
         "installed": Installation::current().await?.is_installed(),
         "waitsForCode": waits_for_code,
         "database": developer::local_database(),

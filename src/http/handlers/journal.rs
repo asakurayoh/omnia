@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 use tenancy::prelude::*;
 
+use crate::actions::visits;
 use crate::models::{JournalEntry, Space};
 use crate::support::addresses::SPACE_JOURNAL;
 use crate::support::journal;
@@ -12,6 +13,7 @@ use crate::support::journal;
 const PER_PAGE: u64 = 25;
 
 pub async fn index(space: Current<Space>) -> laravel::Result<Response> {
+    visits::end_overdue(&space).await?;
     let path = SPACE_JOURNAL.in_space(&space);
     let entries = JournalEntry::query()
         .order_by(JournalEntry::position.desc())
@@ -40,6 +42,7 @@ fn for_page(entry: &JournalEntry) -> Value {
         "who": entry.user_name,
         "what": journal::title(&entry.action).unwrap_or_else(|| entry.action.clone()),
         "details": journal::details(&entry.details),
+        "duringVisit": entry.during_visit,
         "at": entry.created_at,
     })
 }

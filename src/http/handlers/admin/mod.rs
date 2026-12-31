@@ -4,6 +4,7 @@ pub mod manager_requests;
 pub mod space_closure;
 pub mod space_deletion;
 pub mod spaces;
+pub mod visit;
 
 use laravel::inertia;
 use laravel::prelude::*;

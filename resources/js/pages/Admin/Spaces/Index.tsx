@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { PlusIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
+import { EnterSpace } from '@/components/enter-space';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ interface Props {
         invitation: { email: string; expired: boolean } | null;
         /** Those about its managers that wait for a superadmin. */
         requests: unknown[];
-        links: { edit: string };
+        links: { edit: string; visit: string };
     }[];
 }
 
@@ -71,7 +72,15 @@ export default function Index({ spaces }: Props) {
             <PageHeader title={t('Spaces')} count={spaces.length} action={create} />
             <Table
                 label={t('Spaces')}
-                columns={[t('Name'), t('Address'), t('Language'), t('Managers'), t('Members'), t('Status')]}
+                columns={[
+                    t('Name'),
+                    t('Address'),
+                    t('Language'),
+                    t('Managers'),
+                    t('Members'),
+                    t('Status'),
+                    t('Actions'),
+                ]}
                 rows={spaces.map(
                     ({
                         id,
@@ -90,12 +99,12 @@ export default function Index({ spaces }: Props) {
                         cells: [
                             <Link
                                 href={links.edit}
-                                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 max-lg:text-right lg:min-h-0"
+                                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 max-lg:text-right lg:min-h-0 lg:min-w-18"
                             >
                                 {name}
                             </Link>,
                             `/${address}`,
-                            languages[language],
+                            <span className="whitespace-nowrap">{languages[language]}</span>,
                             managers.length > 0 ? managers.join(', ') : invited(invitation),
                             members,
                             eraseOn ? (
@@ -107,7 +116,7 @@ export default function Index({ spaces }: Props) {
                                 </div>
                             ) : (
                                 <div className="flex flex-col items-end gap-1 lg:items-start">
-                                    <Badge>{states[state]}</Badge>
+                                    <Badge className="whitespace-nowrap">{states[state]}</Badge>
                                     {requests.length > 0 && (
                                         <span className="text-right font-semibold lg:text-left">
                                             {t('Requests to decide: :count', { count: requests.length })}
@@ -115,6 +124,7 @@ export default function Index({ spaces }: Props) {
                                     )}
                                 </div>
                             ),
+                            eraseOn ? '—' : <EnterSpace name={name} visit={links.visit} />,
                         ],
                     }),
                 )}

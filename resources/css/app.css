@@ -74,8 +74,9 @@
     }
 
     html {
-        /* The header of phones and tablets never covers what gets the focus. */
-        scroll-padding-top: --spacing(16);
+        /* The header of phones and tablets, and the banner of a visit, never cover what gets the focus. */
+        --under-header: calc(--spacing(16) + var(--visit-banner, 0px));
+        scroll-padding-top: var(--under-header);
     }
 
     body {
