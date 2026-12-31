@@ -8,7 +8,8 @@ const page = vi.hoisted(() => ({
     url: '/',
     props: {
         locale: 'fr',
-        user: { name: 'Ann Roy', superadmin: false, hasSeveralSpaces: true },
+        user: { name: 'Ann Roy', superadmin: false },
+        hasSeveralSpaces: true,
         addresses: { profile: '/profil', signOut: '/deconnexion', adminSpaces: '/admin/espaces' },
     },
 }));
@@ -28,7 +29,8 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
-    Object.assign(page.props.user, { superadmin: false, hasSeveralSpaces: true });
+    page.props.user.superadmin = false;
+    page.props.hasSeveralSpaces = true;
     vi.unstubAllGlobals();
 });
 
@@ -46,6 +48,13 @@ test('an open space is a link, and a closed one only says so', () => {
     expect(screen.queryByRole('link', { name: /Club/ })).toBeNull();
     expect(screen.getByText('Club').closest('li')?.textContent).toContain('Fermé');
     expect(screen.queryByRole('link', { name: "Aller à l'administration" })).toBeNull();
+});
+
+test('when every space is closed, nothing asks to choose', () => {
+    show([spaces[0]]);
+
+    expect(screen.getByRole('heading', { name: "Aucun espace ouvert pour l'instant" })).toBeTruthy();
+    expect(screen.getByText('Club')).toBeTruthy();
 });
 
 test('someone without a space reads what to do', () => {
@@ -67,7 +76,7 @@ test('the account menu leads to the other spaces, when there are some', async ()
     expect(screen.getByRole('menuitem', { name: "Changer d'espace" }).getAttribute('href')).toBe('/');
 
     cleanup();
-    page.props.user.hasSeveralSpaces = false;
+    page.props.hasSeveralSpaces = false;
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Ann Roy' }));
     expect(screen.queryByRole('menuitem', { name: "Changer d'espace" })).toBeNull();

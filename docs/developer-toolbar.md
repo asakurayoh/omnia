@@ -12,7 +12,7 @@ exists only when `APP_ENV` is `local`.
 | Replace the token | Makes a new setup token: the previous one stops working |
 | Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
-| Change my role | On a page of a space that the user belongs to, gives them another role in it at once. It skips the usual rules, so the space can end up without a manager |
+| Change my role | On a page of a space that the user belongs to, gives them another role in it at once. It skips the usual rules and the journal, so the space can end up without a manager |
 | Open a space | Lists every space, except those being deleted. One that the user isn't a member of answers 404, as for anyone |
 | Make the 30 days pass | For each space [being deleted](spaces.md#delete-a-space), erases it at once, as the daily task would |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |

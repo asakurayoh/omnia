@@ -2,6 +2,8 @@ import { Form } from '@inertiajs/react';
 
 import { LanguageChoice } from '@/components/language-choice';
 import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/toaster';
+import { useFlashToast } from '@/hooks/use-flash-toast';
 import { type Locale, useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
 
@@ -13,6 +15,8 @@ interface Props {
 /** The first visit of a manager, until one of them has chosen the language of the space. */
 export default function Language({ language, action }: Props) {
     const t = useTranslate();
+    // People can arrive with a message, like the one about the space that they just left.
+    useFlashToast();
 
     return (
         <FormLayout
@@ -31,6 +35,7 @@ export default function Language({ language, action }: Props) {
                     </div>
                 )}
             </Form>
+            <Toaster />
         </FormLayout>
     );
 }

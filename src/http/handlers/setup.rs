@@ -9,6 +9,7 @@ use laravel::validation::invalid;
 use crate::actions;
 use crate::http::handlers::home;
 use crate::models::{Installation, User};
+use crate::rules;
 use crate::support::locale::Locale;
 
 pub async fn create() -> laravel::Result<Page> {
@@ -26,10 +27,7 @@ pub struct Setup {
     token: Password,
     #[validate(required.message("Choose a language."), invalid = "Choose a language.")]
     language: Locale,
-    #[validate(
-        required.message("Fill in this field."),
-        max_length(255).message("This text is too long.")
-    )]
+    #[validate(required.message("Fill in this field."), rules::OneLine)]
     name: String,
     /// Not `rules::email`: Laravel skips it while the language is missing, so the errors would come in two times.
     #[transform(lowercase)]

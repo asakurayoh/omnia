@@ -20,9 +20,15 @@ export default function Home({ spaces }: { spaces: Space[] }) {
     const { adminSpaces } = useAddresses();
     const { superadmin } = usePage<{ user: { superadmin: boolean } }>().props.user;
 
+    const title = () => {
+        if (spaces.length === 0) return t("You don't belong to any space");
+
+        return spaces.some(({ state }) => state === 'open') ? t('Choose a space') : t('No space is open for now');
+    };
+
     return (
         <div className="flex max-w-lg flex-col gap-6">
-            <PageHeader title={spaces.length > 0 ? t('Choose a space') : t("You don't belong to any space")} />
+            <PageHeader title={title()} />
             {spaces.length > 0 ? (
                 <ul className="flex flex-col gap-3">
                     {spaces.map((space) => (

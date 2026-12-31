@@ -41,12 +41,13 @@ their spaces:
 | Has a single space, which is open | That space opens at once |
 | Has several spaces, or a single one that is closed | The list of their spaces. A closed one is marked "Closed" and doesn't open |
 | Has no space | Says to ask a manager for an invitation |
-| Superadmin | The same list, even with a single space, and a link to **Administration** |
+| Superadmin | Their list, even with a single space, or the message above if they have none, and a link to **Administration** |
 
 The list never shows a space that the person doesn't belong to, nor one that is being deleted. With several spaces,
 **Change space** in the account menu leads back to it.
 
-The interface names the current space only in the tab of the browser and in its settings, or when leaving it.
+The interface names the current space only in the tab of its home page, in its settings and journal, and on the page to
+leave it.
 
 ## Invite people
 
@@ -90,8 +91,8 @@ A superadmin who isn't a member never appears in the list.
 
 ## Choose the language, on the first visit
 
-The superadmin who creates a space chooses its language. The first manager who opens its home page confirms that choice
-or changes it. This happens once for a space, and saving the settings counts as a confirmation. Members and readers never
+The superadmin who creates a space chooses its language. Until a manager confirms that choice or changes it, the home
+page of the space asks each manager to. One answer is enough for the space, and saving the settings counts as a confirmation. Members and readers never
 see this step.
 
 ## Change the settings
@@ -108,9 +109,6 @@ they were called at that time.
 It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members and
 its invitations. The entry is written just after the change, with another connection. If that fails, the change stays
 without its entry, and the error is in the logs.
-
-[`src/support/journal.rs`](../src/support/journal.rs) gives each action its title, and each detail its label. The page
-still shows an entry without them, with their codes.
 
 ## Manage the spaces
 

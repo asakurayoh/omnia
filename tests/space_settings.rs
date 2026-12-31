@@ -113,7 +113,17 @@ async fn the_first_manager_chooses_the_language_once() -> laravel::Result<()> {
 
         choose(&sam, "en").await.assert_redirect_to("/famille");
         // The page of another manager was already open...
-        choose(&kim, "fr").await.assert_redirect_to("/famille");
+        let late = choose(&kim, "fr").await;
+        late.assert_redirect_to("/famille");
+        app.get("/famille")
+            .acting_as(&kim)
+            .with_cookies_from(&late)
+            .await
+            .assert_inertia()
+            .flash(
+                "toast",
+                "Another manager already chose the language. You can change it in the settings.",
+            );
 
         assert_eq!(Space::find_or_fail(family.id).await?.language, Locale::En);
         for user in [&sam, &kim] {

@@ -2,12 +2,12 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import Journal from '../pages/Spaces/Journal';
 import Language from '../pages/Spaces/Language';
 import Settings from '../pages/Spaces/Settings';
 
-const page = vi.hoisted(() => ({ props: { locale: 'fr' } }));
+const page = vi.hoisted(() => ({ flash: { toast: 'Tu as quitté « Club ».' }, props: { locale: 'fr' } }));
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
@@ -29,7 +29,14 @@ vi.mock('@inertiajs/react', async (original) => ({
     usePage: () => page,
 }));
 
-afterEach(cleanup);
+beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 const entry = {
     id: '1',
@@ -74,12 +81,13 @@ test('the pager leads to the newer and older entries, then gives the focus to th
     expect(links()).toEqual([['Plus récent', '/famille/journal?page=2']]);
 });
 
-test('the choice of the language starts with the one of the superadmin', () => {
+test('the choice of the language starts with the one of the superadmin', async () => {
     render(<Language language="en" action="/club/language" />);
 
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'English' }).checked).toBe(true);
     const { form } = screen.getByRole<HTMLButtonElement>('button', { name: 'Continuer' });
     expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual(['/club/language', 'put']);
+    expect(await screen.findByText('Tu as quitté « Club ».')).toBeTruthy();
 });
 
 test('the settings show the address without a field to change it', () => {

@@ -48,7 +48,7 @@ async fn someone_with_a_single_space_enters_it_at_once(app: Application) -> lara
         .assert_inertia()
         .component("Spaces/Show")
         .flash("toast", "You left “Club”.")
-        .equals("user.hasSeveralSpaces", false);
+        .equals("hasSeveralSpaces", false);
 
     Ok(())
 }
@@ -75,7 +75,7 @@ async fn someone_with_several_spaces_chooses_among_theirs(app: Application) -> l
                 { "name": "Zoo", "path": "/zoo", "state": "open" },
             ]),
         )
-        .equals("user.hasSeveralSpaces", true);
+        .equals("hasSeveralSpaces", true);
     app.get("/elise")
         .acting_as(&sam)
         .await
@@ -135,10 +135,7 @@ async fn the_home_page_tells_who_is_signed_in(app: Application) -> laravel::Resu
         .assert_inertia()
         .component("Home")
         .equals("locale", "en")
-        .equals(
-            "user",
-            json!({ "name": ann.name, "superadmin": true, "hasSeveralSpaces": false }),
-        );
+        .equals("user", json!({ "name": ann.name, "superadmin": true }));
 
     Ok(())
 }

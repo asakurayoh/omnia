@@ -37,7 +37,12 @@ pub async fn update(
     space: Current<Space>,
     Valid(form): Valid<LanguageForm>,
 ) -> laravel::Result<Redirect> {
-    spaces::confirm_language(&user, &space, form.language).await?;
+    if !spaces::confirm_language(&user, &space, form.language).await? {
+        inertia::flash(
+            "toast",
+            lang::get!("Another manager already chose the language. You can change it in the settings."),
+        )?;
+    }
 
     Ok(Redirect::to(space.path()))
 }

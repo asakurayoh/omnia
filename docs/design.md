@@ -30,7 +30,8 @@ That page exists only when `APP_ENV` is `local`.
    `src/support/addresses.rs`, add them to `MAIN_SITE` there, then add a route for each to a group of `src/routes/web.rs`
    that has the `in_current_language` middleware: pick the one for who can open the page: guests only,
    people who are signed in, superadmins, or anyone, like the pages of the links sent by email. A handler has a single route, so the French one calls it from a closure. A page of a space with fixed words, like
-   `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead.
+   `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead. When both languages have the same
+   word, like `/{tenant}/journal`, a single route is enough, and the address stays out of `SPACES`.
 
    To link to a page of the main site without parameters, also add it to `for_pages()` and to
    `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right address. For an address with parameters, build the link in the handler with `Address::with` and
@@ -42,7 +43,8 @@ That page exists only when `APP_ENV` is `local`.
    first load is left to the browser.
 7. Give `preserveState` to the links and forms that only change the query string, like a filter or a page number
    (`?status=read`). They announce nothing, and the focus stays in place. Without `preserveState`, Inertia builds the
-   content again and the focus is lost.
+   content again and the focus is lost. When what people pressed can be gone afterwards, like the button of a row or a link
+   to the next page, call `focusContent`, from `resources/js/lib/focus.ts`, in `onSuccess`.
 8. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
 
 The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a

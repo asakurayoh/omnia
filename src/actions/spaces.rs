@@ -94,17 +94,22 @@ pub async fn adjust(by: &User, space: &Space, name: String, language: Locale) ->
     .await
 }
 
-/// Choose the language, unless another manager just did.
-pub async fn confirm_language(by: &User, space: &Space, language: Locale) -> laravel::Result<()> {
+/// Choose the language, unless another manager just did. Return whether the space has the language asked for.
+pub async fn confirm_language(by: &User, space: &Space, language: Locale) -> laravel::Result<bool> {
+    let mut is_chosen = true;
     save(by, space, |space| {
         let mut choices = Choices::of(space);
-        if !space.language_confirmed {
+        if space.language_confirmed {
+            is_chosen = space.language == language;
+        } else {
             choices.language = language;
         }
 
         (choices, true)
     })
-    .await
+    .await?;
+
+    Ok(is_chosen)
 }
 
 /// Save what `choose` makes of the space as it is at that moment, and whether its language is confirmed.
