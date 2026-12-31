@@ -84,12 +84,19 @@ async fn a_manager_removes_a_member() -> laravel::Result<()> {
         assert_eq!(memberships::role(&lou, &family).await?, None);
         assert!(invitations::waiting(&family).await?.is_empty());
         assert_eq!(
-            journal(&family).await?.pop(),
-            Some((
-                Some("Sam".to_owned()),
-                "member.removed".to_owned(),
-                json!({ "name": "Lou", "email": "lou.new@example.com", "role": "member" })
-            ))
+            journal(&family).await?[1..],
+            [
+                (
+                    Some("Sam".to_owned()),
+                    "member.removed".to_owned(),
+                    json!({ "name": "Lou", "email": "lou.new@example.com", "role": "member" })
+                ),
+                (
+                    Some("Sam".to_owned()),
+                    "invitation.cancelled".to_owned(),
+                    json!({ "email": "lou.new@example.com", "role": "reader" })
+                ),
+            ]
         );
 
         Ok(())

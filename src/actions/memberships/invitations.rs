@@ -400,9 +400,18 @@ async fn announced(
     Ok(invited)
 }
 
-/// Close the open invitation of an address. The space must be locked.
-pub(super) async fn close_for(space: &Space, email: &str) -> laravel::Result<()> {
-    close(open(space).filter(Invitation::email.eq(email))).await
+/// Close the open invitation of an address, and return it. The space must be locked.
+pub(super) async fn close_for(space: &Space, email: &str) -> laravel::Result<Option<Invitation>> {
+    let found = open(space).filter(Invitation::email.eq(email)).first().await?;
+    let Some(mut invitation) = found else {
+        return Ok(None);
+    };
+    update!(invitation {
+        closed_at: laravel::now()
+    })
+    .await?;
+
+    Ok(Some(invitation))
 }
 
 async fn close(invitations: Builder<Invitation>) -> laravel::Result<()> {
@@ -426,7 +435,7 @@ async fn inviter(invitation: &Invitation, installation: &Installation) -> larave
     Ok(user.map_or_else(|| installation.name.clone(), |user| user.name))
 }
 
-fn details(invitation: &Invitation) -> serde_json::Value {
+pub(super) fn details(invitation: &Invitation) -> serde_json::Value {
     json!({ "email": invitation.email, "role": invitation.role })
 }
 

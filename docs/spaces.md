@@ -58,6 +58,7 @@ reopens.
 
 In **Members**, a manager changes the role of a member or a reader, or removes them. Both apply at the person's next
 request. Nobody can remove a manager or give them another role yet, so a manager can't undo making someone a manager.
+Removing someone also cancels an invitation that still waits for their address.
 
 Anyone can leave, with **Leave the space** in the account menu, except the last manager. This holds even if two managers
 leave at the same time: each change to the members of a space waits for the previous one.

@@ -144,16 +144,20 @@ pub async fn remove(by: &User, space: &Space, id: u64) -> laravel::Result<Result
 
         let details = json!({ "name": member.user.name, "email": member.user.email, "role": member.role });
         // The member may have taken the address of an invitation that still waits...
-        invitations::close_for(&space, &member.user.email).await?;
+        let cancelled = invitations::close_for(&space, &member.user.email).await?;
         member.delete().await?;
 
-        Ok(Ok(details))
+        Ok(Ok((details, cancelled)))
     })
     .await?;
 
-    match removed {
-        Ok(details) => journal::record(space, by, "member.removed", details).await,
+    let (details, cancelled) = match removed {
+        Ok(removed) => removed,
         Err(refused) => return Ok(Err(refused)),
+    };
+    journal::record(space, by, "member.removed", details).await;
+    if let Some(invitation) = cancelled {
+        journal::record(space, by, "invitation.cancelled", invitations::details(&invitation)).await;
     }
 
     Ok(Ok(()))
