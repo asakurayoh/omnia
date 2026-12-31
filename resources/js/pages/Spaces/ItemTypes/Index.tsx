@@ -83,7 +83,7 @@ export default function Index({ types, links }: Props) {
                                 <DeleteDialog
                                     name={itemType.name}
                                     description={t(
-                                        'The fields of this item type are deleted with it. This cannot be undone.',
+                                        'The fields of this item type are deleted with it, except the shared ones. This cannot be undone.',
                                     )}
                                     action={itemType.link}
                                 />

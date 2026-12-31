@@ -546,7 +546,7 @@ async fn a_deleted_type_takes_its_fields_with_it(app: Application) -> laravel::R
             ))
         })
         .await?;
-    assert_eq!((fields, places), (vec![records.id], vec![records.id]));
+    assert_eq!((fields, places), (vec![Some(records.id)], vec![records.id]));
 
     // Someone else still has the type on their screen...
     for method in [Method::GET, Method::PUT, Method::DELETE] {

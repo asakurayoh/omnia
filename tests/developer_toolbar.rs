@@ -3,6 +3,7 @@
 use std::fs;
 use std::sync::{Arc, Mutex};
 
+use app::actions::item_types::shared_fields;
 use app::actions::memberships::{self, invitations, manager_requests};
 use app::actions::{developer, item_types, visits};
 use app::models::{Field, Installation, JournalEntry, Role, Space, User};
@@ -350,6 +351,10 @@ async fn the_command_gives_the_same_journal_as_the_button() -> laravel::Result<(
         for kind in field_kinds::all() {
             assert!(kinds.contains(&kind.value), "no field is a {:?}", kind.value);
         }
+        let shared = shared_fields::all(&famille).await?;
+        assert_eq!(shared.len(), 1);
+        let required: Vec<_> = shared[0].places.iter().map(|place| place.required).collect();
+        assert!(required.len() == 2 && required[0] != required[1], "{required:?}");
 
         Ok(())
     })

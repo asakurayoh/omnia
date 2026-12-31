@@ -14,6 +14,7 @@ export interface CurrentSpace {
     links: {
         home: string;
         itemTypes: string | null;
+        sharedFields: string | null;
         members: string | null;
         settings: string | null;
         journal: string | null;
@@ -39,15 +40,18 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
     );
     useFlashToast();
 
+    // The form of an item type belongs to its list, but every page starts with the address of the home page.
+    const isCurrent = (href: string) => path === href || (href !== links.home && path.startsWith(`${href}/`));
+    const sharedFields = links.sharedFields
+        ? [{ label: t('Shared fields'), href: links.sharedFields, current: isCurrent(links.sharedFields) }]
+        : undefined;
     const pages = [
         { label: t('Home page'), href: links.home, icon: HomeIcon },
-        { label: t('Item types'), href: links.itemTypes, icon: ShapesIcon },
+        { label: t('Item types'), href: links.itemTypes, icon: ShapesIcon, children: sharedFields },
         { label: t('Members'), href: links.members, icon: UsersIcon },
         { label: t('Settings'), href: links.settings, icon: SettingsIcon },
         { label: t('Journal'), href: links.journal, icon: HistoryIcon },
     ];
-    // The form of an item type belongs to its list, but every page starts with the address of the home page.
-    const isCurrent = (href: string) => path === href || (href !== links.home && path.startsWith(`${href}/`));
     const menu = [
         {
             links: pages.flatMap(({ href, ...page }) => (href ? [{ ...page, href, current: isCurrent(href) }] : [])),

@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/page-header';
 import { useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
 
-interface Props extends Omit<FieldFormProps, 'field' | 'action'> {
+interface Props extends Pick<FieldFormProps, 'kinds' | 'list'> {
     /** The name of the type. */
     itemType: string;
 }

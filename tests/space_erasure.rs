@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use app::actions::item_types::{self, Choices};
+use app::actions::item_types::{self, Choices, fields, shared_fields};
 use app::actions::memberships::{self, invitations};
 use app::actions::space_deletion;
 use app::jobs::of_space;
-use app::models::{JournalEntry, ManagerChange, ManagerRequest, Role, Space, User, Visit};
+use app::models::{FieldKind, JournalEntry, ManagerChange, ManagerRequest, Role, Settings, Space, User, Visit};
 use app::spaces;
 use app::support::locale::Locale;
 use app::testing::{configure_committing, install, rebuild_database};
@@ -64,6 +64,8 @@ async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
 
     // With its field and the place of that field...
     item_types::create(user, space, books()).await?.unwrap();
+    // One that no type uses, so that nothing else takes it away...
+    shared_fields::create(user, space, FieldKind::Text, location()).await?;
 
     space
         .run(async {
@@ -91,6 +93,15 @@ fn books() -> Choices {
         address: "books".to_owned(),
         gender: None,
         icon: "book".to_owned(),
+    }
+}
+
+fn location() -> fields::Choices {
+    fields::Choices {
+        name: "Location".to_owned(),
+        address: "location".to_owned(),
+        help: None,
+        settings: Settings::default(),
     }
 }
 

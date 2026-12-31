@@ -4,7 +4,7 @@ use laravel::str::Ulid;
 use laravel::time::ToSpan;
 use serde_json::json;
 
-use crate::actions::item_types::{self, Choices, fields};
+use crate::actions::item_types::{self, Choices, fields, shared_fields};
 use crate::actions::{journal, memberships};
 use crate::models::{
     FieldKind, Gender, Installation, Invitation, ManagerChange, ManagerRequest, Role, Settings, Space, TextFormat, User,
@@ -166,8 +166,13 @@ async fn create_item_types(family: &Space, sam: &User, club: &Space, kim: &User)
         let item_type = item_types::create(manager, space, choices)
             .await?
             .map_err(|refused| laravel::Error::msg(format!("`{address}` can't be created: {refused:?}")))?;
-        if address == "livres" {
-            add_fields(space, manager, item_type.id).await?;
+        match address {
+            "livres" => {
+                add_fields(space, manager, item_type.id).await?;
+                share_location(space, manager, item_type.id).await?;
+            }
+            "disques" => add_location(space, manager, item_type.id).await?,
+            _ => {}
         }
     }
 
@@ -215,12 +220,44 @@ async fn add_fields(space: &Space, manager: &User, type_id: Ulid) -> laravel::Re
             name: name.to_owned(),
             address: address.to_owned(),
             help: help.map(str::to_owned),
-            required: kind == FieldKind::Year,
             settings,
         };
-        fields::add(manager, space, type_id, kind, choices)
+        fields::add(manager, space, type_id, kind, choices, kind == FieldKind::Year)
             .await?
             .map_err(|refused| laravel::Error::msg(format!("`{address}` can't be added: {refused:?}")))?;
+    }
+
+    Ok(())
+}
+
+/// Add a required field, and share it.
+async fn share_location(space: &Space, manager: &User, type_id: Ulid) -> laravel::Result<()> {
+    let choices = fields::Choices {
+        name: "Emplacement".to_owned(),
+        address: "emplacement".to_owned(),
+        help: Some("La pièce et le meuble.".to_owned()),
+        settings: Settings::default(),
+    };
+    let refused = |refused| laravel::Error::msg(format!("`emplacement` can't be shared: {refused:?}"));
+    fields::add(manager, space, type_id, FieldKind::Text, choices, true)
+        .await?
+        .map_err(refused)?;
+    let places = fields::all(space, type_id).await?.map(|(_, places)| places);
+    let id = places
+        .and_then(|places| places.last().map(|place| place.field_id))
+        .ok_or_else(|| laravel::Error::msg("`emplacement` can't be found"))?;
+
+    shared_fields::share(manager, space, type_id, id)
+        .await?
+        .map_err(refused)
+}
+
+/// Add the shared field to another type, where it is optional.
+async fn add_location(space: &Space, manager: &User, type_id: Ulid) -> laravel::Result<()> {
+    for field in shared_fields::all(space).await? {
+        shared_fields::add(manager, space, type_id, field.id, false)
+            .await?
+            .map_err(|refused| laravel::Error::msg(format!("`{}` can't be added: {refused:?}", field.address)))?;
     }
 
     Ok(())

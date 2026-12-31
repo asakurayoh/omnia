@@ -2,6 +2,7 @@
 //! here: each change waits for the previous one.
 
 pub mod fields;
+pub mod shared_fields;
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -96,11 +97,10 @@ async fn add_name_field(space: &Space, item_type: &ItemType) -> laravel::Result<
         name: name.to_owned(),
         address: address.to_owned(),
         help: None,
-        required: true,
         settings: Settings::default(),
     };
 
-    fields::insert(item_type.id, FieldKind::Text, choices).await
+    fields::insert(item_type.id, FieldKind::Text, choices, true).await
 }
 
 pub async fn change(by: &User, space: &Space, id: Ulid, choices: Choices) -> laravel::Result<Result<(), Refused>> {
@@ -156,7 +156,7 @@ pub async fn change(by: &User, space: &Space, id: Ulid, choices: Choices) -> lar
     Ok(Ok(()))
 }
 
-/// Delete a type, with the fields that belong to it.
+/// Delete a type, with the fields that belong to it. The shared ones stay.
 pub async fn delete(by: &User, space: &Space, id: Ulid) -> laravel::Result<Result<(), Refused>> {
     let deleted = locked(space, async {
         let Some(item_type) = ItemType::find(id).await? else {

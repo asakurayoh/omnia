@@ -18,23 +18,26 @@ use crate::http::handlers::item_type_order::NewOrder;
 use crate::http::handlers::item_types::{ItemTypeForm, ItemTypeParams};
 use crate::http::handlers::member_requests::NewRequest;
 use crate::http::handlers::members::{MemberParams, NewRole};
+use crate::http::handlers::missing_shared_fields::SharedFieldChoice;
+use crate::http::handlers::shared_fields::{NamedTypes, SharedFieldParams};
 use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
 use crate::http::handlers::space_language::LanguageForm;
 use crate::http::handlers::space_settings::SettingsForm;
 use crate::http::handlers::{
-    admin, agreements, departure, email_changes, email_confirmations, email_restorations, field_order, fields, home,
-    invitation, invitation_session, item_type_order, item_types, journal, member_requests, members, other_sessions,
-    profile, setup, sign_in, sign_in_code, sign_out, space_invitations, space_language, space_settings, spaces,
+    admin, agreements, departure, email_changes, email_confirmations, email_restorations, field_order, field_sharing,
+    fields, home, invitation, invitation_session, item_type_order, item_types, journal, member_requests, members,
+    missing_shared_fields, other_sessions, profile, setup, shared_fields, sign_in, sign_in_code, sign_out,
+    space_invitations, space_language, space_settings, spaces,
 };
 use crate::http::middleware::{enter_space, in_current_language, only_managers, only_members, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
     ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACE_VISIT, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL,
-    FIELD, FIELD_ORDER, FIELDS, INVITATION, INVITATION_SESSION, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, LEAVE_SPACE,
-    MEMBER, MEMBER_REQUEST, MEMBERS, NEW_FIELD, NEW_ITEM_TYPE, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN,
-    SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS,
-    UNDO_EMAIL,
+    FIELD, FIELD_ORDER, FIELD_SHARING, FIELDS, INVITATION, INVITATION_SESSION, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES,
+    LEAVE_SPACE, MEMBER, MEMBER_REQUEST, MEMBERS, MISSING_SHARED_FIELDS, NEW_FIELD, NEW_ITEM_TYPE, NEW_SHARED_FIELD,
+    OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SHARED_FIELD, SHARED_FIELDS, SIGN_IN, SIGN_IN_CODE, SIGN_OUT,
+    SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -301,6 +304,65 @@ fn management(route: &mut Router) {
         async |user: Authenticated<User>, space: Current<Space>, params: Params<FieldParams>| {
             fields::destroy(user, space, params).await
         },
+    );
+    route.post(FIELD_SHARING.en, field_sharing::store);
+    route.post(
+        FIELD_SHARING.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<FieldParams>| {
+            field_sharing::store(user, space, params).await
+        },
+    );
+    route.get(MISSING_SHARED_FIELDS.en, missing_shared_fields::index);
+    route.get(
+        MISSING_SHARED_FIELDS.fr,
+        async |space: Current<Space>, params: Params<ItemTypeParams>| missing_shared_fields::index(space, params).await,
+    );
+    route.post(MISSING_SHARED_FIELDS.en, missing_shared_fields::store);
+    route.post(
+        MISSING_SHARED_FIELDS.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<ItemTypeParams>,
+               form: Valid<SharedFieldChoice>| {
+            missing_shared_fields::store(user, space, params, form).await
+        },
+    );
+
+    route.get(SHARED_FIELDS.en, shared_fields::index);
+    route.get(SHARED_FIELDS.fr, async |space: Current<Space>| {
+        shared_fields::index(space).await
+    });
+    route.post(SHARED_FIELDS.en, shared_fields::store);
+    route.post(
+        SHARED_FIELDS.fr,
+        async |user: Authenticated<User>, space: Current<Space>, form: Valid<FieldForm>| {
+            shared_fields::store(user, space, form).await
+        },
+    );
+    route.get(NEW_SHARED_FIELD.en, shared_fields::create);
+    route.get(NEW_SHARED_FIELD.fr, async |space: Current<Space>| {
+        shared_fields::create(space).await
+    });
+    route.get(SHARED_FIELD.en, shared_fields::edit);
+    route.get(
+        SHARED_FIELD.fr,
+        async |space: Current<Space>, params: Params<SharedFieldParams>| shared_fields::edit(space, params).await,
+    );
+    route.put(SHARED_FIELD.en, shared_fields::update);
+    route.put(
+        SHARED_FIELD.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<SharedFieldParams>,
+               form: Valid<FieldForm>| { shared_fields::update(user, space, params, form).await },
+    );
+    route.delete(SHARED_FIELD.en, shared_fields::destroy);
+    route.delete(
+        SHARED_FIELD.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<SharedFieldParams>,
+               named: Valid<NamedTypes>| { shared_fields::destroy(user, space, params, named).await },
     );
 
     route.get(MEMBERS.en, members::index);

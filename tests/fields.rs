@@ -10,7 +10,7 @@ use laravel::task;
 use serde_json::Value;
 use tenancy::testing::prelude::*;
 
-const TAKEN: [(&str, &str); 1] = [("address", "Another field of this item type has this address.")];
+const TAKEN: [(&str, &str); 1] = [("address", "of “books” has this address. Choose another one.")];
 
 /// A space with this language, its manager, and a type which has only the field for the name.
 async fn space_with_type(address: &str, language: Locale) -> laravel::Result<(Space, User, ItemType)> {
@@ -39,13 +39,12 @@ fn choices(address: &str) -> Choices {
         name: address.to_owned(),
         address: address.to_owned(),
         help: None,
-        required: false,
         settings: Settings::default(),
     }
 }
 
 async fn add(by: &User, space: &Space, item_type: &ItemType, address: &str) -> laravel::Result<Ulid> {
-    fields::add(by, space, item_type.id, FieldKind::Text, choices(address))
+    fields::add(by, space, item_type.id, FieldKind::Text, choices(address), false)
         .await?
         .unwrap();
 
@@ -78,7 +77,7 @@ async fn only_managers_and_visitors_open_the_pages(app: Application) -> laravel:
     let pages: Vec<_> = routes(&app)
         .await?
         .into_iter()
-        .filter(|(_, uri)| uri.contains("{type}/fields") || uri.contains("{type}/champs"))
+        .filter(|(_, uri)| uri.contains("{type}/"))
         .map(|(method, uri)| {
             let path = uri
                 .replace("{tenant}", "family")
@@ -87,7 +86,7 @@ async fn only_managers_and_visitors_open_the_pages(app: Application) -> laravel:
             (method, path)
         })
         .collect();
-    assert_eq!(pages.len(), 14, "{pages:?}");
+    assert_eq!(pages.len(), 20, "{pages:?}");
 
     for role in [Role::Member, Role::Reader] {
         let user = User::factory().create().await?;
@@ -483,7 +482,11 @@ async fn the_field_for_the_name_is_like_any_other(app: Application) -> laravel::
     assert_eq!((place.field.name.as_str(), place.required), ("Title", false));
 
     let refused = app.delete(format!("{page}/{name}")).acting_as(&sam).await;
-    toast(refused, "This field can't be deleted: an item type keeps at least one.").await;
+    toast(
+        refused,
+        "This field stays: it is the only one of books. An item type keeps at least one.",
+    )
+    .await;
     assert_eq!(addresses(&family, &books).await?, ["title"]);
 
     add(&sam, &family, &books, "isbn").await?;
@@ -600,13 +603,29 @@ async fn simultaneous_saves_never_share_an_address_or_a_place() -> laravel::Resu
         assert_eq!(positions, (1..=16).collect::<Vec<_>>());
 
         let (first, second) = task::try_join!(
-            fields::change(&sam, &family, books.id, saved[1].field_id, choices("wanted")),
-            fields::change(&kim, &family, books.id, saved[2].field_id, choices("wanted")),
+            fields::change(
+                &sam,
+                &family,
+                books.id,
+                saved[1].field_id,
+                choices("wanted"),
+                false,
+                &[]
+            ),
+            fields::change(
+                &kim,
+                &family,
+                books.id,
+                saved[2].field_id,
+                choices("wanted"),
+                false,
+                &[]
+            ),
         )?;
         assert!(
             matches!(
-                (first, second),
-                (Ok(()), Err(Refused::Taken)) | (Err(Refused::Taken), Ok(()))
+                (&first, &second),
+                (Ok(()), Err(Refused::Taken { .. })) | (Err(Refused::Taken { .. }), Ok(()))
             ),
             "{first:?}, {second:?}"
         );
@@ -641,7 +660,7 @@ async fn simultaneous_orders_never_mix() -> laravel::Result<()> {
             let (_, _, added) = task::try_join!(
                 fields::reorder(&family, books.id, &first),
                 fields::reorder(&family, books.id, &last),
-                fields::add(&sam, &family, books.id, FieldKind::Year, choices("new")),
+                fields::add(&sam, &family, books.id, FieldKind::Year, choices("new"), false),
             )?;
             added.unwrap();
 
@@ -650,7 +669,7 @@ async fn simultaneous_orders_never_mix() -> laravel::Result<()> {
             assert!(order[..5] == first || order[..5] == last, "{order:?}");
             let positions: Vec<_> = saved.iter().map(|place| place.position).collect();
             assert_eq!(positions, [1, 2, 3, 4, 5, 6]);
-            fields::delete(&sam, &family, books.id, order[5]).await?.unwrap();
+            fields::remove(&sam, &family, books.id, order[5]).await?.unwrap();
         }
 
         Ok(())
@@ -672,14 +691,14 @@ async fn simultaneous_deletions_leave_a_field() -> laravel::Result<()> {
             assert_eq!(saved.len(), 2);
 
             let (first, second) = task::try_join!(
-                fields::delete(&sam, &family, books.id, saved[0].field_id),
-                fields::delete(&sam, &family, books.id, saved[1].field_id),
+                fields::remove(&sam, &family, books.id, saved[0].field_id),
+                fields::remove(&sam, &family, books.id, saved[1].field_id),
             )?;
 
             assert!(
                 matches!(
-                    (first, second),
-                    (Ok(()), Err(Refused::Last)) | (Err(Refused::Last), Ok(()))
+                    (&first, &second),
+                    (Ok(_), Err(Refused::Last(_))) | (Err(Refused::Last(_)), Ok(_))
                 ),
                 "{first:?}, {second:?}"
             );
@@ -747,7 +766,6 @@ async fn the_journal_tells_what_happened_to_a_field(app: Application) -> laravel
     let (family, sam, livres) = space_with_type("famille", Locale::Fr).await?;
     let price = Choices {
         name: "Prix".to_owned(),
-        required: true,
         settings: Settings {
             decimals: Some(2),
             minimum: Some("0.5".parse()?),
@@ -755,25 +773,26 @@ async fn the_journal_tells_what_happened_to_a_field(app: Application) -> laravel
         },
         ..choices("prix")
     };
-    fields::add(&sam, &family, livres.id, FieldKind::Number, price.clone())
+    fields::add(&sam, &family, livres.id, FieldKind::Number, price.clone(), true)
         .await?
         .unwrap();
     let id = places(&family, &livres).await?.pop().unwrap().field_id;
     // Saved without a change, it writes nothing...
-    fields::change(&sam, &family, livres.id, id, price.clone())
+    fields::change(&sam, &family, livres.id, id, price.clone(), true, &[])
         .await?
         .unwrap();
     let changed = Choices {
         help: Some("En dollars".to_owned()),
-        required: false,
         settings: Settings {
             minimum: None,
             ..price.settings.clone()
         },
         ..price
     };
-    fields::change(&sam, &family, livres.id, id, changed).await?.unwrap();
-    fields::delete(&sam, &family, livres.id, id).await?.unwrap();
+    fields::change(&sam, &family, livres.id, id, changed, false, &[])
+        .await?
+        .unwrap();
+    fields::remove(&sam, &family, livres.id, id).await?.unwrap();
 
     let named = [
         json!({ "label": "Nom", "value": "Prix" }),

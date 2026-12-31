@@ -20,6 +20,7 @@ const page = vi.hoisted(() => ({
             links: {
                 home: '/family',
                 itemTypes: '/family/item-types' as string | null,
+                sharedFields: '/family/shared-fields' as string | null,
                 members: '/family/members' as string | null,
                 settings: '/family/settings' as string | null,
                 journal: '/family/journal' as string | null,
@@ -31,6 +32,7 @@ const page = vi.hoisted(() => ({
 
 const managerLinks = {
     itemTypes: '/family/item-types',
+    sharedFields: '/family/shared-fields',
     members: '/family/members',
     settings: '/family/settings',
     journal: '/family/journal',
@@ -164,11 +166,17 @@ const menu = () =>
 
 test('the menu shows the pages of managers to them only', () => {
     render(<SpaceLayout>content</SpaceLayout>);
-    expect(menu()).toEqual(['Home page', 'Item types', 'Members', 'Settings', 'Journal']);
+    expect(menu()).toEqual(['Home page', 'Item types', 'Shared fields', 'Members', 'Settings', 'Journal']);
     expect(screen.getByRole('link', { name: 'Members' }).getAttribute('aria-current')).toBe('page');
 
     cleanup();
-    Object.assign(page.props.currentSpace.links, { itemTypes: null, members: null, settings: null, journal: null });
+    Object.assign(page.props.currentSpace.links, {
+        itemTypes: null,
+        sharedFields: null,
+        members: null,
+        settings: null,
+        journal: null,
+    });
     render(<SpaceLayout>content</SpaceLayout>);
     expect(menu()).toEqual(['Home page']);
 });
