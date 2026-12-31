@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BookIcon, UserIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { AppLayout } from '../layouts/app-layout';
+import { announcePageChanges } from '../lib/page-changes';
 
 // Outside an Inertia application, a link has no router to visit with.
 vi.mock('@inertiajs/react', async (original) => ({
@@ -97,6 +98,41 @@ test.each([
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: link }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+function navigate(url: string) {
+    const detail = { page: { url, component: 'Page', props: {} } };
+    act(() => void document.dispatchEvent(new CustomEvent('inertia:navigate', { detail })));
+}
+
+test.each([
+    ['Menu', 'Authors'],
+    ['Account', 'Help'],
+])('after a link of the panel of %s, the focus goes to the new page', async (name, link) => {
+    const stop = announcePageChanges();
+    navigate('/books');
+    await userEvent.click(button(name));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: link }));
+    navigate('/other');
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')));
+    stop();
+});
+
+test.each([
+    ['Menu', 'dialog'],
+    ['Account', 'dialog'],
+    ['Ann Roy', 'menu'],
+])('%s closes when the Back button changes the page, which takes the focus', async (name, role) => {
+    const stop = announcePageChanges();
+    navigate('/books');
+    await userEvent.click(button(name));
+    expect(screen.getByRole(role)).toBeTruthy();
+    navigate('/other');
+
+    expect(screen.queryByRole(role)).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')));
+    stop();
 });
 
 test.each([

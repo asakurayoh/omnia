@@ -76,7 +76,17 @@ async fn a_space_keeps_its_data_when_its_address_changes() -> laravel::Result<()
 async fn the_database_refuses_an_invalid_address(_app: Application) -> laravel::Result<()> {
     let too_long = "a".repeat(41);
 
-    for address in ["a", &too_long, "Famille", "été", "a_b", "-ab", "ab-", "a b"] {
+    for address in [
+        "a",
+        &too_long,
+        "Famille",
+        "été",
+        "a_b",
+        "-ab",
+        "ab-",
+        "a b",
+        "robots.txt",
+    ] {
         let refused = tenancy::central(async {
             db::transaction(async |_| create!(Space::factory() { address: address }).await).await
         })
@@ -121,7 +131,8 @@ async fn the_paths_of_central_pages_are_reserved(app: Application) -> laravel::R
     let first_segments: Vec<_> = routes
         .iter()
         .filter_map(|route| route["uri"].as_str()?.split('/').nth(1))
-        .filter(|segment| !segment.is_empty() && !segment.contains(['{', '_']))
+        // The address of a space can't have a dot, so `robots.txt` needs no reservation...
+        .filter(|segment| !segment.is_empty() && !segment.contains(['{', '_', '.']))
         .collect();
     assert!(first_segments.contains(&"api"));
 

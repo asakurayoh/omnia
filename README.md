@@ -5,6 +5,9 @@ Manage your collection of everything.
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
 beginning: for now, people can only sign in.
 
+Collections are personal: Omnia always asks search engines not to index it, with the `X-Robots-Tag` header.
+`robots.txt` lets robots visit, because they must fetch a page to read its header.
+
 It is built with [Laravel for Rust](https://laravel.com/rust), [Inertia](https://inertiajs.com), React, TypeScript,
 Tailwind CSS and PostgreSQL.
 

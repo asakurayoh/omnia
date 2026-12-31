@@ -36,7 +36,7 @@ interface Props {
 }
 
 function address(locale: Locale, page: Props['page'], anchor = '') {
-    return `/_dev/interface?locale=${locale}&page=${page}${anchor}`;
+    return `/_dev/interface${page === 'members' ? '/members' : ''}?locale=${locale}${anchor}`;
 }
 
 export default function Interface({ locale, page }: Props) {
@@ -244,7 +244,12 @@ function Languages({ locale, page }: Props) {
         <div className="flex gap-2 border-t pt-4">
             {(['en', 'fr'] as const).map((code) => (
                 <Button key={code} asChild variant={code === locale ? 'primary' : 'outline'}>
-                    <Link href={address(code, page)} lang={code} aria-current={code === locale ? 'true' : undefined}>
+                    <Link
+                        href={address(code, page)}
+                        preserveState
+                        lang={code}
+                        aria-current={code === locale ? 'true' : undefined}
+                    >
                         {names[code]}
                     </Link>
                 </Button>

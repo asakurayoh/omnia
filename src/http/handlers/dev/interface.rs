@@ -10,12 +10,10 @@ use crate::support::locale::Locale;
 pub struct Choices {
     #[default]
     locale: Locale,
-    #[default]
-    page: SamplePage,
 }
 
 /// Two pages, to see the menu stay in place from one to the other.
-#[derive(Default, Serialize, Deserialize, Enum)]
+#[derive(Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SamplePage {
     #[default]
@@ -23,12 +21,14 @@ pub enum SamplePage {
     Members,
 }
 
-pub async fn show(Query(choices): Query<Choices>) -> Page {
+pub async fn show(Params(page): Params<Option<SamplePage>>, Query(choices): Query<Choices>) -> Page {
     lang::set_locale(choices.locale.code());
-    head::merge(Head::new().title("Interface"));
 
-    inertia::render(
-        "Dev/Interface",
-        props! { locale => choices.locale, page => choices.page },
-    )
+    let page = page.unwrap_or_default();
+    head::merge(Head::new().title(match page {
+        SamplePage::Components => lang::get!("Components"),
+        SamplePage::Members => lang::get!("Members"),
+    }));
+
+    inertia::render("Dev/Interface", props! { locale => choices.locale, page => page })
 }

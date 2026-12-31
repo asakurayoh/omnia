@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/toaster';
 import { Wordmark } from '@/components/wordmark';
 import { useBreakpointChange } from '@/hooks/use-breakpoint';
+import { useNavigation } from '@/hooks/use-navigation';
 import { useTranslate } from '@/i18n';
 
 export interface Account {
@@ -79,6 +80,19 @@ export function AppLayout({ menu, account, children }: Props) {
     );
 }
 
+/** Whether a panel or a menu is open. */
+function useOpen() {
+    const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
+
+    // Its button exists only on a phone, or only on a computer.
+    useBreakpointChange(close);
+    // The Back button works while it is open.
+    useNavigation(close);
+
+    return { open, setOpen, close };
+}
+
 interface PanelProps {
     label: string;
     title?: string;
@@ -87,11 +101,7 @@ interface PanelProps {
 }
 
 function Panel({ label, title = label, icon: Icon, children }: PanelProps) {
-    const [open, setOpen] = useState(false);
-    const close = () => setOpen(false);
-
-    // Its button disappears on a computer.
-    useBreakpointChange(close);
+    const { open, setOpen, close } = useOpen();
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -106,9 +116,7 @@ function Panel({ label, title = label, icon: Icon, children }: PanelProps) {
 }
 
 function AccountMenu({ account }: { account: Account }) {
-    const [open, setOpen] = useState(false);
-    // Its button disappears on a phone.
-    useBreakpointChange(() => setOpen(false));
+    const { open, setOpen } = useOpen();
 
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
