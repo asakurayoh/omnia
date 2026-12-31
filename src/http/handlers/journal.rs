@@ -14,8 +14,7 @@ const PER_PAGE: u64 = 25;
 pub async fn index(space: Current<Space>) -> laravel::Result<Response> {
     let path = SPACE_JOURNAL.in_space(&space);
     let entries = JournalEntry::query()
-        .order_by(JournalEntry::created_at.desc())
-        .order_by(JournalEntry::id.desc())
+        .order_by(JournalEntry::position.desc())
         .paginate(PER_PAGE)
         .await?;
     let (current, last) = (entries.current_page(), entries.last_page());

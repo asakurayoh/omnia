@@ -75,6 +75,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
 - Create an account or change its email through the model, in a transaction on the `postgres` connection: its hooks lock the address and refuse one that is reserved after a change. An update by query skips them.
 - Give a new feature its shortcuts in the developer toolbar and its demo data, when they save steps: see `docs/developer-toolbar.md`.
+- Never rely on the order of ULIDs: two of the same millisecond sort at random. Sort by `created_at`, or by a column that PostgreSQL numbers when the exact order matters, like `position` in the journal.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Keep the data of each space apart. See **Spaces** below before you add a table, a page of a space, a job, a file or a cache key.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.

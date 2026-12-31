@@ -228,7 +228,7 @@ async fn record(action: &str) -> laravel::Result<JournalEntry> {
 }
 
 async fn actions() -> laravel::Result<Vec<String>> {
-    let entries = JournalEntry::query().order_by(JournalEntry::id).get().await?;
+    let entries = JournalEntry::query().order_by(JournalEntry::position).get().await?;
 
     Ok(entries.into_iter().map(|entry| entry.action).collect())
 }

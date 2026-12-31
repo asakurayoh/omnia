@@ -60,13 +60,18 @@ impl Refused {
 
 /// The requests of the space that wait, for the person or for a superadmin, the oldest first.
 pub async fn waiting(space: &Space) -> laravel::Result<Vec<ManagerRequest>> {
-    with_people(open(space)).order_by(ManagerRequest::id).get().await
+    with_people(open(space))
+        .order_by(ManagerRequest::created_at)
+        .order_by(ManagerRequest::id)
+        .get()
+        .await
 }
 
 /// The requests of these spaces that a superadmin can decide, the oldest first.
 pub(super) async fn to_decide(space_ids: &[Ulid]) -> laravel::Result<Vec<ManagerRequest>> {
     let waiting = with_people(ManagerRequest::query())
         .filter(ManagerRequest::space_id.is_in(space_ids) & ManagerRequest::closed_at.is_null())
+        .order_by(ManagerRequest::created_at)
         .order_by(ManagerRequest::id)
         .get()
         .await?;
@@ -293,6 +298,7 @@ pub async fn expire_latest() -> laravel::Result<Option<String>> {
 pub(super) async fn end_for(user: &User, space: &Space) -> laravel::Result<Vec<ManagerRequest>> {
     let found = with_people(open(space))
         .filter(ManagerRequest::user_id.eq(user.id) | ManagerRequest::asker_id.eq(user.id))
+        .order_by(ManagerRequest::created_at)
         .order_by(ManagerRequest::id)
         .get()
         .await?;

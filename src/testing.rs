@@ -112,7 +112,7 @@ pub async fn install(language: Locale) -> laravel::Result<User> {
 /// The journal of a space, the oldest entry first: who, what, and the details.
 pub async fn journal(space: &Space) -> laravel::Result<Vec<(Option<String>, String, Value)>> {
     let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::id).get().await })
+        .run(async { JournalEntry::query().order_by(JournalEntry::position).get().await })
         .await?;
 
     Ok(entries
