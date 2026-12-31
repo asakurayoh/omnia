@@ -12,6 +12,7 @@ use serde_json::json;
 use crate::actions::memberships::invitations::{self, Opened};
 use crate::http::handlers::email_links::Link;
 use crate::models::{SpaceState, User};
+use crate::rules;
 use crate::support::addresses::{INVITATION, INVITATION_SESSION};
 use crate::support::tokens;
 
@@ -82,10 +83,7 @@ pub async fn show(Query(link): Query<Link>, auth: Auth<User>, session: Session) 
 pub struct Acceptance {
     #[serde(default)]
     pub invitation: String,
-    #[validate(
-        max_length(255).message("This text is too long."),
-        not_regex(r"\p{Cc}").message("This text must fit on one line.")
-    )]
+    #[validate(rules::OneLine)]
     name: Option<String>,
 }
 
@@ -120,7 +118,7 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redire
         auth.login(&user).await?;
     }
 
-    Ok(Redirect::to(format!("/{}", space.address)))
+    Ok(Redirect::to(space.path()))
 }
 
 /// The invitation whose link this browser opened, if it still works.

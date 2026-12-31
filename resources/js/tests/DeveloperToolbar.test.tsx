@@ -114,6 +114,26 @@ test('signing in as someone sends their ID', async () => {
     expect(request.mock.lastCall?.[1]?.body).toBe('{"user_id":7}');
 });
 
+test('the role can change in the space of the page', async () => {
+    window.history.replaceState(null, '', '/famille/membres');
+    answers['/_dev/toolbar?path=%2Ffamille%2Fmembres'] = status;
+    await open();
+    expect((await button('Manager')).getAttribute('aria-pressed')).toBe('true');
+
+    await userEvent.click(await button('Reader'));
+
+    await waitFor(() => expect(sent()).toContain('PUT /_dev/role'));
+    const call = request.mock.calls.find(([path]) => path === '/_dev/role');
+    expect(call?.[1]?.body).toBe('{"address":"famille","role":"reader"}');
+});
+
+test('nobody changes a role that they do not have', async () => {
+    request.mockResolvedValueOnce(new Response(JSON.stringify({ ...status, role: null })));
+    await open();
+
+    expect(screen.queryByRole('button', { name: 'Reader' })).toBeNull();
+});
+
 test('the 30 days of a space being deleted can pass', async () => {
     await open();
     expect(screen.queryByRole('link', { name: /Voisins/ })).toBeNull();

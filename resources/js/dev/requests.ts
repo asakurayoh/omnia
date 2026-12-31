@@ -1,7 +1,9 @@
+import type { Role } from '@/lib/roles';
+
 export interface Status {
     user: { name: string; superadmin: boolean } | null;
     space: string | null;
-    role: 'manager' | 'member' | 'reader' | null;
+    role: Role | null;
     installed: boolean;
     waitsForCode: boolean;
     /** Missing when it isn't on this computer: it can't be erased then. */
@@ -85,6 +87,9 @@ export async function expireInvitation(): Promise<string | null> {
     return ((await response.json()) as { email: string | null }).email;
 }
 
+/** Gives the current user another role in the space of the page. */
+export const changeRole = (role: Role) =>
+    send('PUT', 'role', { address: window.location.pathname.split('/')[1], role });
 export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
 /** Make the 30 days of a space being deleted pass: its data is erased. */
 export const eraseSpace = (id: string) => send('POST', 'space-erasure', { space_id: id });

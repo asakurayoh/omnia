@@ -5,7 +5,7 @@ pub mod invitations;
 
 use std::collections::HashMap;
 
-use laravel::db;
+use laravel::db::{self, Builder};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
@@ -31,6 +31,27 @@ pub async fn role(user: &User, space: &Space) -> laravel::Result<Option<Role>> {
         .await?;
 
     Ok(membership.map(|membership| membership.role))
+}
+
+/// The spaces of this person, the closed ones too, by name.
+pub async fn spaces(user: &User) -> laravel::Result<Vec<Space>> {
+    let mut spaces = spaces_of(user).await?.order_by(Space::id).get().await?;
+    spaces.sort_by_key(|space| sort_key(&space.name));
+
+    Ok(spaces)
+}
+
+pub async fn has_several_spaces(user: &User) -> laravel::Result<bool> {
+    Ok(spaces_of(user).await?.count().await? > 1)
+}
+
+async fn spaces_of(user: &User) -> laravel::Result<Builder<Space>> {
+    let ids = Membership::query()
+        .filter(Membership::user_id.eq(user.id))
+        .pluck(Membership::space_id)
+        .await?;
+
+    Ok(Space::not_deleted().filter(Space::id.is_in(&ids)))
 }
 
 /// The members of the space, with their accounts.
@@ -141,6 +162,19 @@ pub async fn change_role(by: &User, space: &Space, id: u64, role: Role) -> larav
     }
 
     Ok(Ok(()))
+}
+
+/// Give a member any role, even if no manager remains. Only the development tools call it.
+pub async fn force_role(user: &User, space: &Space, role: Role) -> laravel::Result<()> {
+    locked(space, async |space| {
+        Membership::query()
+            .filter(Membership::space_id.eq(space.id) & Membership::user_id.eq(user.id))
+            .update()
+            .role(role)
+            .await
+            .map(drop)
+    })
+    .await
 }
 
 /// Take a member or a reader out of the space.

@@ -94,6 +94,10 @@ async fn every_field_is_required(app: Application) {
         .form([("email", "ann")])
         .await
         .assert_invalid(&["token", "language", "name", "email"]);
+    app.post("/setup")
+        .form([("name", "Two\nlines")])
+        .await
+        .assert_invalid_messages(&[("name", "one line")]);
 }
 
 #[laravel::test]

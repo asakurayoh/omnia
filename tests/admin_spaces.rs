@@ -198,6 +198,26 @@ async fn a_superadmin_changes_a_space() -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn only_a_manager_confirms_the_language(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let new = create!(Space::factory().unconfirmed() { address: "new" }).await?;
+    let old = create!(Space::factory() { address: "old" }).await?;
+
+    for (space, confirmed) in [(&new, false), (&old, true)] {
+        app.put(format!("/admin/spaces/{}", space.id))
+            .acting_as(&ann)
+            .form(form("Club", &space.address, "en"))
+            .await
+            .assert_redirect_to("/admin/spaces");
+
+        let space = Space::find_or_fail(space.id).await?;
+        assert_eq!((space.language, space.language_confirmed), (Locale::En, confirmed));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_superadmin_closes_and_reopens_a_space() -> laravel::Result<()> {
     let app = create_committing("test_admin_closure");
 

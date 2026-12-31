@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Failure } from '@/dev/failure';
 import { Logs } from '@/dev/logs';
 import {
+    changeRole,
     eraseSpace,
     expireInvitation,
     latestLink,
@@ -18,6 +19,7 @@ import {
 } from '@/dev/requests';
 import { useDocumentTranslate } from '@/dev/translate';
 import { useVisibility } from '@/dev/visibility';
+import { type Role, roleNames } from '@/lib/roles';
 
 export function DeveloperToolbar() {
     const t = useDocumentTranslate();
@@ -139,7 +141,6 @@ function Panel({ section, onHide }: PanelProps) {
     }
     if (showLogs) return <Logs onBack={() => setShowLogs(false)} />;
 
-    const roles = { manager: t('Manager'), member: t('Member'), reader: t('Reader') };
     const spaces = status?.spaces.filter(({ beingDeleted }) => !beingDeleted) ?? [];
     const deleted = status?.spaces.filter(({ beingDeleted }) => beingDeleted) ?? [];
     const language = document.documentElement.lang === 'fr' ? t('French') : t('English');
@@ -155,7 +156,7 @@ function Panel({ section, onHide }: PanelProps) {
                             {status.user?.name ?? t('Not signed in')}
                             {status.user?.superadmin && ` (${t('superadmin')})`}
                         </Fact>
-                        <Fact name={t('Role')}>{status.role ? roles[status.role] : t('None')}</Fact>
+                        <Fact name={t('Role')}>{status.role ? t(roleNames[status.role]) : t('None')}</Fact>
                         <Fact name={t('Language')}>{language}</Fact>
                     </dl>
 
@@ -221,6 +222,26 @@ function Panel({ section, onHide }: PanelProps) {
                             </Button>
                         ))}
                     </Group>
+
+                    {status.role && (
+                        <Group title={t('Change my role')}>
+                            {(Object.keys(roleNames) as Role[]).map((role) => (
+                                <Button
+                                    key={role}
+                                    variant="outline"
+                                    aria-pressed={role === status.role}
+                                    onClick={() =>
+                                        act(async () => {
+                                            await changeRole(role);
+                                            window.location.reload();
+                                        })
+                                    }
+                                >
+                                    {t(roleNames[role])}
+                                </Button>
+                            ))}
+                        </Group>
+                    )}
 
                     <Group title={t('Open a space')}>
                         {spaces.length === 0 && <p className="text-muted-foreground">{t('None')}</p>}

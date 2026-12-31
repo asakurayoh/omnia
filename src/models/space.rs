@@ -20,6 +20,9 @@ pub struct Space {
     pub address: String,
     pub name: String,
     pub language: Locale,
+    /// Whether a manager chose the language. Until then, it is the choice of the superadmin who created the space.
+    #[default]
+    pub language_confirmed: bool,
     #[default]
     pub state: SpaceState,
     /// When its data will be erased, for a space being deleted. Its state stays, for the day it is restored.
@@ -41,6 +44,11 @@ impl Space {
     /// The spaces that can be opened or changed: one being deleted can only be restored.
     pub fn not_deleted() -> Builder<Self> {
         Self::query().filter(Self::erase_at.is_null())
+    }
+
+    /// The path of its home page.
+    pub fn path(&self) -> String {
+        format!("/{}", self.address)
     }
 
     pub fn is_being_deleted(&self) -> bool {
@@ -102,7 +110,13 @@ impl SpaceFactory {
             address: str::ulid().to_string(),
             name: fake.company(),
             language: Locale::Fr,
+            language_confirmed: true,
         })
+    }
+
+    /// As a superadmin creates it: no manager came yet.
+    pub fn unconfirmed(self) -> Self {
+        self.state(|space, _| space.language_confirmed(false))
     }
 
     pub fn closed(self) -> Self {

@@ -8,7 +8,7 @@ interface Props {
     children: ReactNode;
 }
 
-/** A page for a single form, before the person is signed in. */
+/** A page for a single form, without the menu. */
 export function FormLayout({ title, description, children }: Props) {
     return (
         <PlainLayout>

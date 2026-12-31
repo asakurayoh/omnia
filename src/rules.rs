@@ -1,11 +1,28 @@
 //! Validation rules that several forms share.
 
 use laravel::prelude::*;
-use laravel::validation::{Rule, Rules};
+use laravel::validation::{Field, Rule, RuleError, Rules, ValidationRule};
 
 /// The rules of an address that an account can have, for the `email` field of a form.
 pub async fn email<T>(_form: &T, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
     Ok(rules.field("email", address()))
+}
+
+/// A short text, like the name of someone or something.
+pub struct OneLine;
+
+impl ValidationRule for OneLine {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let text = field.value.and_then(|value| value.as_str()).unwrap_or_default();
+        if text.chars().count() > 255 {
+            return Err(field.reject("This text is too long."));
+        }
+        if text.contains(char::is_control) {
+            return Err(field.reject("This text must fit on one line."));
+        }
+
+        Ok(())
+    }
 }
 
 /// What an email address must be, whatever the name of its field.

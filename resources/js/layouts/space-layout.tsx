@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { DoorOpenIcon, HomeIcon, UsersIcon } from 'lucide-react';
+import { DoorOpenIcon, HistoryIcon, HomeIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useAccount } from '@/hooks/use-account';
@@ -11,7 +11,13 @@ import type { Role } from '@/lib/roles';
 /** The space of the page. The server only gives the links that the role allows. */
 export interface CurrentSpace {
     role: Role;
-    links: { home: string; members: string | null; leave: string };
+    links: {
+        home: string;
+        members: string | null;
+        settings: string | null;
+        journal: string | null;
+        leave: string;
+    };
 }
 
 /** A page of a space, for its members. */
@@ -27,14 +33,15 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
     const account = useAccount([{ label: t('Leave the space'), href: links.leave, icon: DoorOpenIcon }]);
     useFlashToast();
 
+    const pages = [
+        { label: t('Home page'), href: links.home, icon: HomeIcon },
+        { label: t('Members'), href: links.members, icon: UsersIcon },
+        { label: t('Settings'), href: links.settings, icon: SettingsIcon },
+        { label: t('Journal'), href: links.journal, icon: HistoryIcon },
+    ];
     const menu = [
         {
-            links: [
-                { label: t('Home page'), href: links.home, icon: HomeIcon, current: path === links.home },
-                ...(links.members
-                    ? [{ label: t('Members'), href: links.members, icon: UsersIcon, current: path === links.members }]
-                    : []),
-            ],
+            links: pages.flatMap(({ href, ...page }) => (href ? [{ ...page, href, current: path === href }] : [])),
         },
     ];
 

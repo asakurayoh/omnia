@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::actions::memberships;
 use crate::models::{Installation, User};
 use crate::support::addresses;
 use crate::support::locale::Locale;
@@ -22,7 +23,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             // Read once the page is ready, since a space has its own language...
             locale => inertia::lazy(async || Locale::current()),
             siteName => request.extension::<Installation>().map(|installation| installation.name.clone()),
-            user => user.map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
+            user => user.as_ref().map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
+            // Only counted for a page, not before a redirect...
+            hasSeveralSpaces => inertia::lazy(async move || match &user {
+                Some(user) => memberships::has_several_spaces(user).await,
+                None => Ok(false),
+            }),
         })
     }
 

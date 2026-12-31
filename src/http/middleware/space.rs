@@ -9,7 +9,7 @@ use tenancy::prelude::*;
 
 use crate::actions::memberships;
 use crate::models::{Role, Space, SpaceState, User};
-use crate::support::addresses::{LEAVE_SPACE, MEMBERS};
+use crate::support::addresses::{LEAVE_SPACE, MEMBERS, SPACE_JOURNAL, SPACE_SETTINGS};
 
 /// Let only the members of the space in, and speak its language. Anyone else gets the answer of an unknown address.
 #[middleware]
@@ -33,13 +33,16 @@ pub async fn enter_space(
         return Ok(inertia::render("Spaces/Closed", ()).into_response());
     }
 
+    let for_managers = |link: String| (role == Role::Manager).then_some(link);
     inertia::share(
         "currentSpace",
         json!({
             "role": role,
             "links": {
-                "home": format!("/{}", space.address),
-                "members": (role == Role::Manager).then(|| MEMBERS.in_space(&space)),
+                "home": space.path(),
+                "members": for_managers(MEMBERS.in_space(&space)),
+                "settings": for_managers(SPACE_SETTINGS.in_space(&space)),
+                "journal": for_managers(SPACE_JOURNAL.in_space(&space)),
                 "leave": LEAVE_SPACE.in_space(&space),
             },
         }),

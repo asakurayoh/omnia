@@ -1,8 +1,9 @@
 use laravel::db::seeder;
 use laravel::model::{create, update};
 use laravel::time::ToSpan;
+use serde_json::json;
 
-use crate::actions::memberships;
+use crate::actions::{journal, memberships};
 use crate::models::{Installation, Invitation, Role, Space, User};
 use crate::support::locale::Locale;
 
@@ -19,7 +20,7 @@ pub async fn database() -> laravel::Result<()> {
         .await?;
     }
 
-    create!(User {
+    let ann = create!(User {
         name: "Ann Roy",
         email: "ann@example.com",
         superadmin: true
@@ -44,7 +45,8 @@ pub async fn database() -> laravel::Result<()> {
     let family = create!(Space {
         address: "famille",
         name: "Famille",
-        language: Locale::Fr
+        language: Locale::Fr,
+        language_confirmed: true
     })
     .await?;
     let club = create!(Space {
@@ -58,6 +60,31 @@ pub async fn database() -> laravel::Result<()> {
     memberships::add(&sam, &club, Role::Reader).await?;
     memberships::add(&lou, &family, Role::Member).await?;
     memberships::add(&kim, &club, Role::Manager).await?;
+
+    for (user, action, details) in [
+        (
+            &ann,
+            "space.created",
+            json!({ "name": "Famille", "address": "famille", "language": "fr" }),
+        ),
+        (
+            &sam,
+            "member.joined",
+            json!({ "email": "sam@example.com", "role": "manager" }),
+        ),
+        (
+            &lou,
+            "member.joined",
+            json!({ "email": "lou@example.com", "role": "reader" }),
+        ),
+        (
+            &sam,
+            "member.role_changed",
+            json!({ "name": "Lou Gagnon", "email": "lou@example.com", "role": { "from": "reader", "to": "member" } }),
+        ),
+    ] {
+        journal::record(&family, user, action, details).await;
+    }
 
     // Without a link, since no email is sent: "Send again" creates one...
     let now = laravel::now().timestamp();

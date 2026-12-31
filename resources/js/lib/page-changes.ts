@@ -1,5 +1,7 @@
 import { router } from '@inertiajs/react';
 
+import { focusContent } from '@/lib/focus';
+
 /** Long enough for Inertia to update the title, and for a panel that closes to give the focus back to its button. */
 const DELAY = 100;
 
@@ -25,7 +27,7 @@ export function announcePageChanges(): () => void {
             announcer.textContent = '';
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
-                focusContent(pressed);
+                focusNewPage(pressed);
                 announcer.textContent = document.title;
             }, DELAY);
         }
@@ -50,12 +52,12 @@ export function announcePageChanges(): () => void {
     };
 }
 
-function focusContent(pressed: Element | null) {
+function focusNewPage(pressed: Element | null) {
     const content = document.querySelector('main');
     const focused = document.activeElement;
 
     // A field of the new page may already have the focus. The button of a form can also stay from the last page.
     if (focused === pressed || !content?.contains(focused)) {
-        content?.focus({ preventScroll: true });
+        focusContent();
     }
 }
