@@ -4,7 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test';
 import { Dialog, DialogContent } from '../components/ui/dialog';
 
-const status = { user: null, space: null, role: null, waitsForCode: false, database: 'db', users: [], spaces: [] };
+const status = {
+    user: null,
+    space: null,
+    role: null,
+    waitsForCode: false,
+    installed: true,
+    database: 'db',
+    users: [],
+    spaces: [],
+};
 
 beforeAll(async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(status))));

@@ -19,6 +19,8 @@ Until the first superadmin exists, every page leads to `/setup`.
    ddev laravel setup:token
    ```
 
+   In development, the [developer toolbar](developer-toolbar.md) shows it too.
+
 2. Open <https://omnia.ddev.site/setup>, or the same path at the [address of your worktree](development.md#worktrees).
 3. Enter the token, choose the language of the main site, then give your name and email.
 

@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use tenancy::Tenantable;
 
 use crate::actions::{developer, memberships};
-use crate::models::{SignInRequest, Space, User};
+use crate::models::{Installation, SignInRequest, Space, User};
 
 #[laravel::query]
 pub struct Page {
@@ -32,6 +32,7 @@ pub async fn show(Query(page): Query<Page>, request: Request) -> laravel::Result
         "user": user.map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
         "space": space.map(|space| space.name),
         "role": role,
+        "installed": Installation::current().await?.is_installed(),
         "waitsForCode": waits_for_code,
         "database": developer::local_database(),
         "users": users

@@ -4,5 +4,6 @@ pub mod interface;
 pub mod logs;
 pub mod mail;
 pub mod session;
+pub mod setup_token;
 pub mod sign_in_code;
 pub mod toolbar;

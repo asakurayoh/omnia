@@ -4,7 +4,7 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useStat
 import { Button } from '@/components/ui/button';
 import { Failure } from '@/dev/failure';
 import { Logs } from '@/dev/logs';
-import { loadDemoData, loadStatus, newSignInCode, reset, signInAs, type Status } from '@/dev/requests';
+import { loadDemoData, loadStatus, newSignInCode, reset, setupToken, signInAs, type Status } from '@/dev/requests';
 import { useDocumentTranslate } from '@/dev/translate';
 import { useVisibility } from '@/dev/visibility';
 
@@ -64,6 +64,8 @@ function Panel({ section, onHide }: PanelProps) {
     const t = useDocumentTranslate();
     const [status, setStatus] = useState<Status>();
     const [failure, setFailure] = useState<string>();
+    const [token, setToken] = useState<string>();
+    const [copied, setCopied] = useState(false);
     const [code, setCode] = useState<string | null>();
     const [erase, setErase] = useState<Erase>();
     const [showLogs, setShowLogs] = useState(false);
@@ -88,6 +90,12 @@ function Panel({ section, onHide }: PanelProps) {
 
         return () => document.removeEventListener('inertia:navigate', load);
     }, []);
+
+    const showToken = (replace: boolean) =>
+        attempt(async () => {
+            setToken(await setupToken(replace));
+            setCopied(false);
+        });
 
     // The first button of the logs and of the confirmation takes the focus by itself.
     const isMenu = !erase && !showLogs;
@@ -131,6 +139,34 @@ function Panel({ section, onHide }: PanelProps) {
                         <Fact name={t('Role')}>{status.role ? roles[status.role] : t('None')}</Fact>
                         <Fact name={t('Language')}>{language}</Fact>
                     </dl>
+
+                    {!status.installed && (
+                        <Group title={t('Setup')}>
+                            <Button variant="outline" disabled={busy} onClick={() => showToken(false)}>
+                                {t('Get the setup token')}
+                            </Button>
+                            <Button variant="outline" disabled={busy} onClick={() => showToken(true)}>
+                                {t('Replace the token')}
+                            </Button>
+                            {token && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        attempt(async () => {
+                                            await navigator.clipboard.writeText(token);
+                                            setCopied(true);
+                                        })
+                                    }
+                                >
+                                    {t('Copy')}
+                                </Button>
+                            )}
+                            <div role="status" className="w-full">
+                                {token && <code className="select-all">{token}</code>}
+                                {copied && <p className="text-muted-foreground">{t('The token was copied.')}</p>}
+                            </div>
+                        </Group>
+                    )}
 
                     {status.waitsForCode && (
                         <Group title={t('Sign-in code')}>

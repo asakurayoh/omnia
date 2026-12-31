@@ -8,6 +8,7 @@ const status = {
     user: { name: 'Sam', superadmin: false },
     space: 'Famille',
     role: 'manager',
+    installed: true,
     waitsForCode: true,
     database: 'db',
     users: [{ id: 7, name: 'Lou', email: 'lou@example.com' }],
@@ -15,6 +16,7 @@ const status = {
 };
 const answers: Record<string, unknown> = {
     '/_dev/toolbar?path=%2F': status,
+    '/_dev/setup-token': { token: 'abc123' },
     '/_dev/sign-in-code': { code: 'K7MXR4' },
     '/_dev/logs?level=info&search=': [
         { time: '2026-12-30T10:00:00Z', level: 'error', message: 'Broken', target: 'app' },
@@ -154,4 +156,25 @@ test('a status that fails to load says so before anything is erased', async () =
     expect(screen.getByRole('alert').textContent).toContain('500');
     expect(screen.queryByText(/isn't on this computer/)).toBeNull();
     expect((await button('Erase everything')).hasAttribute('disabled')).toBe(true);
+});
+
+test('until the setup is done, its token can be shown, copied and replaced', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await open();
+    expect(screen.queryByRole('button', { name: 'Get the setup token' })).toBeNull();
+    cleanup();
+
+    request.mockResolvedValueOnce(new Response(JSON.stringify({ ...status, installed: false, waitsForCode: false })));
+    await open();
+    await userEvent.click(await button('Get the setup token'));
+    expect(await screen.findByText('abc123')).toBeTruthy();
+    expect(sent()).toContain('POST /_dev/setup-token');
+
+    await userEvent.click(await button('Copy'));
+    expect(writeText).toHaveBeenCalledWith('abc123');
+    expect(await screen.findByText('The token was copied.')).toBeTruthy();
+
+    await userEvent.click(await button('Replace the token'));
+    await waitFor(() => expect(sent()).toContain('PUT /_dev/setup-token'));
 });

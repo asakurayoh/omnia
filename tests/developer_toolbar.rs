@@ -340,3 +340,37 @@ async fn a_database_that_writes_elsewhere_is_never_erased() -> laravel::Result<(
     })
     .await
 }
+
+#[laravel::test]
+async fn the_setup_token_can_be_shown_and_replaced_until_the_setup_is_done() -> laravel::Result<()> {
+    let app = local("test_toolbar_setup_token");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let status: Value = app.get("/_dev/toolbar").await.json();
+        assert_eq!(status["installed"], json!(false));
+
+        let first: Value = app.post("/_dev/setup-token").await.assert_ok().json();
+        let same: Value = app.post("/_dev/setup-token").await.json();
+        let replaced: Value = app.put("/_dev/setup-token").await.assert_ok().json();
+        assert_eq!(first, same);
+        assert_ne!(first, replaced);
+
+        let form = |token: &Value| {
+            [
+                ("token", token["token"].as_str().unwrap().to_owned()),
+                ("language", "fr".to_owned()),
+                ("name", "Ann".to_owned()),
+                ("email", "ann@example.com".to_owned()),
+            ]
+        };
+        app.post("/setup").form(form(&first)).await.assert_invalid(&["token"]);
+        app.post("/setup").form(form(&replaced)).await.assert_redirect_to("/");
+
+        app.post("/_dev/setup-token").await.assert_not_found();
+        app.put("/_dev/setup-token").await.assert_not_found();
+
+        Ok(())
+    })
+    .await
+}

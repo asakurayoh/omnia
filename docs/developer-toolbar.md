@@ -8,6 +8,8 @@ exists only when `APP_ENV` is `local`.
 | Shortcut | What it does |
 | --- | --- |
 | Status | Shows the space, the user, their role and the language of the page |
+| Get the setup token | Until the [setup](accounts.md#set-up-a-new-installation) is done, shows its token, to copy |
+| Replace the token | Makes a new setup token: the previous one stops working |
 | Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
 | Open a space | Lists every space. One that the user isn't a member of answers 404, as for anyone |

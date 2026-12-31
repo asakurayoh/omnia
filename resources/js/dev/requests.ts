@@ -2,6 +2,7 @@ export interface Status {
     user: { name: string; superadmin: boolean } | null;
     space: string | null;
     role: 'manager' | 'member' | 'reader' | null;
+    installed: boolean;
     waitsForCode: boolean;
     /** Missing when it isn't on this computer: it can't be erased then. */
     database: string | null;
@@ -61,6 +62,13 @@ export async function newSignInCode(): Promise<string | null> {
     const response = await send('POST', 'sign-in-code');
 
     return ((await response.json()) as { code: string | null }).code;
+}
+
+/** The token that the setup asks for. Replacing it makes the previous one useless. */
+export async function setupToken(replace: boolean): Promise<string> {
+    const response = await send(replace ? 'PUT' : 'POST', 'setup-token');
+
+    return ((await response.json()) as { token: string }).token;
 }
 
 export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
