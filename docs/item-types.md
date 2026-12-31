@@ -59,9 +59,9 @@ In the list of the types, the name of a type opens its fields. The same people c
 | Link | Several values | An `http` or `https` address, with an optional text to show |
 | Yes/no | None | "No" to start with |
 
-An empty maximum length means the most that the kind allows, and the one of an ISBN is at least 10. The minimum can't be above the maximum, and neither can have
-more decimals than the field. A space in French writes them with a comma, but a point works too. A space in English refuses
-the comma, which could separate thousands.
+An empty maximum length means the most that the kind allows, and the one of an ISBN is at least 10. The minimum can't be
+above the maximum, and neither can have more decimals than the field. A space in French writes them with a comma, but a
+point works too. A space in English refuses the comma, which could separate thousands.
 
 - **Add:** the address follows the name until someone changes it. The form shows only the settings of the kind. The new
   field goes at the end.
@@ -109,6 +109,8 @@ A new setting also needs:
   journal and the list of the fields
 - in `src/http/handlers/fields.rs`, its place in `FieldForm`, its rule, and its value in `edit_page`: without the last one,
   the form would empty it at the next change
+- in `resources/js/components/field-form.tsx`, its control in `KindSettings`, and its name in `SETTINGS`: otherwise its
+  error stays when someone chooses another kind
 
 ## Add an icon
 
