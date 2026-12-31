@@ -18,17 +18,25 @@ That page exists only when `APP_ENV` is `local`.
    - `AppLayout` has the menu and the account. It needs both: `menu`, a list of `MenuSection`, and `account`, an
      `Account`. Set it as the page's `layout`, so that the menu stays in place from page to page:
      `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
-   - `PlainLayout` has only the logo, above the content. Wrap the content in it.
+   - `MainLayout` is `AppLayout` with the menu and the account of the main site, for people who are signed in. Set it the
+     same way: `resources/js/pages/Home.tsx` shows how.
+   - `PlainLayout` has only the logo, above the content. Wrap the content in it. `FormLayout` adds a title, for a page
+     with a single form, like the sign-in.
 
    A new layout puts the content in `<main tabIndex={-1}>`, so that it can take the focus.
-4. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
-5. Don't move the focus yourself: when people come from another page, `resources/js/lib/page-changes.ts` moves it to the
+4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
+   `src/support/addresses.rs`, add them to `ALL` there, then add a route for each to a group of `src/routes/web.rs` that
+   has the `in_main_language` middleware. The existing group is for guests only: a page for people who are signed in needs
+   its own. To link to it from a page, also add it to `for_pages()` and to
+   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right one.
+5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
+6. Don't move the focus yourself: when people come from another page, `resources/js/lib/page-changes.ts` moves it to the
    content, unless a field with `autoFocus` already has it. A page is new when its path or its component changes. The
    first load is left to the browser.
-6. Give `preserveState` to the links and forms that only change the query string, like a filter or a page number
+7. Give `preserveState` to the links and forms that only change the query string, like a filter or a page number
    (`?status=read`). They announce nothing, and the focus stays in place. Without `preserveState`, Inertia builds the
    content again and the focus is lost.
-7. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
+8. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
 
 The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a
 panel, and whatever people press is at least 44 px high. The components already follow this rule.
@@ -72,7 +80,8 @@ When you use a text of Laravel itself, like the message of a validation rule, ad
 The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see Laravel's own
 texts, nor a text written without these functions, so never write one directly in a page.
 
-The server chooses the language, from `APP_LOCALE` in `.env`.
+The server chooses the language: the one of the main site, chosen during the [setup](accounts.md). Until then, `/setup`
+follows the browser. `APP_LOCALE` in `.env` changes neither.
 
 ## Use the colors
 

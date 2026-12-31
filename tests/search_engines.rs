@@ -1,14 +1,17 @@
 use app::models::Space;
+use app::support::locale::Locale;
+use app::testing::install;
 use laravel::http::Method;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn every_response_refuses_indexing(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
     create!(Space::factory() { address: "famille" }).await?;
 
     for (path, status) in [
-        ("/", 200),
+        ("/login", 200),
         ("/famille", 200),
         ("/inconnu", 404),
         ("/images/logo.svg", 200),

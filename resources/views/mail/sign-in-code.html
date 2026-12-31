@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ __("Your Omnia sign-in code") }}</h1>
+    <p>{{ __("Here is your code to sign in to Omnia:") }}</p>
+    <p style="font-size: 32px; font-weight: 700; letter-spacing: 6px;">{{ code }}</p>
+    <p>{{ __("It works once, for 10 minutes, in the browser where you asked for it.") }}</p>
+    <p>{{ __("If you didn't ask for it, ignore this email. Never give this code to anyone.") }}</p>
+{% endblock %}

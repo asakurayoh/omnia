@@ -12,7 +12,7 @@ restarts when the Rust code changes, and the browser updates when the frontend d
 | --- | --- |
 | `ddev check` | Runs every check that CI runs. `ddev check rust` and `ddev check frontend` run one side |
 | `ddev laravel <command>` | Runs a console command, like `ddev laravel route:list` |
-| `ddev cargo <arguments>` | Runs Cargo, like `ddev cargo test welcome` |
+| `ddev cargo <arguments>` | Runs Cargo, like `ddev cargo test home` |
 | `ddev npm <arguments>` | Runs npm, like `ddev npm run check:fix` |
 | `ddev psql` | Opens the database |
 | `ddev mailpit` | Opens the emails that the application sent |

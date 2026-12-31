@@ -1,15 +1,19 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::{Application, inertia, model};
+use laravel::http::middleware::CacheHeaders;
+use laravel::time::ToSpan;
+use laravel::{Application, inertia};
 use tenancy::TenancyServiceProvider;
 
 use crate::config::app::name_omnia;
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
+use crate::config::session::limit_sessions;
 use crate::config::tenancy::protect_spaces;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware, refuse_indexing};
-use crate::models::{Space, User};
+use crate::http::middleware::{HandleInertiaRequests, open_main_site, refuse_indexing};
+use crate::models::Space;
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
+use crate::support::users::Users;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -19,12 +23,14 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_config(|config, _| {
             name_omnia(config);
+            limit_sessions(config);
             protect_spaces(config);
         })
         .with_providers(|providers| {
             providers.add(TenancyServiceProvider::<Space>::new());
         })
         .with_services(|app| {
+            app.instance(Users);
             app.mail().extend("mailpit", async |app, _mailer| {
                 let url = app.config().section::<Mailpit>().url.clone();
 
@@ -32,7 +38,7 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_auth(|auth, _| {
-            auth.session::<model::Users<User>>();
+            auth.session::<Users>().remember_for(30.days());
         })
         .with_routing(|routing, config| {
             routing
@@ -51,8 +57,10 @@ pub fn configure() -> ApplicationBuilder {
             // First, so that the responses of the other middleware have the header too...
             middleware.prepend(refuse_indexing);
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                // Once signed out, the browser's Back button must not show a page again...
+                web.append(CacheHeaders::new().no_store())
+                    .append(open_main_site)
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }
