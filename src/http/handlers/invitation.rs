@@ -52,7 +52,10 @@ pub async fn show(Query(link): Query<Link>, auth: Auth<User>, session: Session) 
             lang::set_locale(space.language.code());
             lang::get!("Join “:space”", space = space.name)
         }
-        None => lang::get!("This link doesn't work"),
+        None => {
+            session.forget(SESSION_KEY);
+            lang::get!("This link doesn't work")
+        }
     };
     head::merge(Head::new().title(title.as_str()));
 

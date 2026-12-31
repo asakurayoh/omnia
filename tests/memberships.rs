@@ -1,10 +1,11 @@
 //! These tests commit what they write, since the journal of a space has a connection of its own.
 
-use app::actions::memberships::{self, Refused};
+use app::actions::memberships::{self, Refused, invitations};
 use app::models::{Membership, Role, Space, User};
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, journal, rebuild_database};
-use laravel::model::create;
+use laravel::mail;
+use laravel::model::{create, update};
 use laravel::task;
 use laravel::testing::prelude::*;
 
@@ -67,18 +68,28 @@ async fn a_manager_removes_a_member() -> laravel::Result<()> {
 
     app.scope(async || {
         let (family, sam) = family(&app).await?;
-        let (lou, membership) = lou(&family, Role::Member).await?;
+        let (mut lou, membership) = lou(&family, Role::Member).await?;
+        // An invitation sent before the member took this address must not let them come back...
+        let _mail = mail::fake();
+        invitations::invite(&sam, &family, "lou.new@example.com", Role::Reader)
+            .await?
+            .unwrap();
+        update!(lou {
+            email: "lou.new@example.com"
+        })
+        .await?;
 
         assert_eq!(memberships::remove(&sam, &family, membership.id).await?, Ok(()));
 
         assert_eq!(memberships::role(&lou, &family).await?, None);
+        assert!(invitations::waiting(&family).await?.is_empty());
         assert_eq!(
-            journal(&family).await?,
-            [(
+            journal(&family).await?.pop(),
+            Some((
                 Some("Sam".to_owned()),
                 "member.removed".to_owned(),
-                json!({ "name": "Lou", "email": "lou@example.com", "role": "member" })
-            )]
+                json!({ "name": "Lou", "email": "lou.new@example.com", "role": "member" })
+            ))
         );
 
         Ok(())
@@ -115,12 +126,9 @@ async fn the_membership_of_another_space_is_not_found() -> laravel::Result<()> {
         let club = Space::factory().create().await?;
         let (lou, membership) = lou(&club, Role::Reader).await?;
 
-        assert!(
-            memberships::change_role(&sam, &family, membership.id, Role::Member)
-                .await
-                .is_err()
-        );
-        assert!(memberships::remove(&sam, &family, membership.id).await.is_err());
+        let changed = memberships::change_role(&sam, &family, membership.id, Role::Member).await?;
+        let removed = memberships::remove(&sam, &family, membership.id).await?;
+        assert_eq!((changed, removed), (Err(Refused::Gone), Err(Refused::Gone)));
 
         assert_eq!(memberships::role(&lou, &club).await?, Some(Role::Reader));
         let names: Vec<_> = memberships::members(&family)
@@ -129,6 +137,28 @@ async fn the_membership_of_another_space_is_not_found() -> laravel::Result<()> {
             .map(|member| member.user.name.clone())
             .collect();
         assert_eq!(names, ["Sam"]);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_members_are_sorted_as_in_a_dictionary() -> laravel::Result<()> {
+    let app = create_committing("test_members_order");
+
+    app.scope(async || {
+        let (family, _) = family(&app).await?;
+        for name in ["Zoé", "Élise", "eve"] {
+            let user = create!(User::factory() { name: name }).await?;
+            memberships::add(&user, &family, Role::Manager).await?;
+        }
+
+        let members = memberships::members(&family).await?;
+        let names: Vec<_> = members.iter().map(|member| member.user.name.as_str()).collect();
+        assert_eq!(names, ["Élise", "eve", "Sam", "Zoé"]);
+        let overviews = memberships::overviews(&[family]).await?;
+        assert_eq!(overviews[0].managers, names);
 
         Ok(())
     })

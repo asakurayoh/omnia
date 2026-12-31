@@ -92,6 +92,9 @@ The server chooses the language: the one of the space or, outside a space, the o
 [setup](accounts.md). Until then, `/setup`
 follows the browser. `APP_LOCALE` in `.env` changes neither.
 
+The page of an invitation, `/invitation`, is an exception: it has one address for both languages, and uses the language
+of the space.
+
 ## Use the colors
 
 `resources/css/app.css` gives each role its color. Use the role, like `bg-card` or `text-muted-foreground`, never the

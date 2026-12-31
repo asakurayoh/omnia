@@ -216,7 +216,7 @@ async fn a_cancelled_link_no_longer_works(_app: Application) -> laravel::Result<
     let mail = mail::fake();
     let id = invite(&sam, &family, LOU).await?.id;
 
-    invitations::cancel(&sam, &family, id).await?;
+    invitations::cancel(&sam, &family, id).await?.unwrap();
 
     assert!(!works(&latest_hash(&mail)).await?);
     assert!(invitations::waiting(&family).await?.is_empty());
@@ -302,8 +302,12 @@ async fn an_invitation_of_another_space_is_not_found(_app: Application) -> larav
     let mail = mail::fake();
     let id = invite(&sam, &club, LOU).await?.id;
 
-    assert!(invitations::send_again(&sam, &family, id).await.is_err());
-    assert!(invitations::cancel(&sam, &family, id).await.is_err());
+    let sent_again = invitations::send_again(&sam, &family, id).await?;
+    let cancelled = invitations::cancel(&sam, &family, id).await?;
+    assert!(matches!(
+        (sent_again, cancelled),
+        (Err(Refused::Gone), Err(Refused::Gone))
+    ));
 
     assert!(works(&latest_hash(&mail)).await?);
     assert!(invitations::waiting(&family).await?.is_empty());

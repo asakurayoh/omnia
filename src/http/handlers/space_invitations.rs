@@ -6,7 +6,7 @@ use laravel::{inertia, lang};
 use serde::Deserialize;
 use tenancy::prelude::*;
 
-use crate::actions::memberships::invitations;
+use crate::actions::memberships::invitations::{self, Refused};
 use crate::models::{Role, Space, User};
 use crate::rules;
 use crate::support::addresses::MEMBERS;
@@ -59,10 +59,18 @@ pub async fn destroy(
     space: Current<Space>,
     Params(params): Params<InvitationParams>,
 ) -> laravel::Result<Redirect> {
-    invitations::cancel(&user, &space, params.invitation).await?;
-    inertia::flash("toast", lang::get!("The invitation was cancelled."))?;
+    let message = cancelled(invitations::cancel(&user, &space, params.invitation).await?);
+    inertia::flash("toast", message)?;
 
     Ok(Redirect::to(MEMBERS.in_space(&space)))
+}
+
+/// What to tell once an invitation is cancelled, or why it wasn't.
+pub fn cancelled(result: Result<(), Refused>) -> String {
+    match result {
+        Ok(()) => lang::get!("The invitation was cancelled."),
+        Err(refused) => refused.explain(),
+    }
 }
 
 pub fn sent(email: &str) -> String {

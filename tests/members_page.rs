@@ -165,7 +165,8 @@ async fn a_manager_invites_sends_again_and_cancels(app: Application) -> laravel:
     again.assert_redirect_to("/family/members");
     assert_toast(&app, &family.sam, &again, "The invitation was sent to kim@example.com.").await;
     // The page may be older than the invitation...
-    app.delete(&path).acting_as(&family.sam).await.assert_not_found();
+    let gone = app.delete(&path).acting_as(&family.sam).await;
+    assert_toast(&app, &family.sam, &gone, "This invitation no longer waits.").await;
     for invitation in invitations::waiting(&family.space).await? {
         app.delete(format!("/family/members/invitations/{}", invitation.id))
             .acting_as(&family.sam)
@@ -201,6 +202,8 @@ async fn a_manager_changes_a_role_and_removes_someone_at_once(app: Application) 
         .await
         .assert_redirect_to("/family/members");
     app.get("/family").acting_as(&family.lou).await.assert_not_found();
+    let gone = app.delete(&path).acting_as(&family.sam).await;
+    assert_toast(&app, &family.sam, &gone, "This person is no longer a member.").await;
 
     Ok(())
 }
@@ -245,10 +248,10 @@ async fn a_manager_of_one_space_cannot_touch_another(app: Application) -> larave
         .acting_as(&kim)
         .form([("role", "reader")])
         .await
-        .assert_not_found();
-    app.delete(&member).acting_as(&kim).await.assert_not_found();
-    app.put(&invitation).acting_as(&kim).await.assert_not_found();
-    app.delete(&invitation).acting_as(&kim).await.assert_not_found();
+        .assert_redirect_to("/club/members");
+    for request in [app.delete(&member), app.put(&invitation), app.delete(&invitation)] {
+        request.acting_as(&kim).await.assert_redirect_to("/club/members");
+    }
 
     assert_eq!(memberships::role(&family.lou, &family.space).await?, Some(Role::Member));
     assert_eq!(invitations::waiting(&family.space).await?[0].id, family.invitation.id);

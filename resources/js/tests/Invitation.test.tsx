@@ -79,6 +79,12 @@ test('another account is offered to sign out', () => {
     expect(formOf('Sign out').slice(0, 2)).toEqual(['/invitation/session', 'delete']);
 });
 
+test.each(['other_account', 'closed', 'reserved', 'invalid'] as const)('when it is %s, one can go home', (state) => {
+    show(state);
+
+    expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe('/');
+});
+
 test.each([
     ['closed', /space is closed for now/],
     ['reserved', /can still take it back/],

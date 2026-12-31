@@ -15,7 +15,7 @@ People open a space only if they are members of it, with a [role](../src/models/
 | Manage the items, once there are some | | Yes | Yes |
 | Invite people and manage the members | | | Yes |
 
-A page that the role doesn't allow answers 403. To everyone else, the space looks like this:
+A page of a space that the role doesn't allow answers 403. Who can open the space at all:
 
 | Person | Open space | Closed space, or no space at this address |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ reopens.
 ## Change a role, remove someone or leave
 
 In **Members**, a manager changes the role of a member or a reader, or removes them. Both apply at the person's next
-request. Nobody can remove a manager or give them another role yet.
+request. Nobody can remove a manager or give them another role yet, so a manager can't undo making someone a manager.
 
 Anyone can leave, with **Leave the space** in the account menu, except the last manager. This holds even if two managers
 leave at the same time: each change to the members of a space waits for the previous one.
@@ -80,9 +80,9 @@ is sent to the sign-in page, and anyone else gets a 404.
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
 
-The journal of the space records when it is created, changed, closed or reopened, and every change to its members and its
-invitations. The entry is written just after the
-change, with another connection. If that fails, the change stays without its entry, and the error is in the logs.
+The journal of the space records when it is created, changed, closed or reopened, and every change to its members and
+its invitations. The entry is written just after the change, with another connection. If that fails, the change stays
+without its entry, and the error is in the logs.
 
 ## How the data stays apart
 
@@ -95,11 +95,11 @@ so the application connects with an ordinary role, and refuses to open a space w
 | `omnia` | The application and its tests (`DATABASE_URL`) | Owns the database. `CREATEDB`, because tests create databases |
 | `db` | `bin/create-db-role` and one test (`DATABASE_ADMIN_URL`), `ddev psql` | Superuser: it sees the rows of every space |
 
+`bin/create-db-role` creates the `omnia` role. DDEV runs it at each start, and CI before the checks.
+
 The memberships and the invitations are read outside a space, so PostgreSQL doesn't protect them. Only
 [`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` module use these tables, always for a
 given space or user.
-
-`bin/create-db-role` creates the `omnia` role. DDEV runs it at each start, and CI before the checks.
 
 ## Database commands
 

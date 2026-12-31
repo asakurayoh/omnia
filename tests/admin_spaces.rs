@@ -385,7 +385,13 @@ async fn the_superadmin_corrects_sends_again_and_cancels(app: Application) -> la
 
     app.delete(&manager).acting_as(&ann).await.assert_redirect_to(&edit);
     assert!(invitations::waiting(&family).await?.is_empty());
-    app.put(&manager).acting_as(&ann).await.assert_not_found();
+    let gone = app.put(&manager).acting_as(&ann).await;
+    app.get(&edit)
+        .acting_as(&ann)
+        .with_cookies_from(&gone)
+        .await
+        .assert_inertia()
+        .flash("toast", "This invitation no longer waits.");
 
     Ok(())
 }
@@ -408,8 +414,12 @@ async fn the_superadmin_can_no_longer_invite_once_there_is_a_manager(app: Applic
         .form([("email", "kim@example.com")])
         .await
         .assert_invalid_messages(&[("email", "The space has a manager")]);
-    app.put(&manager).acting_as(&ann).await.assert_not_found();
-    app.delete(&manager).acting_as(&ann).await.assert_not_found();
+    for request in [app.put(&manager), app.delete(&manager)] {
+        request
+            .acting_as(&ann)
+            .await
+            .assert_redirect_to(format!("/admin/spaces/{}", family.id));
+    }
 
     let waiting = invitations::waiting(&family).await?;
     assert_eq!((waiting.len(), waiting[0].id), (1, theirs.id));

@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::journal;
@@ -15,6 +16,8 @@ use crate::models::{Invitation, Membership, Role, Space, User};
 /// Why a membership can't change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refused {
+    /// Nobody in the space has this membership, or no longer.
+    Gone,
     /// A manager must agree first, which isn't possible yet.
     Manager,
     LastManager,
@@ -38,7 +41,7 @@ pub async fn members(space: &Space) -> laravel::Result<Vec<Membership>> {
         .with(Membership::user)
         .get()
         .await?;
-    members.sort_by_key(|member| member.user.name.to_lowercase());
+    members.sort_by_key(|member| sort_key(&member.user.name));
 
     Ok(members)
 }
@@ -90,7 +93,7 @@ pub async fn overviews(spaces: &[Space]) -> laravel::Result<Vec<Overview>> {
         .iter()
         .map(|id| {
             let mut overview = overviews.remove(id).unwrap_or_default();
-            overview.managers.sort_by_key(|name| name.to_lowercase());
+            overview.managers.sort_by_key(|name| sort_key(name));
             overview
         })
         .collect())
@@ -99,7 +102,9 @@ pub async fn overviews(spaces: &[Space]) -> laravel::Result<Vec<Overview>> {
 /// Change what a member or a reader may do.
 pub async fn change_role(by: &User, space: &Space, id: u64, role: Role) -> laravel::Result<Result<(), Refused>> {
     let changed = locked(space, async |space| {
-        let mut member = member(&space, id).await?;
+        let Some(mut member) = member(&space, id).await? else {
+            return Ok(Err(Refused::Gone));
+        };
         if member.role == role {
             return Ok(Ok(None));
         }
@@ -130,12 +135,16 @@ pub async fn change_role(by: &User, space: &Space, id: u64, role: Role) -> larav
 /// Take a member or a reader out of the space.
 pub async fn remove(by: &User, space: &Space, id: u64) -> laravel::Result<Result<(), Refused>> {
     let removed = locked(space, async |space| {
-        let member = member(&space, id).await?;
+        let Some(member) = member(&space, id).await? else {
+            return Ok(Err(Refused::Gone));
+        };
         if member.role == Role::Manager {
             return Ok(Err(Refused::Manager));
         }
 
         let details = json!({ "name": member.user.name, "email": member.user.email, "role": member.role });
+        // The member may have taken the address of an invitation that still waits...
+        invitations::close_for(&space, &member.user.email).await?;
         member.delete().await?;
 
         Ok(Ok(details))
@@ -189,12 +198,17 @@ pub async fn leave(user: &User, space: &Space) -> laravel::Result<Result<(), Ref
     Ok(Ok(()))
 }
 
-async fn member(space: &Space, id: u64) -> laravel::Result<Membership> {
+async fn member(space: &Space, id: u64) -> laravel::Result<Option<Membership>> {
     Membership::query()
         .filter(Membership::space_id.eq(space.id) & Membership::id.eq(id))
         .with(Membership::user)
-        .first_or_fail()
+        .first()
         .await
+}
+
+/// Without capitals or accents, so that "Élise" comes before "Zoé".
+fn sort_key(name: &str) -> String {
+    name.ascii().to_lowercase()
 }
 
 /// Run `action` while nobody else can change who belongs to the space, so that it never loses its last manager.

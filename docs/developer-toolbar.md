@@ -14,8 +14,8 @@ exists only when `APP_ENV` is `local`.
 | Sign in as | Signs in at once as any user |
 | Open a space | Lists every space. One that the user isn't a member of answers 404, as for anyone |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
-| Open the latest link received | Opens the link of the latest email that has one, among the 20 latest in Mailpit |
-| Make the latest invitation expire | Ends the validity of the latest [invitation](spaces.md#invite-people), whatever its space |
+| Open the latest link received | Opens the latest link with a token, such as an invitation or a confirmation, found in the 20 latest emails of Mailpit |
+| Make the latest invitation expire | Ends the validity of the latest [invitation](spaces.md#invite-people) that still works, whatever its space |
 | Logs | Shows the 100 latest entries, with a lowest level and a search. Press an entry for its details |
 | Demo data | Erases everything, then creates the [demo data](#demo-data) |
 | Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |

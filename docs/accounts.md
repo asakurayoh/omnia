@@ -4,7 +4,8 @@ How to set up a new installation, how people sign in and change their profile, a
 something goes wrong.
 
 Omnia has no passwords and no sign-up. People sign in with a code sent by email, and an account belongs to the whole
-installation. Someone new gets theirs by accepting an [invitation to a space](spaces.md#invite-people). A superadmin manages that installation.
+installation, which a superadmin manages. After the [setup](#set-up-a-new-installation), someone new gets an account by
+accepting an [invitation to a space](spaces.md#invite-people).
 
 The commands below are written as in development. On a server, run the same ones with the application's binary, without
 `ddev laravel`.

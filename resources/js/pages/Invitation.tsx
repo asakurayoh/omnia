@@ -31,6 +31,12 @@ export default function Invitation({ state, title, invitation, links }: Props) {
     // The address is always the same: the server's title would stay unread.
     const head = <Head title={`${title} · ${siteName}`} />;
 
+    const home = (
+        <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {t('Go to the home page')}
+        </Link>
+    );
+
     if (!invitation || state === 'invalid') {
         return (
             <FormLayout
@@ -40,9 +46,7 @@ export default function Invitation({ state, title, invitation, links }: Props) {
                 )}
             >
                 {head}
-                <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
-                    {t('Go to the home page')}
-                </Link>
+                {home}
             </FormLayout>
         );
     }
@@ -104,6 +108,7 @@ export default function Invitation({ state, title, invitation, links }: Props) {
             {head}
             {explanation && <p className="wrap-anywhere">{explanation}</p>}
             {form}
+            {['other_account', 'closed', 'reserved'].includes(state) && home}
         </FormLayout>
     );
 }

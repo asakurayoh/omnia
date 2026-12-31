@@ -49,7 +49,8 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redire
     auth.login(&user).remember(remember).await?;
 
     // Someone who had to sign in before accepting an invitation...
-    if invitation::opened(session).await?.is_some() {
+    let opened = invitation::opened(session).await?;
+    if opened.is_some_and(|opened| opened.invitation.email == user.email) {
         return Ok(Redirect::to(INVITATION));
     }
 

@@ -1,12 +1,13 @@
 //! The invitation of the first manager of a space. Once someone accepted it, the managers invite the others.
 
 use laravel::auth::Authenticated;
+use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
-use laravel::{inertia, lang};
 
-use crate::actions::memberships::{self, invitations};
-use crate::http::handlers::space_invitations::sent;
+use crate::actions::memberships;
+use crate::actions::memberships::invitations::{self, Refused};
+use crate::http::handlers::space_invitations::{cancelled, sent};
 use crate::models::{Invitation, Space, User};
 use crate::rules;
 use crate::support::addresses::ADMIN_SPACE;
@@ -34,27 +35,30 @@ pub async fn store(
 
 /// Send the invitation again, with a new link.
 pub async fn update(user: Authenticated<User>, space: Space) -> laravel::Result<Redirect> {
-    let invitation = waiting(&space).await?;
-    let message = match invitations::send_again(&user, &space, invitation.id).await? {
-        Ok(invitation) => sent(&invitation.email),
-        Err(refused) => refused.explain(),
+    let message = match waiting(&space).await? {
+        Some(invitation) => match invitations::send_again(&user, &space, invitation.id).await? {
+            Ok(invitation) => sent(&invitation.email),
+            Err(refused) => refused.explain(),
+        },
+        None => Refused::Gone.explain(),
     };
 
     back_to(&space, message)
 }
 
 pub async fn destroy(user: Authenticated<User>, space: Space) -> laravel::Result<Redirect> {
-    invitations::cancel(&user, &space, waiting(&space).await?.id).await?;
+    let result = match waiting(&space).await? {
+        Some(invitation) => invitations::cancel(&user, &space, invitation.id).await?,
+        None => Err(Refused::Gone),
+    };
 
-    back_to(&space, lang::get!("The invitation was cancelled."))
+    back_to(&space, cancelled(result))
 }
 
-async fn waiting(space: &Space) -> laravel::Result<Invitation> {
-    memberships::overviews(std::slice::from_ref(space))
-        .await?
-        .remove(0)
-        .invitation
-        .ok_or_else(|| laravel::abort(404))
+async fn waiting(space: &Space) -> laravel::Result<Option<Invitation>> {
+    let overviews = memberships::overviews(std::slice::from_ref(space)).await?;
+
+    Ok(overviews.into_iter().find_map(|overview| overview.invitation))
 }
 
 fn back_to(space: &Space, message: String) -> laravel::Result<Redirect> {

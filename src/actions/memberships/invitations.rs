@@ -27,6 +27,8 @@ const PER_SPACE: [Limit; 1] = [(30, 3600)];
 /// Why an invitation isn't sent.
 #[derive(Debug)]
 pub enum Refused {
+    /// The space has no such invitation, or it was accepted, cancelled or replaced.
+    Gone,
     AlreadyMember,
     SpaceClosed,
     /// The managers invite the others.
@@ -38,6 +40,7 @@ impl Refused {
     /// What to tell the person who invites.
     pub fn explain(&self) -> String {
         match self {
+            Self::Gone => lang::get!("This invitation no longer waits."),
             Self::AlreadyMember => lang::get!("This person is already a member of the space."),
             Self::SpaceClosed => lang::get!("The space is closed. Reopen it to send invitations."),
             Self::HasManager => lang::get!("The space has a manager, who can invite the others."),
@@ -95,7 +98,9 @@ pub async fn invite_first_manager(
 /// Send an invitation again, with a new link.
 pub async fn send_again(by: &User, space: &Space, id: Ulid) -> laravel::Result<Result<Invitation, Refused>> {
     let invited = locked(space, async |space| {
-        let previous = open(&space).filter(Invitation::id.eq(id)).first_or_fail().await?;
+        let Some(previous) = open(&space).filter(Invitation::id.eq(id)).first().await? else {
+            return Ok(Err(Refused::Gone));
+        };
 
         renew(by, &space, &previous.email, previous.role).await
     })
@@ -104,20 +109,25 @@ pub async fn send_again(by: &User, space: &Space, id: Ulid) -> laravel::Result<R
     announced(by, space, invited, "invitation.sent_again").await
 }
 
-pub async fn cancel(by: &User, space: &Space, id: Ulid) -> laravel::Result<()> {
+pub async fn cancel(by: &User, space: &Space, id: Ulid) -> laravel::Result<Result<(), Refused>> {
     let cancelled = locked(space, async |space| {
-        let mut invitation = open(&space).filter(Invitation::id.eq(id)).first_or_fail().await?;
+        let Some(mut invitation) = open(&space).filter(Invitation::id.eq(id)).first().await? else {
+            return Ok(None);
+        };
         update!(invitation {
             closed_at: laravel::now()
         })
         .await?;
 
-        Ok(invitation)
+        Ok(Some(invitation))
     })
     .await?;
+    let Some(cancelled) = cancelled else {
+        return Ok(Err(Refused::Gone));
+    };
     journal::record(space, by, "invitation.cancelled", details(&cancelled)).await;
 
-    Ok(())
+    Ok(Ok(()))
 }
 
 /// Make the latest invitation of the installation expire, and return its address. Only the development tools call it.
@@ -344,7 +354,7 @@ async fn renew(by: &User, space: &Space, email: &str, role: Role) -> laravel::Re
         .filter(Invitation::closed_at.lt(laravel::now().timestamp() - 24.hours()))
         .delete()
         .await?;
-    close(open(space).filter(Invitation::email.eq(email))).await?;
+    close_for(space, email).await?;
 
     record(by, space, email, role).await.map(Ok)
 }
@@ -388,6 +398,11 @@ async fn announced(
     }
 
     Ok(invited)
+}
+
+/// Close the open invitation of an address. The space must be locked.
+pub(super) async fn close_for(space: &Space, email: &str) -> laravel::Result<()> {
+    close(open(space).filter(Invitation::email.eq(email))).await
 }
 
 async fn close(invitations: Builder<Invitation>) -> laravel::Result<()> {

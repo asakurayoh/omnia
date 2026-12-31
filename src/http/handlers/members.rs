@@ -87,6 +87,7 @@ pub async fn destroy(
 fn done(space: &Space, result: Result<(), Refused>, message: String) -> laravel::Result<Redirect> {
     let message = match result {
         Ok(()) => message,
+        Err(Refused::Gone) => lang::get!("This person is no longer a member."),
         Err(_) => lang::get!("A manager can't be removed or given another role."),
     };
     inertia::flash("toast", message)?;

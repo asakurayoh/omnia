@@ -176,6 +176,50 @@ async fn a_code_leads_back_to_the_invitation(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
+async fn someone_else_who_signs_in_is_not_held_by_the_invitation(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let (_, sam, link) = invited(&mail).await?;
+    let browser = open(&app, &link).await;
+
+    let asked = app
+        .post("/login")
+        .with_cookies_from(&browser)
+        .form([("email", sam.email.as_str())])
+        .await;
+    let codes = mail.sent::<FromSite<SignInCode>>();
+    app.post("/login/code")
+        .with_cookies_from(&asked)
+        .form([("code", codes.last().unwrap().mailable().email.code.as_str())])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&sam);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_account_that_changed_its_address_no_longer_accepts(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let (family, _, link) = invited(&mail).await?;
+    let mut lou = create!(User::factory() { email: LOU }).await?;
+    let browser = app.get(&link).acting_as(&lou).await;
+    update!(lou {
+        email: "lou.new@example.com"
+    })
+    .await?;
+
+    app.post("/invitation")
+        .acting_as(&lou)
+        .with_cookies_from(&browser)
+        .form([("invitation", id(&family).await?)])
+        .await
+        .assert_redirect_to("/invitation");
+    assert_eq!(memberships::role(&lou, &family).await?, None);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_wait_before_the_next_code_is_explained(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
     let (family, _, link) = invited(&mail).await?;
@@ -264,7 +308,7 @@ async fn an_expired_used_cancelled_or_replaced_link_gives_nothing(app: Applicati
     let club = Space::factory().create().await?;
     let cancelled = invite(&mail, &sam, &club).await?;
     let waiting = invitations::waiting(&club).await?[0].id;
-    invitations::cancel(&sam, &club, waiting).await?;
+    invitations::cancel(&sam, &club, waiting).await?.unwrap();
     let expired = invite(&mail, &sam, &club).await?;
     app.travel(8.days());
 
