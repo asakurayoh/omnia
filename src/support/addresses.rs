@@ -1,12 +1,13 @@
-//! The addresses of the main site's pages, in both languages.
+//! The addresses of the pages, in both languages.
 
 use serde_json::{Value, json};
 
 use crate::support::locale::Locale;
 
-/// The path of a page in each language. The routes answer at both, and `in_main_language` redirects to the right one.
+/// The path of a page in each language, with the same `{parameters}`. The routes answer at both, and
+/// `in_current_language` redirects to the right one.
 ///
-/// Reserve the first words in `RESERVED_ADDRESSES`.
+/// Reserve the first words of the main site's pages in `RESERVED_ADDRESSES`.
 pub struct Address {
     pub en: &'static str,
     pub fr: &'static str,
@@ -24,7 +25,26 @@ pub const SIGN_OUT: Address = Address {
     en: "/logout",
     fr: "/deconnexion",
 };
-
+pub const ADMIN_SPACES: Address = Address {
+    en: "/admin/spaces",
+    fr: "/admin/espaces",
+};
+pub const ADMIN_NEW_SPACE: Address = Address {
+    en: "/admin/spaces/create",
+    fr: "/admin/espaces/creer",
+};
+pub const ADMIN_SPACE: Address = Address {
+    en: "/admin/spaces/{space}",
+    fr: "/admin/espaces/{space}",
+};
+pub const ADMIN_SPACE_CLOSURE: Address = Address {
+    en: "/admin/spaces/{space}/closure",
+    fr: "/admin/espaces/{space}/fermeture",
+};
+pub const ADMIN_INSTALLATION: Address = Address {
+    en: "/admin/settings",
+    fr: "/admin/reglages",
+};
 pub const PROFILE: Address = Address {
     en: "/profile",
     fr: "/profil",
@@ -46,7 +66,8 @@ pub const OTHER_SESSIONS: Address = Address {
     fr: "/profil/sessions",
 };
 
-const ALL: [&Address; 8] = [
+/// The pages of the main site.
+pub const MAIN_SITE: &[&Address] = &[
     &SIGN_IN,
     &SIGN_IN_CODE,
     &SIGN_OUT,
@@ -55,7 +76,15 @@ const ALL: [&Address; 8] = [
     &CONFIRM_EMAIL,
     &UNDO_EMAIL,
     &OTHER_SESSIONS,
+    &ADMIN_SPACES,
+    &ADMIN_NEW_SPACE,
+    &ADMIN_SPACE,
+    &ADMIN_SPACE_CLOSURE,
+    &ADMIN_INSTALLATION,
 ];
+
+/// The pages of a space, which start with `/{tenant}`.
+pub const SPACES: &[&Address] = &[];
 
 impl Address {
     /// The path in the language of the request.
@@ -76,13 +105,20 @@ impl Address {
 
         format!("{}{}", site.trim_end_matches('/'), self.path_in(language))
     }
-}
 
-/// The path of the same page in the language of the request.
-pub fn translated(path: &str) -> Option<&'static str> {
-    ALL.into_iter()
-        .find(|address| [address.en, address.fr].contains(&path))
-        .map(Address::path)
+    /// The path in the language of the request, with the values of its parameters.
+    pub fn with<'a>(&self, value: impl Fn(&str) -> Option<&'a str>) -> String {
+        self.path()
+            .split('/')
+            .map(|segment| {
+                segment
+                    .strip_prefix('{')
+                    .and_then(|name| value(name.trim_end_matches('}')))
+                    .unwrap_or(segment)
+            })
+            .collect::<Vec<_>>()
+            .join("/")
+    }
 }
 
 /// The addresses that the pages link to.
@@ -96,5 +132,8 @@ pub fn for_pages() -> Value {
         "confirmEmail": CONFIRM_EMAIL.path(),
         "undoEmail": UNDO_EMAIL.path(),
         "otherSessions": OTHER_SESSIONS.path(),
+        "adminSpaces": ADMIN_SPACES.path(),
+        "adminNewSpace": ADMIN_NEW_SPACE.path(),
+        "adminInstallation": ADMIN_INSTALLATION.path(),
     })
 }

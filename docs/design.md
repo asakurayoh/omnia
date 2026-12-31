@@ -9,9 +9,9 @@ That page exists only when `APP_ENV` is `local`.
 1. Add its route to `src/routes/web.rs`, and its handler in `src/http/handlers/`. A page of a space goes in the group of
    `/{tenant}`; for any other page, reserve the first segment of its path: see **Spaces** in
    [AGENTS.md](../AGENTS.md#spaces).
-2. In the handler, set the title of the browser tab with `head::merge(Head::new().title(..))`, which adds “· Omnia”,
-   then render the component with `inertia::render`. Screen readers announce this title when people arrive on the page,
-   so give each page its own. Inertia doesn't update it when the address stays the same, nor after a visit with
+2. In the handler, set the title of the browser tab with `head::merge(Head::new().title(..))`, which adds the name of
+   the main site, then render the component with `inertia::render`. Screen readers announce this title when people arrive
+   on the page, so give each page its own. Inertia doesn't update it when the address stays the same, nor after a visit with
    `replace`: a page that people can reach that way also sets its title with `<Head>`, as
    `resources/js/pages/Error.tsx` does.
 3. Create the component in `resources/js/pages/`, and give it a layout from `resources/js/layouts/`:
@@ -25,11 +25,15 @@ That page exists only when `APP_ENV` is `local`.
 
    A new layout puts the content in `<main tabIndex={-1}>`, so that it can take the focus.
 4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
-   `src/support/addresses.rs`, add them to `ALL` there, then add a route for each to a group of `src/routes/web.rs` that
-   has the `in_main_language` middleware. Pick the group by who can open the page: guests only, people who are
-   signed in, or anyone, like the pages of the links sent by email. A handler has a single route, so the French route
-   calls it from a closure. To link to it from a page, also add it to `for_pages()` and to
-   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right one.
+   `src/support/addresses.rs`, add them to `MAIN_SITE` there, then add a route for each to a group of `src/routes/web.rs`
+   that has the `in_current_language` middleware: pick the one for who can open the page: guests only,
+   people who are signed in, superadmins, or anyone, like the pages of the links sent by email. A handler has a single route, so the French one calls it from a closure. A page of a space with fixed words, like
+   `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead.
+
+   To link to a page of the main site without parameters, also add it to `for_pages()` and to
+   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right address. For a page of a space, or an
+   address with parameters, build the link in the handler with `Address::with` and pass it to the page, as
+   `src/http/handlers/admin/spaces.rs` does.
 5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
 6. Don't move the focus yourself: when people come from another page, `resources/js/lib/page-changes.ts` moves it to the
    content, unless a field with `autoFocus` already has it. A page is new when its path or its component changes. The
@@ -51,7 +55,8 @@ keep only what you need, and show it on `/_dev/interface`.
 - `Field` ties a control to its label, help and error.
 - `Table` becomes a list of rows below 1024 px.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
-  computer, under the header below 1024 px.
+  computer, under the header below 1024 px. On pages with `MainLayout`, a handler shows one on the next
+  page with `inertia::flash("toast", lang::get!(".."))?`.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
 ## Add a text
@@ -81,7 +86,8 @@ When you use a text of Laravel itself, like the message of a validation rule, ad
 The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see Laravel's own
 texts, nor a text written without these functions, so never write one directly in a page.
 
-The server chooses the language: the one of the main site, chosen during the [setup](accounts.md). Until then, `/setup`
+The server chooses the language: the one of the space or, outside a space, the one of the main site, chosen during the
+[setup](accounts.md). Until then, `/setup`
 follows the browser. `APP_LOCALE` in `.env` changes neither.
 
 ## Use the colors
@@ -115,5 +121,6 @@ The logo is the O of "Omnia", with a shadow inside. In a page, use `Wordmark`: i
 readers read "Omnia". The icon of the browser tab is a simpler version, without the shadow, which is lost at that size:
 light on a dark square, so that it shows on any browser.
 
-The name is always "Omnia", so write it as is. `src/config/app.rs` gives it to Laravel, for the tab titles and the emails:
-`APP_NAME` changes nothing.
+The name of the application is always "Omnia", so write it as is. `APP_NAME` changes nothing. The main site has a name of
+its own, "Omnia" until a superadmin [changes it](accounts.md#change-the-installation-settings): the tab titles get it by
+themselves, and an email gets it as its sender when you wrap it in `FromSite`, as `src/jobs/send_sign_in_code.rs` does.

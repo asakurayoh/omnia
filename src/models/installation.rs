@@ -8,6 +8,9 @@ use crate::support::locale::Locale;
 #[model(connection = "postgres")]
 pub struct Installation {
     pub id: i16,
+    /// The name of the main site.
+    #[default]
+    pub name: String,
     #[serde(skip)]
     pub setup_token: Option<Encrypted<String>>,
     /// The language of the main site, chosen during the setup.
@@ -26,8 +29,8 @@ impl Installation {
     }
 
     /// The language of the main site, and of its emails.
-    pub async fn main_language() -> laravel::Result<Locale> {
-        Ok(Self::current().await?.language.unwrap_or(Locale::En))
+    pub fn main_language(&self) -> Locale {
+        self.language.unwrap_or(Locale::En)
     }
 
     pub fn is_installed(&self) -> bool {

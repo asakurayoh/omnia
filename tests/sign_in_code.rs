@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use app::actions::sign_in;
-use app::mail::SignInCode;
+use app::mail::{FromSite, SignInCode};
 use app::models::{SignInRequest, User};
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, rebuild_database};
@@ -25,9 +25,9 @@ async fn ask(app: &Application, mail: &MailFake, email: &str, remember: bool) ->
 }
 
 fn latest_code(mail: &MailFake) -> String {
-    let sent = mail.sent::<SignInCode>();
+    let sent = mail.sent::<FromSite<SignInCode>>();
 
-    sent.last().expect("a code was sent").mailable().code.clone()
+    sent.last().expect("a code was sent").mailable().email.code.clone()
 }
 
 async fn enter(app: &Application, browser: &TestResponse, code: &str) -> TestResponse {
@@ -387,9 +387,9 @@ async fn signed_in_people_skip_the_sign_in_pages(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn there_is_no_sign_up(app: Application) -> laravel::Result<()> {
-    install(Locale::En).await?;
+    let ann = install(Locale::En).await?;
 
-    app.get("/register").await.assert_not_found();
+    app.get("/register").acting_as(&ann).await.assert_not_found();
     app.post("/login").form([("email", "new@example.com")]).await;
     assert_eq!(User::query().count().await?, 1);
 

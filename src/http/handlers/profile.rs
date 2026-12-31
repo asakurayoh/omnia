@@ -30,7 +30,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, session: Session) ->
 pub struct Profile {
     #[validate(
         required.message("Fill in this field."),
-        max_length(255).message("This text is too long.")
+        max_length(255).message("This text is too long."),
+        not_regex(r"\p{Cc}").message("This text must fit on one line.")
     )]
     name: String,
 }

@@ -2,8 +2,39 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains how their data stays apart, and how to run the database commands and create sample spaces. The rules
-to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+This page explains who can open a space, how superadmins manage them, how their data stays apart, and how to run the
+database commands and create sample spaces. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+
+## Who can open a space
+
+People open a space only if they are members of it, with a role: `manager`, `member` or `reader`. The
+[roles](../src/models/membership.rs) don't limit anything yet.
+
+| Person | Open space | Closed space, or no space at this address |
+| --- | --- | --- |
+| Not signed in | The sign-in page | The sign-in page |
+| Member | The space | "This space is closed", or a 404 if there is none |
+| Anyone else, superadmins included | A 404 | A 404 |
+
+The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
+
+There is no page to add members yet: the [sample spaces](#database-commands) come with one.
+
+## Manage the spaces
+
+A superadmin opens **Administration** in the account menu to list, create, change, close and reopen spaces. There, a guest
+is sent to the sign-in page, and anyone else gets a 404.
+
+- **Address:** 2 to 40 characters: lowercase letters without accents, digits and hyphens. A hyphen can't come first or
+  last. It can't be the first word of a page of the main site, like `login`, nor start with a path of the server, like
+  `build` or `up`. Two spaces can't have the same address, even when one is closed.
+- **Change of address:** the old address stops working. It doesn't redirect.
+- **Change of language:** the pages of the space switch to it. Where an address has fixed words, they change too, and
+  links with the words of the other language redirect to the same page.
+- **Closing:** the space keeps its data and its members, and can be reopened.
+
+The journal of the space records when it is created, changed, closed or reopened. The entry is written just after the
+change, with another connection. If that fails, the change stays without its entry, and the error is in the logs.
 
 ## How the data stays apart
 
@@ -23,7 +54,8 @@ so the application connects with an ordinary role, and refuses to open a space w
 `migrate`, `migrate:fresh` and `db:seed` need `--database postgres`: outside a space there is no default connection, so
 that no code reaches the database without saying where it runs.
 
-To create the spaces `/famille` and `/club` and try them, once the [setup](accounts.md) is done:
+To try the spaces `/famille` and `/club`, once the [setup](accounts.md) is done, create them, then sign in as
+`test@example.com`, who is a manager of the first one and a reader of the second:
 
 ```sh
 ddev laravel db:seed --database postgres

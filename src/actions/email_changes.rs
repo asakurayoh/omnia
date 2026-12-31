@@ -9,7 +9,9 @@ use laravel::{db, mail};
 
 use crate::actions::{sessions, sign_in};
 use crate::jobs::{SendEmailChange, SendUndoLink};
-use crate::mail::{ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone};
+use crate::mail::{
+    ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone, FromSite,
+};
 use crate::models::{EmailChange, Installation, User};
 use crate::support::addresses::{CONFIRM_EMAIL, PROFILE, UNDO_EMAIL};
 use crate::support::limits::{Limit, TooSoon, wait};
@@ -67,7 +69,8 @@ pub async fn request(user: &User, new_email: &str) -> laravel::Result<Result<Ema
 
 /// Write to both addresses: the new one gets the link to confirm, unless it already has an account.
 pub async fn announce(change: EmailChange) -> laravel::Result<()> {
-    let language = Installation::main_language().await?;
+    let installation = Installation::current().await?;
+    let language = installation.main_language();
 
     db::connection("postgres")?
         .transaction(async |_| {
@@ -84,14 +87,21 @@ pub async fn announce(change: EmailChange) -> laravel::Result<()> {
                 })
                 .await?;
                 let url = format!("{}?token={token}", CONFIRM_EMAIL.url(language));
-                to_new_address.queue(ConfirmNewAddress::new(url)).await?;
+                to_new_address
+                    .queue(FromSite::new(ConfirmNewAddress::new(url), &installation))
+                    .await?;
             } else {
-                to_new_address.queue(EmailAddressTaken::new(&change.new_email)).await?;
+                to_new_address
+                    .queue(FromSite::new(EmailAddressTaken::new(&change.new_email), &installation))
+                    .await?;
             }
 
             mail::to(&user)
                 .locale(language.code())
-                .queue(EmailChangeRequested::new(&change.new_email, PROFILE.url(language)))
+                .queue(FromSite::new(
+                    EmailChangeRequested::new(&change.new_email, PROFILE.url(language)),
+                    &installation,
+                ))
                 .await
                 .map(drop)
         })
@@ -186,7 +196,8 @@ pub async fn send_undo_link(change_id: Ulid) -> laravel::Result<()> {
     let Some(change) = EmailChange::find(change_id).await? else {
         return Ok(());
     };
-    let language = Installation::main_language().await?;
+    let installation = Installation::current().await?;
+    let language = installation.main_language();
 
     db::connection("postgres")?
         .transaction(async |_| {
@@ -204,7 +215,7 @@ pub async fn send_undo_link(change_id: Ulid) -> laravel::Result<()> {
 
             mail::to((change.old_email, user.name))
                 .locale(language.code())
-                .queue(EmailAddressChanged::new(user.email, url))
+                .queue(FromSite::new(EmailAddressChanged::new(user.email, url), &installation))
                 .await
                 .map(drop)
         })
@@ -240,6 +251,7 @@ async fn restore(mut user: User, change: EmailChange) -> laravel::Result<User> {
     }
     undone.update().closed_at(laravel::now()).await?;
 
+    let installation = Installation::current().await?;
     let replaced = user.email.clone();
     update!(user {
         email: &change.old_email
@@ -247,8 +259,8 @@ async fn restore(mut user: User, change: EmailChange) -> laravel::Result<User> {
     .await?;
     sessions::end_all(user.id).await?;
     mail::to((replaced, user.name.clone()))
-        .locale(Installation::main_language().await?.code())
-        .queue(EmailChangeUndone)
+        .locale(installation.main_language().code())
+        .queue(FromSite::new(EmailChangeUndone, &installation))
         .await?;
 
     // The address restored may be a thief's: the older ones keep the last word, and are told so...

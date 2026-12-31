@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use tenancy::Tenantable;
 
+use crate::config::tenancy::is_reserved;
 use crate::support::locale::Locale;
 
 /// A family, a club or anyone else whose data stays apart from everyone else's.
@@ -34,11 +35,9 @@ impl Tenantable for Space {
         self.id.to_string()
     }
 
+    /// A closed space too: `enter_space` tells its members that it is closed.
     async fn find_by_path(address: &str) -> laravel::Result<Option<Self>> {
-        Space::query()
-            .filter(Space::address.eq(address) & Space::state.eq(SpaceState::Open))
-            .first()
-            .await
+        Space::query().filter(Space::address.eq(address)).first().await
     }
 }
 
@@ -60,7 +59,7 @@ impl Hooks for Space {
 }
 
 fn refuse_reserved(address: &str) -> laravel::Result<()> {
-    if tenancy::is_reserved(address) {
+    if is_reserved(address) {
         return Err(laravel::Error::msg(format!(
             "`{address}` is reserved: a space can't have it as its address"
         )));

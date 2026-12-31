@@ -79,3 +79,16 @@ async fn a_guest_must_sign_in(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_name_that_no_email_could_carry_is_refused(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+
+    app.put("/profile")
+        .acting_as(&ann)
+        .form([("name", "Ann\nRoy")])
+        .await
+        .assert_invalid(&["name"]);
+
+    Ok(())
+}

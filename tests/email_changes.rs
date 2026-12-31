@@ -1,7 +1,9 @@
 use app::actions::email_changes::{self, Confirmation};
 use app::actions::{sessions, setup, sign_in};
 use app::jobs::{SendEmailChange, SendUndoLink};
-use app::mail::{ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone};
+use app::mail::{
+    ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone, FromSite,
+};
 use app::models::{EmailChange, SignInRequest, User};
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, rebuild_database};
@@ -37,10 +39,11 @@ fn token_of(url: &str) -> String {
 fn confirm_token(mail: &MailFake) -> String {
     token_of(
         &mail
-            .queued::<ConfirmNewAddress>()
+            .queued::<FromSite<ConfirmNewAddress>>()
             .last()
             .expect("a link")
             .mailable()
+            .email
             .url,
     )
 }
@@ -48,10 +51,11 @@ fn confirm_token(mail: &MailFake) -> String {
 fn undo_token(mail: &MailFake) -> String {
     token_of(
         &mail
-            .queued::<EmailAddressChanged>()
+            .queued::<FromSite<EmailAddressChanged>>()
             .last()
             .expect("a link")
             .mailable()
+            .email
             .undo_url,
     )
 }
@@ -101,12 +105,12 @@ async fn both_addresses_are_told_and_nothing_changes_yet(app: Application) -> la
         .await
         .assert_redirect_to("/profil");
 
-    mail.assert_queued_where::<ConfirmNewAddress>(|sent| {
+    mail.assert_queued_where::<FromSite<ConfirmNewAddress>>(|sent| {
         sent.has_to(NEW)
             && sent.subject() == "Confirme ta nouvelle adresse"
-            && sent.mailable().url.contains("/profil/courriel/confirmer?token=")
+            && sent.mailable().email.url.contains("/profil/courriel/confirmer?token=")
     });
-    mail.assert_queued_where::<EmailChangeRequested>(|sent| {
+    mail.assert_queued_where::<FromSite<EmailChangeRequested>>(|sent| {
         sent.has_to(OLD)
             && sent
                 .text()
@@ -169,11 +173,11 @@ async fn confirming_changes_the_address_and_tells_the_old_one(app: Application) 
 
     change(&app, &mail, &ann, NEW).await?;
 
-    mail.assert_queued_where::<EmailAddressChanged>(|sent| {
+    mail.assert_queued_where::<FromSite<EmailAddressChanged>>(|sent| {
         sent.has_to(OLD)
             && sent.subject() == "Your address was changed"
-            && sent.mailable().new_email == NEW
-            && sent.mailable().undo_url.contains("/profile/email/undo?token=")
+            && sent.mailable().email.new_email == NEW
+            && sent.mailable().email.undo_url.contains("/profile/email/undo?token=")
     });
     // The database doesn't have the tokens themselves...
     let change = EmailChange::query().first_or_fail().await?;
@@ -296,8 +300,8 @@ async fn an_address_with_an_account_gets_the_same_answer(app: Application) -> la
     drop(queue);
 
     ask(&app, &ann, "sam@example.com").await;
-    mail.assert_queued_to::<EmailAddressTaken>("sam@example.com");
-    mail.assert_queued_to::<EmailChangeRequested>(OLD);
+    mail.assert_queued_to::<FromSite<EmailAddressTaken>>("sam@example.com");
+    mail.assert_queued_to::<FromSite<EmailChangeRequested>>(OLD);
     mail.assert_not_sent::<ConfirmNewAddress>();
 
     Ok(())
@@ -386,7 +390,7 @@ async fn the_old_address_stays_reserved_for_3_days(app: Application) -> laravel:
 
     assert!(create!(User::factory() { email: OLD }).await.is_err());
     ask(&app, &sam, OLD).await.assert_redirect_to("/profile");
-    mail.assert_queued_to::<EmailAddressTaken>(OLD);
+    mail.assert_queued_to::<FromSite<EmailAddressTaken>>(OLD);
     app.travel(3.days());
     create!(User::factory() { email: OLD }).await?;
 
@@ -439,7 +443,7 @@ const EVIL: &str = "evil@example.com";
 
 /// How many links to undo a change this address got.
 fn undo_links_to(mail: &MailFake, email: &str) -> usize {
-    mail.queued::<EmailAddressChanged>()
+    mail.queued::<FromSite<EmailAddressChanged>>()
         .iter()
         .filter(|sent| sent.has_to(email))
         .count()
@@ -465,7 +469,7 @@ async fn going_back_to_an_address_undoes_its_change(app: Application) -> laravel
     // The other address gets no link that would take the account back, even once the first one expires...
     assert_eq!(email_of(&ann).await?, OLD);
     assert_eq!(undo_links_to(&mail, EVIL), 0);
-    mail.assert_queued_to::<EmailChangeUndone>(EVIL);
+    mail.assert_queued_to::<FromSite<EmailChangeUndone>>(EVIL);
     assert_eq!(undo(&app, &first).await, None);
     let after = User::find_or_fail(ann.id).await?;
     assert!(after.session_key != stolen.session_key);
@@ -560,7 +564,7 @@ async fn an_undo_tells_the_replaced_address_without_a_link(app: Application) -> 
 
     undo(&app, &undo_token(&mail)).await;
 
-    mail.assert_queued_where::<EmailChangeUndone>(|sent| {
+    mail.assert_queued_where::<FromSite<EmailChangeUndone>>(|sent| {
         sent.has_to(NEW)
             && sent
                 .text()

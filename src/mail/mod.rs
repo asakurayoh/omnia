@@ -1,4 +1,5 @@
 mod email_changes;
+mod from_site;
 mod previews;
 mod sign_in_code;
 mod test_email;
@@ -6,6 +7,7 @@ mod test_email;
 pub use email_changes::{
     ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone,
 };
+pub use from_site::FromSite;
 pub use previews::Preview;
 pub use sign_in_code::SignInCode;
 pub use test_email::TestEmail;

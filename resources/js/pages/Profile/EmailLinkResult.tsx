@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 import { type Text, useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
@@ -26,12 +26,13 @@ const failure: Message = {
 
 export default function EmailLinkResult({ result }: Props) {
     const t = useTranslate();
+    const { siteName } = usePage<{ siteName: string }>().props;
     const { title, description } = result ? messages[result] : failure;
 
     return (
         <FormLayout title={t(title)} description={t(description)}>
             {/* The address is still the one of the form: the server's title would stay unread. */}
-            <Head title={`${t(title)} · Omnia`} />
+            <Head title={`${t(title)} · ${siteName}`} />
 
             <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
                 {t('Go to the home page')}

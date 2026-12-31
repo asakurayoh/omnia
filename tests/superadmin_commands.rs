@@ -1,6 +1,6 @@
 use app::actions::{sign_in, superadmins};
 use app::jobs::SendSignInCode;
-use app::mail::SignInCode;
+use app::mail::{FromSite, SignInCode};
 use app::models::{SignInRequest, User};
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, rebuild_database};
@@ -91,7 +91,7 @@ async fn a_rescue_code_signs_in_the_browser_that_asked(app: Application) -> lara
     let ann = install(Locale::En).await?;
     let mail = mail::fake();
     let browser = app.post("/login").form([("email", &ann.email)]).await;
-    let emailed = mail.sent::<SignInCode>()[0].mailable().code.clone();
+    let emailed = mail.sent::<FromSite<SignInCode>>()[0].mailable().email.code.clone();
     // Out of tries, and nearly expired...
     let mut request = SignInRequest::query().first_or_fail().await?;
     update!(request { tries: 5 }).await?;

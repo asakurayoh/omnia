@@ -1,5 +1,5 @@
 use app::actions::sign_in;
-use app::mail::{ConfirmNewAddress, EmailAddressChanged, SignInCode};
+use app::mail::{ConfirmNewAddress, EmailAddressChanged, FromSite, SignInCode};
 use app::models::User;
 use app::support::locale::Locale;
 use app::testing::{configure, install};
@@ -23,7 +23,14 @@ async fn sign_in(app: &Application, mail: &MailFake, user: &User, remember: bool
         form.push(("remember", "1"));
     }
     let browser = app.post("/login").form(form).await;
-    let code = mail.sent::<SignInCode>().last().unwrap().mailable().code.clone();
+    let code = mail
+        .sent::<FromSite<SignInCode>>()
+        .last()
+        .unwrap()
+        .mailable()
+        .email
+        .code
+        .clone();
 
     let signed_in = app
         .post("/login/code")
@@ -119,16 +126,23 @@ async fn undoing_a_change_of_address_ends_every_session(app: Application) -> lar
     follow(
         &app,
         &current,
-        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+        &mail
+            .queued::<FromSite<ConfirmNewAddress>>()
+            .last()
+            .unwrap()
+            .mailable()
+            .email
+            .url,
     )
     .await;
     assert!(is_signed_in(&app, &current).await && is_signed_in(&app, &other).await);
 
     let undo = mail
-        .queued::<EmailAddressChanged>()
+        .queued::<FromSite<EmailAddressChanged>>()
         .last()
         .unwrap()
         .mailable()
+        .email
         .undo_url
         .clone();
     let answer = follow(&app, &current, &undo).await;
@@ -145,9 +159,9 @@ async fn undoing_a_change_of_address_ends_every_session(app: Application) -> lar
 
     // Only the old address signs in...
     app.travel(61.seconds());
-    let codes = mail.sent::<SignInCode>().len();
+    let codes = mail.sent::<FromSite<SignInCode>>().len();
     sign_in::request("new@example.com", "192.0.2.1", false).await?.unwrap();
-    assert_eq!(mail.sent::<SignInCode>().len(), codes);
+    assert_eq!(mail.sent::<FromSite<SignInCode>>().len(), codes);
     sign_in(&app, &mail, &ann, false).await;
 
     Ok(())
@@ -167,15 +181,22 @@ async fn undoing_keeps_someone_else_signed_in(app: Application) -> laravel::Resu
     follow(
         &app,
         &of_sam,
-        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+        &mail
+            .queued::<FromSite<ConfirmNewAddress>>()
+            .last()
+            .unwrap()
+            .mailable()
+            .email
+            .url,
     )
     .await;
 
     let undo = mail
-        .queued::<EmailAddressChanged>()
+        .queued::<FromSite<EmailAddressChanged>>()
         .last()
         .unwrap()
         .mailable()
+        .email
         .undo_url
         .clone();
     follow(&app, &of_sam, &undo).await;
@@ -199,7 +220,13 @@ async fn a_session_written_after_an_undo_signs_nobody_in(app: Application) -> la
     follow(
         &app,
         &current,
-        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+        &mail
+            .queued::<FromSite<ConfirmNewAddress>>()
+            .last()
+            .unwrap()
+            .mailable()
+            .email
+            .url,
     )
     .await;
     let before = User::find_or_fail(ann.id).await?;
@@ -208,10 +235,11 @@ async fn a_session_written_after_an_undo_signs_nobody_in(app: Application) -> la
     let (id, payload): (String, String) = mine.select(["id", "payload"]).first_or_fail().await?;
 
     let undo = mail
-        .queued::<EmailAddressChanged>()
+        .queued::<FromSite<EmailAddressChanged>>()
         .last()
         .unwrap()
         .mailable()
+        .email
         .undo_url
         .clone();
     app.post("/profile/email/undo")
@@ -244,7 +272,13 @@ async fn signing_out_the_other_devices_cancels_the_change_that_waits(app: Applic
     follow(
         &app,
         &current,
-        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+        &mail
+            .queued::<FromSite<ConfirmNewAddress>>()
+            .last()
+            .unwrap()
+            .mailable()
+            .email
+            .url,
     )
     .await;
 

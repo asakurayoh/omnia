@@ -92,6 +92,14 @@ The profile lists the browsers used in the last 2 hours. The button under the li
 including those with "Stay signed in" that the list doesn't show. It also cancels a change of address that waits, in
 case someone else asked for it. This browser stays signed in, and if it had "Stay signed in", its 30 days start over.
 
+## Change the installation settings
+
+A superadmin opens **Administration** in the account menu, then **Installation settings**, to change:
+
+- the name of the main site, which is "Omnia" at first. The tabs of the browser and the sender of the emails show it. The
+  logo and the email of `mail:test` stay the same;
+- the language of the main site. Its pages and its emails follow it at once.
+
 ## Give or take away the superadmin right
 
 The account must exist. The last superadmin can't lose the right.

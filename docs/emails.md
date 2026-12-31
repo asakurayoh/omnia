@@ -24,3 +24,6 @@ made-up data, in English or French, as HTML or plain text, at desktop or phone w
 
 Create its mailable in `src/mail/`, its view in `resources/views/mail/` and its French text in `lang/fr.json`.
 Then add its preview to `previews()` in `src/mail/mod.rs`. A test fails without the preview or the French text.
+
+When you send it, wrap it in `FromSite`, so that its sender has the name of the main site, as
+`src/jobs/send_sign_in_code.rs` does. The email of `mail:test` doesn't, since it must work without the database.

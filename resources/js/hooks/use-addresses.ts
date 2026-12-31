@@ -10,6 +10,9 @@ interface Addresses {
     confirmEmail: string;
     undoEmail: string;
     otherSessions: string;
+    adminSpaces: string;
+    adminNewSpace: string;
+    adminInstallation: string;
 }
 
 export function useAddresses(): Addresses {

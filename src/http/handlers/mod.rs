@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod dev;
 pub mod email_changes;
 pub mod email_confirmations;
