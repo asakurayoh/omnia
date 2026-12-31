@@ -28,7 +28,7 @@ export function Choice<Value extends string>({ name, label, options, selected, e
             aria-describedby={error ? errorId : undefined}
         >
             <legend className="text-sm font-semibold">{label}</legend>
-            <div className={stacked ? 'flex flex-col gap-1.5 pt-1' : 'flex gap-6'}>
+            <div className={stacked ? 'flex flex-col gap-1.5 pt-1' : 'flex flex-wrap gap-x-6'}>
                 {options.map(({ value, label, help, lang }) => (
                     <label
                         key={value}

@@ -35,5 +35,5 @@ export function DialogContent({ title, description, children }: Props) {
 }
 
 export function DialogFooter({ children }: { children: ReactNode }) {
-    return <div className="flex flex-wrap justify-end gap-2">{children}</div>;
+    return <div className="flex flex-wrap justify-end gap-2 *:max-w-full">{children}</div>;
 }

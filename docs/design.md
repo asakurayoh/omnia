@@ -47,7 +47,8 @@ That page exists only when `APP_ENV` is `local`.
    (`?status=read`). They announce nothing, and the focus stays in place. Without `preserveState`, Inertia builds the
    content again and the focus is lost. When what people pressed can be gone afterwards, like the button of a row or a link
    to the next page, call `focusContent`, from `resources/js/lib/focus.ts`, in `onSuccess`.
-8. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
+8. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone. At 320 and 360 px, also check it with text
+   twice as large: add `html { font-size: 200% }` in the browser's developer tools. The page must not scroll sideways.
 
 The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a
 panel, and whatever people press is at least 44 px high. The components already follow this rule.
@@ -59,7 +60,8 @@ our colors, sizes and languages. Before you add one, check that none there does 
 keep only what you need, and show it on `/_dev/interface`.
 
 - `Field` ties a control to its label, help and error.
-- `Table` becomes a list of rows below 1024 px.
+- `Table` becomes a list of rows below 1024 px, with the name of the column beside each value. When large text leaves no
+  room, the name goes above the value.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a

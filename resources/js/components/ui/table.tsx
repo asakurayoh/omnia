@@ -9,7 +9,8 @@ interface Props {
 }
 
 /**
- * A table on a computer, a list of rows on a phone or a tablet, where each value has the name of its column.
+ * A table on a computer, a list of rows on a phone or a tablet, where each value has the name of its column:
+ * beside it, or above it when large text leaves no room.
  *
  * The roles look redundant, but browsers forget them when CSS turns the table into blocks.
  */
@@ -18,7 +19,7 @@ export function Table({ label, columns, rows }: Props) {
         <table
             role="table"
             aria-label={label}
-            className="w-full rounded-md border bg-card text-sm max-lg:block lg:border-separate lg:border-spacing-0"
+            className="w-full rounded-md border bg-card text-sm max-lg:@container max-lg:block lg:border-separate lg:border-spacing-0"
         >
             <thead role="rowgroup" className="max-lg:sr-only">
                 <tr role="row">
@@ -39,14 +40,14 @@ export function Table({ label, columns, rows }: Props) {
                     <tr
                         key={key}
                         role="row"
-                        className="max-lg:block max-lg:border-t max-lg:px-4 max-lg:py-3 max-lg:first:border-t-0"
+                        className="max-lg:block max-lg:border-t max-lg:px-4 max-lg:py-3 max-lg:first:border-t-0 @max-3xs:px-2"
                     >
                         {columns.map((column, index) => (
                             <td
                                 key={column}
                                 role="cell"
                                 data-label={column}
-                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:cell-label lg:border-t lg:px-4 lg:py-2.5"
+                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:cell-label @max-3xs:flex-col @max-3xs:items-end @max-3xs:gap-0 @max-3xs:text-right lg:border-t lg:px-4 lg:py-2.5"
                             >
                                 {cells[index]}
                             </td>

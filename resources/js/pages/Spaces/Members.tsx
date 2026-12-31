@@ -112,7 +112,8 @@ export default function Members({ members, requests, invitations, links }: Props
 Members.layout = (page: ReactElement) => <SpaceLayout>{page}</SpaceLayout>;
 
 function Actions({ children }: { children: ReactNode }) {
-    return <div className="flex flex-wrap gap-2 max-lg:justify-end">{children}</div>;
+    // Only with large text: at the normal size, a long label would wrap on a narrow phone.
+    return <div className="flex flex-wrap gap-2 max-lg:justify-end @max-3xs:*:max-w-full">{children}</div>;
 }
 
 function Invite({ action }: { action: string }) {
