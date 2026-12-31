@@ -16,3 +16,9 @@ test.each([
     expect(html).toContain('Omnia');
     expect(html).toContain(tagline);
 });
+
+test('the content of a page without the menu can take the focus', () => {
+    page.props = { locale: 'en' };
+
+    expect(renderToStaticMarkup(<Welcome />)).toMatch(/<main[^>]* tabindex="-1"/i);
+});

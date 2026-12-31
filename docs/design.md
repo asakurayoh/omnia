@@ -10,14 +10,25 @@ That page exists only when `APP_ENV` is `local`.
    `/{tenant}`; for any other page, reserve the first segment of its path: see **Spaces** in
    [AGENTS.md](../AGENTS.md#spaces).
 2. In the handler, set the title of the browser tab with `head::merge(Head::new().title(..))`, which adds “· Omnia”,
-   then render the component with `inertia::render`.
+   then render the component with `inertia::render`. Screen readers announce this title when people arrive on the page,
+   so give each page its own. Inertia doesn't update it when the address stays the same, nor after a visit with
+   `replace`: a page that people can reach that way also sets its title with `<Head>`, as
+   `resources/js/pages/Error.tsx` does.
 3. Create the component in `resources/js/pages/`, and give it a layout from `resources/js/layouts/`:
    - `AppLayout` has the menu and the account. It needs both: `menu`, a list of `MenuSection`, and `account`, an
      `Account`. Set it as the page's `layout`, so that the menu stays in place from page to page:
      `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
    - `PlainLayout` has only the logo, above the content. Wrap the content in it.
+
+   A new layout puts the content in `<main tabIndex={-1}>`, so that it can take the focus.
 4. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
-5. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
+5. Don't move the focus yourself: when people come from another page, `resources/js/lib/page-changes.ts` moves it to the
+   content, unless a field with `autoFocus` already has it. A page is new when its path or its component changes. The
+   first load is left to the browser.
+6. Give `preserveState` to the links and forms that only change the query string, like a filter or a page number
+   (`?status=read`). They announce nothing, and the focus stays in place. Without `preserveState`, Inertia builds the
+   content again and the focus is lost.
+7. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
 
 The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a
 panel, and whatever people press is at least 44 px high. The components already follow this rule.
