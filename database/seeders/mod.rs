@@ -3,8 +3,9 @@ use laravel::model::{create, update};
 use laravel::time::ToSpan;
 use serde_json::json;
 
+use crate::actions::item_types::{self, Choices};
 use crate::actions::{journal, memberships};
-use crate::models::{Installation, Invitation, ManagerChange, ManagerRequest, Role, Space, User};
+use crate::models::{Gender, Installation, Invitation, ManagerChange, ManagerRequest, Role, Space, User};
 use crate::support::locale::Locale;
 
 /// The demo data: an installation ready to use, with two spaces. The developer toolbar uses it too.
@@ -87,8 +88,7 @@ pub async fn database() -> laravel::Result<()> {
     // The commands seed in a transaction, which the connection of the space can't see before its commit...
     db::after_commit(async move || {
         write_journal(&family, &ann, &sam, &lou, &kim).await;
-
-        Ok(())
+        create_item_types(&family, &sam, &club, &kim).await
     })
     .await
 }
@@ -140,4 +140,30 @@ async fn write_journal(family: &Space, ann: &User, sam: &User, lou: &User, kim: 
         let now = laravel::now().timestamp();
         journal::write(family, ann, action, details, during_visit, now).await;
     }
+}
+
+async fn create_item_types(family: &Space, sam: &User, club: &Space, kim: &User) -> laravel::Result<()> {
+    let masculine = Some(Gender::Masculine);
+    let feminine = Some(Gender::Feminine);
+
+    for (space, manager, plural_name, singular_name, address, gender, icon) in [
+        (family, sam, "Livres", "Livre", "livres", masculine, "book"),
+        (family, sam, "Disques", "Disque", "disques", masculine, "disc-3"),
+        (family, sam, "Figurines", "Figurine", "figurines", feminine, "bot"),
+        (club, kim, "Board games", "Board game", "board-games", None, "dices"),
+        (club, kim, "Books", "Book", "books", None, "book"),
+    ] {
+        let choices = Choices {
+            plural_name: plural_name.to_owned(),
+            singular_name: singular_name.to_owned(),
+            address: address.to_owned(),
+            gender,
+            icon: icon.to_owned(),
+        };
+        item_types::create(manager, space, choices)
+            .await?
+            .map_err(|refused| laravel::Error::msg(format!("`{address}` can't be created: {refused:?}")))?;
+    }
+
+    Ok(())
 }

@@ -25,6 +25,24 @@ impl ValidationRule for OneLine {
     }
 }
 
+/// The address that someone chooses for a space or an item type, as it is in the path of a page.
+pub struct PathSegment;
+
+impl ValidationRule for PathSegment {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let address = field.value.and_then(|value| value.as_str()).unwrap_or_default();
+        let has_only_allowed = address
+            .chars()
+            .all(|character| matches!(character, 'a'..='z' | '0'..='9' | '-'));
+        if !has_only_allowed || !(2..=40).contains(&address.len()) || address.starts_with('-') || address.ends_with('-')
+        {
+            return Err(field.reject("Use 2 to 40 characters: letters without accents, digits and hyphens. A hyphen can't come first or last."));
+        }
+
+        Ok(())
+    }
+}
+
 /// What an email address must be, whatever the name of its field.
 pub fn address() -> [Rule; 2] {
     [

@@ -1,6 +1,8 @@
 mod email_change;
+mod field;
 mod installation;
 mod invitation;
+mod item_type;
 mod journal_entry;
 mod manager_request;
 mod membership;
@@ -10,8 +12,10 @@ mod user;
 mod visit;
 
 pub use email_change::EmailChange;
+pub use field::{Field, FieldKind, FieldPlace};
 pub use installation::Installation;
 pub use invitation::Invitation;
+pub use item_type::{Gender, ItemType};
 pub use journal_entry::{JournalEntry, JournalEntryFactory};
 pub use manager_request::{ManagerChange, ManagerRequest};
 pub use membership::{Membership, Role};

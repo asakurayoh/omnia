@@ -4,7 +4,7 @@ use std::fs;
 use std::sync::{Arc, Mutex};
 
 use app::actions::memberships::{self, invitations, manager_requests};
-use app::actions::{developer, visits};
+use app::actions::{developer, item_types, visits};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
@@ -338,6 +338,9 @@ async fn the_command_gives_the_same_journal_as_the_button() -> laravel::Result<(
 
         assert!(!from_command.is_empty());
         assert_eq!(from_command, journal().await?);
+        for space in Space::query().get().await? {
+            assert!(item_types::all(&space).await?.len() > 1, "{} has no types", space.name);
+        }
 
         Ok(())
     })

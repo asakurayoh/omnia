@@ -63,6 +63,13 @@ keep only what you need, and show it on `/_dev/interface`.
 - `Table` becomes a list of rows below 1024 px, with the name of the column beside each value. When large text leaves no
   room, the name goes above the value. Put the buttons of a row in `Actions`, from the same file, and
   `Actions` directly in the cell: below 1024 px, a button with no room beside what precedes it goes on the next line.
+- `SortableTable` is a `Table` whose rows change their order, with a handle to drag and two buttons for the keyboard and
+  screen readers. Give it the order of `useSavedOrder`, which saves each change at once, as
+  `resources/js/pages/Spaces/ItemTypes/Index.tsx` does.
+- `AddressField`, in `resources/js/components/address-field.tsx`, is the field for the address of something that has a name.
+  `useSuggestedAddress` makes a new address follow that name.
+- `IconChoice`, in `resources/js/components/icon-choice.tsx`, is the field to choose [one of the
+  icons](item-types.md#add-an-icon), with a search.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a

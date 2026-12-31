@@ -1,5 +1,6 @@
 pub mod addresses;
 pub mod dates;
+pub mod icons;
 pub mod journal;
 pub mod limits;
 pub mod locale;

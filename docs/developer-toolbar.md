@@ -46,6 +46,8 @@ Laravel's own error page, which shows the details of a failure, doesn't have the
 The managers of `/club` still have to [choose its language](spaces.md#choose-the-language-on-the-first-visit). The journal
 of `/famille` has a few entries, with a visit of Ann.
 
+`/famille` has three [item types](item-types.md), with their genders, and `/club` has two.
+
 Two invitations to `/famille`, as a reader, also wait: `alex@example.com`, and `max@example.com`, which expired. No email
 was sent for them: use "Send again" to get a link.
 

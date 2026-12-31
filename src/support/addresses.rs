@@ -119,6 +119,22 @@ pub const SPACE_JOURNAL: Address = Address {
     en: "/{tenant}/journal",
     fr: "/{tenant}/journal",
 };
+pub const ITEM_TYPES: Address = Address {
+    en: "/{tenant}/item-types",
+    fr: "/{tenant}/types-d-items",
+};
+pub const NEW_ITEM_TYPE: Address = Address {
+    en: "/{tenant}/item-types/create",
+    fr: "/{tenant}/types-d-items/creer",
+};
+pub const ITEM_TYPE_ORDER: Address = Address {
+    en: "/{tenant}/item-types/order",
+    fr: "/{tenant}/types-d-items/ordre",
+};
+pub const ITEM_TYPE: Address = Address {
+    en: "/{tenant}/item-types/{type}",
+    fr: "/{tenant}/types-d-items/{type}",
+};
 /// The request about a manager, for the others.
 pub const MEMBER_REQUEST: Address = Address {
     en: "/{tenant}/members/{member}/request",
@@ -164,6 +180,10 @@ pub const SPACES: &[&Address] = &[
     &SPACE_INVITATION,
     &SPACE_LANGUAGE,
     &SPACE_SETTINGS,
+    &ITEM_TYPES,
+    &NEW_ITEM_TYPE,
+    &ITEM_TYPE_ORDER,
+    &ITEM_TYPE,
     &AGREEMENT,
     &LEAVE_SPACE,
 ];

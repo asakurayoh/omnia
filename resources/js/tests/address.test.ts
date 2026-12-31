@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { suggestAddress } from '../lib/space-address';
+import { suggestAddress } from '../lib/address';
 
 test.each([
     ['Famille Côté-Roy', 'famille-cote-roy'],

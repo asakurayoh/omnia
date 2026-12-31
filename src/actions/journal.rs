@@ -2,7 +2,7 @@
 
 use laravel::model::create;
 use laravel::time::Timestamp;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 use tenancy::prelude::*;
 
 use crate::actions::visits;
@@ -44,4 +44,13 @@ pub async fn write(space: &Space, user: &User, action: &str, details: Value, dur
     if let Err(error) = recorded {
         laravel::report(error);
     }
+}
+
+/// The details of a change: what differs, with the value before and after.
+pub fn changes<const N: usize>(fields: [(&str, Value, Value); N]) -> Map<String, Value> {
+    fields
+        .into_iter()
+        .filter(|(_, from, to)| from != to)
+        .map(|(field, from, to)| (field.to_owned(), json!({ "from": from, "to": to })))
+        .collect()
 }

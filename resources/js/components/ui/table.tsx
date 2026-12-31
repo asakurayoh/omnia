@@ -1,11 +1,22 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
-interface Props {
+import { cn } from '@/lib/utils';
+
+export interface TableProps {
     /** What the table lists, for screen readers. */
     label: string;
     columns: readonly string[];
     /** The cells of a row follow the order of the columns. */
     rows: readonly { key: string | number; cells: readonly ReactNode[] }[];
+    /** Renders each row, for a table whose rows do more than show their cells. */
+    row?: ComponentType<TableRowProps>;
+}
+
+export interface TableRowProps extends ComponentProps<'tr'> {
+    /** The key of the row. */
+    'data-key': string | number;
+    columns: readonly string[];
+    cells: readonly ReactNode[];
 }
 
 /**
@@ -14,7 +25,7 @@ interface Props {
  *
  * The roles look redundant, but browsers forget them when CSS turns the table into blocks.
  */
-export function Table({ label, columns, rows }: Props) {
+export function Table({ label, columns, rows, row: Row = TableRow }: TableProps) {
     return (
         <table
             role="table"
@@ -37,25 +48,34 @@ export function Table({ label, columns, rows }: Props) {
             </thead>
             <tbody role="rowgroup" className="max-lg:block">
                 {rows.map(({ key, cells }) => (
-                    <tr
-                        key={key}
-                        role="row"
-                        className="max-lg:block max-lg:border-t max-lg:px-4 max-lg:py-3 max-lg:first:border-t-0 @max-3xs:px-2"
-                    >
-                        {columns.map((column, index) => (
-                            <td
-                                key={column}
-                                role="cell"
-                                data-label={column}
-                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:cell-label @max-3xs:flex-col @max-3xs:items-end @max-3xs:gap-0 @max-3xs:text-right lg:border-t lg:px-4 lg:py-2.5"
-                            >
-                                {cells[index]}
-                            </td>
-                        ))}
-                    </tr>
+                    <Row key={key} data-key={key} columns={columns} cells={cells} />
                 ))}
             </tbody>
         </table>
+    );
+}
+
+export function TableRow({ columns, cells, className, ...props }: TableRowProps) {
+    return (
+        <tr
+            role="row"
+            className={cn(
+                'max-lg:block max-lg:border-t max-lg:px-4 max-lg:py-3 max-lg:first:border-t-0 @max-3xs:px-2',
+                className,
+            )}
+            {...props}
+        >
+            {columns.map((column, index) => (
+                <td
+                    key={column}
+                    role="cell"
+                    data-label={column}
+                    className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:cell-label @max-3xs:flex-col @max-3xs:items-end @max-3xs:gap-0 @max-3xs:text-right lg:border-t lg:px-4 lg:py-2.5"
+                >
+                    {cells[index]}
+                </td>
+            ))}
+        </tr>
     );
 }
 
