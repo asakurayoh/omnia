@@ -3,6 +3,8 @@ export interface Status {
     space: string | null;
     role: 'manager' | 'member' | 'reader' | null;
     waitsForCode: boolean;
+    /** Missing when it isn't on this computer: it can't be erased then. */
+    database: string | null;
     users: { id: number; name: string; email: string }[];
     spaces: { name: string; address: string; state: 'open' | 'closed' }[];
 }
@@ -19,10 +21,22 @@ export interface LogEntry {
     [detail: string]: unknown;
 }
 
+/** Browsers don't say where a request comes from over plain HTTP: Laravel then checks this token. */
+function token() {
+    const cookie = document.cookie.split('; ').find((cookie) => cookie.startsWith('XSRF-TOKEN='));
+
+    return cookie && decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
+}
+
 async function send(method: string, path: string, body?: object) {
+    const csrf = token();
     const response = await fetch(`/_dev/${path}`, {
         method,
-        headers: { Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) },
+        headers: {
+            Accept: 'application/json',
+            ...(csrf && { 'X-XSRF-TOKEN': csrf }),
+            ...(body && { 'Content-Type': 'application/json' }),
+        },
         body: body && JSON.stringify(body),
     });
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);

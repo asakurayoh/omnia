@@ -1,5 +1,5 @@
 import { WrenchIcon, XIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Failure } from '@/dev/failure';
@@ -10,9 +10,10 @@ import { useVisibility } from '@/dev/visibility';
 
 export function DeveloperToolbar() {
     const t = useDocumentTranslate();
-    const { visible, hide } = useVisibility();
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
+    const section = useRef<HTMLElement>(null);
+    const { visible, hide } = useVisibility(useCallback(() => button.current?.focus(), []));
 
     if (!visible) return null;
 
@@ -22,16 +23,20 @@ export function DeveloperToolbar() {
     };
 
     return (
-        <div className="fixed right-3 bottom-3 z-[100] flex flex-col items-end gap-2 text-left text-sm">
+        <div
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && open) close();
+            }}
+            className="fixed right-3 bottom-3 z-[100] flex flex-col items-end gap-2 text-left text-sm"
+        >
             {open && (
                 <section
+                    ref={section}
+                    tabIndex={-1}
                     aria-label={t('Developer toolbar')}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Escape') close();
-                    }}
-                    className="flex max-h-[calc(100svh-5.5rem)] w-[calc(100vw-1.5rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-card p-4 wrap-anywhere shadow-lg"
+                    className="flex max-h-[calc(100svh-5.5rem)] w-[calc(100vw-1.5rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-card p-4 wrap-anywhere shadow-lg outline-none"
                 >
-                    <Panel onHide={hide} />
+                    <Panel section={section} onHide={hide} />
                 </section>
             )}
             <Button
@@ -50,7 +55,12 @@ export function DeveloperToolbar() {
 
 type Erase = 'demo' | 'reset';
 
-function Panel({ onHide }: { onHide: () => void }) {
+interface PanelProps {
+    section: RefObject<HTMLElement | null>;
+    onHide: () => void;
+}
+
+function Panel({ section, onHide }: PanelProps) {
     const t = useDocumentTranslate();
     const [status, setStatus] = useState<Status>();
     const [failure, setFailure] = useState<string>();
@@ -79,9 +89,16 @@ function Panel({ onHide }: { onHide: () => void }) {
         return () => document.removeEventListener('inertia:navigate', load);
     }, []);
 
+    // The first button of the logs and of the confirmation takes the focus by itself.
+    const isMenu = !erase && !showLogs;
+    useEffect(() => {
+        if (isMenu) section.current?.focus();
+    }, [isMenu, section]);
+
     if (erase) {
         return (
             <Confirmation
+                database={status?.database}
                 erase={erase}
                 busy={busy}
                 failure={failure}
@@ -190,12 +207,13 @@ function Panel({ onHide }: { onHide: () => void }) {
                     {t('Hide')}
                 </Button>
             </Group>
-            <p className="text-muted-foreground">{t('Alt+Shift+D hides the toolbar or brings it back.')}</p>
+            <p className="text-muted-foreground">{t('Alt+Shift+D brings the toolbar back, and goes to its button.')}</p>
         </>
     );
 }
 
 interface ConfirmationProps {
+    database?: string | null;
     erase: Erase;
     busy: boolean;
     failure?: string;
@@ -203,22 +221,25 @@ interface ConfirmationProps {
     onConfirm: () => void;
 }
 
-function Confirmation({ erase, busy, failure, onCancel, onConfirm }: ConfirmationProps) {
+function Confirmation({ database, erase, busy, failure, onCancel, onConfirm }: ConfirmationProps) {
     const t = useDocumentTranslate();
 
     return (
         <>
             <h2 className="text-lg font-semibold">{erase === 'demo' ? t('Use the demo data?') : t('Reset Omnia?')}</h2>
             <p>
-                {t('This erases the whole local database and the uploaded files.')}{' '}
-                {erase === 'demo' ? t('Then it creates users and two spaces.') : t('Then the setup starts again.')}
+                {database
+                    ? t('This erases the whole local database, “:name”, and the uploaded files.', { name: database })
+                    : t("The database isn't on this computer, so it can't be erased.")}{' '}
+                {database &&
+                    (erase === 'demo' ? t('Then it creates users and two spaces.') : t('Then the setup starts again.'))}
             </p>
             {failure && <Failure message={failure} />}
             <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>
                     {t('Cancel')}
                 </Button>
-                <Button variant="destructive" disabled={busy} onClick={onConfirm}>
+                <Button variant="destructive" disabled={busy || !database} onClick={onConfirm}>
                     {t('Erase everything')}
                 </Button>
             </div>

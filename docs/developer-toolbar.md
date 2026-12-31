@@ -8,7 +8,7 @@ exists only when `APP_ENV` is `local`.
 | Shortcut | What it does |
 | --- | --- |
 | Status | Shows the space, the user, their role and the language of the page |
-| Get the sign-in code | On the code step, replaces the code and shows the new one. An address without an account has none |
+| Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
 | Open a space | Lists every space. One that the user isn't a member of answers 404, as for anyone |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
@@ -17,10 +17,12 @@ exists only when `APP_ENV` is `local`.
 | Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |
 | Hide | Hides the button until the browser closes the tab |
 
-Alt+Shift+D also hides the button, or brings it back.
+Alt+Shift+D brings the button back and goes to it, even above an open dialog, which the Tab key can't leave. Escape closes
+the toolbar.
 
 "Demo data" and "Reset" ask for a confirmation. They erase the local database and the files of the `local` and `public`
-disks.
+disks. They refuse when `DATABASE_URL` names another computer, but can't recognize a tunnel: the confirmation shows the
+name of the database.
 
 Laravel's own error page, which shows the details of a failure, doesn't have the toolbar.
 
@@ -42,7 +44,8 @@ ddev laravel migrate:fresh --seed --database postgres
 ## Logs
 
 In the `local` environment, the server and the queue worker also write their logs as JSON in `storage/logs`, one file a
-day, for two days. `LOG_LEVEL` in `.env` sets the lowest level that they keep. The toolbar leaves out its own requests.
+day, for two days. `LOG_LEVEL` in `.env` sets the lowest level that they keep. The toolbar leaves out the requests under
+`/_dev/`, except their warnings and errors.
 
 ## Tests that drive a browser
 
@@ -54,6 +57,7 @@ address of the first page.
 1. Add its handler to `src/http/handlers/dev/` and its route to `src/routes/dev.rs`, under `/_dev/`. A test checks that no
    route of this file exists outside `local`.
 2. Add its request to `resources/js/dev/requests.ts`, then its button to `resources/js/dev/developer-toolbar.tsx`.
+   Write its texts as [Add a text](design.md#add-a-text) says, with `useDocumentTranslate()` instead of `useTranslate()`.
 3. Test it in `tests/developer_toolbar.rs`, and add it to the table above.
 
 To add demo data, change `database/seeders/mod.rs`.

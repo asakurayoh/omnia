@@ -24,4 +24,15 @@ window.addEventListener(
     { capture: true },
 );
 
+window.addEventListener(
+    'keydown',
+    (event) => {
+        // Escape closes the toolbar only: a dialog leaves alone a key that was already handled.
+        if (event.key === 'Escape' && event.target instanceof Node && host.contains(event.target)) {
+            event.preventDefault();
+        }
+    },
+    { capture: true },
+);
+
 createRoot(root).render(<DeveloperToolbar />);

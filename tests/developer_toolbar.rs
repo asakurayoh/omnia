@@ -7,6 +7,7 @@ use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
 use app::testing::{configure_committing, create_local, install, rebuild_database};
+use laravel::config::logging::{Destination, LogFormat};
 use laravel::http::Method;
 use laravel::mail;
 use laravel::model::create;
@@ -33,6 +34,8 @@ async fn tools(app: &Application) -> laravel::Result<Vec<(Method, String)>> {
 
 #[laravel::test]
 async fn nothing_exists_outside_local(app: Application) -> laravel::Result<()> {
+    // Should this test ever fail, it must not delete real files...
+    let _disks = (storage::fake("local")?, storage::fake("public")?);
     let ann = install(Locale::En).await?;
     let tools = tools(&create_local()).await?;
     assert!(tools.len() >= 8, "{tools:?}");
@@ -121,6 +124,17 @@ async fn one_can_sign_in_as_anyone() -> laravel::Result<()> {
             .await
             .assert_status(204)
             .assert_authenticated_as(&sam);
+
+        // The code that this browser waited for no longer matters...
+        let _mail = mail::fake();
+        let browser = app.post("/login").form([("email", "lou@example.com")]).await;
+        let signed_in = app
+            .post("/_dev/session")
+            .with_cookies_from(&browser)
+            .json(json!({ "user_id": sam.id }))
+            .await;
+        let status: Value = app.get("/_dev/toolbar").with_cookies_from(&signed_in).await.json();
+        assert_eq!(status["waitsForCode"], json!(false));
         app.post("/_dev/session")
             .json(json!({ "user_id": 99 }))
             .await
@@ -266,6 +280,7 @@ fn the_logs_show_the_latest_entries_first_and_can_be_filtered() {
             "not JSON".to_owned(),
             line("3", "error", "Broken page", "/club"),
             line("4", "info", "Toolbar", "/_dev/toolbar"),
+            line("5", "error", "Broken toolbar", "/_dev/demo-data"),
         ],
     );
     let messages = |level, search| -> Vec<String> {
@@ -275,8 +290,12 @@ fn the_logs_show_the_latest_entries_first_and_can_be_filtered() {
 
     let all = messages(Level::Trace, "");
     assert_eq!(all.len(), 100);
-    assert_eq!(all[..3], ["Broken page", "Slow page", "old 149"]);
-    assert_eq!(messages(Level::Warning, ""), ["Broken page", "Slow page"]);
+    assert_eq!(all[..3], ["Broken toolbar", "Broken page", "Slow page"]);
+    assert_eq!(
+        messages(Level::Warning, ""),
+        ["Broken toolbar", "Broken page", "Slow page"]
+    );
+    assert!(messages(Level::Trace, "level").is_empty());
     assert_eq!(messages(Level::Trace, "FAMILLE"), ["Slow page"]);
     let _ = fs::remove_dir_all(&directory);
 }
@@ -284,4 +303,17 @@ fn the_logs_show_the_latest_entries_first_and_can_be_filtered() {
 #[laravel::test(app = create_local)]
 async fn an_unknown_level_shows_the_default(app: Application) {
     app.get("/_dev/logs?level=loud").await.assert_ok();
+}
+
+#[laravel::test]
+async fn only_local_keeps_the_logs_in_files(app: Application) {
+    let keeps_files = |app: &Application| {
+        app.config()
+            .logging
+            .channels
+            .iter()
+            .any(|channel| channel.destination == Destination::Daily && channel.format == Some(LogFormat::Json))
+    };
+
+    assert!(keeps_files(&create_local()) && !keeps_files(&app));
 }

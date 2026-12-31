@@ -3,7 +3,7 @@
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
 This page explains who can open a space, how superadmins manage them, how their data stays apart, and how to run the
-database commands and create sample spaces. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
@@ -18,7 +18,7 @@ People open a space only if they are members of it, with a role: `manager`, `mem
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
-There is no page to add members yet: the [sample spaces](#database-commands) come with one.
+There is no page to add members yet: the [demo data](developer-toolbar.md#demo-data) comes with some.
 
 ## Manage the spaces
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 const KEY = 'developer-toolbar';
 
@@ -12,8 +13,11 @@ function isVisibleAtFirst() {
     return choice ? choice === 'shown' : !navigator.webdriver;
 }
 
-/** Whether the toolbar shows, for the session of the browser. Alt+Shift+D hides it or brings it back. */
-export function useVisibility() {
+/**
+ * Whether the toolbar shows, for the session of the browser. Alt+Shift+D brings it back, and goes to it: the Tab key
+ * can't leave an open dialog.
+ */
+export function useVisibility(focus: () => void) {
     const [visible, setVisible] = useState(isVisibleAtFirst);
 
     const change = (visible: boolean) => {
@@ -26,13 +30,14 @@ export function useVisibility() {
             // The letter depends on the system once Alt is pressed, but not the code of the key.
             if (event.altKey && event.shiftKey && event.code === 'KeyD') {
                 event.preventDefault();
-                change(!visible);
+                flushSync(() => change(true));
+                focus();
             }
         };
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [visible]);
+    }, [focus]);
 
     return { visible, hide: () => change(false) };
 }

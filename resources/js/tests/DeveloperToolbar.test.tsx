@@ -9,6 +9,7 @@ const status = {
     space: 'Famille',
     role: 'manager',
     waitsForCode: true,
+    database: 'db',
     users: [{ id: 7, name: 'Lou', email: 'lou@example.com' }],
     spaces: [{ name: 'Club', address: 'club', state: 'closed' }],
 };
@@ -86,7 +87,7 @@ test.each([
 ])('%s asks for a confirmation', async (name, call) => {
     await open();
     await userEvent.click(await button(name));
-    expect(screen.getByText(/erases the whole local database/)).toBeTruthy();
+    expect(screen.getByText(/erases the whole local database, “db”/)).toBeTruthy();
     expect(document.activeElement?.textContent).toBe('Cancel');
     expect(sent()).not.toContain(call);
 
@@ -133,4 +134,12 @@ test('a browser driven by a test shows it only when asked', async () => {
     window.history.replaceState(null, '', '/?developer-toolbar');
     render(<DeveloperToolbar />);
     expect(await button('Developer toolbar')).toBeTruthy();
+});
+
+test('a database on another computer cannot be erased', async () => {
+    request.mockResolvedValueOnce(new Response(JSON.stringify({ ...status, database: null })));
+    await open();
+    await userEvent.click(await button('Reset'));
+
+    expect((await button('Erase everything')).hasAttribute('disabled')).toBe(true);
 });

@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 use tenancy::Tenantable;
 
-use crate::actions::memberships;
+use crate::actions::{developer, memberships};
 use crate::models::{SignInRequest, Space, User};
 
 #[laravel::query]
@@ -33,6 +33,7 @@ pub async fn show(Query(page): Query<Page>, request: Request) -> laravel::Result
         "space": space.map(|space| space.name),
         "role": role,
         "waitsForCode": waits_for_code,
+        "database": developer::local_database(),
         "users": users
             .iter()
             .map(|user| json!({ "id": user.id, "name": user.name, "email": user.email }))
