@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { type ReactElement, useRef, useState } from 'react';
 
 import { PageHeader } from '@/components/page-header';
+import { DeleteSpace, RestoreSpace } from '@/components/space-deletion';
 import { SpaceFields } from '@/components/space-fields';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -17,20 +18,33 @@ interface Props {
         address: string;
         language: Locale;
         state: 'open' | 'closed';
+        /** The day its data will be erased, when it is being deleted. */
+        eraseOn: string | null;
+        canRestore: boolean;
         managers: string[];
         /** The one of the first manager, until there is one. */
         invitation: { email: string; expiresAt: string; expired: boolean } | null;
-        links: { edit: string; closure: string; manager: string };
+        links: { edit: string; closure: string; deletion: string; manager: string };
     };
 }
 
 export default function Edit({ space }: Props) {
     const t = useTranslate();
     const { adminSpaces } = useAddresses();
+    const header = <PageHeader eyebrow={space.name} title={t('Change a space')} />;
+
+    if (space.eraseOn) {
+        return (
+            <div className="flex max-w-lg flex-col gap-8">
+                {header}
+                <RestoreSpace eraseOn={space.eraseOn} canRestore={space.canRestore} deletion={space.links.deletion} />
+            </div>
+        );
+    }
 
     return (
         <div className="flex max-w-lg flex-col gap-8">
-            <PageHeader eyebrow={space.name} title={t('Change a space')} />
+            {header}
             <Form action={space.links.edit} method="put">
                 {({ errors, processing }) => (
                     <div className="flex flex-col gap-5">
@@ -53,6 +67,9 @@ export default function Edit({ space }: Props) {
                 ) : (
                     <Reopen closure={space.links.closure} />
                 )}
+            </section>
+            <section className="flex flex-col items-start gap-3 border-t pt-6">
+                <DeleteSpace name={space.name} deletion={space.links.deletion} />
             </section>
         </div>
     );

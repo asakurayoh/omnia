@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
     route.get("/_dev/email-link", dev::email_link::show);
     route.delete("/_dev/invitation", dev::invitation::destroy);
     route.get("/_dev/logs", dev::logs::index);
+    route.post("/_dev/space-erasure", dev::space_erasure::store);
     route.post("/_dev/demo-data", dev::demo_data::store);
     route.delete("/_dev/database", dev::database::destroy);
 }

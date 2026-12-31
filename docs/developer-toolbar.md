@@ -12,7 +12,8 @@ exists only when `APP_ENV` is `local`.
 | Replace the token | Makes a new setup token: the previous one stops working |
 | Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
-| Open a space | Lists every space. One that the user isn't a member of answers 404, as for anyone |
+| Open a space | Lists every space, except those being deleted. One that the user isn't a member of answers 404, as for anyone |
+| Make the 30 days pass | For each space [being deleted](spaces.md#delete-a-space), erases it at once, as the daily task would |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
 | Open the latest link received | Opens the latest link with a token, such as an invitation or a confirmation, found in the 20 latest emails of Mailpit |
 | Make the latest invitation expire | Ends the validity of the latest [invitation](spaces.md#invite-people) that still works, whatever its space |

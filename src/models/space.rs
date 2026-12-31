@@ -1,3 +1,6 @@
+use std::time::Duration;
+
+use laravel::db::Builder;
 use laravel::model::{Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::{self, Ulid};
@@ -19,6 +22,8 @@ pub struct Space {
     pub language: Locale,
     #[default]
     pub state: SpaceState,
+    /// When its data will be erased, for a space being deleted. Its state stays, for the day it is restored.
+    pub erase_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -30,14 +35,34 @@ pub enum SpaceState {
     Closed,
 }
 
+impl Space {
+    pub const TIME_TO_RESTORE: Duration = Duration::from_secs(30 * 24 * 3600);
+
+    /// The spaces that can be opened or changed: one being deleted can only be restored.
+    pub fn not_deleted() -> Builder<Self> {
+        Self::query().filter(Self::erase_at.is_null())
+    }
+
+    pub fn is_being_deleted(&self) -> bool {
+        self.erase_at.is_some()
+    }
+
+    /// Until its date. After that, the erasure may have begun.
+    pub fn can_be_restored(&self) -> bool {
+        self.erase_at
+            .is_some_and(|erase_at| laravel::now().timestamp() < erase_at)
+    }
+}
+
 impl Tenantable for Space {
     fn tenant_key(&self) -> String {
         self.id.to_string()
     }
 
-    /// A closed space too: `enter_space` tells its members that it is closed.
+    /// A closed space too: `enter_space` tells its members that it is closed. Not a space being deleted, which nobody
+    /// may open.
     async fn find_by_path(address: &str) -> laravel::Result<Option<Self>> {
-        Space::query().filter(Space::address.eq(address)).first().await
+        Space::not_deleted().filter(Space::address.eq(address)).first().await
     }
 }
 
@@ -82,5 +107,9 @@ impl SpaceFactory {
 
     pub fn closed(self) -> Self {
         self.state(|space, _| space.state(SpaceState::Closed))
+    }
+
+    pub fn being_deleted(self) -> Self {
+        self.state(|space, _| space.erase_at(laravel::now().timestamp() + Space::TIME_TO_RESTORE))
     }
 }

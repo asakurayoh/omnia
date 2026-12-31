@@ -2,8 +2,10 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains who can open a space, how people join and leave it, how superadmins manage the spaces, how their
-data stays apart, and how to run the database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+This page explains who can open a space, how people join and leave it, how superadmins manage and delete the spaces, how
+their data stays apart, and how to run the database commands. A server needs a scheduler to
+[erase the deleted spaces](#run-the-erasure). The rules to follow when you write code are in
+[AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
@@ -22,6 +24,8 @@ A page of a space that the role doesn't allow answers 403. Who can open the spac
 | Not signed in | The sign-in page | The sign-in page |
 | Member | The space | "This space is closed", or a 404 if there is none |
 | Anyone else, superadmins included | A 404 | A 404 |
+
+A space that is [being deleted](#delete-a-space) answers like an address without a space, even to its members.
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
@@ -67,8 +71,8 @@ A superadmin who isn't a member never appears in the list.
 
 ## Manage the spaces
 
-A superadmin opens **Administration** in the account menu to list, create, change, close and reopen spaces. There, a guest
-is sent to the sign-in page, and anyone else gets a 404.
+A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and
+restore spaces. There, a guest is sent to the sign-in page, and anyone else gets a 404.
 
 - **First manager:** creating a space asks for the email of its manager, who gets an invitation. Until someone accepts it,
   the page of the space can send it again, cancel it, or invite someone else instead. Then only the managers invite. The
@@ -81,9 +85,45 @@ is sent to the sign-in page, and anyone else gets a 404.
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
 
-The journal of the space records when it is created, changed, closed or reopened, and every change to its members and
-its invitations. The entry is written just after the change, with another connection. If that fails, the change stays
-without its entry, and the error is in the logs.
+The journal of the space records when it is created, changed, closed, reopened, deleted or restored, and every change to its
+members and its invitations. The entry is written just after the change, with another connection. If that fails, the
+change stays without its entry, and the error is in the logs.
+
+## Delete a space
+
+To delete a space, open it in **Administration** and type its name. It disappears at once, but nothing is erased for
+30 days:
+
+| | During the 30 days | After |
+| --- | --- | --- |
+| Its pages | Like an address without a space: the sign-in page for a guest, a 404 for anyone else | The same |
+| Its address | Still taken | Free |
+| In **Administration** | "Being deleted", with the date of the erasure. It can only be restored | Gone |
+| Its data and its members | Kept | Erased. The accounts remain |
+| Its invitations | Kept, but their links don't work and none is sent | Erased |
+| Its queued jobs | Dropped when their turn comes, even if the space is restored later | Erased |
+
+Its managers get an email when it is deleted, with the date, and another if it is restored. Restoring gives the space
+back as it was, open or closed. It can be restored for 30 days to the minute, and the first daily run after that erases it,
+so up to a day later. The date shown is in UTC.
+
+### Run the erasure
+
+The `spaces:erase` command erases the spaces whose date has passed. The scheduler runs it every day at 08:00 UTC, so the
+server must run the scheduler every minute:
+
+```cron
+* * * * * cd /path/to/omnia && ./omnia schedule:run
+```
+
+In development, nothing runs the scheduler. Use the [developer toolbar](developer-toolbar.md#shortcuts) to erase a space
+without waiting, or run `ddev laravel spaces:erase` for those whose date has passed.
+
+If a space can't be erased, the others still are, the error is in the logs, and the command exits with 1. The next run
+starts that space again. An interrupted run is harmless too, because the space itself is erased last.
+
+The erasure covers the files on every disk, the rows of every table, the queued and failed jobs, emails included, and
+the `database` cache. In another cache store, like Redis, the values stay until they expire. An S3 disk without a bucket is skipped.
 
 ## How the data stays apart
 

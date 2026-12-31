@@ -46,6 +46,17 @@ pub async fn members(space: &Space) -> laravel::Result<Vec<Membership>> {
     Ok(members)
 }
 
+/// The accounts of the managers of the space.
+pub async fn managers(space: &Space) -> laravel::Result<Vec<User>> {
+    let members = members(space).await?;
+
+    Ok(members
+        .into_iter()
+        .filter(|member| member.role == Role::Manager)
+        .map(|member| User::clone(&member.user))
+        .collect())
+}
+
 pub async fn add(user: &User, space: &Space, role: Role) -> laravel::Result<Membership> {
     create!(Membership {
         space_id: space.id,
@@ -219,7 +230,10 @@ fn sort_key(name: &str) -> String {
 async fn locked<T>(space: &Space, action: impl AsyncFnOnce(Space) -> laravel::Result<T>) -> laravel::Result<T> {
     db::connection("postgres")?
         .transaction(async |_| {
-            let space = Space::query().lock_for_no_key_update().find_or_fail(space.id).await?;
+            let space = Space::not_deleted()
+                .lock_for_no_key_update()
+                .find_or_fail(space.id)
+                .await?;
 
             action(space).await
         })

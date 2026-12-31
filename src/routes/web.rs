@@ -7,6 +7,7 @@ use tenancy::prelude::*;
 
 use crate::http::handlers::admin::first_manager::FirstManager;
 use crate::http::handlers::admin::installation::InstallationForm;
+use crate::http::handlers::admin::space_deletion::Confirmation;
 use crate::http::handlers::admin::spaces::SpaceForm;
 use crate::http::handlers::email_links::{FollowLink, Link};
 use crate::http::handlers::members::{MemberParams, NewRole};
@@ -18,9 +19,10 @@ use crate::http::handlers::{
 use crate::http::middleware::{enter_space, in_current_language, only_managers, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
-    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_MANAGER, ADMIN_SPACES,
-    Address, CONFIRM_EMAIL, INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER, MEMBERS, OTHER_SESSIONS, PROFILE,
-    PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, UNDO_EMAIL,
+    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
+    ADMIN_SPACE_MANAGER, ADMIN_SPACES, Address, CONFIRM_EMAIL, INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER,
+    MEMBERS, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION,
+    SPACE_INVITATIONS, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -223,6 +225,19 @@ fn administration(route: &mut Router) {
     route.delete(
         ADMIN_SPACE_CLOSURE.fr,
         async |user: Authenticated<User>, space: Space| admin::space_closure::destroy(user, space).await,
+    );
+
+    route.post(ADMIN_SPACE_DELETION.en, admin::space_deletion::store);
+    route.post(
+        ADMIN_SPACE_DELETION.fr,
+        async |user: Authenticated<User>, space: Space, form: Valid<Confirmation>| {
+            admin::space_deletion::store(user, space, form).await
+        },
+    );
+    route.delete(ADMIN_SPACE_DELETION.en, admin::space_deletion::destroy);
+    route.delete(
+        ADMIN_SPACE_DELETION.fr,
+        async |user: Authenticated<User>, space: Space| admin::space_deletion::destroy(user, space).await,
     );
 
     route.post(ADMIN_SPACE_MANAGER.en, admin::first_manager::store);

@@ -16,6 +16,7 @@ use crate::actions::{journal, sessions};
 use crate::jobs::SendInvitation;
 use crate::mail::{FirstManagerInvitation, FromSite, SpaceInvitation};
 use crate::models::{EmailChange, Installation, Invitation, Membership, Role, Space, SpaceState, User};
+use crate::spaces;
 use crate::support::addresses::{INVITATION, site_url};
 use crate::support::limits::{Limit, TooSoon, wait};
 use crate::support::tokens;
@@ -157,6 +158,8 @@ pub async fn prepare_first_manager(by: &User, space: &Space, email: &str) -> lar
 pub async fn announce(by: &User, space: &Space, invitation: &Invitation, action: &str) -> laravel::Result<()> {
     journal::record(space, by, action, details(invitation)).await;
 
+    // The email that this job queues then names the space too...
+    spaces::name_in_jobs(space);
     SendInvitation {
         invitation_id: invitation.id,
     }
@@ -170,7 +173,7 @@ pub async fn send(id: Ulid) -> laravel::Result<()> {
     let Some(invitation) = Invitation::find(id).await? else {
         return Ok(());
     };
-    let Some(space) = Space::find(invitation.space_id).await? else {
+    let Some(space) = Space::not_deleted().find(invitation.space_id).await? else {
         return Ok(());
     };
     let installation = Installation::current().await?;
@@ -226,7 +229,9 @@ pub async fn find(hash: &str) -> laravel::Result<Option<Opened>> {
     let Some(invitation) = found.filter(|invitation| !invitation.is_expired()) else {
         return Ok(None);
     };
-    let space = Space::find_or_fail(invitation.space_id).await?;
+    let Some(space) = Space::not_deleted().find(invitation.space_id).await? else {
+        return Ok(None);
+    };
     let inviter = inviter(&invitation, &Installation::current().await?).await?;
 
     Ok(Some(Opened {

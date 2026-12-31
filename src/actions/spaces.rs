@@ -72,7 +72,7 @@ pub async fn change(by: &User, space: &Space, choices: Choices) -> laravel::Resu
 
     let changed = db::connection("postgres")?
         .transaction(async |_| {
-            let mut space = Space::query().lock_for_update().find_or_fail(space.id).await?;
+            let mut space = Space::not_deleted().lock_for_update().find_or_fail(space.id).await?;
             let details = changes([
                 ("name", json!(space.name), json!(name)),
                 ("address", json!(space.address), json!(address)),
@@ -108,14 +108,15 @@ pub async fn reopen(by: &User, space: &Space) -> laravel::Result<()> {
 }
 
 async fn switch(by: &User, space: &Space, state: SpaceState, action: &str) -> laravel::Result<()> {
-    let switched = Space::query()
+    let space = Space::not_deleted().find_or_fail(space.id).await?;
+    let switched = Space::not_deleted()
         .filter(Space::id.eq(space.id) & Space::state.ne(state))
         .update()
         .state(state)
         .await?;
     // Done twice, or by two people at once, it is written once...
     if switched > 0 {
-        journal::record(space, by, action, json!({})).await;
+        journal::record(&space, by, action, json!({})).await;
     }
 
     Ok(())

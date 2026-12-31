@@ -5,5 +5,6 @@ pub mod memberships;
 pub mod sessions;
 pub mod setup;
 pub mod sign_in;
+pub mod space_deletion;
 pub mod spaces;
 pub mod superadmins;

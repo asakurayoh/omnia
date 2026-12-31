@@ -33,7 +33,7 @@ async fn the_administration_does_not_exist_for_others(app: Application) -> larav
         .filter(|(_, uri)| uri.starts_with("/admin"))
         .map(|(method, uri)| (method, uri.replace("{space}", &space.id.to_string())))
         .collect();
-    assert!(pages.len() >= 25, "{pages:?}");
+    assert!(pages.len() >= 29, "{pages:?}");
 
     for (method, path) in pages {
         app.request(method.clone(), &path)
@@ -73,6 +73,8 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                 "address": "club",
                 "language": "fr",
                 "state": "closed",
+                "eraseOn": null,
+                "canRestore": false,
                 "managers": [],
                 "members": 0,
                 "invitation": null,
@@ -80,6 +82,7 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                     "edit": format!("/admin/espaces/{}", club.id),
                     "closure": format!("/admin/espaces/{}/fermeture", club.id),
                     "manager": format!("/admin/espaces/{}/responsable", club.id),
+                    "deletion": format!("/admin/espaces/{}/suppression", club.id),
                 },
             }),
         );

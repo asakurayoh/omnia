@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Failure } from '@/dev/failure';
 import { Logs } from '@/dev/logs';
 import {
+    eraseSpace,
     expireInvitation,
     latestLink,
     loadDemoData,
@@ -139,6 +140,8 @@ function Panel({ section, onHide }: PanelProps) {
     if (showLogs) return <Logs onBack={() => setShowLogs(false)} />;
 
     const roles = { manager: t('Manager'), member: t('Member'), reader: t('Reader') };
+    const spaces = status?.spaces.filter(({ beingDeleted }) => !beingDeleted) ?? [];
+    const deleted = status?.spaces.filter(({ beingDeleted }) => beingDeleted) ?? [];
     const language = document.documentElement.lang === 'fr' ? t('French') : t('English');
 
     return (
@@ -220,8 +223,8 @@ function Panel({ section, onHide }: PanelProps) {
                     </Group>
 
                     <Group title={t('Open a space')}>
-                        {status.spaces.length === 0 && <p className="text-muted-foreground">{t('None')}</p>}
-                        {status.spaces.map(({ name, address, state }) => (
+                        {spaces.length === 0 && <p className="text-muted-foreground">{t('None')}</p>}
+                        {spaces.map(({ name, address, state }) => (
                             <Button key={address} asChild variant="outline">
                                 <a href={`/${address}`}>
                                     {name}
@@ -230,6 +233,25 @@ function Panel({ section, onHide }: PanelProps) {
                             </Button>
                         ))}
                     </Group>
+
+                    {deleted.length > 0 && (
+                        <Group title={t('Being deleted')}>
+                            {deleted.map(({ id, name }) => (
+                                <Button
+                                    key={id}
+                                    variant="outline"
+                                    onClick={() =>
+                                        act(async () => {
+                                            await eraseSpace(id);
+                                            window.location.reload();
+                                        })
+                                    }
+                                >
+                                    {t('Make the 30 days pass: :name', { name })}
+                                </Button>
+                            ))}
+                        </Group>
+                    )}
                 </>
             )}
 

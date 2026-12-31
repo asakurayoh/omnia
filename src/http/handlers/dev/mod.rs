@@ -8,4 +8,5 @@ pub mod mail;
 pub mod session;
 pub mod setup_token;
 pub mod sign_in_code;
+pub mod space_erasure;
 pub mod toolbar;
