@@ -15,9 +15,9 @@ Diátaxis types, but skip their writing workflow (no clarifying questions, no ou
 ## What to review
 
 Read `AGENTS.md` first. Then look at the whole change: `git diff $(git merge-base origin/main HEAD)`, which includes what
-isn't committed yet, and the untracked files of `git status`. The documentation is `README.md`, `docs/` if it exists,
-and the files that instruct agents: `AGENTS.md` and `.claude/agents/`. Leave out the skills in `.agents/skills/`: they
-are maintained elsewhere.
+isn't committed yet, and the untracked files of `git status`. The documentation is `README.md`, `docs/`, and
+the files that instruct agents: `AGENTS.md` and `.claude/agents/`. Leave out the skills in `.agents/skills/`: they are
+maintained elsewhere.
 
 Check, in this order:
 
