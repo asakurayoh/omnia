@@ -3,10 +3,12 @@
 use laravel::model::update;
 use laravel::{db, mail};
 use serde_json::json;
+use tenancy::prelude::*;
 
 use crate::actions::{journal, memberships};
 use crate::mail::{FromSite, SpaceDeleted, SpaceRestored};
 use crate::models::{Installation, Space, SpaceState, User};
+use crate::spaces;
 use crate::support::{addresses, dates};
 
 /// The name typed isn't the name of the space.
@@ -87,4 +89,85 @@ pub async fn restore(by: &User, space: &Space) -> laravel::Result<bool> {
     }
 
     Ok(restored != Some(false))
+}
+
+/// How many spaces an erasure went through.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Erasure {
+    pub erased: usize,
+    pub failed: usize,
+}
+
+/// Erase the spaces whose date has passed. One that fails is reported, and stays for the next run.
+pub async fn erase_due() -> laravel::Result<Erasure> {
+    let due = Space::query()
+        .filter(Space::erase_at.le(laravel::now().timestamp()))
+        .order_by(Space::erase_at)
+        .get()
+        .await?;
+
+    let mut erasure = Erasure::default();
+    for space in due {
+        let id = space.id;
+        match erase(space).await {
+            Ok(()) => {
+                tracing::info!(space = %id, "erased a space");
+                erasure.erased += 1;
+            }
+            Err(error) => {
+                laravel::report(error.context(format!("the space {id} couldn't be erased")));
+                erasure.failed += 1;
+            }
+        }
+    }
+
+    Ok(erasure)
+}
+
+/// Erase everything that the space has. The space itself goes last, so that an erasure that stops halfway starts again.
+pub async fn erase(space: Space) -> laravel::Result<()> {
+    if !space.is_being_deleted() || space.can_be_restored() {
+        return Err(laravel::Error::msg("this space can still be restored"));
+    }
+
+    space
+        .run(async {
+            spaces::delete_files().await?;
+            spaces::clear_cache().await
+        })
+        .await?;
+    forget_jobs(&space).await?;
+    // With shared tables, this deletes the rows of the space from each of them...
+    space.drop_database().await?;
+
+    // Its memberships go with it...
+    space.delete().await
+}
+
+/// Delete the queued and failed jobs of the space. What they hold names it by its ID, which nothing else has.
+async fn forget_jobs(space: &Space) -> laravel::Result<()> {
+    let id = space.id.to_string();
+
+    db::connection("postgres")?
+        .transaction(async |tx| {
+            tx.query("DELETE FROM jobs WHERE strpos(payload, $1) > 0")
+                .bind(&id)
+                .delete()
+                .await?;
+            tx.query("DELETE FROM failed_jobs WHERE strpos(payload, $1) > 0 OR strpos(error, $1) > 0")
+                .bind(&id)
+                .delete()
+                .await?;
+            tx.query(
+                "WITH batches AS (
+                     DELETE FROM job_batches WHERE strpos(concat(name, options), $1) > 0 RETURNING id
+                 )
+                 DELETE FROM job_batch_jobs WHERE batch_id IN (SELECT id FROM batches)",
+            )
+            .bind(&id)
+            .delete()
+            .await
+            .map(drop)
+        })
+        .await
 }
