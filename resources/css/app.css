@@ -119,3 +119,19 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
+
+/* Only the latest messages show. The Tab key skips the others, once they have faded out. */
+[data-sonner-toaster] [data-sonner-toast][data-visible='false']:not(:focus-within) {
+    visibility: hidden;
+    transition:
+        transform 0.4s,
+        opacity 0.4s,
+        height 0.4s,
+        box-shadow 0.2s,
+        visibility 0.4s;
+
+    /* `sonner` removes the transitions: this one moves nothing, and leaves screen readers the time to announce. */
+    @media (prefers-reduced-motion) {
+        transition: visibility 0.4s !important;
+    }
+}
