@@ -2,31 +2,30 @@ import { Head, Link } from '@inertiajs/react';
 
 import { type Text, useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
-import type { Kind } from '@/pages/Profile/EmailLink';
 
 interface Props {
-    kind: Kind;
-    done: boolean;
+    /** Missing when the link did nothing. */
+    result: 'changed' | 'restored' | null;
 }
 
-interface Result {
+interface Message {
     title: Text;
     description: Text;
 }
 
-const results: Record<Kind, Result> = {
-    confirm: { title: 'Your address was changed', description: 'Use the new one the next time you sign in.' },
-    undo: { title: 'Your old address is back', description: 'You are signed out everywhere.' },
+const messages: Record<NonNullable<Props['result']>, Message> = {
+    changed: { title: 'Your address was changed', description: 'Use the new one the next time you sign in.' },
+    restored: { title: 'Your old address is back', description: 'You are signed out everywhere.' },
 };
 
-const failure: Result = {
+const failure: Message = {
     title: "This link doesn't work",
     description: 'It may have expired, or been used or replaced already.',
 };
 
-export default function EmailLinkResult({ kind, done }: Props) {
+export default function EmailLinkResult({ result }: Props) {
     const t = useTranslate();
-    const { title, description } = done ? results[kind] : failure;
+    const { title, description } = result ? messages[result] : failure;
 
     return (
         <FormLayout title={t(title)} description={t(description)}>

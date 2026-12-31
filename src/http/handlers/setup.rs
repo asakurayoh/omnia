@@ -31,6 +31,7 @@ pub struct Setup {
         max_length(255).message("This text is too long.")
     )]
     name: String,
+    /// Not `rules::email`: Laravel skips it while the language is missing, so the errors would come in two times.
     #[transform(lowercase)]
     #[validate(
         bail,

@@ -1,3 +1,4 @@
+use laravel::db::Builder;
 use laravel::model::model;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
@@ -46,6 +47,13 @@ impl EmailChange {
             Some(user_id) => changes.filter(Self::user_id.ne(user_id)).exists().await,
             None => changes.exists().await,
         }
+    }
+
+    /// The changes of this account that can still be undone.
+    pub fn undoable_of(user_id: u64) -> Builder<Self> {
+        Self::query()
+            .filter(Self::user_id.eq(user_id) & Self::closed_at.is_null())
+            .filter(Self::undo_until.gt(laravel::now().timestamp()))
     }
 
     pub fn is_pending(&self) -> bool {

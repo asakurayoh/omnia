@@ -1,6 +1,7 @@
 # Accounts and sign-in
 
-How to set up a new installation, how people sign in, and what to do on the server when something goes wrong.
+How to set up a new installation, how people sign in and change their profile, and what to do on the server when
+something goes wrong.
 
 Omnia has no passwords and no sign-up. People sign in with a code sent by email, and an account belongs to the whole
 installation. A superadmin manages that installation.
@@ -55,31 +56,40 @@ proxy, and shares the limits of a single IP address.
 
 1. The person enters the new address. It gets a link to confirm, and the current address is told about the request.
 2. The link opens a page that asks to confirm. Until then, the current address stays the one that signs in, and the
-   profile can cancel the request.
+   person can cancel the request from their profile.
 3. Once confirmed, the new address signs in. The old one gets a link that undoes the change.
 
-Undoing gives the old address back, even after other changes since then, and signs the account out everywhere.
+Undoing gives the old address back, even after other changes since then, and signs the account out everywhere. The
+address that it replaces is told by email, without a link.
+
+So that a thief can't use these links to keep an account, the oldest address always has the last word:
+
+- Each new change makes the links that still work last 3 more days.
+- When a later change is undone, the oldest address gets a new link, for 3 days.
+- Asking to go back to an address whose change can still be undone does the same as its link, once confirmed.
 
 | Rule | Value |
 | --- | --- |
 | The link to confirm works for | 24 hours, once. A new request replaces it |
-| The link to undo works for | 3 days, once |
-| The old address is reserved for | The same 3 days: no other account can take it |
+| The link to undo works for | 3 days, once. Later changes extend it |
+| The old address is reserved for | As long as that link works: no other account can take it |
 | Requests for an account | 5 an hour |
 
 Both links work without signing in, from any browser. Opening one changes nothing by itself, because some email programs
 open links to check them.
 
-When the new address already has an account, or is reserved, the profile answers as usual. That address then gets an email
-that says so, instead of the link, so that nobody can find out who has an account.
+Both links show the name of the account, so that nobody confirms an address for someone else's by mistake.
+
+When the new address already has an account, or is reserved, the profile page answers as usual. That address then gets an
+email that says so, instead of the link, so that nobody can find out who has an account.
 
 The links sent by email start with `APP_URL`, in `.env`: set it to the public address of the site.
 
 ### Sign out of the other devices
 
 The profile lists the browsers used in the last 2 hours. The button under the list signs out every other browser,
-including those with "Stay signed in" that the list doesn't show. This browser stays signed in, and if it had "Stay
-signed in", its 30 days start over.
+including those with "Stay signed in" that the list doesn't show. It also cancels a change of address that waits, in
+case someone else asked for it. This browser stays signed in, and if it had "Stay signed in", its 30 days start over.
 
 ## Give or take away the superadmin right
 

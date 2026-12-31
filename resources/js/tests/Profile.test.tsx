@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import Show from '../pages/Profile/Show';
 
@@ -10,13 +11,18 @@ const page = vi.hoisted(() => ({
     },
 }));
 
+const answers = vi.hoisted((): Record<string, Record<string, string>> => ({}));
+
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
-    Form: (await import('./form')).formWithErrors({ email: "C'est déjà ton adresse." }),
+    Form: (await import('./form')).formWithAnswers(answers),
     usePage: () => page,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    delete answers['/profil/courriel'];
+});
 
 const profile = { name: 'Ann Roy', email: 'ann@example.com' };
 const devices = [
@@ -37,8 +43,11 @@ test('the profile shows the name, the email and the devices', () => {
     expect(screen.queryByRole('button', { name: 'Annuler le changement' })).toBeNull();
 });
 
-test('a refused address says why', () => {
+test('a refused address says why', async () => {
+    answers['/profil/courriel'] = { email: "C'est déjà ton adresse." };
     render(<Show profile={profile} pending_email={null} devices={devices} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Changer mon adresse' }));
 
     expect(screen.getByLabelText('Nouvelle adresse').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText("C'est déjà ton adresse.")).toBeTruthy();
@@ -50,4 +59,19 @@ test('a change that waits can be cancelled', () => {
     expect(screen.getByRole('status').textContent).toContain('ann.roy@example.com');
     const cancel = screen.getByRole<HTMLButtonElement>('button', { name: 'Annuler le changement' });
     expect(cancel.form?.getAttribute('action')).toBe('/profil/courriel');
+});
+
+test.each(['Changer mon adresse', 'Annuler le changement'])('the focus stays in the section after %s', async (name) => {
+    render(<Show profile={profile} pending_email="ann.roy@example.com" devices={devices} />);
+
+    await userEvent.click(screen.getByRole('button', { name }));
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Courriel' }));
+});
+
+test('the area that announces the change is there before it', () => {
+    render(<Show profile={profile} pending_email={null} devices={devices} />);
+
+    const status = screen.getByRole('status');
+    expect([status.textContent, status.className]).toEqual(['', '']);
 });

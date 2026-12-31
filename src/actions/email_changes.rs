@@ -3,12 +3,13 @@
 use std::time::Duration;
 
 use laravel::model::{create, update};
+use laravel::str::Ulid;
 use laravel::time::ToSpan;
 use laravel::{db, mail};
 
 use crate::actions::{sessions, sign_in};
-use crate::jobs::SendEmailChange;
-use crate::mail::{ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested};
+use crate::jobs::{SendEmailChange, SendUndoLink};
+use crate::mail::{ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone};
 use crate::models::{EmailChange, Installation, User};
 use crate::support::addresses::{CONFIRM_EMAIL, PROFILE, UNDO_EMAIL};
 use crate::support::limits::{Limit, TooSoon, wait};
@@ -25,7 +26,7 @@ const PER_ACCOUNT: [Limit; 1] = [(5, 3600)];
 pub async fn request(user: &User, new_email: &str) -> laravel::Result<Result<EmailChange, TooSoon>> {
     let recorded = db::connection("postgres")?
         .transaction(async |_| {
-            let user = locked(user.id).await?;
+            let user = sessions::still_signed_in(user).await?;
             let now = laravel::now().timestamp();
             EmailChange::query()
                 .filter(EmailChange::created_at.lt(now - 24.hours()))
@@ -70,7 +71,7 @@ pub async fn announce(change: EmailChange) -> laravel::Result<()> {
 
     db::connection("postgres")?
         .transaction(async |_| {
-            let user = locked(change.user_id).await?;
+            let user = sessions::locked(change.user_id).await?;
             let Some(mut change) = EmailChange::find(change.id).await?.filter(EmailChange::is_pending) else {
                 return Ok(());
             };
@@ -100,7 +101,7 @@ pub async fn announce(change: EmailChange) -> laravel::Result<()> {
 pub async fn cancel(user: &User) -> laravel::Result<()> {
     db::connection("postgres")?
         .transaction(async |_| {
-            locked(user.id).await?;
+            sessions::still_signed_in(user).await?;
 
             close_pending(user.id).await
         })
@@ -127,48 +128,90 @@ pub async fn to_undo(token: &str) -> laravel::Result<Option<EmailChange>> {
     Ok(change.filter(EmailChange::can_be_undone))
 }
 
-/// Make the new address the one that signs in, and tell whether it worked.
-pub async fn confirm(token: &str) -> laravel::Result<bool> {
+/// What a link to confirm did.
+pub enum Confirmation {
+    Refused,
+    Changed,
+    /// The new address was one that the account had just left: its change was undone.
+    Restored(User),
+}
+
+/// Make the new address the one that signs in.
+pub async fn confirm(token: &str) -> laravel::Result<Confirmation> {
     let Some(change) = to_confirm(token).await? else {
-        return Ok(false);
+        return Ok(Confirmation::Refused);
+    };
+
+    db::connection("postgres")?
+        .transaction(async |_| {
+            let mut user = sessions::locked(change.user_id).await?;
+            // Read again, now that nobody else can change it...
+            let Some(mut change) = to_confirm(token).await? else {
+                return Ok(Confirmation::Refused);
+            };
+            lock_addresses([&user.email, &change.new_email]).await?;
+
+            // Otherwise the address left behind, maybe a thief's, would get a link that takes the account back...
+            let left = EmailChange::undoable_of(user.id)
+                .filter(EmailChange::old_email.eq(&change.new_email))
+                .oldest(EmailChange::confirmed_at)
+                .first()
+                .await?;
+            if let Some(left) = left {
+                return restore(user, left).await.map(Confirmation::Restored);
+            }
+            if !is_free(&change.new_email, &user).await? {
+                return Ok(Confirmation::Refused);
+            }
+
+            let old_email = user.email.clone();
+            extend_undo(user.id).await?;
+            update!(user {
+                email: &change.new_email
+            })
+            .await?;
+            let now = laravel::now().timestamp();
+            update!(change {
+                old_email: &old_email,
+                confirmed_at: now,
+                undo_until: now + TIME_TO_UNDO
+            })
+            .await?;
+            sign_in::close(&old_email).await?;
+            // Pushed once the change is committed: only a server that stops at that very moment loses it...
+            SendUndoLink { change_id: change.id }.dispatch().await?;
+
+            Ok(Confirmation::Changed)
+        })
+        .await
+}
+
+/// Send the link that undoes a change to the address left behind, in place of the previous link.
+pub async fn send_undo_link(change_id: Ulid) -> laravel::Result<()> {
+    let Some(change) = EmailChange::find(change_id).await? else {
+        return Ok(());
     };
     let language = Installation::main_language().await?;
 
     db::connection("postgres")?
         .transaction(async |_| {
-            let mut user = locked(change.user_id).await?;
-            // Read again, now that nobody else can change it...
-            let Some(mut change) = to_confirm(token).await? else {
-                return Ok(false);
+            let user = sessions::locked(change.user_id).await?;
+            let Some(mut change) = EmailChange::find(change_id).await?.filter(EmailChange::can_be_undone) else {
+                return Ok(());
             };
-            lock_addresses([&user.email, &change.new_email]).await?;
-            if !is_free(&change.new_email, &user).await? {
-                return Ok(false);
-            }
 
-            let old_email = user.email.clone();
-            let undo_token = tokens::new();
-            let now = laravel::now().timestamp();
-            update!(user {
-                email: &change.new_email
-            })
-            .await?;
+            let token = tokens::new();
             update!(change {
-                old_email: &old_email,
-                confirmed_at: now,
-                undo_token_hash: tokens::hash(&undo_token),
-                undo_until: now + TIME_TO_UNDO
+                undo_token_hash: tokens::hash(&token)
             })
             .await?;
-            sign_in::close(&old_email).await?;
+            let url = format!("{}?token={token}", UNDO_EMAIL.url(language));
 
-            let url = format!("{}?token={undo_token}", UNDO_EMAIL.url(language));
-            mail::to((old_email, user.name))
+            mail::to((change.old_email, user.name))
                 .locale(language.code())
-                .queue(EmailAddressChanged::new(&user.email, url))
-                .await?;
-
-            Ok(true)
+                .queue(EmailAddressChanged::new(user.email, url))
+                .await
+                .map(drop)
         })
         .await
 }
@@ -181,34 +224,58 @@ pub async fn undo(token: &str) -> laravel::Result<Option<User>> {
 
     db::connection("postgres")?
         .transaction(async |_| {
-            let mut user = locked(change.user_id).await?;
+            let user = sessions::locked(change.user_id).await?;
             let Some(change) = to_undo(token).await? else {
                 return Ok(None);
             };
             lock_addresses([&user.email, &change.old_email]).await?;
 
-            let undone = EmailChange::query()
-                .filter(EmailChange::user_id.eq(user.id) & EmailChange::closed_at.is_null())
-                .filter(EmailChange::confirmed_at.is_null() | EmailChange::confirmed_at.ge(change.confirmed_at));
-            for replaced in undone.pluck(EmailChange::new_email).await? {
-                sign_in::close(&replaced).await?;
-            }
-            undone.update().closed_at(laravel::now()).await?;
-
-            update!(user {
-                email: &change.old_email
-            })
-            .await?;
-            sessions::end_all(user.id).await?;
-
-            Ok(Some(user))
+            restore(user, change).await.map(Some)
         })
         .await
 }
 
-/// The account, which nobody else can change until the end of the transaction.
-async fn locked(user_id: u64) -> laravel::Result<User> {
-    User::query().lock_for_update().find_or_fail(user_id).await
+/// Undo a change and the later ones. The account and both addresses must be locked.
+async fn restore(mut user: User, change: EmailChange) -> laravel::Result<User> {
+    let undone = EmailChange::query()
+        .filter(EmailChange::user_id.eq(user.id) & EmailChange::closed_at.is_null())
+        .filter(EmailChange::confirmed_at.is_null() | EmailChange::confirmed_at.ge(change.confirmed_at));
+    for replaced in undone.pluck(EmailChange::new_email).await? {
+        sign_in::close(&replaced).await?;
+    }
+    undone.update().closed_at(laravel::now()).await?;
+
+    let replaced = user.email.clone();
+    update!(user {
+        email: &change.old_email
+    })
+    .await?;
+    sessions::end_all(user.id).await?;
+    mail::to((replaced, user.name.clone()))
+        .locale(Installation::main_language().await?.code())
+        .queue(EmailChangeUndone)
+        .await?;
+
+    // The address restored may be a thief's: the oldest one keeps the last word...
+    extend_undo(user.id).await?;
+    let oldest = EmailChange::undoable_of(user.id)
+        .oldest(EmailChange::confirmed_at)
+        .first()
+        .await?;
+    if let Some(oldest) = oldest {
+        SendUndoLink { change_id: oldest.id }.dispatch().await?;
+    }
+
+    Ok(user)
+}
+
+/// Make the links that still work last as long as one sent now, so that no later address outlives an older one.
+async fn extend_undo(user_id: u64) -> laravel::Result<()> {
+    EmailChange::undoable_of(user_id)
+        .update()
+        .undo_until(laravel::now().timestamp() + TIME_TO_UNDO)
+        .await
+        .map(drop)
 }
 
 /// Always in the same order, so that two people who exchange their addresses don't wait for each other forever.
@@ -226,7 +293,8 @@ async fn is_free(email: &str, user: &User) -> laravel::Result<bool> {
     Ok(User::find_by_email(email).await?.is_none() && !EmailChange::reserves(email, Some(user.id)).await?)
 }
 
-async fn close_pending(user_id: u64) -> laravel::Result<()> {
+/// Cancel the change that waits for a confirmation. The account must be locked.
+pub async fn close_pending(user_id: u64) -> laravel::Result<()> {
     EmailChange::query()
         .filter(EmailChange::user_id.eq(user_id))
         .filter(EmailChange::closed_at.is_null() & EmailChange::confirmed_at.is_null())

@@ -1,5 +1,5 @@
 import { Form, usePage } from '@inertiajs/react';
-import { type ReactElement, type ReactNode, useId, useState } from 'react';
+import { type ReactElement, type ReactNode, type Ref, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { PageHeader } from '@/components/page-header';
@@ -54,9 +54,7 @@ export default function Show({ profile, pending_email: pendingEmail, devices }: 
                 </Form>
             </Section>
 
-            <Section title={t('Email')}>
-                <Email current={profile.email} pending={pendingEmail} />
-            </Section>
+            <Email current={profile.email} pending={pendingEmail} />
 
             <Section title={t('Devices')}>
                 <ul className="flex flex-col divide-y rounded-md border bg-card">
@@ -67,7 +65,8 @@ export default function Show({ profile, pending_email: pendingEmail, devices }: 
                 <p className="text-sm text-muted-foreground">
                     {t(
                         'This list shows recent activity. A device where you stay signed in can be missing, but the button signs it out too.',
-                    )}
+                    )}{' '}
+                    {pendingEmail && t('It also cancels the change of address that waits.')}
                 </p>
                 <Form
                     action={addresses.otherSessions}
@@ -88,12 +87,18 @@ export default function Show({ profile, pending_email: pendingEmail, devices }: 
 
 Show.layout = (page: ReactElement) => <MainLayout>{page}</MainLayout>;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+interface SectionProps {
+    title: string;
+    titleRef?: Ref<HTMLHeadingElement>;
+    children: ReactNode;
+}
+
+function Section({ title, titleRef, children }: SectionProps) {
     const id = useId();
 
     return (
         <section aria-labelledby={id} className="flex max-w-lg flex-col gap-4">
-            <h2 id={id} className="text-lg font-semibold">
+            <h2 id={id} ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
                 {title}
             </h2>
             {children}
@@ -106,27 +111,34 @@ function Email({ current, pending }: { current: string; pending: string | null }
     const { profileEmail } = useAddresses();
     // How many changes were asked for. As a key, it empties the field.
     const [asked, setAsked] = useState(0);
+    // Sending and cancelling both remove the button that has the focus.
+    const title = useRef<HTMLHeadingElement>(null);
+    const focusTitle = () => title.current?.focus({ preventScroll: true });
 
     return (
-        <>
-            <p className="wrap-anywhere">{t('Current address: :email', { email: current })}</p>
-
-            <div role="status" className="empty:hidden">
-                {pending && (
-                    <p className="wrap-anywhere">
-                        {t(
-                            'Open the link sent to :email within 24 hours. Until then, you sign in with your current address.',
-                            { email: pending },
-                        )}
-                    </p>
-                )}
+        <Section title={t('Email')} titleRef={title}>
+            <div className="wrap-anywhere">
+                <p>{t('Current address: :email', { email: current })}</p>
+                <div role="status">
+                    {pending && (
+                        <p className="mt-4">
+                            {t(
+                                'Open the link sent to :email within 24 hours. Until then, you sign in with your current address.',
+                                { email: pending },
+                            )}
+                        </p>
+                    )}
+                </div>
             </div>
             {pending && (
                 <Form
                     action={profileEmail}
                     method="delete"
                     options={{ preserveScroll: true }}
-                    onSuccess={() => toast(t('The change was cancelled.'))}
+                    onSuccess={() => {
+                        toast(t('The change was cancelled.'));
+                        focusTitle();
+                    }}
                 >
                     {({ processing }) => (
                         <Button type="submit" variant="outline" disabled={processing}>
@@ -141,7 +153,10 @@ function Email({ current, pending }: { current: string; pending: string | null }
                 action={profileEmail}
                 method="post"
                 options={{ preserveScroll: true }}
-                onSuccess={() => setAsked((count) => count + 1)}
+                onSuccess={() => {
+                    setAsked((count) => count + 1);
+                    focusTitle();
+                }}
             >
                 {({ errors, processing }) => (
                     <div className="flex flex-col gap-4 [&>button]:self-start">
@@ -154,7 +169,7 @@ function Email({ current, pending }: { current: string; pending: string | null }
                     </div>
                 )}
             </Form>
-        </>
+        </Section>
     );
 }
 

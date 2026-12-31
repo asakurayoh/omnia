@@ -3,7 +3,9 @@ mod previews;
 mod sign_in_code;
 mod test_email;
 
-pub use email_changes::{ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested};
+pub use email_changes::{
+    ConfirmNewAddress, EmailAddressChanged, EmailAddressTaken, EmailChangeRequested, EmailChangeUndone,
+};
 pub use previews::Preview;
 pub use sign_in_code::SignInCode;
 pub use test_email::TestEmail;
@@ -31,5 +33,6 @@ pub fn previews() -> Vec<Preview> {
                 "https://example.com/profile/email/undo?token=K7MXR4",
             ))
         }),
+        Preview::new(|| Ok(EmailChangeUndone)),
     ]
 }

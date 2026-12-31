@@ -5,18 +5,14 @@ use laravel::validation::invalid;
 
 use crate::actions;
 use crate::models::User;
+use crate::rules;
 use crate::support::addresses::PROFILE;
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authenticated, rules = rules::email)]
 pub struct NewEmail {
     #[transform(lowercase)]
-    #[validate(
-        bail,
-        required.message("Fill in this field."),
-        max_length(255).message("This text is too long."),
-        email.message("This address is not valid.")
-    )]
+    #[validate(bail, required.message("Fill in this field."))]
     email: String,
 }
 

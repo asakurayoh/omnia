@@ -61,3 +61,8 @@ impl EmailAddressChanged {
         }
     }
 }
+
+/// To the address that an undone change replaces. It has no link: the address may be a thief's.
+#[derive(Mailable)]
+#[mail(subject = "A change of address was undone")]
+pub struct EmailChangeUndone;

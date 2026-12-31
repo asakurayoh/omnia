@@ -12,6 +12,8 @@ interface Props {
     title: string;
     /** The address that will sign in. */
     email: string;
+    /** Whose account it is. */
+    name: string;
     token: string;
 }
 
@@ -24,13 +26,14 @@ const texts: Record<Kind, { description: Text; button: Text }> = {
 };
 
 /** Where a link sent by email leads. Nothing happens until the person presses the button. */
-export default function EmailLink({ kind, title, email, token }: Props) {
+export default function EmailLink({ kind, title, email, name, token }: Props) {
     const t = useTranslate();
     const { confirmEmail, undoEmail } = useAddresses();
     const { description, button } = texts[kind];
 
     return (
         <FormLayout title={title} description={t(description, { email })}>
+            <p className="wrap-anywhere">{t('Account: :name', { name })}</p>
             <Form action={kind === 'confirm' ? confirmEmail : undoEmail} method="post">
                 {({ processing }) => (
                     <>

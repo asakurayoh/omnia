@@ -6,6 +6,7 @@ use laravel::validation::invalid;
 
 use crate::actions;
 use crate::models::SignInRequest;
+use crate::rules;
 use crate::support::addresses::SIGN_IN_CODE;
 
 #[laravel::auth::page(login)]
@@ -19,15 +20,10 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 }
 
 #[laravel::input]
-#[validate(anyone)]
+#[validate(anyone, rules = rules::email)]
 pub struct SignIn {
     #[transform(lowercase)]
-    #[validate(
-        bail,
-        required.message("Fill in this field."),
-        max_length(255).message("This text is too long."),
-        email.message("This address is not valid.")
-    )]
+    #[validate(bail, required.message("Fill in this field."))]
     email: String,
     #[serde(default)]
     remember: bool,

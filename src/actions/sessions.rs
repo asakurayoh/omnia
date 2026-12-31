@@ -1,10 +1,12 @@
 //! The devices where someone is signed in. Laravel's `logout_other_devices` can't do this: it requires a password.
 
 use laravel::db::{self, Builder, col};
+use laravel::errors::Status;
 use laravel::str;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::actions::email_changes;
 use crate::models::User;
 
 /// A browser where someone used Omnia recently.
@@ -39,11 +41,34 @@ pub async fn devices(user: &User, current: &str) -> laravel::Result<Vec<Device>>
     Ok(devices)
 }
 
-/// Sign an account out of every device but the current one, which needs a new "Stay signed in" cookie: return the
-/// account with its new token.
+/// The sessions of the account were ended while the request was running. The answer leads to the sign-in page.
+#[derive(Debug, thiserror::Error, Status)]
+#[error("the session was ended")]
+#[status(401)]
+pub struct SessionEnded;
+
+/// The account, which nobody else can change until the end of the transaction.
+pub async fn locked(user_id: u64) -> laravel::Result<User> {
+    User::query().lock_for_update().find_or_fail(user_id).await
+}
+
+/// The account, locked, unless its sessions were ended while this request waited for it.
+pub async fn still_signed_in(user: &User) -> laravel::Result<User> {
+    let locked = locked(user.id).await?;
+    if locked.session_key != user.session_key {
+        return Err(SessionEnded.into());
+    }
+
+    Ok(locked)
+}
+
+/// Sign an account out of every device but the current one, and cancel the change of address that another device may
+/// have asked for. The current device needs to sign in again with the account returned, which has new keys.
 pub async fn end_others(user: &User, current: &str) -> laravel::Result<User> {
     db::connection("postgres")?
         .transaction(async |_| {
+            still_signed_in(user).await?;
+            email_changes::close_pending(user.id).await?;
             forget_devices(user.id).await?;
             of(user.id)?.filter(col("id").ne(current)).delete().await?;
 
@@ -59,12 +84,12 @@ pub async fn end_all(user_id: u64) -> laravel::Result<()> {
     of(user_id)?.delete().await.map(drop)
 }
 
-/// Make the "Stay signed in" cookies useless.
+/// Make every session and "Stay signed in" cookie useless.
 async fn forget_devices(user_id: u64) -> laravel::Result<()> {
     db::connection("postgres")?
         .table("users")
         .filter(col("id").eq(user_id))
-        .update(db::values! { remember_token: str::random(60) })
+        .update(db::values! { remember_token: str::random(60), session_key: str::random(60) })
         .await
         .map(drop)
 }

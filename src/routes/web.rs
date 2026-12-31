@@ -81,9 +81,12 @@ pub fn routes(route: &mut Router) {
             email_confirmations::create(link, session).await
         });
         route.post(CONFIRM_EMAIL.en, email_confirmations::store);
-        route.post(CONFIRM_EMAIL.fr, async |session: Session, link: Valid<FollowLink>| {
-            email_confirmations::store(session, link).await
-        });
+        route.post(
+            CONFIRM_EMAIL.fr,
+            async |auth: Auth<User>, session: Session, link: Valid<FollowLink>| {
+                email_confirmations::store(auth, session, link).await
+            },
+        );
 
         route.get(UNDO_EMAIL.en, email_restorations::create);
         route.get(UNDO_EMAIL.fr, async |link: Query<Link>, session: Session| {

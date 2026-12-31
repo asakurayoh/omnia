@@ -1,11 +1,11 @@
 use laravel::auth::{Authenticatable, RememberToken};
-use laravel::db;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::EmailChange;
+use crate::support::locks;
 
 /// Someone who can sign in, with a code sent by email. An account belongs to the whole installation.
 #[model(connection = "postgres", hooks)]
@@ -18,6 +18,10 @@ pub struct User {
     pub superadmin: bool,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// Random, and renewed to end every session: see `auth_password`.
+    #[serde(skip)]
+    #[default]
+    pub session_key: PasswordHash,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -30,13 +34,7 @@ impl User {
 
     /// Until the end of the transaction, nobody else can take this address, nor leave it.
     pub async fn lock_address(email: &str) -> laravel::Result<()> {
-        let connection = db::connection("postgres")?;
-        let key = format!("account:{email}");
-
-        db::query!(&connection, "SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))")
-            .statement()
-            .await
-            .map(drop)
+        locks::hold(&format!("account:{email}")).await
     }
 }
 
@@ -79,8 +77,10 @@ impl Authenticatable for User {
         self.id
     }
 
+    /// Nobody has a password. Laravel keeps a fingerprint of this value in the sessions and in the "Stay signed in"
+    /// cookies, and refuses them once it changes: even a session written just after they were ended.
     fn auth_password(&self) -> Option<&PasswordHash> {
-        None
+        Some(&self.session_key)
     }
 
     fn remember_token(&self) -> Option<&str> {

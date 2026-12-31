@@ -12,6 +12,7 @@ use crate::actions::superadmins;
 use crate::jobs::SendSignInCode;
 use crate::models::{SignInRequest, User};
 use crate::support::limits::{Limit, TooSoon, wait};
+use crate::support::locks;
 
 /// Without the characters that look alike, nor the vowels, which could spell a word.
 const CODE_CHARACTERS: &str = "BCDFGHJKMNPQRSTVWXZ23456789";
@@ -25,12 +26,10 @@ const PER_NETWORK: [Limit; 1] = [(20, 3600)];
 /// that, or the answer would reveal it.
 pub async fn request(email: &str, network: &str, remember: bool) -> laravel::Result<Result<SignInRequest, TooSoon>> {
     let recorded = db::connection("postgres")?
-        .transaction(async |tx| {
+        .transaction(async |_| {
             // One request at a time for the network, then for the address, so that the counts are right...
             for key in [format!("network:{network}"), format!("address:{email}")] {
-                db::query!(tx, "SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))")
-                    .statement()
-                    .await?;
+                locks::hold(&key).await?;
             }
 
             let now = laravel::now().timestamp();

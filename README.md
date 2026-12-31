@@ -3,7 +3,7 @@
 Manage your collection of everything.
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
-beginning: for now, people can only sign in.
+beginning: for now, people can only sign in and manage their profile.
 
 Collections are personal: Omnia always asks search engines not to index it, with the `X-Robots-Tag` header.
 `robots.txt` lets robots visit, because they must fetch a page to read its header.

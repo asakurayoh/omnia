@@ -3,6 +3,7 @@ use app::mail::{ConfirmNewAddress, EmailAddressChanged, SignInCode};
 use app::models::User;
 use app::support::locale::Locale;
 use app::testing::{configure, install};
+use laravel::db::{self, col};
 use laravel::mail::{self, MailFake};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -137,7 +138,7 @@ async fn undoing_a_change_of_address_ends_every_session(app: Application) -> lar
         .with_cookies_from(&answer)
         .await
         .assert_inertia()
-        .equals("done", true);
+        .equals("result", "restored");
     for browser in [&answer, &current, &other] {
         assert!(!is_signed_in(&app, browser).await);
     }
@@ -181,6 +182,73 @@ async fn undoing_keeps_someone_else_signed_in(app: Application) -> laravel::Resu
 
     assert!(is_signed_in(&app, &of_sam).await);
     assert!(!is_signed_in(&app, &of_ann).await);
+
+    Ok(())
+}
+
+/// A session that a request in progress writes just after an undo, as a code checked just before does.
+#[laravel::test(app = create_with_stored_sessions)]
+async fn a_session_written_after_an_undo_signs_nobody_in(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let mail = mail::fake();
+    let current = sign_in(&app, &mail, &ann, true).await;
+    app.post("/profile/email")
+        .with_cookies_from(&current)
+        .form([("email", "new@example.com")])
+        .await;
+    follow(
+        &app,
+        &current,
+        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+    )
+    .await;
+    let before = User::find_or_fail(ann.id).await?;
+    let sessions = db::connection("postgres")?.table("sessions");
+    let mine = sessions.clone().filter(col("user_id").eq(ann.id));
+    let (id, payload): (String, String) = mine.select(["id", "payload"]).first_or_fail().await?;
+
+    let undo = mail
+        .queued::<EmailAddressChanged>()
+        .last()
+        .unwrap()
+        .mailable()
+        .undo_url
+        .clone();
+    app.post("/profile/email/undo")
+        .form([("token", undo.split_once("?token=").unwrap().1)])
+        .await;
+    let row = db::values! { id: id, user_id: ann.id, payload: payload, last_activity: laravel::now().timestamp() };
+    sessions.insert(row).await?;
+    assert!(!is_signed_in(&app, &current).await);
+
+    // The cookie of "Stay signed in" doesn't either, even with its token...
+    let token = before.remember_token.unwrap().as_str().to_owned();
+    let users = db::connection("postgres")?.table("users").filter(col("id").eq(ann.id));
+    users.update(db::values! { remember_token: token }).await?;
+    assert!(!is_signed_in(&app, &current).await);
+
+    Ok(())
+}
+
+#[laravel::test(app = create_with_stored_sessions)]
+async fn signing_out_the_other_devices_cancels_the_change_that_waits(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let mail = mail::fake();
+    let current = sign_in(&app, &mail, &ann, false).await;
+    app.post("/profile/email")
+        .with_cookies_from(&current)
+        .form([("email", "new@example.com")])
+        .await;
+
+    app.delete("/profile/sessions").with_cookies_from(&current).await;
+    follow(
+        &app,
+        &current,
+        &mail.queued::<ConfirmNewAddress>().last().unwrap().mailable().url,
+    )
+    .await;
+
+    assert_eq!(User::find_or_fail(ann.id).await?.email, ann.email);
 
     Ok(())
 }
