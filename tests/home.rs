@@ -15,7 +15,7 @@ async fn the_home_page_greets_the_person(app: Application) -> laravel::Result<()
         .assert_inertia()
         .component("Home")
         .equals("locale", "en")
-        .equals("user", json!({ "name": ann.name }));
+        .equals("user", json!({ "name": ann.name, "superadmin": true }));
 
     Ok(())
 }

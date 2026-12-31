@@ -3,7 +3,7 @@
 Manage your collection of everything.
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
-beginning: for now, people can only sign in.
+beginning: people can sign in, and superadmins can create spaces, which don't hold collections yet.
 
 Collections are personal: Omnia always asks search engines not to index it, with the `X-Robots-Tag` header.
 `robots.txt` lets robots visit, because they must fetch a page to read its header.
@@ -33,8 +33,8 @@ You then sign in with a code sent by email, which `ddev mailpit` shows.
 ## Documentation
 
 - [Development environment](docs/development.md): commands, Git worktrees and AI agents
-- [Accounts and sign-in](docs/accounts.md): set up an installation, sign in and manage superadmins
-- [Spaces](docs/spaces.md): how one installation keeps the data of several groups apart
+- [Accounts and sign-in](docs/accounts.md): set up an installation, sign in, change its settings and manage superadmins
+- [Spaces](docs/spaces.md): who can open a space, how to manage them and how their data stays apart
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails
 

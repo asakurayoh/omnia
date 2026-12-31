@@ -4,7 +4,7 @@ use laravel::{hash, mail};
 use tenancy::queue::TenantAware;
 
 use crate::actions::sign_in::new_code;
-use crate::mail::SignInCode;
+use crate::mail::{FromSite, SignInCode};
 use crate::models::{Installation, SignInRequest, User};
 use crate::support::locale::Locale;
 
@@ -43,10 +43,10 @@ impl SendSignInCode {
         }
 
         if let Some(user) = User::find_by_email(&request.email).await? {
-            let language = Installation::current().await?.language.unwrap_or(Locale::En);
+            let installation = Installation::current().await?;
             mail::to(&user)
-                .locale(language.code())
-                .send(SignInCode::new(code))
+                .locale(installation.language.unwrap_or(Locale::En).code())
+                .send(FromSite::new(SignInCode::new(code), &installation))
                 .await?;
         }
 

@@ -5,6 +5,9 @@ interface Addresses {
     signIn: string;
     signInCode: string;
     signOut: string;
+    adminSpaces: string;
+    adminNewSpace: string;
+    adminInstallation: string;
 }
 
 export function useAddresses(): Addresses {

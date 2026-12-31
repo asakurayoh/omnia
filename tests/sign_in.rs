@@ -1,6 +1,6 @@
 use app::actions::sign_in::new_code;
 use app::jobs::SendSignInCode;
-use app::mail::SignInCode;
+use app::mail::{FromSite, SignInCode};
 use app::models::{SignInRequest, User};
 use app::support::locale::Locale;
 use app::testing::install;
@@ -19,8 +19,8 @@ async fn a_known_address_gets_a_code_by_email(app: Application) -> laravel::Resu
         .assert_redirect_to("/connexion/code")
         .assert_session_present("sign_in_request");
 
-    mail.assert_sent_where::<SignInCode>(|sent| {
-        let code = &sent.mailable().code;
+    mail.assert_sent_where::<FromSite<SignInCode>>(|sent| {
+        let code = &sent.mailable().email.code;
         sent.has_to(&ann.email)
             && sent.subject() == "Ton code de connexion à Omnia"
             && code.len() == 6
@@ -71,7 +71,7 @@ async fn the_address_ignores_capitals_and_spaces(app: Application) -> laravel::R
 
     app.post("/login").form([("email", "  Ann@Example.COM ")]).await;
 
-    mail.assert_sent_to::<SignInCode>(&ann);
+    mail.assert_sent_to::<FromSite<SignInCode>>(&ann);
 
     Ok(())
 }
@@ -164,8 +164,8 @@ async fn the_code_is_never_stored_in_clear(app: Application) -> laravel::Result<
     })
     .await?
     .unwrap();
-    mail.assert_sent_where::<SignInCode>(|sent| {
-        !row.contains(&format!("\"{}\"", sent.mailable().code)) && row.contains("$2")
+    mail.assert_sent_where::<FromSite<SignInCode>>(|sent| {
+        !row.contains(&format!("\"{}\"", sent.mailable().email.code)) && row.contains("$2")
     });
 
     Ok(())

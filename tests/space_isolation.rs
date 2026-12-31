@@ -1,6 +1,7 @@
 //! These tests commit what they write, each to a database of its own: see `create_committing`.
 
-use app::models::{JournalEntry, Space};
+use app::actions::memberships;
+use app::models::{JournalEntry, Role, Space, User};
 use app::spaces;
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, rebuild_database};
@@ -158,10 +159,15 @@ async fn a_role_that_bypasses_row_level_security_is_refused() -> laravel::Result
 
     app.scope(async || {
         let (family, _) = two_spaces(&app).await?;
+        let ann = User::factory().create().await?;
+        memberships::add(&ann, &family, Role::Reader).await?;
 
         let refused = family.try_run(async { actions().await }).await;
         assert!(refused.unwrap_err().to_string().contains("row-level security"));
-        app.get(format!("/{}", family.address)).await.assert_status(500);
+        app.get(format!("/{}", family.address))
+            .acting_as(&ann)
+            .await
+            .assert_status(500);
 
         Ok(())
     })

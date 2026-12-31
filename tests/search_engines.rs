@@ -12,8 +12,8 @@ async fn every_response_refuses_indexing(app: Application) -> laravel::Result<()
 
     for (path, status) in [
         ("/login", 200),
-        ("/famille", 200),
-        ("/inconnu", 404),
+        ("/famille", 302),
+        ("/inconnu/page", 404),
         ("/images/logo.svg", 200),
         ("/robots.txt", 200),
         ("/api/inconnu", 404),
