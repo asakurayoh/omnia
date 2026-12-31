@@ -59,13 +59,14 @@ export default function Mail({ previews, selected, email }: Props) {
                     </div>
 
                     <p>
-                        <span className="text-zinc-500">Subject:</span> {email.subject}
+                        <span className="text-zinc-600">Subject:</span>{' '}
+                        <span lang={selected.locale}>{email.subject}</span>
                     </p>
 
                     <div
                         className={`flex w-full grow flex-col bg-white shadow-sm ${selected.width === 'phone' ? 'max-w-[375px]' : ''}`}
                     >
-                        <Body format={selected.format} html={email.html} text={email.text} />
+                        <Body selected={selected} html={email.html} text={email.text} />
                     </div>
                 </main>
             </div>
@@ -73,12 +74,14 @@ export default function Mail({ previews, selected, email }: Props) {
     );
 }
 
-function Body({ format, html, text }: { format: Choices['format']; html: string | null; text: string | null }) {
-    if (format === 'text') {
+function Body({ selected, html, text }: { selected: Choices; html: string | null; text: string | null }) {
+    if (selected.format === 'text') {
         return text === null ? (
             <p className="p-4">This email has no text version.</p>
         ) : (
-            <pre className="p-4 wrap-anywhere whitespace-pre-wrap">{text}</pre>
+            <pre lang={selected.locale} className="p-4 wrap-anywhere whitespace-pre-wrap">
+                {text}
+            </pre>
         );
     }
 

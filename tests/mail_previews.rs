@@ -62,16 +62,18 @@ async fn the_page_does_not_exist_outside_local(app: Application) {
 #[laravel::test]
 async fn every_email_has_a_preview(_app: Application) {
     let previewed: BTreeSet<String> = app::mail::previews().iter().map(|preview| preview.key()).collect();
-    let mailables = mailables_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    let found = mailables_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    let mailables: BTreeSet<String> = found.iter().cloned().collect();
 
     assert!(mailables.contains("test-email"), "the search for emails finds nothing");
+    assert_eq!(mailables.len(), found.len(), "two emails share a name: {found:?}");
     let missing: Vec<_> = mailables.difference(&previewed).collect();
     assert!(missing.is_empty(), "add a preview in src/mail/mod.rs for: {missing:?}");
 }
 
 /// The emails in the source code: Rust can't list the types that implement `Mailable`...
-fn mailables_in(directory: &Path) -> BTreeSet<String> {
-    let mut found = BTreeSet::new();
+fn mailables_in(directory: &Path) -> Vec<String> {
+    let mut found = Vec::new();
     for entry in fs::read_dir(directory).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {

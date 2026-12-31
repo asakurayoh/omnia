@@ -42,7 +42,7 @@ ddev laravel mail:test ann@example.com --locale fr
 ddev mailpit
 ```
 
-If your `.env` is older than this feature, set `MAIL_MAILER=mailpit` in it.
+If an email doesn't show up in Mailpit, check that `.env` has `MAIL_MAILER=mailpit`.
 
 To see how an email looks without sending it, open <https://omnia.ddev.site/_dev/mail>. The page shows every email with
 made-up data, in English or French, as HTML or plain text, at desktop or phone width. It exists only when `APP_ENV` is

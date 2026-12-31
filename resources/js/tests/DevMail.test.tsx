@@ -40,6 +40,24 @@ test('the text version replaces the frame', () => {
     expect(html).not.toContain('<iframe');
 });
 
+test('the phone width narrows the email', () => {
+    expect(render()).toContain('max-w-[375px]');
+    expect(render({ selected: { ...props.selected, width: 'desktop' } })).not.toContain('max-w-[375px]');
+});
+
+test('the current choices are marked', () => {
+    const current = [...render().matchAll(/<a[^>]*aria-current="true"[^>]*>([^<]*)</g)].map(([, name]) => name);
+
+    expect(current).toEqual(['Test Email', 'French', 'HTML', 'Phone']);
+});
+
+test('the subject and the text version declare their language', () => {
+    const html = render({ selected: { ...props.selected, format: 'text' } });
+
+    expect(html).toContain('<span lang="fr">Bonjour</span>');
+    expect(html).toMatch(/<pre lang="fr"[^>]*>Bonjour en texte/);
+});
+
 test('the page says when a version is missing', () => {
     expect(render({ email: { ...props.email, html: null } })).toContain('This email has no HTML version.');
 });
