@@ -15,9 +15,15 @@ That page exists only when `APP_ENV` is `local`.
    - `AppLayout` has the menu and the account. It needs both: `menu`, a list of `MenuSection`, and `account`, an
      `Account`. Set it as the page's `layout`, so that the menu stays in place from page to page:
      `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
-   - `PlainLayout` has only the logo, above the content. Wrap the content in it.
-4. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
-5. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
+   - `MainLayout` is `AppLayout` with the menu and the account of the main site, for people who are signed in. Set it the
+     same way: `resources/js/pages/Home.tsx` shows how.
+   - `PlainLayout` has only the logo, above the content. Wrap the content in it. `FormLayout` adds a title, for a page
+     with a single form, like the sign-in.
+4. If the path has words, give it one in each language in `src/support/addresses.rs`, and add its routes next to the
+   others in `src/routes/web.rs`. The page answers in the language of the main site, and the other address redirects to
+   it. In a page, `useAddresses()` gives the right one.
+5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
+6. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
 
 The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a
 panel, and whatever people press is at least 44 px high. The components already follow this rule.
@@ -61,7 +67,8 @@ When you use a text of Laravel itself, like the message of a validation rule, ad
 The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see Laravel's own
 texts, nor a text written without these functions, so never write one directly in a page.
 
-The server chooses the language, from `APP_LOCALE` in `.env`.
+The server chooses the language: the one of the main site, chosen during the [setup](accounts.md). Until then, `/setup`
+follows the browser. `APP_LOCALE` in `.env` changes neither.
 
 ## Use the colors
 

@@ -3,7 +3,7 @@
 Manage your collection of everything.
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
-beginning, and has no features yet.
+beginning: for now, people can only sign in.
 
 It is built with [Laravel for Rust](https://laravel.com/rust), [Inertia](https://inertiajs.com), React, TypeScript,
 Tailwind CSS and PostgreSQL.
@@ -18,12 +18,19 @@ cd omnia
 ddev start
 ```
 
-The first start compiles everything, which takes a few minutes; `ddev logs -f` shows the progress. Then open
-<https://omnia.ddev.site>.
+The first start compiles everything, which takes a few minutes; `ddev logs -f` shows the progress. Then show the setup
+token, and open <https://omnia.ddev.site> to create the first account with it:
+
+```sh
+ddev laravel setup:token
+```
+
+You then sign in with a code sent by email, which `ddev mailpit` shows.
 
 ## Documentation
 
 - [Development environment](docs/development.md): commands, Git worktrees and AI agents
+- [Accounts and sign-in](docs/accounts.md): set up an installation, sign in and manage superadmins
 - [Spaces](docs/spaces.md): how one installation keeps the data of several groups apart
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails

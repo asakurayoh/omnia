@@ -9,11 +9,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/handlers/` — Request handlers organized by resource.
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
+- `src/actions/` — Operations that handlers, jobs and commands share.
+- `src/jobs/` — Queued jobs.
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `src/mail/` — Emails and their previews. The views are in `resources/views/mail/`.
-- `src/support/` — Shared types and custom drivers, like the Mailpit transport.
+- `src/support/` — Shared types and custom drivers, like the Mailpit transport, and the addresses of the pages in both languages.
 - `lang/` — Translations, for the server and the pages. The key is the English text.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
@@ -66,7 +68,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Update the documentation in the same pull request as the change it describes. Write it with the `documentation` and `documentation-writer` skills. `README.md` stays a short home page: each topic has its own page in `docs/`, linked from the README. Create a page only when its topic exists.
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
-- Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/` (create it when needed), and never write the same logic twice.
+- Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/`, and never write the same logic twice.
 - Build pages as `docs/design.md` says: base components, colors by role, and every text in English and in French, through the translation functions.
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
@@ -81,7 +83,7 @@ A space (`Space`) is what the `tenancy` crate calls a tenant. PostgreSQL's row-l
 - **A table that belongs to spaces:** create it without unique index or foreign key to another such table, call `tenancy::rows::belongs_to_tenant(tx, "<table>")` in the same migration, then add those with `tenancy::rows::unique` and `tenancy::rows::foreign`. The `tenant_id` column fills itself: leave it out of the model.
 - **A table that the whole installation shares:** add it to `SHARED_TABLES` in `tests/database_tables.rs`, and give its model `#[model(connection = "postgres")]`. PostgreSQL doesn't protect it. A test fails when a table is neither protected nor shared.
 - **A page of a space:** add its route to the `/{tenant}` group of `src/routes/web.rs`, which opens the space, and take `Current<Space>` when you need the space itself. Nowhere else may open the space of a request.
-- **A page outside spaces:** add the first segment of its path to `RESERVED_ADDRESSES` in `src/config/tenancy.rs`, so that no space takes it as its address.
+- **A page outside spaces:** add the first segment of its path, in both languages, to `RESERVED_ADDRESSES` in `src/config/tenancy.rs`, so that no space takes it as its address.
 - **A public file:** put it in a folder of `public/` whose name is in `RESERVED_ADDRESSES`, like `images`. The `/{tenant}` group takes any path of one segment first, so a file at the root of `public/` is never served.
 - **A job:** return `TenantAware` from its `middleware`, even when it doesn't belong to a space. Without it, its queries on the default connection, which every table of spaces uses, fail. Give it the ID of a row of a space, not the model: Laravel would reload the model before the space is open. For a job of a space, build the `unique_id` or `debounce_id` with `spaces::cache_key`, or the job of one space silently drops or cancels another's.
 - **Other queued work:** middleware doesn't cover the steps of a workflow, the `failed` hook of a job or a workflow, the callbacks of a chain or a batch, or a notification channel of our own. Wrap their queries in `tenancy::queue::as_tenant`.
