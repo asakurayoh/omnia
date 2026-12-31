@@ -12,7 +12,7 @@ mod user;
 mod visit;
 
 pub use email_change::EmailChange;
-pub use field::{Field, FieldKind, FieldPlace};
+pub use field::{Field, FieldKind, FieldPlace, Settings, TextFormat};
 pub use installation::Installation;
 pub use invitation::Invitation;
 pub use item_type::{Gender, ItemType};

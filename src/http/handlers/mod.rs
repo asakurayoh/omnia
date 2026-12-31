@@ -6,6 +6,8 @@ pub mod email_changes;
 pub mod email_confirmations;
 pub mod email_links;
 pub mod email_restorations;
+pub mod field_order;
+pub mod fields;
 pub mod home;
 pub mod invitation;
 pub mod invitation_session;

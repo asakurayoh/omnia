@@ -1,6 +1,8 @@
 //! The types of the items of a space, like books or records. Everything that changes them, or their order, goes through
 //! here: each change waits for the previous one.
 
+pub mod fields;
+
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Ulid;
@@ -9,7 +11,7 @@ use tenancy::prelude::*;
 
 use crate::actions::journal;
 use crate::actions::spaces::unless_taken;
-use crate::models::{Field, FieldKind, FieldPlace, Gender, ItemType, Space, User};
+use crate::models::{FieldKind, Gender, ItemType, Settings, Space, User};
 use crate::support::locale::Locale;
 use crate::support::locks;
 
@@ -90,22 +92,15 @@ async fn add_name_field(space: &Space, item_type: &ItemType) -> laravel::Result<
         Locale::En => ("Name", "name"),
         Locale::Fr => ("Nom", "nom"),
     };
-    let field = create!(Field {
-        item_type_id: item_type.id,
-        name: name,
-        address: address,
-        kind: FieldKind::Text
-    })
-    .await?;
+    let choices = fields::Choices {
+        name: name.to_owned(),
+        address: address.to_owned(),
+        help: None,
+        required: true,
+        settings: Settings::default(),
+    };
 
-    create!(FieldPlace {
-        item_type_id: item_type.id,
-        field_id: field.id,
-        position: 1,
-        required: true
-    })
-    .await
-    .map(drop)
+    fields::insert(item_type.id, FieldKind::Text, choices).await
 }
 
 pub async fn change(by: &User, space: &Space, id: Ulid, choices: Choices) -> laravel::Result<Result<(), Refused>> {
@@ -185,10 +180,9 @@ pub async fn delete(by: &User, space: &Space, id: Ulid) -> laravel::Result<Resul
 /// the list doesn't have goes last.
 pub async fn reorder(space: &Space, ids: &[Ulid]) -> laravel::Result<()> {
     locked(space, async {
-        let mut types = ItemType::query().order_by(ItemType::position).get().await?;
-        types.sort_by_key(|item_type| ids.iter().position(|id| *id == item_type.id).unwrap_or(ids.len()));
+        let types = ItemType::query().order_by(ItemType::position).get().await?;
 
-        for (mut item_type, position) in types.into_iter().zip(1..) {
+        for (mut item_type, position) in in_order(types, ids, |item_type| item_type.id) {
             if item_type.position != position {
                 update!(item_type { position: position }).await?;
             }
@@ -199,9 +193,19 @@ pub async fn reorder(space: &Space, ids: &[Ulid]) -> laravel::Result<()> {
     .await
 }
 
-/// Run `action` in a transaction while nobody else can change the types of the space, so that two of them never get the
-/// same place.
+/// The rows with their new positions. Those that the list doesn't have keep their order, after the others.
+fn in_order<T>(mut rows: Vec<T>, ids: &[Ulid], id: impl Fn(&T) -> Ulid) -> impl Iterator<Item = (T, i32)> {
+    rows.sort_by_key(|row| ids.iter().position(|known| *known == id(row)).unwrap_or(ids.len()));
+
+    rows.into_iter().zip(1..)
+}
+
+/// Run `action` in a transaction while nobody else can change the types of the space or their fields, so that two of
+/// them never get the same place.
 async fn locked<T: Send>(space: &Space, action: impl Future<Output = laravel::Result<T>> + Send) -> laravel::Result<T> {
+    // On the heap: with the futures around it, a change of a field is too big for the stack of a thread...
+    let action = Box::pin(action);
+
     space
         .run(async {
             db::transaction(async |_| {

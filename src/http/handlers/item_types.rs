@@ -12,7 +12,7 @@ use tenancy::prelude::*;
 use crate::actions::item_types::{self, Choices, Refused};
 use crate::models::{Gender, ItemType, Space, User};
 use crate::rules;
-use crate::support::addresses::{ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, NEW_ITEM_TYPE};
+use crate::support::addresses::{FIELDS, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, NEW_ITEM_TYPE};
 use crate::support::icons;
 use crate::support::locale::Locale;
 
@@ -32,6 +32,7 @@ pub async fn index(space: Current<Space>) -> laravel::Result<Page> {
                     "icon": item_type.icon,
                     "fields": item_type.places.count(),
                     "link": ITEM_TYPE.in_space_with(&space, item_type.id),
+                    "fieldsLink": FIELDS.in_space_with(&space, item_type.id),
                 }))
                 .collect::<Vec<Value>>(),
             links => json!({
@@ -188,7 +189,7 @@ fn done(space: &Space, result: Result<(), Refused>, message: String) -> laravel:
 }
 
 /// Someone else may have deleted the type since the page was opened.
-fn gone(space: &Space) -> laravel::Result<Redirect> {
+pub fn gone(space: &Space) -> laravel::Result<Redirect> {
     inertia::flash("toast", lang::get!("This item type no longer exists."))?;
 
     Ok(Redirect::to(ITEM_TYPES.in_space(space)))

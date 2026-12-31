@@ -12,6 +12,8 @@ use crate::http::handlers::admin::space_deletion::Confirmation;
 use crate::http::handlers::admin::spaces::SpaceForm;
 use crate::http::handlers::agreements::AgreementParams;
 use crate::http::handlers::email_links::{FollowLink, Link};
+use crate::http::handlers::field_order::NewFieldOrder;
+use crate::http::handlers::fields::{FieldForm, FieldParams};
 use crate::http::handlers::item_type_order::NewOrder;
 use crate::http::handlers::item_types::{ItemTypeForm, ItemTypeParams};
 use crate::http::handlers::member_requests::NewRequest;
@@ -20,18 +22,19 @@ use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
 use crate::http::handlers::space_language::LanguageForm;
 use crate::http::handlers::space_settings::SettingsForm;
 use crate::http::handlers::{
-    admin, agreements, departure, email_changes, email_confirmations, email_restorations, home, invitation,
-    invitation_session, item_type_order, item_types, journal, member_requests, members, other_sessions, profile, setup,
-    sign_in, sign_in_code, sign_out, space_invitations, space_language, space_settings, spaces,
+    admin, agreements, departure, email_changes, email_confirmations, email_restorations, field_order, fields, home,
+    invitation, invitation_session, item_type_order, item_types, journal, member_requests, members, other_sessions,
+    profile, setup, sign_in, sign_in_code, sign_out, space_invitations, space_language, space_settings, spaces,
 };
 use crate::http::middleware::{enter_space, in_current_language, only_managers, only_members, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
     ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACE_VISIT, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL,
-    INVITATION, INVITATION_SESSION, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, LEAVE_SPACE, MEMBER, MEMBER_REQUEST,
-    MEMBERS, NEW_ITEM_TYPE, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION,
-    SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS, UNDO_EMAIL,
+    FIELD, FIELD_ORDER, FIELDS, INVITATION, INVITATION_SESSION, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, LEAVE_SPACE,
+    MEMBER, MEMBER_REQUEST, MEMBERS, NEW_FIELD, NEW_ITEM_TYPE, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN,
+    SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS,
+    UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -252,6 +255,51 @@ fn management(route: &mut Router) {
         ITEM_TYPE.fr,
         async |user: Authenticated<User>, space: Current<Space>, params: Params<ItemTypeParams>| {
             item_types::destroy(user, space, params).await
+        },
+    );
+
+    route.get(FIELDS.en, fields::index);
+    route.get(
+        FIELDS.fr,
+        async |space: Current<Space>, params: Params<ItemTypeParams>| fields::index(space, params).await,
+    );
+    route.post(FIELDS.en, fields::store);
+    route.post(
+        FIELDS.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<ItemTypeParams>,
+               form: Valid<FieldForm>| { fields::store(user, space, params, form).await },
+    );
+    route.get(NEW_FIELD.en, fields::create);
+    route.get(
+        NEW_FIELD.fr,
+        async |space: Current<Space>, params: Params<ItemTypeParams>| fields::create(space, params).await,
+    );
+    route.put(FIELD_ORDER.en, field_order::update);
+    route.put(
+        FIELD_ORDER.fr,
+        async |space: Current<Space>, params: Params<ItemTypeParams>, form: Valid<NewFieldOrder>| {
+            field_order::update(space, params, form).await
+        },
+    );
+    route.get(FIELD.en, fields::edit);
+    route.get(FIELD.fr, async |space: Current<Space>, params: Params<FieldParams>| {
+        fields::edit(space, params).await
+    });
+    route.put(FIELD.en, fields::update);
+    route.put(
+        FIELD.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<FieldParams>,
+               form: Valid<FieldForm>| { fields::update(user, space, params, form).await },
+    );
+    route.delete(FIELD.en, fields::destroy);
+    route.delete(
+        FIELD.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<FieldParams>| {
+            fields::destroy(user, space, params).await
         },
     );
 

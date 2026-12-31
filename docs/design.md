@@ -59,7 +59,9 @@ The components are in `resources/js/components/ui/`. They come from [shadcn/ui](
 our colors, sizes and languages. Before you add one, check that none there does the job. Then start from shadcn's source,
 keep only what you need, and show it on `/_dev/interface`.
 
-- `Field` ties a control to its label, help and error.
+- `Field` ties a control to its label, help and error. Put an `Input` in it, or a `Textarea` for several lines.
+- `Checkbox` is a box with its own label, so it goes without a `Field`. A form sends nothing for a box that isn't checked:
+  give its `bool` `#[serde(default)]` in the handler.
 - `Table` becomes a list of rows below 1024 px, with the name of the column beside each value. When large text leaves no
   room, the name goes above the value. Put the buttons of a row in `Actions`, from the same file, and
   `Actions` directly in the cell: below 1024 px, a button with no room beside what precedes it goes on the next line. From
@@ -71,6 +73,8 @@ keep only what you need, and show it on `/_dev/interface`.
   `useSuggestedAddress` makes a new address follow that name.
 - `IconChoice`, in `resources/js/components/icon-choice.tsx`, is the field to choose [one of the
   icons](item-types.md#add-an-icon), with a search.
+- `DeleteDialog`, in `resources/js/components/delete-dialog.tsx`, is the button that deletes a row of a list, with its
+  confirmation.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a

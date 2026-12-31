@@ -1,5 +1,6 @@
 pub mod addresses;
 pub mod dates;
+pub mod field_kinds;
 pub mod icons;
 pub mod journal;
 pub mod limits;
@@ -7,5 +8,6 @@ pub mod locale;
 pub mod locks;
 pub mod logs;
 pub mod mailpit;
+pub mod numbers;
 pub mod tokens;
 pub mod users;

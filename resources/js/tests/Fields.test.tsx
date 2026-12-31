@@ -1,0 +1,173 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
+import type { FieldKind, TypeField } from '../components/field-form';
+import Create from '../pages/Spaces/Fields/Create';
+import Edit from '../pages/Spaces/Fields/Edit';
+import Index from '../pages/Spaces/Fields/Index';
+
+const saves = vi.hoisted((): { url: string; data: unknown }[] => []);
+const errors = vi.hoisted((): Record<string, string> => ({}));
+
+vi.mock('@inertiajs/react', async (original) => ({
+    ...(await original<object>()),
+    http: { getClient: () => ({ request: async (save: { url: string; data: unknown }) => saves.push(save) }) },
+    router: { reload: () => undefined },
+    Form: (await import('./form')).formWithErrors(errors),
+    Link: (props: ComponentProps<'a'>) => <a {...props} />,
+    usePage: () => ({ props: { locale: 'en' } }),
+}));
+
+afterEach(() => {
+    cleanup();
+    saves.length = 0;
+    for (const name of Object.keys(errors)) delete errors[name];
+});
+
+const page = '/family/item-types/b/fields';
+const row = (id: string, name: string, others = {}) => ({
+    id,
+    name,
+    kind: 'Text',
+    settings: [],
+    required: false,
+    link: `${page}/${id}`,
+    ...others,
+});
+const name = row('n', 'Name', { required: true });
+const price = row('p', 'Price', {
+    kind: 'Number',
+    settings: [
+        { label: 'Decimals', value: '2' },
+        { label: 'Minimum', value: '0' },
+    ],
+});
+const list = { itemType: 'Books', links: { create: `${page}/create`, order: `${page}/order` } };
+const texts = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
+
+test('the only field of a type has no order and no button to delete it', () => {
+    render(<Index {...list} fields={[name]} />);
+
+    expect(texts()).toEqual(['Name', 'Text', 'Yes', 'Change']);
+    expect(screen.getByText(/keeps at least one field/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add a field' }).getAttribute('href')).toBe(list.links.create);
+});
+
+test('the list shows the settings of each field, saves its order and asks before a deletion', async () => {
+    render(<Index {...list} fields={[name, price]} />);
+
+    expect(texts().slice(6)).toEqual(['Price', 'NumberDecimals: 2Minimum: 0', 'No', 'ChangeDelete']);
+    expect(screen.queryByText(/keeps at least one field/)).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move Price up' }));
+    expect(saves).toEqual([expect.objectContaining({ url: list.links.order, data: { fields: ['p', 'n'] } })]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Price' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Delete Price?' }));
+    const { form } = dialog.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
+    expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual([price.link, 'delete']);
+});
+
+const kind = (value: FieldKind['value'], longest: number | null = null) => ({ value, title: value, help: '', longest });
+const kinds = [
+    kind('text', 255),
+    kind('long_text', 10_000),
+    kind('number'),
+    kind('year'),
+    kind('date'),
+    kind('duration'),
+    kind('link'),
+    kind('yes_no'),
+];
+const sent = () => {
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: /^(Save|Add the field)$/ });
+
+    return Object.fromEntries(new FormData(button.form!));
+};
+const choose = (value: string) => userEvent.click(screen.getByRole('radio', { name: value }));
+
+test('a new field shows only the settings of its kind', async () => {
+    render(<Create itemType="Books" kinds={kinds} list={page} />);
+    const always = ['name', 'address', 'help'];
+    expect(Object.keys(sent()).toSorted()).toEqual(always.toSorted());
+
+    for (const [value, settings] of [
+        ['text', ['max_length', 'format']],
+        ['long_text', ['max_length']],
+        ['number', ['decimals', 'minimum', 'maximum']],
+        ['year', []],
+        ['date', []],
+        ['duration', []],
+        ['link', []],
+        ['yes_no', []],
+    ] as const) {
+        await choose(value);
+        expect(Object.keys(sent()).toSorted(), value).toEqual([...always, 'kind', ...settings].toSorted());
+        // A form doesn't send a box that isn't checked...
+        expect(screen.queryByRole('checkbox', { name: 'Several values' }) !== null, value).toBe(value === 'link');
+        expect(screen.queryByRole('checkbox', { name: 'Required' }) !== null, value).toBe(value !== 'yes_no');
+    }
+});
+
+test('a setting does not follow to another kind', async () => {
+    render(<Create itemType="Books" kinds={kinds} list={page} />);
+    await choose('text');
+    await userEvent.type(screen.getByLabelText('Maximum length'), '20');
+    await choose('long_text');
+
+    expect(sent().max_length).toBe('');
+});
+
+test('the address of a new field follows its name', async () => {
+    render(<Create itemType="Books" kinds={kinds} list={page} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Année de parution');
+
+    expect(sent().address).toBe('annee-de-parution');
+});
+
+const field: TypeField = {
+    name: 'Price',
+    address: 'price',
+    help: 'In dollars',
+    required: true,
+    maxLength: null,
+    format: null,
+    decimals: 2,
+    minimum: '-1.5',
+    maximum: null,
+    several: null,
+};
+
+test('the form of a field starts with its choices, without its kind', async () => {
+    render(<Edit itemType="Books" field={field} kinds={[kind('number')]} action={price.link} list={page} />);
+
+    expect(sent()).toEqual({
+        name: 'Price',
+        address: 'price',
+        help: 'In dollars',
+        required: '1',
+        decimals: '2',
+        minimum: '-1.5',
+        maximum: '',
+    });
+    expect(screen.getByText('The kind of a field never changes.')).toBeTruthy();
+    expect(screen.getByText('If you change it, links to the old address will stop working.')).toBeTruthy();
+    expect(screen.getByText(/change no existing item/)).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Name'), ' paid');
+    expect(sent().address).toBe('price');
+});
+
+test('each error is under its control', () => {
+    Object.assign(errors, { minimum: 'Too high.', maximum: 'Too long.', decimals: 'Too many.' });
+    render(<Edit itemType="Books" field={field} kinds={[kind('number')]} action={price.link} list={page} />);
+    const described = (element: HTMLElement) =>
+        (element.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent);
+
+    expect(described(screen.getByLabelText('Minimum'))).toContain('Too high.');
+    expect(described(screen.getByLabelText('Maximum'))).toContain('Too long.');
+    expect(described(screen.getByRole('radiogroup', { name: 'Decimals' }))).toContain('Too many.');
+});

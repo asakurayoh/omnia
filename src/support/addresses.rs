@@ -1,5 +1,6 @@
 //! The addresses of the pages, in both languages.
 
+use laravel::str::Ulid;
 use serde_json::{Value, json};
 
 use crate::models::Space;
@@ -135,6 +136,23 @@ pub const ITEM_TYPE: Address = Address {
     en: "/{tenant}/item-types/{type}",
     fr: "/{tenant}/types-d-items/{type}",
 };
+/// The fields of an item type.
+pub const FIELDS: Address = Address {
+    en: "/{tenant}/item-types/{type}/fields",
+    fr: "/{tenant}/types-d-items/{type}/champs",
+};
+pub const NEW_FIELD: Address = Address {
+    en: "/{tenant}/item-types/{type}/fields/create",
+    fr: "/{tenant}/types-d-items/{type}/champs/creer",
+};
+pub const FIELD_ORDER: Address = Address {
+    en: "/{tenant}/item-types/{type}/fields/order",
+    fr: "/{tenant}/types-d-items/{type}/champs/ordre",
+};
+pub const FIELD: Address = Address {
+    en: "/{tenant}/item-types/{type}/fields/{field}",
+    fr: "/{tenant}/types-d-items/{type}/champs/{field}",
+};
 /// The request about a manager, for the others.
 pub const MEMBER_REQUEST: Address = Address {
     en: "/{tenant}/members/{member}/request",
@@ -184,6 +202,10 @@ pub const SPACES: &[&Address] = &[
     &NEW_ITEM_TYPE,
     &ITEM_TYPE_ORDER,
     &ITEM_TYPE,
+    &FIELDS,
+    &NEW_FIELD,
+    &FIELD_ORDER,
+    &FIELD,
     &AGREEMENT,
     &LEAVE_SPACE,
 ];
@@ -216,6 +238,19 @@ impl Address {
         let id = id.to_string();
 
         self.with(|name| Some(if name == "tenant" { &space.address } else { &id }))
+    }
+
+    /// The path of the page of a field of an item type.
+    pub fn of_field(&self, space: &Space, item_type: Ulid, field: Ulid) -> String {
+        let (item_type, field) = (item_type.to_string(), field.to_string());
+
+        self.with(|name| {
+            Some(match name {
+                "tenant" => &space.address,
+                "type" => &item_type,
+                _ => &field,
+            })
+        })
     }
 
     /// The path in the language of the request, with the values of its parameters.
