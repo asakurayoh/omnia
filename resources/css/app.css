@@ -100,7 +100,8 @@
         content: attr(data-label) / '';
     }
 
-    /* The name and each button wrap one by one, so that a long button goes under the name instead of over it. */
+    /* The name and each button wrap one by one, so that a long button goes under the name instead of over it.
+       The padding keeps the name as far from a button as from any other value. */
     &:has(> [data-actions]) {
         flex-flow: row wrap;
         justify-content: flex-end;

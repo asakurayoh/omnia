@@ -59,10 +59,14 @@ export function Table({ label, columns, rows }: Props) {
     );
 }
 
-/** The buttons of a row. In a list, each one goes on the next line when there is no room beside what precedes it. */
+/**
+ * The buttons of a row. In a list, each one goes on the next line when there is no room beside what precedes it.
+ *
+ * Put it directly in the cell: `cell-label`, in `app.css`, then wraps the name of the column and the buttons together.
+ */
 export function Actions({ children }: { children: ReactNode }) {
     return (
-        <div data-actions className="flex flex-wrap gap-2 *:max-w-full max-lg:contents">
+        <div data-actions className="flex flex-wrap gap-2 max-lg:contents max-lg:*:max-w-full">
             {children}
         </div>
     );

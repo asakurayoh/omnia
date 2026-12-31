@@ -122,7 +122,8 @@ function Action({ request: { name, waitsForSuperadmin, cancel, answer } }: { req
     if (answer && !waitsForSuperadmin) {
         return (
             <Actions>
-                <Button asChild variant="outline">
+                {/* On a computer, the column can be narrower than the button. */}
+                <Button asChild variant="outline" className="max-w-full">
                     <Link href={answer}>{t('Answer')}</Link>
                 </Button>
             </Actions>
