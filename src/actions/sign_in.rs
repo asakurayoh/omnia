@@ -5,21 +5,14 @@ use std::time::Duration;
 
 use laravel::model::{create, update};
 use laravel::str::{self, Ulid};
-use laravel::time::{Timestamp, ToSpan};
+use laravel::time::ToSpan;
 use laravel::{db, hash};
 
 use crate::actions::superadmins;
 use crate::jobs::SendSignInCode;
 use crate::models::{SignInRequest, User};
-
-/// Too many codes were asked for: try again after `wait`.
-#[derive(Debug)]
-pub struct TooSoon {
-    pub wait: Duration,
-}
-
-/// How many requests are allowed within a duration, in seconds.
-type Limit = (usize, u64);
+use crate::support::limits::{Limit, TooSoon, wait};
+use crate::support::locks;
 
 /// Without the characters that look alike, nor the vowels, which could spell a word.
 const CODE_CHARACTERS: &str = "BCDFGHJKMNPQRSTVWXZ23456789";
@@ -31,16 +24,12 @@ const PER_NETWORK: [Limit; 1] = [(20, 3600)];
 
 /// Record that someone asks for a code. A job then sends it, if the address has an account: nothing here may depend on
 /// that, or the answer would reveal it.
-///
-/// Laravel's own limiter gives tries back little by little, which allows more than the limit within an hour.
 pub async fn request(email: &str, network: &str, remember: bool) -> laravel::Result<Result<SignInRequest, TooSoon>> {
     let recorded = db::connection("postgres")?
-        .transaction(async |tx| {
+        .transaction(async |_| {
             // One request at a time for the network, then for the address, so that the counts are right...
             for key in [format!("network:{network}"), format!("address:{email}")] {
-                db::query!(tx, "SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))")
-                    .statement()
-                    .await?;
+                locks::hold(&key).await?;
             }
 
             let now = laravel::now().timestamp();
@@ -66,11 +55,7 @@ pub async fn request(email: &str, network: &str, remember: bool) -> laravel::Res
                 return Ok(Err(TooSoon { wait }));
             }
 
-            SignInRequest::query()
-                .filter(SignInRequest::email.eq(email) & SignInRequest::closed_at.is_null())
-                .update()
-                .closed_at(now)
-                .await?;
+            close(email).await?;
 
             create!(SignInRequest {
                 email: email,
@@ -90,18 +75,14 @@ pub async fn request(email: &str, network: &str, remember: bool) -> laravel::Res
     Ok(recorded)
 }
 
-/// How long to wait before one more request, given the times of the previous ones, the latest first.
-fn wait(times: &[Timestamp], limits: &[Limit]) -> Duration {
-    let now = laravel::now().timestamp();
-
-    limits
-        .iter()
-        .filter_map(|(count, seconds)| {
-            let age = Duration::try_from(now.duration_since(*times.get(count - 1)?)).unwrap_or_default();
-            Duration::from_secs(*seconds).checked_sub(age)
-        })
-        .max()
-        .unwrap_or_default()
+/// Close the requests that wait for a code sent to this address: their codes no longer work.
+pub async fn close(email: &str) -> laravel::Result<()> {
+    SignInRequest::query()
+        .filter(SignInRequest::email.eq(email) & SignInRequest::closed_at.is_null())
+        .update()
+        .closed_at(laravel::now())
+        .await
+        .map(drop)
 }
 
 /// Use a code, and return the account it signs in to with whether to stay signed in.

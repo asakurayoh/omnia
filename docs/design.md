@@ -26,8 +26,8 @@ That page exists only when `APP_ENV` is `local`.
    A new layout puts the content in `<main tabIndex={-1}>`, so that it can take the focus.
 4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
    `src/support/addresses.rs`, add them to `MAIN_SITE` there, then add a route for each to a group of `src/routes/web.rs`
-   that has the `in_current_language` middleware: one is for guests, another for superadmins, and any other page needs its
-   own. A handler has a single route, so the French one calls it from a closure. A page of a space with fixed words, like
+   that has the `in_current_language` middleware: pick the one for who can open the page: guests only,
+   people who are signed in, superadmins, or anyone, like the pages of the links sent by email. A handler has a single route, so the French one calls it from a closure. A page of a space with fixed words, like
    `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead.
 
    To link to a page of the main site without parameters, also add it to `for_pages()` and to

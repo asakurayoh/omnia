@@ -3077,6 +3077,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "sha2",
  "tenancy-laravel-rust",
  "thiserror",
  "tokio",

@@ -1,0 +1,6 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ __("A change of address was undone") }}</h1>
+    <p>{{ __("An Omnia account went back to an earlier address. This address no longer signs in to it.") }}</p>
+{% endblock %}

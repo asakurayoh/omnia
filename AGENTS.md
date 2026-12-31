@@ -16,6 +16,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `src/mail/` — Emails and their previews. The views are in `resources/views/mail/`.
 - `src/support/` — Shared types and custom drivers, like the Mailpit transport, and the addresses of the pages in both languages.
+- `src/rules.rs` — Validation rules that several forms share, like the one for an email address.
 - `lang/` — Translations, for the server and the pages. The key is the English text.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
@@ -71,6 +72,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/`, and never write the same logic twice.
 - Build pages as `docs/design.md` says: base components, colors by role, and every text in English and in French, through the translation functions.
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
+- Create an account or change its email through the model, in a transaction on the `postgres` connection: its hooks lock the address and refuse one that is reserved after a change. An update by query skips them.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Keep the data of each space apart. See **Spaces** below before you add a table, a page of a space, a job, a file or a cache key.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.

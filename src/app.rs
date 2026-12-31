@@ -1,9 +1,10 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::CacheHeaders;
-use laravel::time::ToSpan;
+use laravel::prelude::*;
 use laravel::{Application, inertia};
 use tenancy::TenancyServiceProvider;
 
+use crate::actions::sessions::SessionEnded;
 use crate::config::app::name_omnia;
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
@@ -12,6 +13,7 @@ use crate::config::tenancy::protect_spaces;
 use crate::http::middleware::{HandleInertiaRequests, open_main_site, refuse_indexing};
 use crate::models::Space;
 use crate::routes;
+use crate::support::addresses::SIGN_IN;
 use crate::support::mailpit::MailpitTransport;
 use crate::support::users::Users;
 
@@ -51,6 +53,9 @@ pub fn configure() -> ApplicationBuilder {
             if config.app.env.is_local() {
                 routing.web(routes::dev::routes);
             }
+        })
+        .with_errors(|errors, _| {
+            errors.render(|_: &SessionEnded, _request, _status| Some(Redirect::to(SIGN_IN.path()).into_response()));
         })
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(&config.section::<Proxies>().trusted);

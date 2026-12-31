@@ -45,12 +45,37 @@ pub const ADMIN_INSTALLATION: Address = Address {
     en: "/admin/settings",
     fr: "/admin/reglages",
 };
+pub const PROFILE: Address = Address {
+    en: "/profile",
+    fr: "/profil",
+};
+pub const PROFILE_EMAIL: Address = Address {
+    en: "/profile/email",
+    fr: "/profil/courriel",
+};
+pub const CONFIRM_EMAIL: Address = Address {
+    en: "/profile/email/confirm",
+    fr: "/profil/courriel/confirmer",
+};
+pub const UNDO_EMAIL: Address = Address {
+    en: "/profile/email/undo",
+    fr: "/profil/courriel/annuler",
+};
+pub const OTHER_SESSIONS: Address = Address {
+    en: "/profile/sessions",
+    fr: "/profil/sessions",
+};
 
 /// The pages of the main site.
 pub const MAIN_SITE: &[&Address] = &[
     &SIGN_IN,
     &SIGN_IN_CODE,
     &SIGN_OUT,
+    &PROFILE,
+    &PROFILE_EMAIL,
+    &CONFIRM_EMAIL,
+    &UNDO_EMAIL,
+    &OTHER_SESSIONS,
     &ADMIN_SPACES,
     &ADMIN_NEW_SPACE,
     &ADMIN_SPACE,
@@ -64,10 +89,21 @@ pub const SPACES: &[&Address] = &[];
 impl Address {
     /// The path in the language of the request.
     pub fn path(&self) -> &'static str {
-        match Locale::current() {
+        self.path_in(Locale::current())
+    }
+
+    fn path_in(&self, language: Locale) -> &'static str {
+        match language {
             Locale::En => self.en,
             Locale::Fr => self.fr,
         }
+    }
+
+    /// The whole address, for an email. Its host comes from the configuration: the request's could be forged.
+    pub fn url(&self, language: Locale) -> String {
+        let site = &laravel::config().app.url;
+
+        format!("{}{}", site.trim_end_matches('/'), self.path_in(language))
     }
 
     /// The path in the language of the request, with the values of its parameters.
@@ -91,6 +127,11 @@ pub fn for_pages() -> Value {
         "signIn": SIGN_IN.path(),
         "signInCode": SIGN_IN_CODE.path(),
         "signOut": SIGN_OUT.path(),
+        "profile": PROFILE.path(),
+        "profileEmail": PROFILE_EMAIL.path(),
+        "confirmEmail": CONFIRM_EMAIL.path(),
+        "undoEmail": UNDO_EMAIL.path(),
+        "otherSessions": OTHER_SESSIONS.path(),
         "adminSpaces": ADMIN_SPACES.path(),
         "adminNewSpace": ADMIN_NEW_SPACE.path(),
         "adminInstallation": ADMIN_INSTALLATION.path(),

@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("A change of address was requested") }}</h1>
+    <p>{{ __("Someone asked to sign in to your account with :email instead of this address. Nothing changes until the new address is confirmed.", email=new_email) }}</p>
+    <p>{{ __("If it wasn't you, sign out of the other devices in your profile. This also cancels the request.") }}</p>
+    {{ mail.button(__("Open my profile"), profile_url) }}
+{% endblock %}

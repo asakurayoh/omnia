@@ -6,12 +6,16 @@ use tenancy::http::IdentifyTenantByPath;
 
 use crate::http::handlers::admin::installation::InstallationForm;
 use crate::http::handlers::admin::spaces::SpaceForm;
-use crate::http::handlers::{admin, home, setup, sign_in, sign_in_code, sign_out, spaces};
+use crate::http::handlers::email_links::{FollowLink, Link};
+use crate::http::handlers::{
+    admin, email_changes, email_confirmations, email_restorations, home, other_sessions, profile, setup, sign_in,
+    sign_in_code, sign_out, spaces,
+};
 use crate::http::middleware::{enter_space, in_current_language, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
-    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACES, Address, SIGN_IN,
-    SIGN_IN_CODE, SIGN_OUT,
+    self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACES, Address, CONFIRM_EMAIL,
+    OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -44,6 +48,66 @@ pub fn routes(route: &mut Router) {
         });
     route.post(SIGN_OUT.en, sign_out::store);
     route.post(SIGN_OUT.fr, async |auth: Auth<User>| sign_out::store(auth).await);
+
+    route
+        .middleware((in_current_language(addresses::MAIN_SITE), Authenticate))
+        .group(|route| {
+            route.get(PROFILE.en, profile::show);
+            route.get(PROFILE.fr, async |user: Authenticated<User>, session: Session| {
+                profile::show(user, session).await
+            });
+            route.put(PROFILE.en, profile::update);
+            route.put(
+                PROFILE.fr,
+                async |user: Authenticated<User>, form: Valid<profile::Profile>| profile::update(user, form).await,
+            );
+
+            route.post(PROFILE_EMAIL.en, email_changes::store);
+            route.post(
+                PROFILE_EMAIL.fr,
+                async |user: Authenticated<User>, form: Valid<email_changes::NewEmail>| {
+                    email_changes::store(user, form).await
+                },
+            );
+            route.delete(PROFILE_EMAIL.en, email_changes::destroy);
+            route.delete(PROFILE_EMAIL.fr, async |user: Authenticated<User>| {
+                email_changes::destroy(user).await
+            });
+
+            route.delete(OTHER_SESSIONS.en, other_sessions::destroy);
+            route.delete(OTHER_SESSIONS.fr, async |auth: Auth<User>, request: Request| {
+                other_sessions::destroy(auth, request).await
+            });
+        });
+
+    // The links sent by email work without signing in: their token is enough...
+    route
+        .middleware(in_current_language(addresses::MAIN_SITE))
+        .group(|route| {
+            route.get(CONFIRM_EMAIL.en, email_confirmations::create);
+            route.get(CONFIRM_EMAIL.fr, async |link: Query<Link>, session: Session| {
+                email_confirmations::create(link, session).await
+            });
+            route.post(CONFIRM_EMAIL.en, email_confirmations::store);
+            route.post(
+                CONFIRM_EMAIL.fr,
+                async |auth: Auth<User>, session: Session, link: Valid<FollowLink>| {
+                    email_confirmations::store(auth, session, link).await
+                },
+            );
+
+            route.get(UNDO_EMAIL.en, email_restorations::create);
+            route.get(UNDO_EMAIL.fr, async |link: Query<Link>, session: Session| {
+                email_restorations::create(link, session).await
+            });
+            route.post(UNDO_EMAIL.en, email_restorations::store);
+            route.post(
+                UNDO_EMAIL.fr,
+                async |auth: Auth<User>, session: Session, link: Valid<FollowLink>| {
+                    email_restorations::store(auth, session, link).await
+                },
+            );
+        });
 
     route
         .middleware((

@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Your address was changed") }}</h1>
+    <p>{{ __("You now sign in to Omnia with :email. This address no longer works.", email=new_email) }}</p>
+    <p>{{ __("If it wasn't you, undo the change within 3 days. You will be signed out everywhere, and this address will work again.") }}</p>
+    {{ mail.button(__("Undo the change"), undo_url) }}
+{% endblock %}
