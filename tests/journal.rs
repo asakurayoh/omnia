@@ -2,8 +2,9 @@ use app::actions::{journal as actions, memberships};
 use app::models::{JournalEntry, Role, Space, User};
 use app::support::journal::{details, title};
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, rebuild_database, sources};
+use app::testing::{create_committing, install, journal, rebuild_database, sources};
 use laravel::model::{create, update};
+use laravel::str::Ulid;
 use serde_json::Value;
 use tenancy::testing::prelude::*;
 
@@ -82,6 +83,42 @@ async fn the_journal_has_pages(app: Application) -> laravel::Result<()> {
         .has_count("entries", 1)
         .equals("entries.0.details.0.value", "1");
     open("?page=9").await.assert_redirect_to("/famille/journal?page=2");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn entries_of_the_same_instant_keep_their_order(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
+    let family = create!(Space::factory() { address: "famille", language: Locale::En }).await?;
+    let sam = manager(&family).await?;
+    // The time stands still from here, and the IDs are in the opposite order...
+    app.travel(1.minute());
+    let actions = ["space.closed", "space.reopened", "space.changed"];
+    family
+        .run(async {
+            for (number, action) in actions.into_iter().enumerate() {
+                let id: Ulid = format!("01jgfjjz0000000000000000{:02}", 9 - number).parse()?;
+                create!(JournalEntry { id: id, action: action }).await?;
+            }
+
+            Ok::<_, laravel::Error>(())
+        })
+        .await?;
+
+    let recorded: Vec<_> = journal(&family)
+        .await?
+        .into_iter()
+        .map(|(_, action, _)| action)
+        .collect();
+    assert_eq!(recorded, actions);
+    app.get("/famille/journal")
+        .acting_as(&sam)
+        .await
+        .assert_inertia()
+        .equals("entries.0.what", "Space changed")
+        .equals("entries.1.what", "Space reopened")
+        .equals("entries.2.what", "Space closed");
 
     Ok(())
 }

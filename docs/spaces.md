@@ -2,9 +2,9 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains who can open a space, how people reach, join and leave it, how managers change its settings and read
-its journal, how superadmins manage and delete the spaces, how their data stays apart, and how to run the database
-commands. A server needs a scheduler to
+This page explains who can open a space, how people reach, join and leave it, how a manager is removed, how managers
+change its settings and read its journal, how superadmins manage and delete the spaces, how their data stays apart, and
+how to run the database commands. A server needs a scheduler to
 [erase the deleted spaces](#run-the-erasure). The rules to follow when you write code are in
 [AGENTS.md](../AGENTS.md#spaces).
 
@@ -46,8 +46,8 @@ the home page of the main site, `/`, depends on their spaces:
 The list never shows a space that the person doesn't belong to, nor one that is being deleted. With several spaces,
 **Change space** in the account menu leads back to it.
 
-The interface names the current space only in the tab of its home page, in its settings and journal, and on the page to
-leave it.
+The interface names the current space only in the tab of its home page, in its settings and journal, on the page to leave
+it, and on the page to answer a [request about a manager](#remove-a-manager).
 
 ## Invite people
 
@@ -81,13 +81,39 @@ reopens.
 ## Change a role, remove someone or leave
 
 In **Members**, a manager changes the role of a member or a reader, or removes them. Both apply at the person's next
-request. Nobody can remove a manager or give them another role yet, so a manager can't undo making someone a manager.
-Removing someone also cancels an invitation that still waits for their address.
+request. Removing a manager, or giving them a lower role, [takes more than one person](#remove-a-manager): a manager can't
+undo on their own making someone a manager. Removing someone also cancels an invitation that still waits for their
+address.
 
 Anyone can leave, with **Leave the space** in the account menu, except the last manager. This holds even if two managers
 leave at the same time: each change to the members of a space waits for the previous one.
 
 A superadmin who isn't a member never appears in the list.
+
+## Remove a manager
+
+In **Members**, a manager asks another one to become a member or a reader, or to be removed. The person gets an email, in
+the language of the space, and keeps their rights meanwhile.
+
+| What happens | Effect |
+| --- | --- |
+| They accept | The change is made at once |
+| They refuse, or don't answer within 7 days | They can no longer answer: a superadmin decides |
+| A superadmin accepts or refuses | The change is made at once, or nothing changes |
+| The person who asked cancels, even once it waits for a superadmin | The request ends |
+| Either of the two leaves the space or is no longer a manager | The request ends |
+
+- **The link of the email:** it has no secret. It asks to sign in, and only the person concerned can open it: anyone else
+  gets a 404. Opening it changes nothing. The person can also answer from **Members**.
+- **The answers:** the person who asked gets an email for each one. The person concerned gets one when they accept, and
+  when a superadmin decides. Nobody gets one when a request is cancelled or ends.
+- **The superadmins:** no email tells them that a request waits for them. The list of spaces in **Administration** shows
+  how many requests each space has to decide, and the page of the space has the buttons.
+- **The last manager:** nobody can ask for a change that would leave the space without a manager. This is checked again
+  when the change is made, even by a superadmin.
+- **A closed space:** the person can't answer, but the 7 days still pass. A superadmin can still decide, and the emails
+  are still sent. The 7 days also pass while a space is being deleted.
+- **Limits:** for each person in a space, one request at a time, and 5 requests an hour.
 
 ## Choose the language, on the first visit
 
@@ -106,14 +132,15 @@ language.
 In **Journal**, a manager sees who did what in the space and when, the newest entry first, 25 a page. It names people as
 they were called at that time.
 
-It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members and
-its invitations. The entry is written just after the change, with another connection. If that fails, the change stays
-without its entry, and the error is in the logs.
+It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members,
+its invitations and the requests about its managers. The entry is written just after the change, with another connection.
+If that fails, the change stays without its entry, and the error is in the logs.
 
 ## Manage the spaces
 
-A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and
-restore spaces. There, a guest is sent to the sign-in page, and anyone else gets a 404.
+A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and restore
+spaces, and to decide about a manager who [doesn't agree](#remove-a-manager). There, a guest is sent to the sign-in page,
+and anyone else gets a 404.
 
 - **First manager:** creating a space asks for the email of its manager, who gets an invitation. Until someone accepts it,
   the page of the space can send it again, cancel it, or invite someone else instead. Then only the managers invite. The
@@ -175,9 +202,9 @@ so the application connects with an ordinary role, and refuses to open a space w
 
 `bin/create-db-role` creates the `omnia` role. DDEV runs it at each start, and CI before the checks.
 
-The memberships and the invitations are read outside a space, so PostgreSQL doesn't protect them. Only
-[`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` module use these tables, always for a
-given space or user.
+The memberships, the invitations and the requests about managers are read outside a space, so PostgreSQL doesn't protect
+them. Only [`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` and `manager_requests`
+modules use these tables, always for a given space or user.
 
 ## Database commands
 

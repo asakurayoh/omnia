@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// The order of the details. The others come after.
-const FIELDS: [&str; 5] = ["name", "email", "role", "address", "language"];
+const FIELDS: [&str; 7] = ["name", "email", "role", "change", "after", "address", "language"];
 
 /// What an action is called, or `None` for one that has no title here: the page then shows its code.
 pub fn title(action: &str) -> Option<String> {
@@ -23,6 +23,13 @@ pub fn title(action: &str) -> Option<String> {
         "member.role_changed" => lang::get!("Role changed"),
         "member.removed" => lang::get!("Person removed from the space"),
         "member.left" => lang::get!("Departure from the space"),
+        "manager_request.sent" => lang::get!("Request about a manager sent"),
+        "manager_request.cancelled" => lang::get!("Request about a manager cancelled"),
+        "manager_request.accepted" => lang::get!("Request accepted by the manager"),
+        "manager_request.refused" => lang::get!("Request refused by the manager"),
+        "manager_request.approved" => lang::get!("Request accepted by an administrator of the site"),
+        "manager_request.rejected" => lang::get!("Request refused by an administrator of the site"),
+        "manager_request.ended" => lang::get!("Request about a manager ended"),
         _ => return None,
     })
 }
@@ -56,6 +63,8 @@ fn label(field: &str) -> String {
         "name" => lang::get!("Name"),
         "email" => lang::get!("Email"),
         "role" => lang::get!("Role"),
+        "change" => lang::get!("Change requested"),
+        "after" => lang::get!("Decided after"),
         "address" => lang::get!("Address"),
         "language" => lang::get!("Language"),
         _ => field.to_owned(),
@@ -69,7 +78,7 @@ fn text(field: &str, value: &Value) -> String {
 
     match (field, value) {
         (_, Value::Null) => "—".to_owned(),
-        ("role" | "language", Value::String(code)) => choice(code),
+        ("role" | "change" | "after" | "language", Value::String(code)) => choice(code),
         ("address", Value::String(address)) => format!("/{address}"),
         (_, Value::String(text)) => text.clone(),
         _ => value.to_string(),
@@ -81,6 +90,9 @@ fn choice(code: &str) -> String {
         "manager" => lang::get!("Manager"),
         "member" => lang::get!("Member"),
         "reader" => lang::get!("Reader"),
+        "removal" => lang::get!("Removal from the space"),
+        "refusal" => lang::get!("A refusal"),
+        "silence" => lang::get!("7 days without an answer"),
         "fr" => lang::get!("French"),
         "en" => lang::get!("English"),
         _ => code.to_owned(),

@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod agreements;
 pub mod departure;
 pub mod dev;
 pub mod email_changes;
@@ -9,6 +10,7 @@ pub mod home;
 pub mod invitation;
 pub mod invitation_session;
 pub mod journal;
+pub mod member_requests;
 pub mod members;
 pub mod other_sessions;
 pub mod profile;

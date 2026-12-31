@@ -8,6 +8,7 @@ import {
     changeRole,
     eraseSpace,
     expireInvitation,
+    expireManagerRequest,
     latestLink,
     loadDemoData,
     loadStatus,
@@ -310,6 +311,21 @@ function Panel({ section, onHide }: PanelProps) {
                     }
                 >
                     {t('Make the latest invitation expire')}
+                </Button>
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        act(async () => {
+                            const name = await expireManagerRequest();
+                            setEmailResult(
+                                name
+                                    ? t('The 7 days of the request about :name passed.', { name })
+                                    : t('No manager has a request to answer.'),
+                            );
+                        })
+                    }
+                >
+                    {t('Make the 7 days of the latest request about a manager pass')}
                 </Button>
                 <p role="status" className="w-full">
                     {emailResult}

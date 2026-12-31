@@ -1,7 +1,8 @@
 import { Form } from '@inertiajs/react';
 
+import { DialogButtons } from '@/components/dialog-buttons';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/i18n';
@@ -38,14 +39,11 @@ export function DeleteSpace({ name, deletion }: { name: string; deletion: string
                                         />
                                     )}
                                 </Field>
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button variant="outline">{t('Cancel')}</Button>
-                                    </DialogClose>
+                                <DialogButtons>
                                     <Button type="submit" variant="destructive" disabled={processing}>
                                         {t('Delete the space')}
                                     </Button>
-                                </DialogFooter>
+                                </DialogButtons>
                             </div>
                         )}
                     </Form>

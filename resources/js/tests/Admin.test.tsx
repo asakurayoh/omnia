@@ -47,6 +47,7 @@ const space = {
     managers: ['Sam Côté', 'Kim Tran'],
     members: 4,
     invitation: null,
+    requests: [],
     links: {
         edit: '/admin/spaces/1',
         closure: '/admin/spaces/1/closure',
@@ -226,4 +227,41 @@ test('the message of the last action shows', async () => {
     render(<MainLayout>content</MainLayout>);
 
     expect(await screen.findByText('The space was created.')).toBeTruthy();
+});
+
+test('a superadmin sees the requests about managers, and confirms before accepting', async () => {
+    const request = {
+        name: 'Kim Tran',
+        asker: 'Sam Côté',
+        change: 'removal' as const,
+        refused: true,
+        decision: '/admin/spaces/1/requests/7',
+    };
+    const requests = [
+        { ...request, id: '7' },
+        { ...request, id: '8', name: 'Lou Gagnon', refused: false },
+    ];
+    render(<Index spaces={[{ ...space, requests }]} />);
+    expect(screen.getByText('Requests to decide: 2')).toBeTruthy();
+
+    cleanup();
+    render(<Edit space={{ ...space, requests }} />);
+    expect(screen.getAllByText('Request of Sam Côté: Be removed from the space')).toHaveLength(2);
+    expect(screen.getByText('Kim Tran refused.')).toBeTruthy();
+    expect(screen.getByText("Lou Gagnon didn't answer within 7 days.")).toBeTruthy();
+    const target = (button: HTMLButtonElement) => [
+        button.form?.getAttribute('action'),
+        button.form?.getAttribute('method'),
+    ];
+    expect(target(screen.getByRole('button', { name: 'Refuse the request about Kim Tran' }))).toEqual([
+        '/admin/spaces/1/requests/7',
+        'delete',
+    ]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept the request about Kim Tran' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Accept the request about Kim Tran?' }));
+    expect(target(dialog.getByRole('button', { name: 'Accept the request' }))).toEqual([
+        '/admin/spaces/1/requests/7',
+        'post',
+    ]);
 });

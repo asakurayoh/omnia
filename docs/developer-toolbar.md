@@ -12,12 +12,13 @@ exists only when `APP_ENV` is `local`.
 | Replace the token | Makes a new setup token: the previous one stops working |
 | Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
-| Change my role | On a page of a space that the user belongs to, gives them another role in it at once. It skips the usual rules, so the space can end up without a manager, and writes nothing in the journal |
+| Change my role | On a page of a space that the user belongs to, gives them another role in it at once. It skips the usual rules, so the space can end up without a manager, and writes nothing in the journal. A role other than manager also ends the [requests](spaces.md#remove-a-manager) about them and those that they made |
 | Open a space | Lists every space, except those being deleted. One that the user isn't a member of answers 404, as for anyone |
 | Make the 30 days pass | For each space [being deleted](spaces.md#delete-a-space), erases it at once, as the daily task would |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
-| Open the latest link received | Opens the latest link with a token, such as an invitation or a confirmation, found in the 20 latest emails of Mailpit |
+| Open the latest link received | Opens the latest link to follow, such as an invitation, a confirmation or a request about a manager, found in the 20 latest emails of Mailpit |
 | Make the latest invitation expire | Ends the validity of the latest [invitation](spaces.md#invite-people) that still works, whatever its space |
+| Make the 7 days of the latest request about a manager pass | Hands the latest [request](spaces.md#remove-a-manager) that a manager can still answer to the superadmins, whatever its space |
 | Logs | Shows the 100 latest entries, with a lowest level and a search. Press an entry for its details |
 | Demo data | Erases everything, then creates the [demo data](#demo-data) |
 | Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |
@@ -39,13 +40,15 @@ Laravel's own error page, which shows the details of a failure, doesn't have the
 | `ann@example.com` | Yes | | |
 | `sam@example.com` | | Manager | Reader |
 | `lou@example.com` | | Member | |
-| `kim@example.com` | | | Manager |
+| `kim@example.com` | | Manager | Manager |
 
 The managers of `/club` still have to [choose its language](spaces.md#choose-the-language-on-the-first-visit). The journal
 of `/famille` has a few entries.
 
 Two invitations to `/famille`, as a reader, also wait: `alex@example.com`, and `max@example.com`, which expired. No email
 was sent for them: use "Send again" to get a link.
+
+In `/famille`, Sam also asked Kim to become a member. No email was sent: sign in as Kim and open **Members** to answer.
 
 The main site is in French. This command gives the same data, but keeps the uploaded files:
 

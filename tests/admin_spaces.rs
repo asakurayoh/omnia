@@ -6,6 +6,7 @@ use app::testing::{create_committing, install, journal, rebuild_database, routes
 use laravel::http::Method;
 use laravel::mail;
 use laravel::model::create;
+use laravel::str;
 use laravel::task;
 use laravel::testing::TestResponse;
 use serde_json::Value;
@@ -31,9 +32,14 @@ async fn the_administration_does_not_exist_for_others(app: Application) -> larav
         .await?
         .into_iter()
         .filter(|(_, uri)| uri.starts_with("/admin"))
-        .map(|(method, uri)| (method, uri.replace("{space}", &space.id.to_string())))
+        .map(|(method, uri)| {
+            let path = uri
+                .replace("{space}", &space.id.to_string())
+                .replace("{request}", &str::ulid().to_string());
+            (method, path)
+        })
         .collect();
-    assert!(pages.len() >= 29, "{pages:?}");
+    assert!(pages.len() >= 33, "{pages:?}");
 
     for (method, path) in pages {
         app.request(method.clone(), &path)
@@ -78,6 +84,7 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                 "managers": [],
                 "members": 0,
                 "invitation": null,
+                "requests": [],
                 "links": {
                     "edit": format!("/admin/espaces/{}", club.id),
                     "closure": format!("/admin/espaces/{}/fermeture", club.id),

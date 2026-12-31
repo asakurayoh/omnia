@@ -37,8 +37,8 @@ You then sign in with a code sent by email, which `ddev mailpit` shows.
 - [Developer toolbar](docs/developer-toolbar.md): sign in as anyone, read the logs and start over with demo data
 - [Accounts and sign-in](docs/accounts.md): set up an installation, sign in, change a profile or the settings, and
   manage superadmins
-- [Spaces](docs/spaces.md): who can open a space, how to invite people, change the settings and read the journal, how to
-  manage the spaces and how their data stays apart
+- [Spaces](docs/spaces.md): who can open a space, how to invite people and remove a manager, change the settings and read
+  the journal, how to manage the spaces and how their data stays apart
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails
 

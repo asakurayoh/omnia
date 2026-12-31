@@ -1,11 +1,13 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { type ReactElement, useRef, useState } from 'react';
 
+import { DialogButtons } from '@/components/dialog-buttons';
 import { PageHeader } from '@/components/page-header';
+import { type RequestToDecide, RequestsToDecide } from '@/components/requests-to-decide';
 import { DeleteSpace, RestoreSpace } from '@/components/space-deletion';
 import { SpaceFields } from '@/components/space-fields';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useAddresses } from '@/hooks/use-addresses';
@@ -24,6 +26,8 @@ interface Props {
         managers: string[];
         /** The one of the first manager, until there is one. */
         invitation: { email: string; expiresAt: string; expired: boolean } | null;
+        /** Those about its managers that wait for a superadmin. */
+        requests: RequestToDecide[];
         links: { edit: string; closure: string; deletion: string; manager: string };
     };
 }
@@ -45,6 +49,7 @@ export default function Edit({ space }: Props) {
     return (
         <div className="flex max-w-lg flex-col gap-8">
             {header}
+            <RequestsToDecide requests={space.requests} />
             <Form action={space.links.edit} method="put">
                 {({ errors, processing }) => (
                     <div className="flex flex-col gap-5">
@@ -169,14 +174,11 @@ function Close({ closure }: { closure: string }) {
                 <DialogContent title={t('Close this space?')} description={effect}>
                     <Form action={closure} method="post">
                         {({ processing }) => (
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button variant="outline">{t('Cancel')}</Button>
-                                </DialogClose>
+                            <DialogButtons>
                                 <Button type="submit" variant="destructive" disabled={processing}>
                                     {t('Close the space')}
                                 </Button>
-                            </DialogFooter>
+                            </DialogButtons>
                         )}
                     </Form>
                 </DialogContent>

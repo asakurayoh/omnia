@@ -7,6 +7,9 @@ use serde_json::Value;
 #[model]
 pub struct JournalEntry {
     pub id: Ulid,
+    /// The order in which the entries were recorded, numbered by PostgreSQL.
+    #[default]
+    pub position: i64,
     pub user_id: Option<u64>,
     /// The person's name at that time.
     pub user_name: Option<String>,

@@ -1,0 +1,23 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ __("Your request about :name", name=name) }}</h1>
+    {% if answer == "accepted" %}
+        <p>{{ __(":name accepted your request.", name=name) }}</p>
+    {% elif answer == "approved" %}
+        <p>{{ __("An administrator of the site accepted your request.") }}</p>
+    {% elif answer == "refused" %}
+        <p>{{ __(":name refused your request. An administrator of the site will decide. Until then, :name stays a manager of the space “:space”.", name=name, space=space) }}</p>
+    {% else %}
+        <p>{{ __("An administrator of the site refused your request. :name stays a manager of the space “:space”.", name=name, space=space) }}</p>
+    {% endif %}
+    {% if answer == "accepted" or answer == "approved" %}
+        {% if change == "removal" %}
+            <p>{{ __(":name no longer has access to the space “:space”.", name=name, space=space) }}</p>
+        {% elif change == "member" %}
+            <p>{{ __(":name is now a member of the space “:space”, and no longer a manager.", name=name, space=space) }}</p>
+        {% else %}
+            <p>{{ __(":name is now a reader of the space “:space”, and no longer a manager.", name=name, space=space) }}</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}
