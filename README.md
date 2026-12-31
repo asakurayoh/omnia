@@ -29,7 +29,27 @@ does.
 | `ddev cargo <arguments>` | Runs Cargo, like `ddev cargo test welcome` |
 | `ddev npm <arguments>` | Runs npm, like `ddev npm run check:fix` |
 | `ddev psql` | Opens the database |
+| `ddev mailpit` | Opens the emails that the application sent |
 | `ddev logs -f` | Follows the output of the server, the queue worker and Vite |
+
+### Emails
+
+The application sends its emails to [Mailpit](https://mailpit.axllent.org), never to real addresses. Each checkout has
+its own Mailpit. To check that emails arrive, send the test email, then open Mailpit:
+
+```sh
+ddev laravel mail:test ann@example.com --locale fr
+ddev mailpit
+```
+
+If your `.env` is older than this feature, set `MAIL_MAILER=mailpit` in it.
+
+To see how an email looks without sending it, open <https://omnia.ddev.site/_dev/mail>. The page shows every email with
+made-up data, in English or French, as HTML or plain text, at desktop or phone width. It exists only when `APP_ENV` is
+`local`.
+
+To add an email, create its mailable in `src/mail/`, its view in `resources/views/mail/` and its French text in
+`lang/fr.json`. Then add its preview to `previews()` in `src/mail/mod.rs`: a test fails without it.
 
 ### Worktrees
 
