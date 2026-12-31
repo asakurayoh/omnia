@@ -13,7 +13,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/toaster';
 import { Wordmark } from '@/components/wordmark';
-import { useBreakpointChange } from '@/hooks/use-breakpoint-change';
+import { useBreakpointChange } from '@/hooks/use-breakpoint';
 import { useTranslate } from '@/i18n';
 
 export interface Account {

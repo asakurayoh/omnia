@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import DevInterface from '../pages/Dev/Interface';
 
@@ -15,11 +16,15 @@ vi.mock('@inertiajs/react', async (original) => ({
     usePage: () => page,
 }));
 
+const computer = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+
 beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('matchMedia', () => computer);
 });
 
 afterEach(() => {
+    // Messages outlive the page that shows them.
+    toast.dismiss();
     cleanup();
     vi.unstubAllGlobals();
 });
@@ -76,9 +81,14 @@ test('the dialog works with the keyboard and gives the focus back', async () => 
     expect(document.activeElement).toBe(button);
 });
 
-test('a message appears after an action', async () => {
+test.each([
+    ['at the top on a phone, away from the thumb', false, 'top'],
+    ['at the bottom on a computer', true, 'bottom'],
+])('a message appears %s', async (_, matches, position) => {
+    computer.matches = matches;
     show('en');
     await userEvent.click(screen.getByRole('button', { name: 'Show a message' }));
 
-    expect(await screen.findByText('The book was added.')).toBeTruthy();
+    const message = await screen.findByText('The book was added.');
+    expect(message.closest('[data-sonner-toast]')?.getAttribute('data-y-position')).toBe(position);
 });

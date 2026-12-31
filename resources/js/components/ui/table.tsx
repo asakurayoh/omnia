@@ -27,7 +27,7 @@ export function Table({ label, columns, rows }: Props) {
                             key={column}
                             role="columnheader"
                             scope="col"
-                            className="px-4 py-2.5 text-left font-semibold text-muted-foreground"
+                            className="bg-background px-4 py-2.5 text-left font-semibold first:rounded-tl-md last:rounded-tr-md"
                         >
                             {column}
                         </th>

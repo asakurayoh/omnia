@@ -30,7 +30,8 @@ keep only what you need, and show it on `/_dev/interface`.
 
 - `Field` ties a control to its label, help and error.
 - `Table` becomes a list of rows below 1024 px.
-- `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`.
+- `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
+  computer, under the header below 1024 px.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
 ## Add a text
