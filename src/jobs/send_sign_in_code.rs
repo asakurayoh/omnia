@@ -6,7 +6,6 @@ use tenancy::queue::TenantAware;
 use crate::actions::sign_in::new_code;
 use crate::mail::SignInCode;
 use crate::models::{Installation, SignInRequest, User};
-use crate::support::locale::Locale;
 
 /// Create the code of a request, then send it if the address has an account.
 ///
@@ -43,7 +42,7 @@ impl SendSignInCode {
         }
 
         if let Some(user) = User::find_by_email(&request.email).await? {
-            let language = Installation::current().await?.language.unwrap_or(Locale::En);
+            let language = Installation::main_language().await?;
             mail::to(&user)
                 .locale(language.code())
                 .send(SignInCode::new(code))

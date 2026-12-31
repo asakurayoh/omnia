@@ -1,5 +1,11 @@
 pub mod dev;
+pub mod email_changes;
+pub mod email_confirmations;
+pub mod email_links;
+pub mod email_restorations;
 pub mod home;
+pub mod other_sessions;
+pub mod profile;
 pub mod robots;
 pub mod setup;
 pub mod sign_in;

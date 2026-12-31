@@ -41,10 +41,45 @@ The page gives the same answer whether the address has an account or not, so tha
 | Session with "Stay signed in" | 30 days from the sign-in |
 | Session without it | Until the browser closes, or 2 hours without activity |
 
-Signing out ends the session of that browser only.
+Signing out ends the session of that browser only. To end the others, see
+[Sign out of the other devices](#sign-out-of-the-other-devices).
 
 Behind a reverse proxy, list it in `TRUSTED_PROXIES`, in `.env`. Otherwise everyone seems to come from the address of the
 proxy, and shares the limits of a single IP address.
+
+## Change a profile
+
+"My profile", in the account menu, is at `/profile`, or `/profil` in French. A new name applies at once, in every space.
+
+### Change the email
+
+1. The person enters the new address. It gets a link to confirm, and the current address is told about the request.
+2. The link opens a page that asks to confirm. Until then, the current address stays the one that signs in, and the
+   profile can cancel the request.
+3. Once confirmed, the new address signs in. The old one gets a link that undoes the change.
+
+Undoing gives the old address back, even after other changes since then, and signs the account out everywhere.
+
+| Rule | Value |
+| --- | --- |
+| The link to confirm works for | 24 hours, once. A new request replaces it |
+| The link to undo works for | 3 days, once |
+| The old address is reserved for | The same 3 days: no other account can take it |
+| Requests for an account | 5 an hour |
+
+Both links work without signing in, from any browser. Opening one changes nothing by itself, because some email programs
+open links to check them.
+
+When the new address already has an account, or is reserved, the profile answers as usual. That address then gets an email
+that says so, instead of the link, so that nobody can find out who has an account.
+
+The links sent by email start with `APP_URL`, in `.env`: set it to the public address of the site.
+
+### Sign out of the other devices
+
+The profile lists the browsers used in the last 2 hours. The button under the list signs out every other browser,
+including those with "Stay signed in" that the list doesn't show. This browser stays signed in, and if it had "Stay
+signed in", its 30 days start over.
 
 ## Give or take away the superadmin right
 

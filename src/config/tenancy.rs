@@ -2,7 +2,7 @@ use laravel::config::Config;
 use tenancy::{Isolation, TenancyConfig};
 
 /// The first segments of the paths that belong to the whole installation, which no space may have as its address.
-const RESERVED_ADDRESSES: [&str; 10] = [
+const RESERVED_ADDRESSES: [&str; 12] = [
     "api",
     "broadcasting",
     "build",
@@ -11,6 +11,8 @@ const RESERVED_ADDRESSES: [&str; 10] = [
     "images",
     "login",
     "logout",
+    "profil",
+    "profile",
     "setup",
     "up",
 ];

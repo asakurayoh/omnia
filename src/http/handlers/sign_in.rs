@@ -38,14 +38,7 @@ pub async fn store(request: Request) -> laravel::Result<Redirect> {
 
     match actions::sign_in::request(&form.email, &request.ip_network(), form.remember).await? {
         Ok(sign_in) => request.session()?.put(SignInRequest::SESSION_KEY, sign_in.id),
-        Err(too_soon) => {
-            let minutes = too_soon.wait.as_secs().div_ceil(60).max(1);
-            invalid!(email => lang::choice!(
-                minutes,
-                "Too many requests. Try again in :count minute.",
-                "Too many requests. Try again in :count minutes.",
-            ));
-        }
+        Err(too_soon) => invalid!(email => too_soon.explain()),
     }
 
     Ok(Redirect::to(SIGN_IN_CODE.path()))

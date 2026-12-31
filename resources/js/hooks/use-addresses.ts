@@ -5,6 +5,11 @@ interface Addresses {
     signIn: string;
     signInCode: string;
     signOut: string;
+    profile: string;
+    profileEmail: string;
+    confirmEmail: string;
+    undoEmail: string;
+    otherSessions: string;
 }
 
 export function useAddresses(): Addresses {

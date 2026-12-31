@@ -25,6 +25,11 @@ impl Installation {
         Self::find_or_fail(Self::ID).await
     }
 
+    /// The language of the main site, and of its emails.
+    pub async fn main_language() -> laravel::Result<Locale> {
+        Ok(Self::current().await?.language.unwrap_or(Locale::En))
+    }
+
     pub fn is_installed(&self) -> bool {
         self.installed_at.is_some()
     }

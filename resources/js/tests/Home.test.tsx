@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import Home from '../pages/Home';
 
 const page = vi.hoisted(() => ({
-    props: { locale: 'fr', user: { name: 'Ann Roy' }, addresses: { signOut: '/deconnexion' } },
+    props: { locale: 'fr', user: { name: 'Ann Roy' }, addresses: { profile: '/profil', signOut: '/deconnexion' } },
 }));
 
 // Outside an Inertia application, a link has no router to visit with.

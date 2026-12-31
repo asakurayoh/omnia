@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { HomeIcon, LogOutIcon } from 'lucide-react';
+import { HomeIcon, LogOutIcon, UserIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useAddresses } from '@/hooks/use-addresses';
@@ -9,7 +9,7 @@ import { AppLayout } from '@/layouts/app-layout';
 /** A page of the main site, for someone who is signed in. */
 export function MainLayout({ children }: { children: ReactNode }) {
     const t = useTranslate();
-    const { signOut } = useAddresses();
+    const { profile, signOut } = useAddresses();
     const { url, props } = usePage<{ user: { name: string } }>();
 
     const menu = [
@@ -17,7 +17,10 @@ export function MainLayout({ children }: { children: ReactNode }) {
     ];
     const account = {
         name: props.user.name,
-        links: [{ label: t('Sign out'), href: signOut, icon: LogOutIcon, method: 'post' as const }],
+        links: [
+            { label: t('My profile'), href: profile, icon: UserIcon },
+            { label: t('Sign out'), href: signOut, icon: LogOutIcon, method: 'post' as const },
+        ],
     };
 
     return (

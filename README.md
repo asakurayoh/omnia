@@ -33,7 +33,8 @@ You then sign in with a code sent by email, which `ddev mailpit` shows.
 ## Documentation
 
 - [Development environment](docs/development.md): commands, Git worktrees and AI agents
-- [Accounts and sign-in](docs/accounts.md): set up an installation, sign in and manage superadmins
+- [Accounts and sign-in](docs/accounts.md): set up an installation, sign in, change a profile and
+  manage superadmins
 - [Spaces](docs/spaces.md): how one installation keeps the data of several groups apart
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails

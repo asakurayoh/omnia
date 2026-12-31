@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Confirm your new address") }}</h1>
+    <p>{{ __("Someone asked to use this address to sign in to Omnia. If it was you, confirm it within 24 hours.") }}</p>
+    {{ mail.button(__("Confirm my address"), url) }}
+    <p>{{ __("If it wasn't you, ignore this email: nothing will change.") }}</p>
+{% endblock %}
