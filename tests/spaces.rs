@@ -12,6 +12,7 @@ async fn an_address_opens_its_space(app: Application) -> laravel::Result<()> {
     app.get("/famille")
         .await
         .assert_ok()
+        .assert_see_html("Famille · Omnia</title>")
         .assert_inertia()
         .component("Spaces/Show")
         .equals("space.name", "Famille");

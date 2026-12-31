@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/open-sans';
 
 @source '../js';
 
@@ -8,7 +9,70 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Open Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+/* The roles that components use. docs/design.md describes them. */
+@theme inline {
+    --color-background: var(--background);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-border: var(--border);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-badge: var(--badge);
+    --color-badge-foreground: var(--badge-foreground);
+    --color-brand: var(--brand);
+    --color-destructive: var(--destructive);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-strong: var(--sidebar-strong);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* A palette gives each role its color. */
+:root {
+    /* `only` also refuses the dark mode that some browsers force on light pages. */
+    color-scheme: only light;
+
+    --background: #f2efea;
+    --card: #ffffff;
+    --foreground: #26221e;
+    --muted-foreground: #6f675b;
+    --border: #d8d1c6;
+    --primary: #26221e;
+    --primary-foreground: #fbf8f3;
+    --badge: #e8d9cd;
+    --badge-foreground: #7d4a33;
+    --brand: #d97757;
+    --destructive: #b42318;
+    /* Darker than the brand color, which has less than 3:1 on the page. */
+    --ring: #b4532f;
+    --sidebar: #26221e;
+    --sidebar-accent: #3a342d;
+    --sidebar-foreground: #d6cfc4;
+    --sidebar-strong: #fbf8f3;
+    --sidebar-ring: #d97757;
+}
+
+@layer base {
+    *,
+    ::before,
+    ::after {
+        border-color: var(--border);
+    }
+
+    body {
+        background-color: var(--background);
+        color: var(--foreground);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
 }
