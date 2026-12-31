@@ -21,7 +21,9 @@ pub async fn open_main_site(mut request: Request, next: Next) -> laravel::Result
         _ => return Ok(redirect!(setup::create).into_response()),
     }
 
-    head::merge(Head::new().title_template(format!("%s · {}", installation.name)));
+    // A template panics with a second `%s`: an invisible character splits the one of the name...
+    let name = installation.name.replace("%s", "%\u{200B}s");
+    head::merge(Head::new().title_template(format!("%s · {name}")));
     request.extensions_mut().insert(installation);
 
     Ok(next.run(request).await)

@@ -23,7 +23,8 @@ pub async fn edit() -> laravel::Result<Page> {
 pub struct InstallationForm {
     #[validate(
         required.message("Fill in this field."),
-        max_length(255).message("This text is too long.")
+        max_length(255).message("This text is too long."),
+        not_regex(r"[[:cntrl:]]").message("This text must fit on one line.")
     )]
     name: String,
     #[validate(required.message("Choose a language."), invalid = "Choose a language.")]
@@ -41,5 +42,7 @@ pub async fn update(Valid(form): Valid<InstallationForm>) -> laravel::Result<Red
     // The message and the address are in the language just chosen...
     lang::set_locale(form.language.code());
 
-    Ok(Redirect::to(ADMIN_INSTALLATION.path()).with("status", lang::get!("The settings were saved.")))
+    inertia::flash("toast", lang::get!("The settings were saved."))?;
+
+    Ok(Redirect::to(ADMIN_INSTALLATION.path()))
 }

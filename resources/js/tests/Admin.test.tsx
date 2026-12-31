@@ -11,8 +11,10 @@ import Index from '../pages/Admin/Spaces/Index';
 
 const page = vi.hoisted(() => ({
     url: '/admin/spaces/1',
+    flash: {} as Record<string, unknown>,
     props: {
         locale: 'en',
+        siteName: 'Chez Ann',
         addresses: {
             signOut: '/logout',
             adminSpaces: '/admin/spaces',
@@ -25,6 +27,7 @@ const page = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
+    Head: ({ title }: { title: string }) => <title>{title}</title>,
     Form: (await import('./form')).formWithErrors({ address: 'Another space has this address.' }),
     Link: (props: ComponentProps<'a'>) => <a {...props} />,
     usePage: () => page,
@@ -47,6 +50,7 @@ afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     page.props.user.superadmin = true;
+    page.flash = {};
 });
 
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
@@ -113,6 +117,7 @@ test('a closed space can be reopened', () => {
 test('the settings show the name and the language of the main site', () => {
     render(<Installation name="Chez Ann" language="fr" />);
 
+    expect(document.title).toBe('Installation settings · Chez Ann');
     expect(field('Name of the main site').value).toBe('Chez Ann');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Français' }).checked).toBe(true);
 });
@@ -130,4 +135,11 @@ test('only superadmins find the administration in the account menu', async () =>
     cleanup();
     page.props.user.superadmin = false;
     expect(await open()).not.toContain('Administration');
+});
+
+test('the message of the last action shows', async () => {
+    page.flash = { toast: 'The space was created.' };
+    render(<MainLayout>content</MainLayout>);
+
+    expect(await screen.findByText('The space was created.')).toBeTruthy();
 });

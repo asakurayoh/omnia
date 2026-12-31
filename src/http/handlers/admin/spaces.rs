@@ -59,7 +59,9 @@ impl From<SpaceForm> for Choices {
 pub async fn store(user: Authenticated<User>, Valid(form): Valid<SpaceForm>) -> laravel::Result<Redirect> {
     accept(spaces::create(&user, form.into()).await?)?;
 
-    Ok(Redirect::to(ADMIN_SPACES.path()).with("status", lang::get!("The space was created.")))
+    inertia::flash("toast", lang::get!("The space was created."))?;
+
+    Ok(Redirect::to(ADMIN_SPACES.path()))
 }
 
 pub async fn edit(space: Space) -> Page {
@@ -75,7 +77,9 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     accept(spaces::change(&user, &space, form.into()).await?)?;
 
-    Ok(Redirect::to(ADMIN_SPACES.path()).with("status", lang::get!("The space was changed.")))
+    inertia::flash("toast", lang::get!("The space was changed."))?;
+
+    Ok(Redirect::to(ADMIN_SPACES.path()))
 }
 
 fn accept<T>(result: Result<T, Refused>) -> laravel::Result<T> {

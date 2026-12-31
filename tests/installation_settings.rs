@@ -21,8 +21,7 @@ async fn the_language_changes_the_main_site_and_the_answer(app: Application) -> 
         .acting_as(&ann)
         .form([("name", "Omnia"), ("language", "fr")])
         .await
-        .assert_redirect_to("/admin/reglages")
-        .assert_session_has("status", "Les réglages ont été enregistrés.");
+        .assert_redirect_to("/admin/reglages");
     app.get("/admin/reglages")
         .acting_as(&ann)
         .await
@@ -68,7 +67,32 @@ async fn both_settings_are_required(app: Application) -> laravel::Result<()> {
         .form([("name", " "), ("language", "de")])
         .await
         .assert_invalid(&["name", "language"]);
+    app.put("/admin/settings")
+        .acting_as(&ann)
+        .form([("name", "Chez\nAnn"), ("language", "en")])
+        .await
+        .assert_invalid(&["name"]);
     assert_eq!(Installation::current().await?.name, "Omnia");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn any_name_keeps_the_site_working(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+
+    app.put("/admin/settings")
+        .acting_as(&ann)
+        .form([("name", "100 %s"), ("language", "en")])
+        .await
+        .assert_redirect_to("/admin/settings");
+
+    app.get("/admin/settings")
+        .acting_as(&ann)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("name", "100 %s");
 
     Ok(())
 }

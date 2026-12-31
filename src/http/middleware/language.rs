@@ -24,5 +24,13 @@ fn translated(request: &Request, pages: &[&Address]) -> Option<String> {
     let route = request.current_route()?.uri();
     let page = pages.iter().find(|page| [page.en, page.fr].contains(&route))?;
 
-    (page.path() != route).then(|| page.with(|name| request.route(name)))
+    // The parameters are at the same place in both languages, and stay encoded as they came...
+    (page.path() != route).then(|| {
+        page.path()
+            .split('/')
+            .zip(request.path().split('/'))
+            .map(|(word, given)| if word.starts_with('{') { given } else { word })
+            .collect::<Vec<_>>()
+            .join("/")
+    })
 }

@@ -1,4 +1,5 @@
-use app::models::{JournalEntry, Space, SpaceState, User};
+use app::actions::memberships;
+use app::models::{JournalEntry, Role, Space, SpaceState, User};
 use app::support::locale::Locale;
 use app::testing::{create_committing, install, rebuild_database};
 use laravel::http::Method;
@@ -105,6 +106,10 @@ async fn both_languages_of_a_page_with_an_id_lead_to_the_right_one(app: Applicat
         .acting_as(&ann)
         .await
         .assert_redirect_to(format!("/admin/spaces/{}", club.id));
+    app.get("/admin/espaces/a%2Fb%3F%0A")
+        .acting_as(&ann)
+        .await
+        .assert_redirect_to("/admin/spaces/a%2Fb%3F%0A");
 
     Ok(())
 }
@@ -121,8 +126,7 @@ async fn a_superadmin_creates_a_space() -> laravel::Result<()> {
             .acting_as(&ann)
             .form(form("Famille Roy", " Famille-Roy ", "fr"))
             .await
-            .assert_redirect_to("/admin/spaces")
-            .assert_session_has("status", "The space was created.");
+            .assert_redirect_to("/admin/spaces");
 
         let space = Space::query().first_or_fail().await?;
         assert_eq!(
@@ -276,16 +280,59 @@ async fn only_one_space_gets_an_address_asked_for_twice_at_the_same_time() -> la
                 .acting_as(&ann)
                 .form(form("Famille", "famille", "fr"))
                 .await;
-            Ok::<_, laravel::Error>(
-                answer
-                    .header("location")
-                    .is_some_and(|location| location.ends_with("/admin/spaces")),
-            )
+            let created = answer
+                .header("location")
+                .is_some_and(|location| location.ends_with("/admin/spaces"));
+            if !created {
+                answer.assert_invalid(&["address"]);
+            }
+            Ok::<_, laravel::Error>(created)
         })
         .await?;
 
         assert_eq!(answers.into_iter().filter(|created| *created).count(), 1);
         assert_eq!(Space::query().count().await?, 1);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn reopening_gives_everything_back_to_the_members() -> laravel::Result<()> {
+    let app = create_committing("test_admin_reopening");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let superadmin = install(Locale::En).await?;
+        let family = create!(Space::factory() { address: "famille" }).await?;
+        let ann = User::factory().create().await?;
+        memberships::add(&ann, &family, Role::Member).await?;
+        family
+            .run(async { create!(JournalEntry { action: "invited" }).await })
+            .await?;
+        let closure = format!("/admin/spaces/{}/closure", family.id);
+
+        app.post(&closure).acting_as(&superadmin).await;
+        app.get("/famille")
+            .acting_as(&ann)
+            .await
+            .assert_inertia()
+            .component("Spaces/Closed");
+
+        app.delete(&closure).acting_as(&superadmin).await;
+        app.get("/famille")
+            .acting_as(&ann)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Spaces/Show");
+        let actions: Vec<_> = journal(&family)
+            .await?
+            .into_iter()
+            .map(|(_, action, _)| action)
+            .collect();
+        assert_eq!(actions, ["invited", "space.closed", "space.reopened"]);
 
         Ok(())
     })

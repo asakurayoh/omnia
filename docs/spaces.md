@@ -22,19 +22,19 @@ There is no page to add members yet: the [sample spaces](#database-commands) com
 
 ## Manage the spaces
 
-A superadmin opens **Administration** in the account menu to list, create, change, close and reopen spaces. Everyone else
-gets a 404 there.
+A superadmin opens **Administration** in the account menu to list, create, change, close and reopen spaces. There, a guest
+is sent to the sign-in page, and anyone else gets a 404.
 
-- **Address:** 2 to 40 characters: lowercase letters without accents, digits and hyphens. A hyphen can't come first
-  or last. It can't be
-  the first word of a page of the main site, like `login`, nor start with a path of the server, like `build` or `up`.
+- **Address:** 2 to 40 characters: lowercase letters without accents, digits and hyphens. A hyphen can't come first or
+  last. It can't be the first word of a page of the main site, like `login`, nor start with a path of the server, like
+  `build` or `up`. Two spaces can't have the same address, even when one is closed.
 - **Change of address:** the old address stops working. It doesn't redirect.
-- **Change of language:** the fixed words of the addresses change too. Links with the words of the other language redirect
-  to the same page.
+- **Change of language:** the pages of the space switch to it. Where an address has fixed words, they change too, and
+  links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
 
-The journal of the space records each of these actions. It is written just after the change, with another connection: if
-the server stops between the two, the change stays without its entry.
+The journal of the space records when it is created, changed, closed or reopened. The entry is written just after the
+change, with another connection. If that fails, the change stays without its entry, and the error is in the logs.
 
 ## How the data stays apart
 

@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import type { ReactElement } from 'react';
 
 import { LanguageChoice } from '@/components/language-choice';
@@ -18,9 +18,12 @@ interface Props {
 export default function Installation({ name, language }: Props) {
     const t = useTranslate();
     const { adminInstallation } = useAddresses();
+    const { siteName } = usePage<{ siteName: string }>().props;
 
     return (
         <div className="flex max-w-lg flex-col gap-6">
+            {/* Saving stays at the same address, so the title of the server wouldn't show the new name. */}
+            <Head title={`${t('Installation settings')} · ${siteName}`} />
             <PageHeader title={t('Installation settings')} />
             <Form action={adminInstallation} method="put">
                 {({ errors, processing }) => (

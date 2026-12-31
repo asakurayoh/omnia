@@ -48,7 +48,7 @@ pub async fn create(by: &User, choices: Choices) -> laravel::Result<Result<Space
     let Some(space) = unless_taken(created)? else {
         return Ok(Err(Refused::Taken));
     };
-    journal::record(&space, by, "space.created", details).await?;
+    journal::record(&space, by, "space.created", details).await;
 
     Ok(Ok(space))
 }
@@ -86,7 +86,7 @@ pub async fn change(by: &User, space: &Space, choices: Choices) -> laravel::Resu
         return Ok(Err(Refused::Taken));
     };
     if !details.is_empty() {
-        journal::record(space, by, "space.changed", details.into()).await?;
+        journal::record(space, by, "space.changed", details.into()).await;
     }
 
     Ok(Ok(()))
@@ -109,7 +109,7 @@ async fn switch(by: &User, space: &Space, state: SpaceState, action: &str) -> la
         .await?;
     // Done twice, or by two people at once, it is written once...
     if switched > 0 {
-        journal::record(space, by, action, json!({})).await?;
+        journal::record(space, by, action, json!({})).await;
     }
 
     Ok(())

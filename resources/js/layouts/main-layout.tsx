@@ -7,24 +7,21 @@ import { useAddresses } from '@/hooks/use-addresses';
 import { useTranslate } from '@/i18n';
 import { AppLayout } from '@/layouts/app-layout';
 
-interface Shared {
-    user: { name: string; superadmin: boolean };
-    /** What the last action did, once. */
-    status: string | null;
-}
-
 /** A page of the main site, for someone who is signed in. */
 export function MainLayout({ children }: { children: ReactNode }) {
     const t = useTranslate();
     const { signOut, adminSpaces, adminInstallation } = useAddresses();
-    const { url, props } = usePage<{ [Key in keyof Shared]: Shared[Key] }>();
-    const { user, status } = props;
+    const {
+        url,
+        flash,
+        props: { user },
+    } = usePage<{ user: { name: string; superadmin: boolean } }>();
     const path = url?.split('?')[0] ?? '';
 
-    // The props are new after each visit, so the same message can show twice in a row.
+    // The flash data is new after each visit, so the same message can show twice in a row.
     useEffect(() => {
-        if (status) toast(status);
-    }, [props, status]);
+        if (typeof flash?.toast === 'string') toast(flash.toast);
+    }, [flash]);
 
     const menu = [{ links: [{ label: t('Home page'), href: '/', icon: HomeIcon, current: path === '/' }] }];
     if (path.startsWith('/admin/')) {

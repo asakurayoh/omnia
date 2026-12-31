@@ -51,7 +51,7 @@ proxy, and shares the limits of a single IP address.
 A superadmin opens **Administration** in the account menu, then **Installation settings**, to change:
 
 - the name of the main site, which is "Omnia" at first. The tabs of the browser and the sender of the emails show it. The
-  logo stays the same;
+  logo and the email of `mail:test` stay the same;
 - the language of the main site. Its pages and its emails follow it at once.
 
 ## Give or take away the superadmin right
