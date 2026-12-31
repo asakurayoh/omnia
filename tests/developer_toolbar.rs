@@ -1,0 +1,376 @@
+//! These tests commit what they write, since the development tools need the `local` environment.
+
+use std::fs;
+
+use app::actions::{developer, memberships};
+use app::models::{Installation, JournalEntry, Role, Space, User};
+use app::support::locale::Locale;
+use app::support::logs::{Level, latest};
+use app::testing::{configure_committing, create_local, install, rebuild_database};
+use laravel::config::database::Endpoint;
+use laravel::config::logging::{Destination, LogFormat};
+use laravel::http::Method;
+use laravel::mail;
+use laravel::model::create;
+use laravel::storage;
+use serde_json::Value;
+use tenancy::testing::prelude::*;
+
+fn local(database: &'static str) -> Application {
+    configure_committing(database).with_env("APP_ENV", "local").create()
+}
+
+/// Every route of the development tools, with its method.
+async fn tools(app: &Application) -> laravel::Result<Vec<(Method, String)>> {
+    let list = app.command("route:list --json").await;
+    let routes: Vec<Value> = serde_json::from_str(list.output())?;
+
+    Ok(routes
+        .iter()
+        .filter_map(|route| Some((route["methods"][0].as_str()?, route["uri"].as_str()?)))
+        .filter(|(_, uri)| uri.starts_with("/_dev"))
+        .map(|(method, uri)| (method.parse().unwrap(), uri.replace("/{page?}", "")))
+        .collect())
+}
+
+#[laravel::test]
+async fn nothing_exists_outside_local(app: Application) -> laravel::Result<()> {
+    // Should this test ever fail, it must not delete real files...
+    let _disks = (storage::fake("local")?, storage::fake("public")?);
+    let ann = install(Locale::En).await?;
+    let tools = tools(&create_local()).await?;
+    assert!(tools.len() >= 8, "{tools:?}");
+
+    for (method, path) in tools {
+        app.request(method, &path).acting_as(&ann).await.assert_not_found();
+    }
+    app.get("/")
+        .acting_as(&ann)
+        .await
+        .assert_ok()
+        .assert_dont_see_html(r#"id="developer-toolbar""#);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_page_has_the_toolbar() -> laravel::Result<()> {
+    let app = local("test_toolbar_pages");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let ann = install(Locale::En).await?;
+
+        app.get("/login").await.assert_see_html(r#"id="developer-toolbar""#);
+        app.get("/")
+            .acting_as(&ann)
+            .await
+            .assert_see_html(r#"id="developer-toolbar""#);
+        app.get("/unknown/page")
+            .acting_as(&ann)
+            .await
+            .assert_not_found()
+            .assert_see_html(r#"id="developer-toolbar""#);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_status_tells_the_user_the_space_and_the_role() -> laravel::Result<()> {
+    let app = local("test_toolbar_status");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        install(Locale::En).await?;
+        let family = create!(Space::factory() { address: "famille", name: "Famille" }).await?;
+        let sam = create!(User::factory() { name: "Sam" }).await?;
+        memberships::add(&sam, &family, Role::Manager).await?;
+
+        let status: Value = app
+            .get("/_dev/toolbar?path=/famille/membres")
+            .acting_as(&sam)
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(status["user"], json!({ "name": "Sam", "superadmin": false }));
+        assert_eq!(
+            (&status["space"], &status["role"]),
+            (&json!("Famille"), &json!("manager"))
+        );
+        assert_eq!(status["users"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            status["spaces"],
+            json!([{ "name": "Famille", "address": "famille", "state": "open" }])
+        );
+
+        let status: Value = app.get("/_dev/toolbar?path=/login").await.assert_ok().json();
+        assert_eq!((&status["user"], &status["space"]), (&Value::Null, &Value::Null));
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn one_can_sign_in_as_anyone() -> laravel::Result<()> {
+    let app = local("test_toolbar_sign_in");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let ann = install(Locale::En).await?;
+        let sam = User::factory().create().await?;
+
+        app.post("/_dev/session")
+            .acting_as(&ann)
+            .json(json!({ "user_id": sam.id }))
+            .await
+            .assert_status(204)
+            .assert_authenticated_as(&sam);
+
+        // The code that this browser waited for no longer matters...
+        let _mail = mail::fake();
+        let browser = app.post("/login").form([("email", "lou@example.com")]).await;
+        let signed_in = app
+            .post("/_dev/session")
+            .with_cookies_from(&browser)
+            .json(json!({ "user_id": sam.id }))
+            .await;
+        let status: Value = app.get("/_dev/toolbar").with_cookies_from(&signed_in).await.json();
+        assert_eq!(status["waitsForCode"], json!(false));
+        app.post("/_dev/session")
+            .json(json!({ "user_id": 99 }))
+            .await
+            .assert_not_found();
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_code_shown_signs_in() -> laravel::Result<()> {
+    let app = local("test_toolbar_code");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let _mail = mail::fake();
+        install(Locale::En).await?;
+        let sam = create!(User::factory() { email: "sam@example.com" }).await?;
+        app.post("/_dev/sign-in-code").await.assert_not_found();
+
+        let browser = app.post("/login").form([("email", "sam@example.com")]).await;
+        let status: Value = app.get("/_dev/toolbar").with_cookies_from(&browser).await.json();
+        assert_eq!(status["waitsForCode"], json!(true));
+        let shown: Value = app
+            .post("/_dev/sign-in-code")
+            .with_cookies_from(&browser)
+            .await
+            .assert_ok()
+            .json();
+        app.post("/login/code")
+            .with_cookies_from(&browser)
+            .form([("code", shown["code"].as_str().unwrap())])
+            .await
+            .assert_authenticated_as(&sam);
+
+        // An address without an account has no code that works...
+        let browser = app.post("/login").form([("email", "nobody@example.com")]).await;
+        let shown: Value = app
+            .post("/_dev/sign-in-code")
+            .with_cookies_from(&browser)
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(shown["code"], Value::Null);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_demo_data_replaces_everything() -> laravel::Result<()> {
+    let app = local("test_toolbar_demo");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let (private, public) = (storage::fake("local")?, storage::fake("public")?);
+        let ann = install(Locale::En).await?;
+        let old = create!(Space::factory() { address: "ancien" }).await?;
+        old.run(async { create!(JournalEntry { action: "invited" }).await })
+            .await?;
+        private.put("spaces/photo.jpg", "photo").await?;
+        public.put("photo.jpg", "photo").await?;
+
+        // Twice, since it starts from any state...
+        for _ in 0..2 {
+            app.post("/_dev/demo-data")
+                .acting_as(&ann)
+                .await
+                .assert_status(204)
+                .assert_guest();
+        }
+
+        assert!(!private.exists("spaces/photo.jpg").await? && !public.exists("photo.jpg").await?);
+        assert!(Installation::current().await?.is_installed());
+        assert_eq!(User::query().count().await?, 4);
+        let addresses = Space::query().order_by(Space::address).pluck(Space::address).await?;
+        assert_eq!(addresses, ["club", "famille"]);
+        assert_eq!(old.run(async { JournalEntry::query().count().await }).await?, 0);
+
+        let family = Space::query()
+            .filter(Space::address.eq("famille"))
+            .first_or_fail()
+            .await?;
+        let club = Space::query().filter(Space::address.eq("club")).first_or_fail().await?;
+        let mut roles = Vec::new();
+        for email in ["sam@example.com", "lou@example.com"] {
+            let user = User::find_by_email(email).await?.unwrap();
+            roles.push((
+                memberships::role(&user, &family).await?,
+                memberships::role(&user, &club).await?,
+            ));
+        }
+        assert_eq!(
+            roles,
+            [(Some(Role::Manager), Some(Role::Reader)), (Some(Role::Member), None)]
+        );
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_reset_leads_back_to_the_setup() -> laravel::Result<()> {
+    let app = local("test_toolbar_reset");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let _disks = (storage::fake("local")?, storage::fake("public")?);
+        developer::use_demo_data().await?;
+
+        app.delete("/_dev/database").await.assert_status(204);
+
+        assert_eq!(User::query().count().await?, 0);
+        assert_eq!(Space::query().count().await?, 0);
+        app.get("/").await.assert_redirect_to("/setup");
+        app.command("setup:token").await.assert_successful();
+
+        Ok(())
+    })
+    .await
+}
+
+fn line(time: &str, level: &str, message: &str, path: &str) -> String {
+    json!({ "time": time, "level": level, "message": message, "target": "app", "request": { "path": path } })
+        .to_string()
+}
+
+#[test]
+fn the_logs_show_the_latest_entries_first_and_can_be_filtered() {
+    let directory = std::env::temp_dir().join("omnia-test-logs");
+    let _ = fs::remove_dir_all(&directory);
+    fs::create_dir(&directory).unwrap();
+    let write = |name: &str, lines: &[String]| fs::write(directory.join(name), lines.join("\n")).unwrap();
+    let many: Vec<_> = (0..150).map(|n| line("1", "info", &format!("old {n}"), "/")).collect();
+    write("laravel.2026-12-30.log", &many);
+    write(
+        "laravel.2026-12-31.log",
+        &[
+            line("2", "warning", "Slow page", "/famille"),
+            "not JSON".to_owned(),
+            line("3", "error", "Broken page", "/club"),
+            line("4", "info", "Toolbar", "/_dev/toolbar"),
+            line("5", "error", "Broken toolbar", "/_dev/demo-data"),
+        ],
+    );
+    let messages = |level, search| -> Vec<String> {
+        let entries = latest(&directory, level, search).unwrap();
+        entries.into_iter().map(|entry| entry.message).collect()
+    };
+
+    let all = messages(Level::Trace, "");
+    assert_eq!(all.len(), 100);
+    assert_eq!(all[..3], ["Broken toolbar", "Broken page", "Slow page"]);
+    assert_eq!(
+        messages(Level::Warning, ""),
+        ["Broken toolbar", "Broken page", "Slow page"]
+    );
+    assert!(messages(Level::Trace, "level").is_empty());
+    assert_eq!(messages(Level::Trace, "FAMILLE"), ["Slow page"]);
+    let _ = fs::remove_dir_all(&directory);
+}
+
+#[laravel::test(app = create_local)]
+async fn an_unknown_level_shows_the_default(app: Application) {
+    app.get("/_dev/logs?level=loud").await.assert_ok();
+}
+
+#[laravel::test]
+async fn only_local_keeps_the_logs_in_files(app: Application) {
+    let keeps_files = |app: &Application| {
+        app.config()
+            .logging
+            .channels
+            .iter()
+            .any(|channel| channel.destination == Destination::Daily && channel.format == Some(LogFormat::Json))
+    };
+
+    assert!(keeps_files(&create_local()) && !keeps_files(&app));
+}
+
+#[laravel::test]
+async fn a_database_that_writes_elsewhere_is_never_erased() -> laravel::Result<()> {
+    let app = configure_committing("test_toolbar_elsewhere")
+        .with_env("APP_ENV", "local")
+        .with_config(|config, _| {
+            let connection = config.database.connections.get_mut("postgres").unwrap();
+            connection.write = Some(Endpoint::new("postgres://db.example.com/omnia"));
+        })
+        .create();
+
+    app.scope(async || {
+        assert_eq!(developer::local_database(), None);
+        assert!(developer::start_over().await.is_err());
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_setup_token_can_be_shown_and_replaced_until_the_setup_is_done() -> laravel::Result<()> {
+    let app = local("test_toolbar_setup_token");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let status: Value = app.get("/_dev/toolbar").await.json();
+        assert_eq!(status["installed"], json!(false));
+
+        let first: Value = app.post("/_dev/setup-token").await.assert_ok().json();
+        let same: Value = app.post("/_dev/setup-token").await.json();
+        let replaced: Value = app.put("/_dev/setup-token").await.assert_ok().json();
+        assert_eq!(first, same);
+        assert_ne!(first, replaced);
+
+        let form = |token: &Value| {
+            [
+                ("token", token["token"].as_str().unwrap().to_owned()),
+                ("language", "fr".to_owned()),
+                ("name", "Ann".to_owned()),
+                ("email", "ann@example.com".to_owned()),
+            ]
+        };
+        app.post("/setup").form(form(&first)).await.assert_invalid(&["token"]);
+        app.post("/setup").form(form(&replaced)).await.assert_redirect_to("/");
+
+        app.post("/_dev/setup-token").await.assert_not_found();
+        app.put("/_dev/setup-token").await.assert_not_found();
+
+        Ok(())
+    })
+    .await
+}

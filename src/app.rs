@@ -6,6 +6,7 @@ use tenancy::TenancyServiceProvider;
 
 use crate::actions::sessions::SessionEnded;
 use crate::config::app::name_omnia;
+use crate::config::logging::keep_local_logs;
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
 use crate::config::session::limit_sessions;
@@ -27,6 +28,7 @@ pub fn configure() -> ApplicationBuilder {
             name_omnia(config);
             limit_sessions(config);
             protect_spaces(config);
+            keep_local_logs(config);
         })
         .with_providers(|providers| {
             providers.add(TenancyServiceProvider::<Space>::new());
@@ -38,6 +40,9 @@ pub fn configure() -> ApplicationBuilder {
 
                 Ok(MailpitTransport { url })
             });
+        })
+        .with_views(|views, config| {
+            views.share("has_developer_toolbar", config.app.env.is_local());
         })
         .with_auth(|auth, _| {
             auth.session::<Users>().remember_for(30.days());

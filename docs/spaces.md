@@ -3,7 +3,7 @@
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
 This page explains who can open a space, how superadmins manage them, how their data stays apart, and how to run the
-database commands and create sample spaces. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
@@ -18,7 +18,7 @@ People open a space only if they are members of it, with a role: `manager`, `mem
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
-There is no page to add members yet: the [sample spaces](#database-commands) come with one.
+There is no page to add members yet: the [demo data](developer-toolbar.md#demo-data) comes with some.
 
 ## Manage the spaces
 
@@ -54,9 +54,5 @@ so the application connects with an ordinary role, and refuses to open a space w
 `migrate`, `migrate:fresh` and `db:seed` need `--database postgres`: outside a space there is no default connection, so
 that no code reaches the database without saying where it runs.
 
-To try the spaces `/famille` and `/club`, once the [setup](accounts.md) is done, create them, then sign in as
-`test@example.com`, who is a manager of the first one and a reader of the second:
-
-```sh
-ddev laravel db:seed --database postgres
-```
+To try the spaces `/famille` and `/club`, use the demo data of the
+[developer toolbar](developer-toolbar.md#demo-data).

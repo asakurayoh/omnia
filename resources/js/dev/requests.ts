@@ -1,0 +1,76 @@
+export interface Status {
+    user: { name: string; superadmin: boolean } | null;
+    space: string | null;
+    role: 'manager' | 'member' | 'reader' | null;
+    installed: boolean;
+    waitsForCode: boolean;
+    /** Missing when it isn't on this computer: it can't be erased then. */
+    database: string | null;
+    users: { id: number; name: string; email: string }[];
+    spaces: { name: string; address: string; state: 'open' | 'closed' }[];
+}
+
+export const levels = ['trace', 'debug', 'info', 'warning', 'error'] as const;
+
+export type Level = (typeof levels)[number];
+
+export interface LogEntry {
+    time: string;
+    level: Level;
+    message: string;
+    target: string;
+    [detail: string]: unknown;
+}
+
+/** Browsers don't say where a request comes from over plain HTTP: Laravel then checks this token. */
+function token() {
+    const cookie = document.cookie.split('; ').find((cookie) => cookie.startsWith('XSRF-TOKEN='));
+
+    return cookie && decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
+}
+
+async function send(method: string, path: string, body?: object) {
+    const csrf = token();
+    const response = await fetch(`/_dev/${path}`, {
+        method,
+        headers: {
+            Accept: 'application/json',
+            ...(csrf && { 'X-XSRF-TOKEN': csrf }),
+            ...(body && { 'Content-Type': 'application/json' }),
+        },
+        body: body && JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+
+    return response;
+}
+
+export async function loadStatus(): Promise<Status> {
+    const response = await send('GET', `toolbar?${new URLSearchParams({ path: window.location.pathname })}`);
+
+    return (await response.json()) as Status;
+}
+
+export async function loadLogs(level: Level, search: string): Promise<LogEntry[]> {
+    const response = await send('GET', `logs?${new URLSearchParams({ level, search })}`);
+
+    return (await response.json()) as LogEntry[];
+}
+
+/** A code that works, or `null` when no account has the address. */
+export async function newSignInCode(): Promise<string | null> {
+    const response = await send('POST', 'sign-in-code');
+
+    return ((await response.json()) as { code: string | null }).code;
+}
+
+/** The token that the setup asks for. Replacing it makes the previous one useless. */
+export async function setupToken(replace: boolean): Promise<string> {
+    const response = await send(replace ? 'PUT' : 'POST', 'setup-token');
+
+    return ((await response.json()) as { token: string }).token;
+}
+
+export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
+export const loadDemoData = () => send('POST', 'demo-data');
+export const reset = () => send('DELETE', 'database');

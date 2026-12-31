@@ -130,6 +130,13 @@ pub async fn rescue(email: &str) -> laravel::Result<String> {
         return Err(laravel::Error::msg(format!("{} isn't a superadmin", user.email)));
     }
 
+    replace_code(&user).await?.ok_or_else(|| {
+        laravel::Error::msg("No code is pending. Ask for a code in the browser first, then run this command again")
+    })
+}
+
+/// Replace the code that someone waits for, and return the new one, or `None` when nobody waits for one.
+pub async fn replace_code(user: &User) -> laravel::Result<Option<String>> {
     let code = new_code();
     let hash = hash::make(&code).await?;
     let now = laravel::now().timestamp();
@@ -143,13 +150,8 @@ pub async fn rescue(email: &str) -> laravel::Result<String> {
         .tries(0)
         .expires_at(now + VALIDITY)
         .await?;
-    if replaced == 0 {
-        return Err(laravel::Error::msg(
-            "No code is pending. Ask for a code in the browser first, then run this command again",
-        ));
-    }
 
-    Ok(code)
+    Ok((replaced > 0).then_some(code))
 }
 
 /// Six letters and digits, each as likely as the others: `str::random` draws from the system's secure generator.
