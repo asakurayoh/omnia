@@ -142,10 +142,10 @@ In **Journal**, a manager sees who did what in the space and when, the newest en
 they were called at that time.
 
 It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members,
-its invitations, the requests about its managers, its [item types](item-types.md), their fields and the shared fields, except their order.
-It also tells when a superadmin [visited](#visit-a-space) the space, and marks what they changed. The entry is written
-just after the change, with another connection. If that fails, the change stays without its entry, and the error is in
-the logs.
+its invitations, the requests about its managers, its [item types](item-types.md), their fields and the shared fields,
+but not a change of order. It also tells when a superadmin [visited](#visit-a-space) the space, and marks what they
+changed. The entry is written just after the change, with another connection. If that fails, the change stays without
+its entry, and the error is in the logs.
 
 ## Manage the spaces
 

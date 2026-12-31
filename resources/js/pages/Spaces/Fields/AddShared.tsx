@@ -2,7 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { type ReactElement, useState } from 'react';
 
 import { Choice } from '@/components/choice';
-import type { ListedField } from '@/components/field-cells';
+import { type ListedField, typeNames, type UsedBy } from '@/components/field-cells';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
 
 interface SharedField extends ListedField {
+    types: UsedBy[];
     canBeRequired: boolean;
 }
 
@@ -28,8 +29,13 @@ interface Props {
 export default function AddShared({ itemType, fields, action, list, sharedFields }: Props) {
     const t = useTranslate();
     const [chosen, setChosen] = useState<string>();
-    const describe = ({ address, kind, settings }: SharedField) =>
-        [address, kind, ...settings.map(({ label, value }) => t(':label: :value', { label, value }))].join(' · ');
+    const describe = ({ address, kind, settings, types }: SharedField) =>
+        [
+            address,
+            kind,
+            ...settings.map(({ label, value }) => t(':label: :value', { label, value })),
+            ...(types.length > 0 ? [typeNames(types)] : []),
+        ].join(' · ');
 
     return (
         <div className="flex max-w-lg flex-col gap-6">

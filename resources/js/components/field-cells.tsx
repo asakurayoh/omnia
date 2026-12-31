@@ -2,6 +2,22 @@ import type { ReactNode } from 'react';
 
 import { useTranslate } from '@/i18n';
 
+/** A type that uses a shared field. */
+export interface UsedBy {
+    id: string;
+    name: string;
+}
+
+export const typeNames = (types: readonly UsedBy[]) => types.map(({ name }) => name).join(', ');
+
+/**
+ * The types that the page names, for its form: the server refuses a change that would reach another one, which someone
+ * added meanwhile.
+ */
+export function NamedTypes({ types }: { types: readonly UsedBy[] }) {
+    return types.map(({ id }) => <input key={id} type="hidden" name="types[]" value={id} />);
+}
+
 /** What a list tells about any field. */
 export interface ListedField {
     id: string;
@@ -10,11 +26,22 @@ export interface ListedField {
     /** The title of its kind. */
     kind: string;
     settings: { label: string; value: string }[];
+    /** The types that use it, for a shared field in a list of shared ones. */
+    types?: UsedBy[];
 }
 
-/** What tells a field from the others: its name, with its address when several have the same name. */
-export function fieldLabel({ name, address }: ListedField, fields: readonly ListedField[]) {
-    return fields.filter((field) => field.name === name).length > 1 ? `${name} (${address})` : name;
+/**
+ * What tells a field from the others: its name, with its address when several have the same name. Two shared fields can
+ * even have the same address, so the types that use them come next.
+ */
+export function fieldLabel({ name, address, types = [] }: ListedField, fields: readonly ListedField[]) {
+    const sameName = fields.filter((field) => field.name === name);
+    if (sameName.length < 2) return name;
+
+    const sameAddress = sameName.filter((field) => field.address === address);
+    const details = sameAddress.length > 1 && types.length > 0 ? `${address}, ${typeNames(types)}` : address;
+
+    return `${name} (${details})`;
 }
 
 /** The name of a field, with its address below, then anything else. */

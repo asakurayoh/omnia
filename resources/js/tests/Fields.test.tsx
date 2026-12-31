@@ -223,13 +223,24 @@ test('the form of a field starts with its choices, without its kind', async () =
     expect(sent().address).toBe('price');
 });
 
-test('the form of a shared field names the types that it changes', () => {
+const used = [
+    { id: 'b', name: 'Books' },
+    { id: 'r', name: 'Records' },
+];
+
+test('the form of a shared field names the types that it changes', async () => {
+    answers[price.link] = { types: 'Someone just added this field to Records.' };
     const form = { itemType: 'Books', sharing: null, field, kinds: [kind('number')], action: price.link, list: page };
-    render(<Edit {...form} sharedBy={['Books', 'Records']} />);
+    render(<Edit {...form} sharedBy={used} />);
 
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Books', 'Records']);
     expect(screen.getByText('Only its place and “Required” are specific to each item type.')).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Required' }).checked).toBe(true);
+
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+    expect(new FormData(save.form!).getAll('types[]')).toEqual(['b', 'r']);
+    await userEvent.click(save);
+    expect(screen.getByRole('alert').textContent).toBe(answers[price.link].types);
 });
 
 test('a field that belongs to its type can be shared, after a confirmation', async () => {
@@ -240,7 +251,7 @@ test('a field that belongs to its type can be shared, after a confirmation', asy
     expect(sends('Share Price?', 'Share')).toEqual([`${price.link}/sharing`, 'post']);
     expect(screen.getByText(/this cannot be undone/)).toBeTruthy();
 
-    rerender(<Edit {...form} sharedBy={['Books']} sharing={null} />);
+    rerender(<Edit {...form} sharedBy={used} sharing={null} />);
     expect(screen.queryByText('Share this field')).toBeNull();
 });
 

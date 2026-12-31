@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { DialogButtons } from '@/components/dialog-buttons';
 import { Button } from '@/components/ui/button';
@@ -17,10 +17,12 @@ interface Props {
     action: string;
     method: 'post' | 'delete';
     variant?: ComponentProps<typeof Button>['variant'];
+    /** Hidden fields, to send with it. */
+    children?: ReactNode;
 }
 
 /** A button that sends something, after a confirmation. */
-export function ConfirmDialog({ button, label, title, description, action, method, variant }: Props) {
+export function ConfirmDialog({ button, label, title, description, action, method, variant, children }: Props) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -39,12 +41,20 @@ export function ConfirmDialog({ button, label, title, description, action, metho
                         focusContent();
                     }}
                 >
-                    {({ processing }) => (
-                        <DialogButtons>
-                            <Button type="submit" variant={variant} disabled={processing}>
-                                {button}
-                            </Button>
-                        </DialogButtons>
+                    {({ errors, processing }) => (
+                        <>
+                            {children}
+                            {Object.values(errors).map((error) => (
+                                <p key={error} role="alert" className="pb-4 text-sm text-destructive">
+                                    {error}
+                                </p>
+                            ))}
+                            <DialogButtons>
+                                <Button type="submit" variant={variant} disabled={processing}>
+                                    {button}
+                                </Button>
+                            </DialogButtons>
+                        </>
                     )}
                 </Form>
             </DialogContent>

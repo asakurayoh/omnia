@@ -24,7 +24,8 @@ afterEach(() => {
 });
 
 const page = '/family/shared-fields';
-const row = (id: string, name: string, types: string[] = []) => ({
+const used = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }));
+const row = (id: string, name: string, types = used()) => ({
     id,
     name,
     address: id,
@@ -43,7 +44,7 @@ test('without a shared field, the page explains what one is', () => {
 });
 
 test('the list has the types that use each field, and a deletion names them', async () => {
-    render(<Index fields={[row('l', 'Location', ['Books', 'Records']), row('s', 'Shelf')]} create={page} />);
+    render(<Index fields={[row('l', 'Location', used('Books', 'Records')), row('s', 'Shelf')]} create={page} />);
     const texts = screen.getAllByRole('cell').map((cell) => cell.textContent);
     expect([texts[2], texts[6]]).toEqual(['Books, Records', 'None']);
 
@@ -52,10 +53,29 @@ test('the list has the types that use each field, and a deletion names them', as
     expect(within(dialog).getByText(/lose this field: Books, Records\./)).toBeTruthy();
     const { form } = within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Delete' });
     expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual([`${page}/l`, 'delete']);
+    expect(new FormData(form!).getAll('types[]')).toEqual(['books', 'records']);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete Shelf' }));
     expect(screen.getByText('No item type uses this field. This cannot be undone.')).toBeTruthy();
+});
+
+test('two fields with the same name and address are told apart by their types', () => {
+    const twins = [row('l', 'Location', used('Books')), row('l', 'Location', used('Records'))];
+    render(<Index fields={twins.map((field, index) => ({ ...field, id: String(index) }))} create={page} />);
+
+    expect(screen.getByRole('button', { name: 'Delete Location (l, Books)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete Location (l, Records)' })).toBeTruthy();
+});
+
+test('a deletion that would reach another type says so, and stays open', async () => {
+    answers[`${page}/l`] = { types: 'Someone just added this field to Records.' };
+    render(<Index fields={[row('l', 'Location', used('Books'))]} create={page} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Location' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+
+    expect(dialog.getByRole('alert').textContent).toBe('Someone just added this field to Records.');
 });
 
 const text: FieldKind = { value: 'text', title: 'Text', help: '', longest: 255 };
@@ -69,7 +89,7 @@ test('the forms of a shared field never ask whether it is required', async () =>
 
     const settings = { maxLength: null, format: null, decimals: null, minimum: null, maximum: null, several: null };
     const field = { name: 'Location', address: 'location', help: null, ...settings };
-    render(<Edit field={field} sharedBy={['Books']} kinds={[text]} action={`${page}/l`} list={page} />);
+    render(<Edit field={field} sharedBy={used('Books')} kinds={[text]} action={`${page}/l`} list={page} />);
     expect(screen.queryByRole('checkbox', { name: 'Required' })).toBeNull();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Books']);
     expect(screen.queryByText(/specific to each item type/)).toBeNull();
@@ -85,10 +105,10 @@ test('a type adds one of the shared fields that it misses', async () => {
     answers[add.action] = { field: 'Same address.' };
     const signed = { ...row('s', 'Signed'), kind: 'Yes/no', canBeRequired: false };
     const settings = [{ label: 'Maximum length', value: '50' }];
-    const location = { ...row('l', 'Location'), settings, canBeRequired: true };
+    const location = { ...row('l', 'Location', used('Records')), settings, canBeRequired: true };
     render(<AddShared {...add} fields={[location, signed]} />);
 
-    expect(screen.getByText('l · Text · Maximum length: 50')).toBeTruthy();
+    expect(screen.getByText('l · Text · Maximum length: 50 · Records')).toBeTruthy();
     await userEvent.click(screen.getByRole('radio', { name: /^Location/ }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Required' }));
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Add the field' });

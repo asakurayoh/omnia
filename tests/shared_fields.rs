@@ -94,8 +94,28 @@ fn missing(space: &str, item_type: &ItemType) -> String {
     format!("/{space}/item-types/{}/shared-fields", item_type.id)
 }
 
-fn form<'a>(address: &'a str, others: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
-    [&[("name", "Location"), ("address", address), ("kind", "text")], others].concat()
+/// The types that a page names.
+fn named(types: &[&ItemType]) -> Value {
+    types
+        .iter()
+        .map(|item_type| json!({ "id": item_type.id, "name": item_type.plural_name }))
+        .collect()
+}
+
+/// The same types, as the form of the page sends them.
+fn known(types: &[&ItemType]) -> Vec<(String, String)> {
+    let sent = |item_type: &&ItemType| ("types[]".to_owned(), item_type.id.to_string());
+
+    types.iter().map(sent).collect()
+}
+
+fn form(address: &str, others: &[(&str, &str)], types: &[&ItemType]) -> Vec<(String, String)> {
+    let fields = [&[("name", "Location"), ("address", address), ("kind", "text")], others].concat();
+    let fields = fields
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value.to_owned()));
+
+    fields.chain(known(types)).collect()
 }
 
 async fn assert_toast(app: &Application, user: &User, response: TestResponse, page: &str, message: &str) {
@@ -168,17 +188,18 @@ async fn only_managers_and_visitors_open_the_pages(app: Application) -> laravel:
         .assert_redirect_to(list("family", &books));
     app.put(&page)
         .acting_as(&superadmin)
-        .form(form("place", &[]))
+        .form(form("place", &[], &[&books]))
         .await
         .assert_redirect_to("/family/shared-fields");
     assert_eq!(addresses(&family, &books).await?, ["name", "place"]);
     app.delete(&page)
         .acting_as(&superadmin)
+        .form(known(&[&books]))
         .await
         .assert_redirect_to("/family/shared-fields");
     app.post("/family/shared-fields")
         .acting_as(&superadmin)
-        .form(form("shelf", &[]))
+        .form(form("shelf", &[], &[]))
         .await
         .assert_redirect_to("/family/shared-fields");
     let name = places(&family, &books).await?.pop().unwrap().field_id;
@@ -281,7 +302,11 @@ async fn a_change_shows_in_every_type(app: Application) -> laravel::Result<()> {
     // From the shared fields, which don't touch "Required"...
     app.put(format!("/family/shared-fields/{location}"))
         .acting_as(&sam)
-        .form(form("place", &[("max_length", "50"), ("required", "1")]))
+        .form(form(
+            "place",
+            &[("max_length", "50"), ("required", "1")],
+            &[&books, &records],
+        ))
         .await
         .assert_redirect_to("/family/shared-fields");
     assert_eq!(
@@ -299,12 +324,12 @@ async fn a_change_shows_in_every_type(app: Application) -> laravel::Result<()> {
         .await
         .assert_inertia()
         .component("Spaces/Fields/Edit")
-        .equals("sharedBy", json!(["Books", "Records"]))
+        .equals("sharedBy", named(&[&books, &records]))
         .equals("sharing", Value::Null)
         .equals("field.required", true);
     app.put(&page)
         .acting_as(&sam)
-        .form(form("shelf", &[]))
+        .form(form("shelf", &[], &[&books, &records]))
         .await
         .assert_redirect_to(list("family", &books));
     assert_eq!(
@@ -320,7 +345,7 @@ async fn a_change_shows_in_every_type(app: Application) -> laravel::Result<()> {
         .await
         .assert_inertia()
         .component("Spaces/SharedFields/Edit")
-        .equals("sharedBy", json!(["Books", "Records"]));
+        .equals("sharedBy", named(&[&books, &records]));
     let name = places(&family, &books).await?.remove(0).field_id;
     app.get(format!("{}/{name}", list("family", &books)))
         .acting_as(&sam)
@@ -352,7 +377,7 @@ async fn an_address_taken_in_one_of_the_types_is_refused(app: Application) -> la
     )]);
     assert_eq!(addresses(&family, &records).await?, ["name", "location"]);
 
-    fields::change(&sam, &family, records.id, own, choices("shelf"), false)
+    fields::change(&sam, &family, records.id, own, choices("shelf"), false, &[])
         .await?
         .unwrap();
     add().await.assert_redirect_to(list("family", &records));
@@ -368,7 +393,7 @@ async fn an_address_taken_in_one_of_the_types_is_refused(app: Application) -> la
     ] {
         app.put(page)
             .acting_as(&sam)
-            .form(form("shelf", &[]))
+            .form(form("shelf", &[], &[&books, &records]))
             .await
             .assert_invalid_messages(&taken);
     }
@@ -380,12 +405,12 @@ async fn an_address_taken_in_one_of_the_types_is_refused(app: Application) -> la
     )];
     app.post(list("family", &records))
         .acting_as(&sam)
-        .form(form("location", &[]))
+        .form(form("location", &[], &[]))
         .await
         .assert_invalid_messages(&taken);
     app.put(format!("{}/{own}", list("family", &records)))
         .acting_as(&sam)
-        .form(form("location", &[]))
+        .form(form("location", &[], &[]))
         .await
         .assert_invalid_messages(&taken);
     assert_eq!(addresses(&family, &records).await?, ["name", "shelf", "location"]);
@@ -479,7 +504,7 @@ async fn a_field_removed_from_its_last_type_is_still_offered(app: Application) -
     shared_fields::share(&sam, &family, books.id, location).await?.unwrap();
     add_shared(&sam, &family, &records, location).await?;
 
-    for (item_type, left) in [(&books, json!(["Records"])), (&records, json!([]))] {
+    for (item_type, left) in [(&books, named(&[&records])), (&records, named(&[]))] {
         let page = list("family", item_type);
         let removed = app.delete(format!("{page}/{location}")).acting_as(&sam).await;
         assert_toast(&app, &sam, removed, &page, "The field was removed from this item type.").await;
@@ -490,6 +515,25 @@ async fn a_field_removed_from_its_last_type_is_still_offered(app: Application) -
             .component("Spaces/SharedFields/Index")
             .equals("fields.0.types", left);
     }
+
+    // Another manager still has it on their screen...
+    let page = list("family", &books);
+    for method in [Method::GET, Method::PUT, Method::DELETE] {
+        let gone = app
+            .request(method, format!("{page}/{location}"))
+            .acting_as(&sam)
+            .form(form("location", &[], &[]))
+            .await;
+        let message = "This item type no longer has this field. It may still be in the shared fields.";
+        assert_toast(&app, &sam, gone, &page, message).await;
+    }
+    // No type uses it, so any address is free...
+    shared_fields::change(&sam, &family, location, choices("name"), &[])
+        .await?
+        .unwrap();
+    shared_fields::change(&sam, &family, location, choices("location"), &[])
+        .await?
+        .unwrap();
 
     for item_type in [&books, &records] {
         app.get(missing("family", item_type))
@@ -502,6 +546,7 @@ async fn a_field_removed_from_its_last_type_is_still_offered(app: Application) -
     let deleted = app
         .delete(format!("/family/shared-fields/{location}"))
         .acting_as(&sam)
+        .form(known(&[&books, &records]))
         .await;
     assert_toast(&app, &sam, deleted, "/family/shared-fields", "The field was deleted.").await;
     for item_type in [&books, &records] {
@@ -511,7 +556,7 @@ async fn a_field_removed_from_its_last_type_is_still_offered(app: Application) -
         let gone = app
             .request(method, format!("/family/shared-fields/{location}"))
             .acting_as(&sam)
-            .form(form("location", &[]))
+            .form(form("location", &[], &[]))
             .await;
         assert_toast(
             &app,
@@ -547,12 +592,51 @@ async fn the_only_field_of_a_type_stays(app: Application) -> laravel::Result<()>
     let deleted = app
         .delete(format!("/family/shared-fields/{location}"))
         .acting_as(&sam)
+        .form(known(&[&books, &records, &kept]))
         .await;
     let message = "This field stays: it is the only one of Books, Records. An item type keeps at least one.";
     assert_toast(&app, &sam, deleted, "/family/shared-fields", message).await;
     assert_eq!(addresses(&family, &books).await?, ["location"]);
     // It isn't the only one there...
     fields::remove(&sam, &family, kept.id, location).await?.unwrap();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_never_reaches_a_type_that_the_page_did_not_name(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
+    let (family, sam, books, records) = space_with_types("family", Locale::En).await?;
+    let location = add_own(&sam, &family, &books, "location").await?;
+    // The pages were open before the field was shared, and added to another type...
+    shared_fields::share(&sam, &family, books.id, location).await?.unwrap();
+    add_shared(&sam, &family, &records, location).await?;
+
+    let own = format!("{}/{location}", list("family", &books));
+    let shared_page = format!("/family/shared-fields/{location}");
+    let message = [("types", "Someone just added this field to Records. Nothing was changed")];
+    for (method, page) in [
+        (Method::PUT, &own),
+        (Method::PUT, &shared_page),
+        (Method::DELETE, &shared_page),
+    ] {
+        app.request(method, page)
+            .acting_as(&sam)
+            .form(form("place", &[], &[&books]))
+            .await
+            .assert_invalid_messages(&message);
+    }
+    for item_type in [&books, &records] {
+        assert_eq!(addresses(&family, item_type).await?, ["name", "location"]);
+    }
+
+    // Now that the page names them all, or even one that no longer uses it...
+    fields::remove(&sam, &family, records.id, location).await?.unwrap();
+    app.put(&own)
+        .acting_as(&sam)
+        .form(form("place", &[], &[&books, &records]))
+        .await
+        .assert_redirect_to(list("family", &books));
 
     Ok(())
 }
@@ -582,6 +666,7 @@ async fn simultaneous_changes_keep_the_addresses_unique() -> laravel::Result<()>
         rebuild_database(&app).await;
         let (family, sam, books, records) = space_with_types("family", Locale::En).await?;
         let kim = User::factory().create().await?;
+        let in_books = [books.id];
 
         for round in 0..5 {
             let wanted = format!("wanted-{round}");
@@ -609,7 +694,7 @@ async fn simultaneous_changes_keep_the_addresses_unique() -> laravel::Result<()>
             add_shared(&sam, &family, &records, moving).await?;
             let taken = format!("taken-{round}");
             let (first, second) = task::try_join!(
-                fields::change(&sam, &family, records.id, moving, choices(&taken), false),
+                fields::change(&sam, &family, records.id, moving, choices(&taken), false, &in_books),
                 fields::add(&kim, &family, books.id, FieldKind::Year, choices(&taken), false),
             )?;
             assert_one_won(&first, &second);
@@ -662,6 +747,7 @@ async fn simultaneous_removals_leave_a_field() -> laravel::Result<()> {
         rebuild_database(&app).await;
         let (family, sam, books, records) = space_with_types("family", Locale::En).await?;
         let kim = User::factory().create().await?;
+        let (in_books, in_both) = ([books.id], [books.id, records.id]);
 
         for round in 0..5 {
             // Its deletion everywhere, while the other field of a type goes...
@@ -670,7 +756,7 @@ async fn simultaneous_removals_leave_a_field() -> laravel::Result<()> {
             add_shared(&sam, &family, &records, location).await?;
             let own = places(&family, &books).await?[0].field_id;
             let (deleted, removed) = task::try_join!(
-                shared_fields::delete(&sam, &family, location),
+                shared_fields::delete(&sam, &family, location, &in_both),
                 fields::remove(&kim, &family, books.id, own),
             )?;
             match (&deleted, &removed) {
@@ -678,7 +764,9 @@ async fn simultaneous_removals_leave_a_field() -> laravel::Result<()> {
                 (Err(Refused::Last(types)), Ok(_)) => {
                     assert_eq!(types, &["Books"]);
                     add_own(&sam, &family, &books, &format!("deleted-{round}")).await?;
-                    shared_fields::delete(&sam, &family, location).await?.unwrap();
+                    shared_fields::delete(&sam, &family, location, &[books.id, records.id])
+                        .await?
+                        .unwrap();
                 }
                 _ => panic!("{deleted:?}, {removed:?}"),
             }
@@ -691,7 +779,7 @@ async fn simultaneous_removals_leave_a_field() -> laravel::Result<()> {
             add_shared(&sam, &family, &books, other).await?;
             let (removed, deleted) = task::try_join!(
                 fields::remove(&sam, &family, books.id, own),
-                shared_fields::delete(&kim, &family, other),
+                shared_fields::delete(&kim, &family, other, &in_books),
             )?;
             assert!(
                 matches!(
@@ -731,7 +819,7 @@ async fn a_space_never_sees_the_shared_fields_of_another() -> laravel::Result<()
         for method in [Method::GET, Method::PUT, Method::DELETE] {
             app.request(method, format!("/club/shared-fields/{location}"))
                 .acting_as(&sam)
-                .form(form("stolen", &[]))
+                .form(form("stolen", &[], &[]))
                 .await
                 .assert_redirect_to("/club/shared-fields");
         }
@@ -765,18 +853,20 @@ async fn the_journal_tells_what_happened_to_a_shared_field(app: Application) -> 
     shared_fields::share(&sam, &family, books.id, location).await?.unwrap();
     add_shared(&sam, &family, &records, location).await?;
     // Saved without a change, it writes nothing...
-    shared_fields::change(&sam, &family, location, choices("location"))
+    shared_fields::change(&sam, &family, location, choices("location"), &[books.id, records.id])
         .await?
         .unwrap();
     let place = Choices {
         name: "location".to_owned(),
         ..choices("place")
     };
-    fields::change(&sam, &family, records.id, location, place, true)
+    fields::change(&sam, &family, records.id, location, place, true, &[books.id])
         .await?
         .unwrap();
     fields::remove(&sam, &family, books.id, location).await?.unwrap();
-    shared_fields::delete(&sam, &family, location).await?.unwrap();
+    shared_fields::delete(&sam, &family, location, &[books.id, records.id])
+        .await?
+        .unwrap();
     shared_fields::create(&sam, &family, FieldKind::Text, choices("shelf")).await?;
 
     let detail = |label: &str, value: &str| json!({ "label": label, "value": value });

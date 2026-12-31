@@ -124,11 +124,17 @@ pub async fn add(
     Ok(Ok(()))
 }
 
-/// Change everything but the kind, in every type that uses the field.
-pub async fn change(by: &User, space: &Space, id: Ulid, choices: Choices) -> laravel::Result<Result<(), Refused>> {
+/// Change everything but the kind, in every type that uses the field. `known` has those that the person was told about.
+pub async fn change(
+    by: &User,
+    space: &Space,
+    id: Ulid,
+    choices: Choices,
+    known: &[Ulid],
+) -> laravel::Result<Result<(), Refused>> {
     let changed = locked(space, async {
         match locate(id).await? {
-            Some(field) => fields::rewrite(field, choices).await,
+            Some(field) => fields::rewrite(field, choices, known).await,
             None => Ok(Err(Refused::Gone)),
         }
     })
@@ -152,12 +158,16 @@ pub(super) async fn record_change(by: &User, space: &Space, rewritten: &Rewritte
     journal::record(space, by, "shared_field.changed", details.into()).await;
 }
 
-/// Delete a shared field from every type that uses it, unless it is the only one of a type.
-pub async fn delete(by: &User, space: &Space, id: Ulid) -> laravel::Result<Result<(), Refused>> {
+/// Delete a shared field from every type that uses it, unless it is the only one of a type. `known` has the types that the
+/// person was told about.
+pub async fn delete(by: &User, space: &Space, id: Ulid, known: &[Ulid]) -> laravel::Result<Result<(), Refused>> {
     let deleted = locked(space, async {
         let Some(field) = locate(id).await? else {
             return Ok(Err(Refused::Gone));
         };
+        if let Some(also_in) = fields::also_in(&field, known) {
+            return Ok(Err(also_in));
+        }
         if let Some(last) = fields::last_of(&field, None) {
             return Ok(Err(last));
         }

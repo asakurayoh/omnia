@@ -73,6 +73,10 @@ pub enum Refused {
     TypeGone,
     /// There is no such field, or no longer.
     Gone,
+    /// The type has no such shared field, or no longer. Others may still use it.
+    NotHere,
+    /// These types use the field too, but the person who asked didn't know.
+    AlsoIn(Vec<String>),
     /// Another field has the address, in a type that uses this one.
     Taken { item_type: String, field: String },
     /// These types have no other field.
@@ -227,7 +231,8 @@ pub(super) async fn put_last(type_id: Ulid, id: Ulid, required: bool) -> laravel
     .map(drop)
 }
 
-/// Change everything but the kind. All of it but `required` changes in every type that uses the field.
+/// Change everything but the kind. All of it but `required` changes in every type that uses the field: `known` has those
+/// that the person was told about, besides this one.
 pub async fn change(
     by: &User,
     space: &Space,
@@ -235,6 +240,7 @@ pub async fn change(
     id: Ulid,
     choices: Choices,
     required: bool,
+    known: &[Ulid],
 ) -> laravel::Result<Result<(), Refused>> {
     let changed = locked(space, async {
         let Found {
@@ -247,7 +253,7 @@ pub async fn change(
         };
         let required = required && field.kind.can_be_required();
         let is_shared = field.is_shared();
-        let rewritten = match rewrite(field, choices).await? {
+        let rewritten = match rewrite(field, choices, &[known, &[type_id]].concat()).await? {
             Ok(rewritten) => rewritten,
             Err(refused) => return Ok(Err(refused)),
         };
@@ -285,8 +291,15 @@ pub(super) struct Rewritten {
     pub details: Map<String, Value>,
 }
 
-/// Change a field in every type that uses it, inside `locked`. Load it with `with_types`.
-pub(super) async fn rewrite(mut field: Field, choices: Choices) -> laravel::Result<Result<Rewritten, Refused>> {
+/// Change a field in every type that uses it, inside `locked`, if they are all `known`. Load it with `with_types`.
+pub(super) async fn rewrite(
+    mut field: Field,
+    choices: Choices,
+    known: &[Ulid],
+) -> laravel::Result<Result<Rewritten, Refused>> {
+    if let Some(also_in) = also_in(&field, known) {
+        return Ok(Err(also_in));
+    }
     let choices = choices.for_kind(field.kind);
     let types: Vec<Ulid> = field.places.iter().map(|place| place.item_type_id).collect();
     if let Some(taken) = taken(&choices.address, &types, Some(field.id)).await? {
@@ -361,6 +374,15 @@ pub async fn remove(by: &User, space: &Space, type_id: Ulid, id: Ulid) -> larave
     Ok(Ok(field))
 }
 
+/// The refusal to touch types that the person wasn't told about: another manager just added the field to them. Load the
+/// field with `with_types`, inside `locked`.
+pub(super) fn also_in(field: &Field, known: &[Ulid]) -> Option<Refused> {
+    let mut types = types_of(field);
+    types.retain(|item_type| !known.contains(&item_type.id));
+
+    (!types.is_empty()).then(|| Refused::AlsoIn(names(&types)))
+}
+
 /// The refusal to take a field away from the types where it is the only one: all those that use it, or a single one.
 /// Load the field with `with_types`, inside `locked`.
 pub(super) fn last_of(field: &Field, type_id: Option<Ulid>) -> Option<Refused> {
@@ -429,13 +451,17 @@ pub(super) async fn locate(type_id: Ulid, id: Ulid) -> laravel::Result<Result<Fo
     let Some(field) = with_types().find(id).await? else {
         return Ok(Err(Refused::Gone));
     };
-    let place = field.places.iter().find(|place| place.item_type_id == type_id).cloned();
+    let Some(place) = field.places.iter().find(|place| place.item_type_id == type_id).cloned() else {
+        return Ok(Err(if field.is_shared() {
+            Refused::NotHere
+        } else {
+            Refused::Gone
+        }));
+    };
 
-    Ok(place
-        .map(|place| Found {
-            item_type,
-            place,
-            field,
-        })
-        .ok_or(Refused::Gone))
+    Ok(Ok(Found {
+        item_type,
+        place,
+        field,
+    }))
 }

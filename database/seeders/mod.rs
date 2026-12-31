@@ -243,15 +243,13 @@ async fn share_location(space: &Space, manager: &User, type_id: Ulid) -> laravel
         .await?
         .map_err(refused)?;
     let places = fields::all(space, type_id).await?.map(|(_, places)| places);
-    let last = places.and_then(|places| places.last().map(|place| place.field_id));
+    let id = places
+        .and_then(|places| places.last().map(|place| place.field_id))
+        .ok_or_else(|| laravel::Error::msg("`emplacement` can't be found"))?;
 
-    if let Some(id) = last {
-        shared_fields::share(manager, space, type_id, id)
-            .await?
-            .map_err(refused)?;
-    }
-
-    Ok(())
+    shared_fields::share(manager, space, type_id, id)
+        .await?
+        .map_err(refused)
 }
 
 /// Add the shared field to another type, where it is optional.

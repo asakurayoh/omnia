@@ -120,6 +120,9 @@ pub struct FieldForm {
     maximum: Option<String>,
     #[serde(default)]
     several: bool,
+    /// The types that the form of a shared field names.
+    #[serde(default)]
+    pub types: Vec<Ulid>,
 }
 
 impl FieldForm {
@@ -282,7 +285,7 @@ pub async fn edit(space: Current<Space>, Params(params): Params<FieldParams>) ->
         props! {
             itemType => &item_type.plural_name,
             field => choices,
-            sharedBy => field.is_shared().then(|| type_names(&field)),
+            sharedBy => field.is_shared().then(|| types_using(&field)),
             kinds => [field_kinds::describe(field.kind)],
             sharing => (!field.is_shared()).then(|| FIELD_SHARING.of_field(&space, item_type.id, field.id)),
             action => FIELD.of_field(&space, item_type.id, field.id),
@@ -310,11 +313,11 @@ pub fn for_form(field: &Field) -> Value {
     })
 }
 
-/// The names of the types that use a field, in their order.
-pub fn type_names(field: &Field) -> Vec<&str> {
+/// The types that use a field, in their order, for a page to name them.
+pub fn types_using(field: &Field) -> Vec<Value> {
     fields::types_of(field)
         .into_iter()
-        .map(|item_type| item_type.plural_name.as_str())
+        .map(|item_type| json!({ "id": item_type.id, "name": item_type.plural_name }))
         .collect()
 }
 
@@ -325,7 +328,17 @@ pub async fn update(
     Valid(form): Valid<FieldForm>,
 ) -> laravel::Result<Redirect> {
     let required = form.required;
-    let changed = fields::change(&user, &space, params.r#type, params.field, form.into(), required).await?;
+    let known = form.types.clone();
+    let changed = fields::change(
+        &user,
+        &space,
+        params.r#type,
+        params.field,
+        form.into(),
+        required,
+        &known,
+    )
+    .await?;
 
     done(&space, params.r#type, changed, lang::get!("The field was changed."))
 }
@@ -357,11 +370,20 @@ pub fn done(space: &Space, type_id: Ulid, result: Result<(), Refused>, message: 
     Ok(Redirect::to(FIELDS.in_space_with(space, type_id)))
 }
 
-/// What to tell people about a refusal. A taken address goes under its control instead.
+/// What to tell people about a refusal. One that they can settle on the page keeps them there, as an error.
 pub fn explain(refused: Refused) -> laravel::Result<String> {
     Ok(match refused {
         Refused::TypeGone => lang::get!("This item type no longer exists."),
         Refused::Gone => lang::get!("This field no longer exists."),
+        Refused::NotHere => {
+            lang::get!("This item type no longer has this field. It may still be in the shared fields.")
+        }
+        Refused::AlsoIn(types) => {
+            invalid!(types => lang::get!(
+                "Someone just added this field to :types. Nothing was changed: check, then confirm again.",
+                types = types.join(", ")
+            ));
+        }
         Refused::Already => lang::get!("This item type already has this field."),
         Refused::Last(types) => lang::get!(
             "This field stays: it is the only one of :types. An item type keeps at least one.",

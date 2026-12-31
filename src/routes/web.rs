@@ -19,7 +19,7 @@ use crate::http::handlers::item_types::{ItemTypeForm, ItemTypeParams};
 use crate::http::handlers::member_requests::NewRequest;
 use crate::http::handlers::members::{MemberParams, NewRole};
 use crate::http::handlers::missing_shared_fields::SharedFieldChoice;
-use crate::http::handlers::shared_fields::SharedFieldParams;
+use crate::http::handlers::shared_fields::{NamedTypes, SharedFieldParams};
 use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
 use crate::http::handlers::space_language::LanguageForm;
 use crate::http::handlers::space_settings::SettingsForm;
@@ -359,9 +359,10 @@ fn management(route: &mut Router) {
     route.delete(SHARED_FIELD.en, shared_fields::destroy);
     route.delete(
         SHARED_FIELD.fr,
-        async |user: Authenticated<User>, space: Current<Space>, params: Params<SharedFieldParams>| {
-            shared_fields::destroy(user, space, params).await
-        },
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<SharedFieldParams>,
+               named: Valid<NamedTypes>| { shared_fields::destroy(user, space, params, named).await },
     );
 
     route.get(MEMBERS.en, members::index);

@@ -3,7 +3,8 @@
 Each space collects something different: books, records, figurines. Its managers describe each of these as an item type.
 
 This page explains what an item type holds, how managers create, change, order and delete the types and their fields, how
-they share a field between types, and how the code stores all this. Spaces don't hold items yet: the form to fill one in will come from the fields, in their order.
+they share a field between types, and how the code stores all this. Spaces don't hold items yet: the form to fill one in
+will come from the fields, in their order.
 
 ## What a type holds
 
@@ -64,12 +65,14 @@ An empty maximum length means the most that the kind allows, and the one of an I
 above the maximum, and neither can have more decimals than the field. A space in French writes them with a comma, but a
 point works too. A space in English refuses the comma, which could separate thousands.
 
-- **Add:** choose **New field**, or **Shared field** for [one that exists](#share-a-field-between-types). The address follows the name until someone changes it. The form shows only the settings of the kind. The new
-  field goes at the end.
+- **Add:** choose **New field**, or **Shared field** for [one that exists](#share-a-field-between-types). The address of
+  a new one follows the name until someone changes it. The form shows only the settings of the kind. The new field goes
+  at the end.
 - **Change:** everything but the kind. The form warns that an old address doesn't redirect, and that existing items
   don't change: each one is checked the next time it is saved.
 - **Order:** as for the types.
-- **Delete:** after a confirmation. The last field of a type can't be deleted, even the one that came with it.
+- **Delete:** after a confirmation. A shared field has [**Remove**](#share-a-field-between-types) instead. The last field
+  of a type can't be deleted, even the one that came with it.
 - **When someone else just deleted the field:** changing, deleting or opening it leads back to the list of the fields, with
   a message.
 
@@ -78,8 +81,9 @@ not a change of order.
 
 ## Share a field between types
 
-A field belongs to a single type, unless a manager shares it. A shared field, like "Location", is defined once and used by
-the types that they choose. It never goes back to a single type.
+A field belongs to a single type, unless it is shared: a manager shares a field of a type, or creates a shared one. A
+shared field, like "Location", is defined once and used by the types that managers choose. It never goes back to a single
+type.
 
 | The same in every type | Specific to each type |
 | --- | --- |
@@ -89,22 +93,25 @@ In the list of the fields of a type, a badge marks the shared ones, with the num
 manager can:
 
 - **Share** a field of the type: open it with **Change**, then press **Share**, below the form, and confirm. It keeps its
-  place and its values.
-- **Add** a shared field: **Add a field**, then **Shared field**, lists those that the type doesn't have. The field goes at
-  the end.
+  place.
+- **Add** a shared field: **Add a field**, then **Shared field**, lists those that the type doesn't have. The field goes
+  at the end.
 - **Change** a shared field: the form names the types where the change shows. Only "Required" stays in this type.
-- **Remove** a shared field from the type, after a confirmation. It stays in the others, and can be added again, even when
-  no type uses it any more.
+- **Remove** a shared field from the type, after a confirmation. It stays in the others, and can be added again, even
+  when no type uses it any more.
 
 **Shared fields**, under **Item types** in the menu, lists them by name, with the types that use each. Managers create,
-change and delete them there. The confirmation of a deletion names the types that lose the field.
+change and delete them there. The confirmation of a deletion names the types that lose the field. If someone else just
+deleted one, opening, changing or deleting it leads back to this list, with a message.
 
 Omnia refuses:
 
-- an address that another field has in one of the types that use the shared field, whether it is changed or added to a type.
-  The message names the type and the field in the way. Two shared fields can have the same address, as long as no type uses
-  both.
+- an address that another field already has in one of the types concerned, when a manager changes the address of a shared
+  field or adds the field to a type. The message names the type and the field in the way. Two shared fields can have the
+  same address, as long as no type uses both.
 - to remove or delete the only field of a type. The message names the types.
+- to change or delete a shared field when someone just added it to a type that the page didn't name. The page then names
+  it, and the manager can confirm again.
 
 The [journal](spaces.md#read-the-journal) records when a field is shared, and when a shared one is created, added to a
 type, changed, removed from a type or deleted. A change of "Required" is recorded as a change of the field in its type.
@@ -118,18 +125,18 @@ type, changed, removed from a type or deleted. A change of "Required" is recorde
 | `field_places` | The place of a field in a type: its `position` and whether it is required |
 
 The order and "required" belong to the place, not to the field: a shared field has a place in each type that uses it.
-Deleting a type deletes its places and the fields that belong to it, through the foreign keys. A shared field has no type,
-so it stays.
+Deleting a type deletes its places and the fields that belong to it, through the foreign keys. A shared field has no
+type, so it stays.
 
 Write these tables only through [`src/actions/item_types.rs`](../src/actions/item_types.rs) and its `fields` and
-`shared_fields` modules. They
-make each change wait for the previous one in the space: two types, or two fields of a type, never get the same place, two
-orders saved at the same time never mix, and two deletions at the same time never leave a type without a field. The page
-sends the whole order. A row that it didn't know goes last, and one that is gone is ignored.
+`shared_fields` modules. They make each change wait for the previous one in the space: two types, or two fields of a
+type, never get the same place, two orders saved at the same time never mix, and two deletions at the same time never
+leave a type without a field. The page sends the whole order. A row that it didn't know goes last, and one that is gone
+is ignored.
 
 The database refuses the same address twice among the fields that belong to a type, but it can't see the shared ones. So
-`fields::taken` checks every address, inside the same lock. The values of an item will refer to the ID of the field, never
-to its name or address.
+`fields::taken` checks every address, inside the same lock. The values of an item will refer to the ID of the field,
+never to its name or address.
 
 ## Add a kind of field
 
@@ -144,8 +151,8 @@ A new setting also needs:
 - a column, in a migration and in `Settings`
 - its value in `settings()`, in `src/actions/item_types/fields.rs`, and its label in `src/support/journal.rs`, for the
   journal and the list of the fields
-- in `src/http/handlers/fields.rs`, its place in `FieldForm`, its rule, and its value in `for_form`: without the last one,
-  the form would empty it at the next change
+- in `src/http/handlers/fields.rs`, its place in `FieldForm`, its rule, and its value in `for_form`: without the last
+  one, the form would empty it at the next change
 - in `resources/js/components/field-form.tsx`, its control in `KindSettings`, and its name in `SETTINGS`: otherwise its
   error stays when someone chooses another kind
 

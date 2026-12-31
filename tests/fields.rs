@@ -603,8 +603,24 @@ async fn simultaneous_saves_never_share_an_address_or_a_place() -> laravel::Resu
         assert_eq!(positions, (1..=16).collect::<Vec<_>>());
 
         let (first, second) = task::try_join!(
-            fields::change(&sam, &family, books.id, saved[1].field_id, choices("wanted"), false),
-            fields::change(&kim, &family, books.id, saved[2].field_id, choices("wanted"), false),
+            fields::change(
+                &sam,
+                &family,
+                books.id,
+                saved[1].field_id,
+                choices("wanted"),
+                false,
+                &[]
+            ),
+            fields::change(
+                &kim,
+                &family,
+                books.id,
+                saved[2].field_id,
+                choices("wanted"),
+                false,
+                &[]
+            ),
         )?;
         assert!(
             matches!(
@@ -762,7 +778,7 @@ async fn the_journal_tells_what_happened_to_a_field(app: Application) -> laravel
         .unwrap();
     let id = places(&family, &livres).await?.pop().unwrap().field_id;
     // Saved without a change, it writes nothing...
-    fields::change(&sam, &family, livres.id, id, price.clone(), true)
+    fields::change(&sam, &family, livres.id, id, price.clone(), true, &[])
         .await?
         .unwrap();
     let changed = Choices {
@@ -773,7 +789,7 @@ async fn the_journal_tells_what_happened_to_a_field(app: Application) -> laravel
         },
         ..price
     };
-    fields::change(&sam, &family, livres.id, id, changed, false)
+    fields::change(&sam, &family, livres.id, id, changed, false, &[])
         .await?
         .unwrap();
     fields::remove(&sam, &family, livres.id, id).await?.unwrap();

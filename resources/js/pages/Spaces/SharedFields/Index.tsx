@@ -3,7 +3,15 @@ import { PlusIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { DeleteDialog } from '@/components/delete-dialog';
-import { FieldKindCell, fieldLabel, FieldName, type ListedField } from '@/components/field-cells';
+import {
+    FieldKindCell,
+    fieldLabel,
+    FieldName,
+    type ListedField,
+    NamedTypes,
+    typeNames,
+    type UsedBy,
+} from '@/components/field-cells';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Actions, Table } from '@/components/ui/table';
@@ -11,8 +19,7 @@ import { useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
 
 interface SharedField extends ListedField {
-    /** The names of the types that use it. */
-    types: string[];
+    types: UsedBy[];
     link: string;
 }
 
@@ -65,7 +72,7 @@ export default function Index({ fields, create }: Props) {
                         cells: [
                             <FieldName field={field} />,
                             <FieldKindCell field={field} />,
-                            field.types.length > 0 ? field.types.join(', ') : t('None'),
+                            field.types.length > 0 ? typeNames(field.types) : t('None'),
                             <Actions>
                                 <Button asChild variant="outline">
                                     <Link href={field.link} aria-label={t('Change :name', { name })}>
@@ -77,12 +84,14 @@ export default function Index({ fields, create }: Props) {
                                     description={
                                         field.types.length > 0
                                             ? t('These item types lose this field: :types. This cannot be undone.', {
-                                                  types: field.types.join(', '),
+                                                  types: typeNames(field.types),
                                               })
                                             : t('No item type uses this field. This cannot be undone.')
                                     }
                                     action={field.link}
-                                />
+                                >
+                                    <NamedTypes types={field.types} />
+                                </DeleteDialog>
                             </Actions>,
                         ],
                     };

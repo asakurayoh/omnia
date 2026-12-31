@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AddressField } from '@/components/address-field';
 import { Choice } from '@/components/choice';
+import { NamedTypes, type UsedBy } from '@/components/field-cells';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
@@ -40,8 +41,8 @@ export interface TypeField extends Settings {
 export interface FieldFormProps {
     /** The field to change, or nothing for a new one. */
     field?: TypeField;
-    /** The names of the types that use a shared field, or nothing for a field that belongs to a type. */
-    sharedBy?: readonly string[] | null;
+    /** The types that use a shared field, or nothing for a field that belongs to a type. */
+    sharedBy?: readonly UsedBy[] | null;
     /** Whether the form opens from a type, which chooses whether the field is required. */
     inType?: boolean;
     /** The kinds to choose from. A field that exists has only its own. */
@@ -66,7 +67,7 @@ export function FieldForm({ field, sharedBy, inType = true, kinds, action, list 
         <Form action={action} method={field ? 'put' : 'post'}>
             {({ errors, processing, clearErrors }) => (
                 <div className="flex flex-col gap-5">
-                    {sharedBy && <SharedBy types={sharedBy} inType={inType} />}
+                    {sharedBy && <SharedBy types={sharedBy} inType={inType} error={errors.types} />}
                     <Field label={t('Name')} error={errors.name}>
                         {(control) => (
                             <Input
@@ -140,7 +141,7 @@ export function FieldForm({ field, sharedBy, inType = true, kinds, action, list 
 }
 
 /** Which types a change reaches. */
-function SharedBy({ types, inType }: { types: readonly string[]; inType: boolean }) {
+function SharedBy({ types, inType, error }: { types: readonly UsedBy[]; inType: boolean; error?: string }) {
     const t = useTranslate();
 
     return (
@@ -149,9 +150,8 @@ function SharedBy({ types, inType }: { types: readonly string[]; inType: boolean
                 <>
                     <p>{t('This field is shared. Your changes apply to every item type that uses it:')}</p>
                     <ul className="list-disc pl-5 font-semibold">
-                        {/* Two types can have the same name. */}
-                        {types.map((name, index) => (
-                            <li key={index}>{name}</li>
+                        {types.map(({ id, name }) => (
+                            <li key={id}>{name}</li>
                         ))}
                     </ul>
                 </>
@@ -159,6 +159,12 @@ function SharedBy({ types, inType }: { types: readonly string[]; inType: boolean
                 <p>{t('No item type uses this field.')}</p>
             )}
             {inType && <p>{t('Only its place and “Required” are specific to each item type.')}</p>}
+            {error && (
+                <p role="alert" className="text-destructive">
+                    {error}
+                </p>
+            )}
+            <NamedTypes types={types} />
         </div>
     );
 }

@@ -10,7 +10,7 @@ use tenancy::prelude::*;
 
 use crate::actions::item_types::fields::Refused;
 use crate::actions::item_types::shared_fields;
-use crate::http::handlers::fields::{FieldForm, explain, for_form, for_list, type_names};
+use crate::http::handlers::fields::{FieldForm, explain, for_form, for_list, types_using};
 use crate::models::{Space, User};
 use crate::support::addresses::{NEW_SHARED_FIELD, SHARED_FIELD, SHARED_FIELDS};
 use crate::support::field_kinds;
@@ -26,7 +26,7 @@ pub async fn index(space: Current<Space>) -> laravel::Result<Page> {
                 .iter()
                 .map(|field| {
                     let mut row = for_list(field);
-                    row["types"] = json!(type_names(field));
+                    row["types"] = json!(types_using(field));
                     row["link"] = json!(SHARED_FIELD.in_space_with(&space, field.id));
                     row
                 })
@@ -74,7 +74,7 @@ pub async fn edit(space: Current<Space>, Params(params): Params<SharedFieldParam
         "Spaces/SharedFields/Edit",
         props! {
             field => for_form(&field),
-            sharedBy => type_names(&field),
+            sharedBy => types_using(&field),
             kinds => [field_kinds::describe(field.kind)],
             action => SHARED_FIELD.in_space_with(&space, field.id),
             list => SHARED_FIELDS.in_space(&space),
@@ -90,17 +90,27 @@ pub async fn update(
     Params(params): Params<SharedFieldParams>,
     Valid(form): Valid<FieldForm>,
 ) -> laravel::Result<Redirect> {
-    let changed = shared_fields::change(&user, &space, params.field, form.into()).await?;
+    let known = form.types.clone();
+    let changed = shared_fields::change(&user, &space, params.field, form.into(), &known).await?;
 
     done(&space, changed, lang::get!("The field was changed."))
+}
+
+/// The types that the confirmation names.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NamedTypes {
+    #[serde(default)]
+    types: Vec<Ulid>,
 }
 
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     space: Current<Space>,
     Params(params): Params<SharedFieldParams>,
+    Valid(named): Valid<NamedTypes>,
 ) -> laravel::Result<Redirect> {
-    let deleted = shared_fields::delete(&user, &space, params.field).await?;
+    let deleted = shared_fields::delete(&user, &space, params.field, &named.types).await?;
 
     done(&space, deleted, lang::get!("The field was deleted."))
 }

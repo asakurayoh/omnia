@@ -12,7 +12,7 @@ use tenancy::prelude::*;
 
 use crate::actions::item_types::fields::Refused;
 use crate::actions::item_types::shared_fields;
-use crate::http::handlers::fields::{done, for_list};
+use crate::http::handlers::fields::{done, for_list, types_using};
 use crate::http::handlers::item_types::{ItemTypeParams, gone as type_gone};
 use crate::models::{Space, User};
 use crate::support::addresses::{FIELDS, MISSING_SHARED_FIELDS, SHARED_FIELDS};
@@ -31,6 +31,7 @@ pub async fn index(space: Current<Space>, Params(params): Params<ItemTypeParams>
                 .iter()
                 .map(|field| {
                     let mut choice = for_list(field);
+                    choice["types"] = json!(types_using(field));
                     choice["canBeRequired"] = json!(field.kind.can_be_required());
                     choice
                 })

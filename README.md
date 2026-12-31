@@ -40,8 +40,8 @@ You then sign in with a code sent by email, which `ddev mailpit` shows.
   manage superadmins
 - [Spaces](docs/spaces.md): who can open a space, how to invite people and remove a manager, change the settings and read
   the journal, how to manage and visit the spaces, and how their data stays apart
-- [Item types](docs/item-types.md): how managers describe what a space collects and the fields to fill in, how types share a
-  field, how all this is stored, and how to add an icon or a kind of field
+- [Item types](docs/item-types.md): how managers describe what a space collects and the fields to fill in, how types
+  share a field, how all this is stored, and how to add an icon or a kind of field
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails
 
