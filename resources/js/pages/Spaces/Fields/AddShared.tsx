@@ -34,7 +34,7 @@ export default function AddShared({ itemType, fields, action, list, sharedFields
             address,
             kind,
             ...settings.map(({ label, value }) => t(':label: :value', { label, value })),
-            ...(types.length > 0 ? [typeNames(types)] : []),
+            ...(types.length > 0 ? [t(':label: :value', { label: t('Item types'), value: typeNames(types) })] : []),
         ].join(' · ');
 
     return (

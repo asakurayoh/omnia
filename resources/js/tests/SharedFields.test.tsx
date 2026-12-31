@@ -64,8 +64,8 @@ test('two fields with the same name and address are told apart by their types', 
     const twins = [row('l', 'Location', used('Books')), row('l', 'Location', used('Records'))];
     render(<Index fields={twins.map((field, index) => ({ ...field, id: String(index) }))} create={page} />);
 
-    expect(screen.getByRole('button', { name: 'Delete Location (l, Books)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Delete Location (l, Records)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete Location (l, Text, Books)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete Location (l, Text, Records)' })).toBeTruthy();
 });
 
 test('a deletion that would reach another type says so, and stays open', async () => {
@@ -108,7 +108,7 @@ test('a type adds one of the shared fields that it misses', async () => {
     const location = { ...row('l', 'Location', used('Records')), settings, canBeRequired: true };
     render(<AddShared {...add} fields={[location, signed]} />);
 
-    expect(screen.getByText('l · Text · Maximum length: 50 · Records')).toBeTruthy();
+    expect(screen.getByText('l · Text · Maximum length: 50 · Item types: Records')).toBeTruthy();
     await userEvent.click(screen.getByRole('radio', { name: /^Location/ }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Required' }));
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Add the field' });

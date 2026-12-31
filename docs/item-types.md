@@ -2,9 +2,9 @@
 
 Each space collects something different: books, records, figurines. Its managers describe each of these as an item type.
 
-This page explains what an item type holds, how managers create, change, order and delete the types and their fields, how
-they share a field between types, and how the code stores all this. Spaces don't hold items yet: the form to fill one in
-will come from the fields, in their order.
+This page explains what an item type holds, how managers create, change, order and delete the types and their fields,
+how they share a field between types, and how the code stores all this. Spaces don't hold items yet: the form to fill
+one in will come from the fields, in their order.
 
 ## What a type holds
 
@@ -71,10 +71,10 @@ point works too. A space in English refuses the comma, which could separate thou
 - **Change:** everything but the kind. The form warns that an old address doesn't redirect, and that existing items
   don't change: each one is checked the next time it is saved.
 - **Order:** as for the types.
-- **Delete:** after a confirmation. A shared field has [**Remove**](#share-a-field-between-types) instead. The last field
-  of a type can't be deleted, even the one that came with it.
-- **When someone else just deleted the field:** changing, deleting or opening it leads back to the list of the fields, with
-  a message.
+- **Delete:** after a confirmation. A shared field has [**Remove**](#share-a-field-between-types) instead. The last
+  field of a type can't be deleted, even the one that came with it.
+- **When someone else just deleted the field, or removed it from the type:** changing, deleting or opening it leads back
+  to the list of the fields, with a message.
 
 The [journal](spaces.md#read-the-journal) records when a field is added, changed or deleted, with the name of its type, but
 not a change of order.
@@ -82,18 +82,18 @@ not a change of order.
 ## Share a field between types
 
 A field belongs to a single type, unless it is shared: a manager shares a field of a type, or creates a shared one. A
-shared field, like "Location", is defined once and used by the types that managers choose. It never goes back to a single
-type.
+shared field, like "Location", is defined once and used by the types that managers choose. It never goes back to a
+single type.
 
 | The same in every type | Specific to each type |
 | --- | --- |
 | Name, address, kind, help text and settings | Its place in the order, and whether it is required |
 
-In the list of the fields of a type, a badge marks the shared ones, with the number of types that use each. From there, a
-manager can:
+In the list of the fields of a type, a badge marks the shared ones, with the number of types that use each. From there,
+a manager can:
 
-- **Share** a field of the type: open it with **Change**, then press **Share**, below the form, and confirm. It keeps its
-  place.
+- **Share** a field of the type: open it with **Change**, then press **Share**, below the form, and confirm. It keeps
+  its place.
 - **Add** a shared field: **Add a field**, then **Shared field**, lists those that the type doesn't have. The field goes
   at the end.
 - **Change** a shared field: the form names the types where the change shows. Only "Required" stays in this type.
@@ -106,12 +106,12 @@ deleted one, opening, changing or deleting it leads back to this list, with a me
 
 Omnia refuses:
 
-- an address that another field already has in one of the types concerned, when a manager changes the address of a shared
-  field or adds the field to a type. The message names the type and the field in the way. Two shared fields can have the
-  same address, as long as no type uses both.
+- an address that another field already has in one of the types concerned, when a manager changes the address of a
+  shared field or adds the field to a type. The message names the type and the field in the way. Two shared fields can
+  have the same address, as long as no type uses both.
 - to remove or delete the only field of a type. The message names the types.
 - to change or delete a shared field when someone just added it to a type that the page didn't name. The page then names
-  it, and the manager can confirm again.
+  that type, and the manager can confirm again.
 
 The [journal](spaces.md#read-the-journal) records when a field is shared, and when a shared one is created, added to a
 type, changed, removed from a type or deleted. A change of "Required" is recorded as a change of the field in its type.

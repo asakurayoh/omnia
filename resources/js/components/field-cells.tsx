@@ -32,16 +32,16 @@ export interface ListedField {
 
 /**
  * What tells a field from the others: its name, with its address when several have the same name. Two shared fields can
- * even have the same address, so the types that use them come next.
+ * even have the same address, so their kind and the types that use them come next.
  */
-export function fieldLabel({ name, address, types = [] }: ListedField, fields: readonly ListedField[]) {
+export function fieldLabel({ name, address, kind, types = [] }: ListedField, fields: readonly ListedField[]) {
     const sameName = fields.filter((field) => field.name === name);
     if (sameName.length < 2) return name;
 
     const sameAddress = sameName.filter((field) => field.address === address);
-    const details = sameAddress.length > 1 && types.length > 0 ? `${address}, ${typeNames(types)}` : address;
+    const details = sameAddress.length > 1 ? [address, kind, ...types.map((itemType) => itemType.name)] : [address];
 
-    return `${name} (${details})`;
+    return `${name} (${details.join(', ')})`;
 }
 
 /** The name of a field, with its address below, then anything else. */
