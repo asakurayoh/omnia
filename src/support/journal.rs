@@ -4,8 +4,23 @@ use laravel::lang;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::support::icons;
+
 /// The order of the details. The others come after.
-const FIELDS: [&str; 8] = ["name", "email", "role", "change", "after", "address", "language", "end"];
+const FIELDS: [&str; 12] = [
+    "name",
+    "singular_name",
+    "email",
+    "role",
+    "change",
+    "after",
+    "address",
+    "type_address",
+    "gender",
+    "icon",
+    "language",
+    "end",
+];
 
 /// What an action is called, or `None` for one that has no title here: the page then shows its code.
 pub fn title(action: &str) -> Option<String> {
@@ -30,6 +45,9 @@ pub fn title(action: &str) -> Option<String> {
         "manager_request.approved" => lang::get!("Request accepted by an administrator of the site"),
         "manager_request.rejected" => lang::get!("Request refused by an administrator of the site"),
         "manager_request.ended" => lang::get!("Request about a manager ended"),
+        "item_type.created" => lang::get!("Item type created"),
+        "item_type.changed" => lang::get!("Item type changed"),
+        "item_type.deleted" => lang::get!("Item type deleted"),
         "visit.started" => lang::get!("Visit of an administrator of the site started"),
         "visit.ended" => lang::get!("Visit of an administrator of the site ended"),
         _ => return None,
@@ -63,11 +81,14 @@ pub fn details(details: &Value) -> Vec<Detail> {
 fn label(field: &str) -> String {
     match field {
         "name" => lang::get!("Name"),
+        "singular_name" => lang::get!("Singular name"),
         "email" => lang::get!("Email"),
         "role" => lang::get!("Role"),
         "change" => lang::get!("Change requested"),
         "after" => lang::get!("Decided after"),
-        "address" => lang::get!("Address"),
+        "address" | "type_address" => lang::get!("Address"),
+        "gender" => lang::get!("Grammatical gender"),
+        "icon" => lang::get!("Icon"),
         "language" => lang::get!("Language"),
         "end" => lang::get!("Reason"),
         _ => field.to_owned(),
@@ -81,7 +102,8 @@ fn text(field: &str, value: &Value) -> String {
 
     match (field, value) {
         (_, Value::Null) => "—".to_owned(),
-        ("role" | "change" | "after" | "language" | "end", Value::String(code)) => choice(code),
+        ("role" | "change" | "after" | "gender" | "language" | "end", Value::String(code)) => choice(code),
+        ("icon", Value::String(name)) => icons::title(name).unwrap_or_else(|| name.clone()),
         ("address", Value::String(address)) => format!("/{address}"),
         (_, Value::String(text)) => text.clone(),
         _ => value.to_string(),
@@ -100,6 +122,8 @@ fn choice(code: &str) -> String {
         "hour" => lang::get!("The hour passed"),
         "right" => lang::get!("They are no longer an administrator of the site"),
         "membership" => lang::get!("They are a member of the space"),
+        "masculine" => lang::get!("Masculine"),
+        "feminine" => lang::get!("Feminine"),
         "fr" => lang::get!("French"),
         "en" => lang::get!("English"),
         _ => code.to_owned(),

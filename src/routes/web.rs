@@ -12,6 +12,8 @@ use crate::http::handlers::admin::space_deletion::Confirmation;
 use crate::http::handlers::admin::spaces::SpaceForm;
 use crate::http::handlers::agreements::AgreementParams;
 use crate::http::handlers::email_links::{FollowLink, Link};
+use crate::http::handlers::item_type_order::NewOrder;
+use crate::http::handlers::item_types::{ItemTypeForm, ItemTypeParams};
 use crate::http::handlers::member_requests::NewRequest;
 use crate::http::handlers::members::{MemberParams, NewRole};
 use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
@@ -19,17 +21,17 @@ use crate::http::handlers::space_language::LanguageForm;
 use crate::http::handlers::space_settings::SettingsForm;
 use crate::http::handlers::{
     admin, agreements, departure, email_changes, email_confirmations, email_restorations, home, invitation,
-    invitation_session, journal, member_requests, members, other_sessions, profile, setup, sign_in, sign_in_code,
-    sign_out, space_invitations, space_language, space_settings, spaces,
+    invitation_session, item_type_order, item_types, journal, member_requests, members, other_sessions, profile, setup,
+    sign_in, sign_in_code, sign_out, space_invitations, space_language, space_settings, spaces,
 };
 use crate::http::middleware::{enter_space, in_current_language, only_managers, only_members, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
     ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACE_VISIT, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL,
-    INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER, MEMBER_REQUEST, MEMBERS, OTHER_SESSIONS, PROFILE,
-    PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE,
-    SPACE_SETTINGS, UNDO_EMAIL,
+    INVITATION, INVITATION_SESSION, ITEM_TYPE, ITEM_TYPE_ORDER, ITEM_TYPES, LEAVE_SPACE, MEMBER, MEMBER_REQUEST,
+    MEMBERS, NEW_ITEM_TYPE, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION,
+    SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -211,6 +213,47 @@ fn management(route: &mut Router) {
     );
 
     route.get(SPACE_JOURNAL.en, journal::index);
+
+    route.get(ITEM_TYPES.en, item_types::index);
+    route.get(ITEM_TYPES.fr, async |space: Current<Space>| {
+        item_types::index(space).await
+    });
+    route.post(ITEM_TYPES.en, item_types::store);
+    route.post(
+        ITEM_TYPES.fr,
+        async |user: Authenticated<User>, space: Current<Space>, form: Valid<ItemTypeForm>| {
+            item_types::store(user, space, form).await
+        },
+    );
+    route.get(NEW_ITEM_TYPE.en, item_types::create);
+    route.get(NEW_ITEM_TYPE.fr, async |space: Current<Space>| {
+        item_types::create(space).await
+    });
+    route.put(ITEM_TYPE_ORDER.en, item_type_order::update);
+    route.put(
+        ITEM_TYPE_ORDER.fr,
+        async |space: Current<Space>, form: Valid<NewOrder>| item_type_order::update(space, form).await,
+    );
+    route.get(ITEM_TYPE.en, item_types::edit);
+    route.get(
+        ITEM_TYPE.fr,
+        async |space: Current<Space>, params: Params<ItemTypeParams>| item_types::edit(space, params).await,
+    );
+    route.put(ITEM_TYPE.en, item_types::update);
+    route.put(
+        ITEM_TYPE.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<ItemTypeParams>,
+               form: Valid<ItemTypeForm>| { item_types::update(user, space, params, form).await },
+    );
+    route.delete(ITEM_TYPE.en, item_types::destroy);
+    route.delete(
+        ITEM_TYPE.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<ItemTypeParams>| {
+            item_types::destroy(user, space, params).await
+        },
+    );
 
     route.get(MEMBERS.en, members::index);
     route.get(MEMBERS.fr, async |user: Authenticated<User>, space: Current<Space>| {

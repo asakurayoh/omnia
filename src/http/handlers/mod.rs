@@ -9,6 +9,8 @@ pub mod email_restorations;
 pub mod home;
 pub mod invitation;
 pub mod invitation_session;
+pub mod item_type_order;
+pub mod item_types;
 pub mod journal;
 pub mod member_requests;
 pub mod members;

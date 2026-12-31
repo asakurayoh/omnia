@@ -2,7 +2,7 @@
 
 use laravel::db;
 use laravel::model::{create, update};
-use serde_json::{Map, Value, json};
+use serde_json::json;
 
 use crate::actions::memberships::invitations;
 use crate::actions::{journal, visits};
@@ -123,7 +123,7 @@ async fn save(by: &User, space: &Space, choose: impl FnOnce(&Space) -> (Choices,
                 address,
                 language,
             } = choices;
-            let details = changes([
+            let details = journal::changes([
                 ("name", json!(space.name), json!(name)),
                 ("address", json!(space.address), json!(address)),
                 ("language", json!(space.language), json!(language)),
@@ -170,20 +170,11 @@ async fn switch(by: &User, space: &Space, state: SpaceState, action: &str) -> la
     Ok(())
 }
 
-/// The value, or `None` when another space has the address. Only the database can tell, even at the same moment.
-fn unless_taken<T>(result: laravel::Result<T>) -> laravel::Result<Option<T>> {
+/// The value, or `None` when the address is taken. Only the database can tell, even at the same moment.
+pub(super) fn unless_taken<T>(result: laravel::Result<T>) -> laravel::Result<Option<T>> {
     match result {
         Ok(value) => Ok(Some(value)),
         Err(error) if db::is_unique_violation(&error) => Ok(None),
         Err(error) => Err(error),
     }
-}
-
-/// What differs, with the value before and after.
-fn changes<const N: usize>(fields: [(&str, Value, Value); N]) -> Map<String, Value> {
-    fields
-        .into_iter()
-        .filter(|(_, from, to)| from != to)
-        .map(|(field, from, to)| (field.to_owned(), json!({ "from": from, "to": to })))
-        .collect()
 }

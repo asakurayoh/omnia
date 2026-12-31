@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { DoorOpenIcon, HistoryIcon, HomeIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { DoorOpenIcon, HistoryIcon, HomeIcon, SettingsIcon, ShapesIcon, UsersIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useAccount } from '@/hooks/use-account';
@@ -13,6 +13,7 @@ export interface CurrentSpace {
     role: Role;
     links: {
         home: string;
+        itemTypes: string | null;
         members: string | null;
         settings: string | null;
         journal: string | null;
@@ -40,13 +41,16 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
 
     const pages = [
         { label: t('Home page'), href: links.home, icon: HomeIcon },
+        { label: t('Item types'), href: links.itemTypes, icon: ShapesIcon },
         { label: t('Members'), href: links.members, icon: UsersIcon },
         { label: t('Settings'), href: links.settings, icon: SettingsIcon },
         { label: t('Journal'), href: links.journal, icon: HistoryIcon },
     ];
+    // The form of an item type belongs to its list, but every page starts with the address of the home page.
+    const isCurrent = (href: string) => path === href || (href !== links.home && path.startsWith(`${href}/`));
     const menu = [
         {
-            links: pages.flatMap(({ href, ...page }) => (href ? [{ ...page, href, current: path === href }] : [])),
+            links: pages.flatMap(({ href, ...page }) => (href ? [{ ...page, href, current: isCurrent(href) }] : [])),
         },
     ];
 

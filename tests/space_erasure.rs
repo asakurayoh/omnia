@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use app::actions::item_types::{self, Choices};
 use app::actions::memberships::{self, invitations};
 use app::actions::space_deletion;
 use app::jobs::of_space;
@@ -61,6 +62,9 @@ async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
     })
     .await?;
 
+    // With its field and the place of that field...
+    item_types::create(user, space, books()).await?.unwrap();
+
     space
         .run(async {
             JournalEntry::factory().create().await?;
@@ -78,6 +82,16 @@ async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
             Fail.dispatch().await.map(drop)
         })
         .await
+}
+
+fn books() -> Choices {
+    Choices {
+        plural_name: "Books".to_owned(),
+        singular_name: "Book".to_owned(),
+        address: "books".to_owned(),
+        gender: None,
+        icon: "book".to_owned(),
+    }
 }
 
 /// How many rows of each table name the space.

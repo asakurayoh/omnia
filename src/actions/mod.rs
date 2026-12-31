@@ -1,5 +1,6 @@
 pub mod developer;
 pub mod email_changes;
+pub mod item_types;
 pub mod journal;
 pub mod memberships;
 pub mod sessions;

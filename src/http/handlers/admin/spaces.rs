@@ -47,11 +47,7 @@ pub struct SpaceForm {
     #[validate(required.message("Fill in this field."), rules::OneLine)]
     name: String,
     #[transform(lowercase)]
-    #[validate(
-        bail,
-        required.message("Fill in this field."),
-        regex(r"\A[a-z0-9][a-z0-9-]{0,38}[a-z0-9]\z").message("Use 2 to 40 characters: letters without accents, digits and hyphens. A hyphen can't come first or last.")
-    )]
+    #[validate(bail, required.message("Fill in this field."), rules::PathSegment)]
     address: String,
     #[validate(required.message("Choose a language."), invalid = "Choose a language.")]
     language: Locale,

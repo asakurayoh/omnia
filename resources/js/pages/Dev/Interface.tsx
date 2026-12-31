@@ -10,7 +10,7 @@ import {
     UserIcon,
     UsersIcon,
 } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { MenuSection } from '@/components/navigation';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { SortableTable } from '@/components/ui/sortable-table';
 import { Actions, Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { AppLayout } from '@/layouts/app-layout';
@@ -117,7 +118,7 @@ function Components() {
             <PageHeader
                 eyebrow="Interface"
                 title={t('Components')}
-                count={7}
+                count={8}
                 action={
                     <Button onClick={addBook}>
                         <PlusIcon aria-hidden="true" />
@@ -214,6 +215,10 @@ function Components() {
                 />
             </Sample>
 
+            <Sample title={t('Order')}>
+                <SortableSample />
+            </Sample>
+
             <Sample title={t('Badges')}>
                 <Badge>24</Badge>
                 <Badge>{t('To read')}</Badge>
@@ -225,6 +230,20 @@ function Components() {
                 </Button>
             </Sample>
         </>
+    );
+}
+
+function SortableSample() {
+    const t = useTranslate();
+    const [names, setNames] = useState(['Dune', "Bonheur d'occasion", 'Kamouraska']);
+
+    return (
+        <SortableTable
+            label={t('Books')}
+            columns={[t('Title')]}
+            rows={names.map((name) => ({ key: name, name, cells: [name] }))}
+            onReorder={setNames}
+        />
     );
 }
 
