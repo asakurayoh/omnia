@@ -109,13 +109,17 @@ pub async fn install(language: Locale) -> laravel::Result<User> {
     User::factory().superadmin().create().await
 }
 
+/// The entries of the journal of a space, the oldest first.
+pub async fn journal_entries(space: &Space) -> laravel::Result<Vec<JournalEntry>> {
+    space
+        .run(async { JournalEntry::query().order_by(JournalEntry::position).get().await })
+        .await
+}
+
 /// The journal of a space, the oldest entry first: who, what, and the details.
 pub async fn journal(space: &Space) -> laravel::Result<Vec<(Option<String>, String, Value)>> {
-    let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::position).get().await })
-        .await?;
-
-    Ok(entries
+    Ok(journal_entries(space)
+        .await?
         .into_iter()
         .map(|entry| (entry.user_name, entry.action, entry.details))
         .collect())

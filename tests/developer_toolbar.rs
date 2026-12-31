@@ -8,7 +8,7 @@ use app::actions::{developer, visits};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
-use app::testing::{configure_committing, create_local, install, rebuild_database};
+use app::testing::{configure_committing, create_local, install, journal_entries, rebuild_database};
 use laravel::config::database::Endpoint;
 use laravel::config::logging::{Destination, LogFormat};
 use laravel::http::{Method, client};
@@ -320,11 +320,9 @@ async fn the_command_gives_the_same_journal_as_the_button() -> laravel::Result<(
                 .filter(Space::address.eq("famille"))
                 .first_or_fail()
                 .await?;
-            let entries = family
-                .run(async { JournalEntry::query().order_by(JournalEntry::position).get().await })
-                .await?;
 
-            Ok(entries
+            Ok(journal_entries(&family)
+                .await?
                 .into_iter()
                 .map(|entry| (entry.user_name, entry.action, entry.details, entry.during_visit))
                 .collect())
