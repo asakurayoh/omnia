@@ -28,3 +28,18 @@ async fn a_page_declares_the_language_of_the_server(app: Application) {
         .assert_inertia()
         .equals("locale", "fr");
 }
+
+fn canadian_french() -> Application {
+    app::testing::configure_without_database()
+        .with_env("APP_LOCALE", "fr_CA")
+        .create()
+}
+
+#[laravel::test(app = canadian_french)]
+async fn a_regional_language_uses_its_translation(app: Application) {
+    app.get("/")
+        .await
+        .assert_see_html(r#"<html lang="fr">"#)
+        .assert_inertia()
+        .equals("locale", "fr");
+}

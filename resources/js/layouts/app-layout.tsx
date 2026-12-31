@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ChevronsUpDownIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { type MenuSection, Navigation, NavigationLink } from '@/components/navigation';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/toaster';
 import { Wordmark } from '@/components/wordmark';
+import { useBreakpointChange } from '@/hooks/use-breakpoint-change';
 import { useTranslate } from '@/i18n';
 
 export interface Account {
@@ -89,14 +90,8 @@ function Panel({ label, title = label, icon: Icon, children }: PanelProps) {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
 
-    // The button of the panel disappears on a computer: an open panel would have nothing to give the focus back to.
-    useEffect(() => {
-        const desktop = window.matchMedia('(min-width: 64rem)');
-        const closeOnDesktop = () => desktop.matches && setOpen(false);
-        desktop.addEventListener('change', closeOnDesktop);
-
-        return () => desktop.removeEventListener('change', closeOnDesktop);
-    }, []);
+    // Its button disappears on a computer.
+    useBreakpointChange(close);
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -111,8 +106,12 @@ function Panel({ label, title = label, icon: Icon, children }: PanelProps) {
 }
 
 function AccountMenu({ account }: { account: Account }) {
+    const [open, setOpen] = useState(false);
+    // Its button disappears on a phone.
+    useBreakpointChange(() => setOpen(false));
+
     return (
-        <DropdownMenu>
+        <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger className="flex min-h-12 cursor-pointer items-center gap-2.5 border-t border-sidebar-accent px-5 py-2 text-left text-sm -outline-offset-2 hover:text-sidebar-strong">
                 <UserIcon aria-hidden="true" className="size-4 shrink-0" />
                 <span className="min-w-0 grow wrap-anywhere">{account.name}</span>

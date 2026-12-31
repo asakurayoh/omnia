@@ -1,18 +1,41 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+
+use app::testing::sources;
+use serde::Deserialize;
 
 /// The texts that only Laravel's own views use, like the footer of the emails.
 const FRAMEWORK_TEXTS: [&str; 1] = ["All rights reserved."];
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Translation {
+    Text(String),
+    /// The forms of a plural, by category.
+    Plural(BTreeMap<String, String>),
+}
+
+impl Translation {
+    fn forms(&self) -> Vec<&str> {
+        match self {
+            Self::Text(text) => vec![text],
+            Self::Plural(forms) => forms.values().map(String::as_str).collect(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.forms().iter().all(|form| form.trim().is_empty())
+    }
+}
 
 #[test]
 fn every_text_has_a_french_translation() {
     let french = french();
     let missing: Vec<_> = server_texts()
         .into_iter()
-        .filter(|text| french.get(text).is_none_or(|translation| translation.trim().is_empty()))
+        .filter(|text| french.get(text).is_none_or(Translation::is_empty))
         .collect();
-    let empty: Vec<_> = french.iter().filter(|(_, french)| french.trim().is_empty()).collect();
+    let empty: Vec<_> = french.iter().filter(|(_, french)| french.is_empty()).collect();
 
     assert!(missing.is_empty(), "add to lang/fr.json: {missing:?}");
     assert!(empty.is_empty(), "translate in lang/fr.json: {empty:?}");
@@ -34,16 +57,18 @@ fn every_french_translation_is_used() {
 #[test]
 fn translations_keep_the_placeholders() {
     for (english, french) in french() {
-        assert_eq!(
-            placeholders(&english),
-            placeholders(&french),
-            "in the French of {english:?}"
-        );
+        for form in french.forms() {
+            assert_eq!(
+                placeholders(&english),
+                placeholders(form),
+                "in the French of {english:?}"
+            );
+        }
     }
 }
 
-fn french() -> BTreeMap<String, String> {
-    serde_json::from_str(&fs::read_to_string(root().join("lang/fr.json")).unwrap()).unwrap()
+fn french() -> BTreeMap<String, Translation> {
+    serde_json::from_str(&fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/lang/fr.json")).unwrap()).unwrap()
 }
 
 /// The texts of the Rust code and the views. TypeScript itself refuses a text without a translation in the pages.
@@ -54,62 +79,43 @@ fn server_texts() -> BTreeSet<String> {
     texts
 }
 
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
-fn sources(directory: &str, extensions: &[&str]) -> String {
-    fn read(directory: &Path, extensions: &[&str], sources: &mut String) {
-        for entry in fs::read_dir(directory).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() && !path.ends_with("js/tests") {
-                read(&path, extensions, sources);
-            } else if path
-                .extension()
-                .is_some_and(|extension| extensions.iter().any(|wanted| extension == *wanted))
-            {
-                sources.push_str(&fs::read_to_string(path).unwrap());
-            }
-        }
-    }
-
-    let mut sources = String::new();
-    read(&root().join(directory), extensions, &mut sources);
-    sources
-}
-
 fn is_quoted_in(source: &str, text: &str) -> bool {
     source.contains(&format!("'{text}'")) || source.contains(&format!("{text:?}"))
 }
 
-/// The texts given to the translation functions, and the subjects of emails, which Laravel translates.
+/// The texts that Laravel translates: those of the translation functions, the subjects of emails, and the messages and
+/// labels of the validation. `lang/fr.json` has a plural under its second text.
 fn texts_of(source: &str) -> BTreeSet<String> {
     [
-        ("lang::get!(", 1),
-        ("__(", 1),
-        ("lang::choice!(", 2),
-        ("trans_choice(", 2),
-        ("subject = ", 1),
+        ("lang::get!(", 0),
+        ("__(", 0),
+        ("lang::choice!(", 1),
+        ("trans_choice(", 1),
+        ("subject = ", 0),
+        (".message(", 0),
+        ("label = ", 0),
+        (".reject(", 0),
     ]
     .into_iter()
-    .flat_map(|(function, texts)| {
+    .flat_map(|(function, position)| {
         source
             .split(function)
             .skip(1)
-            .flat_map(move |arguments| literals(arguments).take(texts))
+            .filter_map(move |arguments| literals(arguments).nth(position))
     })
     .collect()
 }
 
+/// The texts between quotes, single in some views.
 fn literals(source: &str) -> impl Iterator<Item = String> {
     let mut characters = source.chars();
 
     std::iter::from_fn(move || {
-        characters.find(|character| *character == '"')?;
+        let quote = characters.find(|character| ['"', '\''].contains(character))?;
         let mut literal = String::new();
         loop {
             match characters.next()? {
-                '"' => return Some(literal),
+                character if character == quote => return Some(literal),
                 '\\' => literal.extend(characters.next()),
                 character => literal.push(character),
             }
@@ -138,22 +144,34 @@ fn the_search_finds_every_way_to_write_a_text() {
             ":count item",
             ":count items",
         );
+        #[validate(required.message("Enter your :attribute."), label = "email address")]
+        field.reject("This address is taken.");
         #[mail(subject = "Your \"code\"")]
         {{ __("Welcome") }} {{ trans_choice(count, ":count day", ":count days") }}
+        {{ __('Say "hi"') }}
     "#;
 
     let expected = [
-        ":count day",
         ":count days",
-        ":count item",
         ":count items",
+        "Enter your :attribute.",
         "Hello :name",
+        "Say \"hi\"",
+        "This address is taken.",
         "Welcome",
         "Your \"code\"",
+        "email address",
     ];
     assert_eq!(texts_of(source), expected.map(str::to_owned).into());
     assert_eq!(
         placeholders("Hello :name, at 10: :count_1."),
         ["count_1", "name"].map(str::to_owned).into()
     );
+}
+
+#[test]
+fn a_plural_has_several_forms() {
+    let plural = serde_json::from_str::<Translation>(r#"{ "one": ":count livre", "other": ":count livres" }"#).unwrap();
+
+    assert_eq!(plural.forms(), [":count livre", ":count livres"]);
 }

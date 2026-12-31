@@ -3,6 +3,7 @@ import { Dialog } from 'radix-ui';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Overlay } from '@/components/ui/overlay';
 import { useTranslate } from '@/i18n';
 
 export const Sheet = Dialog.Root;
@@ -14,7 +15,7 @@ export function SheetContent({ title, children }: { title: string; children: Rea
 
     return (
         <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+            <Overlay />
             <Dialog.Content
                 aria-describedby={undefined}
                 className="fixed inset-y-0 right-0 z-50 flex w-80 max-w-[85vw] flex-col bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)]"

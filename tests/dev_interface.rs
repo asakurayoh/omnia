@@ -1,12 +1,7 @@
+use app::testing::create_local;
 use laravel::testing::prelude::*;
 
-fn local() -> Application {
-    app::testing::configure_without_database()
-        .with_env("APP_ENV", "local")
-        .create()
-}
-
-#[laravel::test(app = local)]
+#[laravel::test(app = create_local)]
 async fn the_address_chooses_the_language_and_the_page(app: Application) {
     app.get("/_dev/interface?locale=fr&page=members")
         .await
@@ -18,7 +13,7 @@ async fn the_address_chooses_the_language_and_the_page(app: Application) {
         .equals("page", "members");
 }
 
-#[laravel::test(app = local)]
+#[laravel::test(app = create_local)]
 async fn an_unknown_choice_falls_back_to_the_default(app: Application) {
     app.get("/_dev/interface?locale=es&page=nothing")
         .await

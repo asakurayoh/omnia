@@ -1,4 +1,5 @@
 use laravel::console::clap;
+use laravel::lang;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +13,15 @@ pub enum Locale {
 }
 
 impl Locale {
+    /// The language of the request. A regional language, like `fr_CA`, uses the translation of its language.
+    pub fn current() -> Self {
+        if lang::locale().starts_with("fr") {
+            Self::Fr
+        } else {
+            Self::En
+        }
+    }
+
     pub fn code(self) -> &'static str {
         match self {
             Self::En => "en",

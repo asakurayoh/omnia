@@ -4,8 +4,10 @@ import french from '../../lang/fr.json';
 
 export type Locale = 'en' | 'fr';
 
-/** An English text that `lang/fr.json` translates. */
-export type Text = keyof typeof french;
+type Translations = typeof french;
+
+/** An English text that `lang/fr.json` translates. The plurals, which have several forms, are for the server only. */
+export type Text = { [Key in keyof Translations]: Translations[Key] extends string ? Key : never }[keyof Translations];
 
 type Values = Record<string, string | number>;
 

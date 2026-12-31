@@ -1,16 +1,9 @@
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::Path;
 
+use app::testing::{create_local, sources};
 use laravel::testing::prelude::*;
 
-fn local() -> Application {
-    app::testing::configure_without_database()
-        .with_env("APP_ENV", "local")
-        .create()
-}
-
-#[laravel::test(app = local)]
+#[laravel::test(app = create_local)]
 async fn the_page_previews_the_first_email_by_default(app: Application) {
     app.get("/_dev/mail")
         .await
@@ -27,7 +20,7 @@ async fn the_page_previews_the_first_email_by_default(app: Application) {
         .satisfies("email.text", |text: String| text.contains("Hello ann@example.com,"));
 }
 
-#[laravel::test(app = local)]
+#[laravel::test(app = create_local)]
 async fn the_address_keeps_the_choices(app: Application) {
     app.get("/_dev/mail?email=test-email&locale=fr&format=text&width=phone")
         .await
@@ -42,7 +35,7 @@ async fn the_address_keeps_the_choices(app: Application) {
         .satisfies("email.text", |text: String| text.contains("Bonjour ann@example.com,"));
 }
 
-#[laravel::test(app = local)]
+#[laravel::test(app = create_local)]
 async fn an_unknown_choice_falls_back_to_the_default(app: Application) {
     app.get("/_dev/mail?email=nothing&locale=es&format=pdf&width=watch")
         .await
@@ -62,7 +55,7 @@ async fn the_page_does_not_exist_outside_local(app: Application) {
 #[laravel::test]
 async fn every_email_has_a_preview(_app: Application) {
     let previewed: BTreeSet<String> = app::mail::previews().iter().map(|preview| preview.key()).collect();
-    let found = mailables_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    let found = mailables_of(&sources("src", &["rs"]));
     let mailables: BTreeSet<String> = found.iter().cloned().collect();
 
     assert!(mailables.contains("test-email"), "the search for emails finds nothing");
@@ -72,19 +65,6 @@ async fn every_email_has_a_preview(_app: Application) {
 }
 
 /// The emails in the source code: Rust can't list the types that implement `Mailable`...
-fn mailables_in(directory: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    for entry in fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            found.extend(mailables_in(&path));
-        } else if path.extension().is_some_and(|extension| extension == "rs") {
-            found.extend(mailables_of(&fs::read_to_string(path).unwrap()));
-        }
-    }
-    found
-}
-
 fn mailables_of(source: &str) -> Vec<String> {
     let derived = source
         .split("derive(")

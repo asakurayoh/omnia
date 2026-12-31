@@ -1,6 +1,8 @@
 import { Dialog as Root } from 'radix-ui';
 import type { ReactNode } from 'react';
 
+import { Overlay } from '@/components/ui/overlay';
+
 export const Dialog = Root.Root;
 export const DialogTrigger = Root.Trigger;
 export const DialogClose = Root.Close;
@@ -15,7 +17,7 @@ interface Props {
 export function DialogContent({ title, description, children }: Props) {
     return (
         <Root.Portal>
-            <Root.Overlay className="fixed inset-0 z-50 bg-black/50" />
+            <Overlay />
             <Root.Content
                 {...(!description && { 'aria-describedby': undefined })}
                 className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-1/2 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-6 wrap-anywhere shadow-lg"

@@ -26,6 +26,7 @@
     --color-badge-foreground: var(--badge-foreground);
     --color-brand: var(--brand);
     --color-destructive: var(--destructive);
+    --color-overlay: var(--overlay);
     --color-ring: var(--ring);
     --color-sidebar: var(--sidebar);
     --color-sidebar-accent: var(--sidebar-accent);
@@ -50,6 +51,7 @@
     --badge-foreground: #7d4a33;
     --brand: #d97757;
     --destructive: #b42318;
+    --overlay: rgb(0 0 0 / 50%);
     /* Darker than the brand color, which has less than 3:1 on the page. */
     --ring: #b4532f;
     --sidebar: #26221e;
@@ -80,4 +82,20 @@
         outline: 2px solid var(--ring);
         outline-offset: 2px;
     }
+}
+
+/* Shows the `data-label` of a cell before it. Screen readers skip it where the browser allows it. */
+@utility cell-label {
+    &::before {
+        flex-shrink: 0;
+        color: var(--muted-foreground);
+        content: attr(data-label);
+        content: attr(data-label) / '';
+    }
+}
+
+/* Outside the layers, like the style of the messages that hides their focus. */
+[data-sonner-toaster] [data-sonner-toast]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
 }

@@ -1,3 +1,6 @@
+use std::fs;
+use std::path::Path;
+
 use laravel::config::database::ConnectionConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
@@ -53,4 +56,36 @@ pub fn configure_without_database() -> ApplicationBuilder {
         ("SMS_SENDER", "log"),
         ("WORKFLOW_STORE", "memory"),
     ])
+}
+
+/// Create an application in the `local` environment, which has the development tools of `/_dev`.
+pub fn create_local() -> Application {
+    configure_without_database().with_env("APP_ENV", "local").create()
+}
+
+/// The source code in a directory of the project, without its tests, for the checks that Rust can't do by itself.
+pub fn sources(directory: &str, extensions: &[&str]) -> String {
+    fn read(directory: &Path, extensions: &[&str], sources: &mut String) {
+        for entry in fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if !path.ends_with("tests") {
+                    read(&path, extensions, sources);
+                }
+            } else if path
+                .extension()
+                .is_some_and(|extension| extensions.iter().any(|wanted| extension == *wanted))
+            {
+                sources.push_str(&fs::read_to_string(path).unwrap());
+            }
+        }
+    }
+
+    let mut sources = String::new();
+    read(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join(directory),
+        extensions,
+        &mut sources,
+    );
+    sources
 }

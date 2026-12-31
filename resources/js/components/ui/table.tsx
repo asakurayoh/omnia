@@ -46,7 +46,7 @@ export function Table({ label, columns, rows }: Props) {
                                 key={column}
                                 role="cell"
                                 data-label={column}
-                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:before:shrink-0 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)] lg:border-t lg:px-4 lg:py-2.5"
+                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:cell-label lg:border-t lg:px-4 lg:py-2.5"
                             >
                                 {cells[index]}
                             </td>

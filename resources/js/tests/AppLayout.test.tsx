@@ -13,7 +13,7 @@ vi.mock('@inertiajs/react', async (original) => ({
     usePage: () => ({ props: { locale: 'en' } }),
 }));
 
-const desktop = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+const query = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
 
 const menu = [
     {
@@ -40,7 +40,7 @@ const account = {
 };
 
 beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => desktop);
+    vi.stubGlobal('matchMedia', () => query);
     render(
         <AppLayout menu={menu} account={account}>
             <h1>Books</h1>
@@ -99,13 +99,16 @@ test.each([
     expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('a panel closes when the window becomes wide enough for the menu', async () => {
-    await userEvent.click(button('Menu'));
-    desktop.matches = true;
-    act(() => desktop.addEventListener.mock.calls.forEach(([, listener]) => (listener as () => void)()));
-    desktop.matches = false;
+test.each([
+    ['Menu', 'dialog'],
+    ['Account', 'dialog'],
+    ['Ann Roy', 'menu'],
+])('%s closes when the window switches between a phone and a computer', async (name, role) => {
+    await userEvent.click(button(name));
+    expect(screen.getByRole(role)).toBeTruthy();
+    act(() => query.addEventListener.mock.calls.forEach(([, listener]) => (listener as () => void)()));
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole(role)).toBeNull();
 });
 
 test('the account menu works with the keyboard and gives the focus back', async () => {

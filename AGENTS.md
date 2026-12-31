@@ -18,6 +18,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `resources/js/layouts/` & `resources/js/components/` — Page layouts and shared components. `components/ui/` holds the base components.
+- `resources/js/hooks/` & `resources/js/lib/` — Shared React hooks and helpers.
 - `docs/` — Documentation for developers, one page per topic.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/` — Claude Code's project settings and agents. `.claude/skills` is a link to `.agents/skills`.

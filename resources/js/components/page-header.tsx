@@ -21,7 +21,7 @@ export function PageHeader({ eyebrow, title, count, action }: Props) {
                     {count !== undefined && <Badge>{count}</Badge>}
                 </div>
             </div>
-            {action}
+            {action && <div className="ml-auto">{action}</div>}
         </header>
     );
 }
