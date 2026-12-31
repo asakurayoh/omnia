@@ -41,7 +41,7 @@ export function AppLayout({ menu, account, children }: Props) {
             </a>
 
             <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:flex">
-                <div className="px-5 pt-4 text-sidebar-strong">
+                <div className="px-5 pt-6 text-sidebar-strong">
                     <Wordmark />
                 </div>
                 <Navigation menu={menu} />
