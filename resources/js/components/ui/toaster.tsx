@@ -17,6 +17,8 @@ export function Toaster() {
             position={isComputer ? 'bottom-right' : 'top-center'}
             offset={isComputer ? undefined : underHeader}
             mobileOffset={underHeader}
+            // Behind the header, so that messages slide out from under it.
+            style={isComputer ? undefined : { zIndex: 30 }}
             containerAriaLabel={t('Messages')}
             toastOptions={{
                 style: {
