@@ -17,12 +17,12 @@ exists only when `APP_ENV` is `local`.
 | Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |
 | Hide | Hides the button until the browser closes the tab |
 
-Alt+Shift+D brings the button back and goes to it, even above an open dialog, which the Tab key can't leave. Escape closes
-the toolbar.
+Alt+Shift+D brings the button back and goes to it, even above an open dialog, which the Tab key can't leave. Inside
+the toolbar, Escape closes its menu.
 
 "Demo data" and "Reset" ask for a confirmation. They erase the local database and the files of the `local` and `public`
-disks. They refuse when `DATABASE_URL` names another computer, but can't recognize a tunnel: the confirmation shows the
-name of the database.
+disks. They refuse when `DATABASE_URL` names another computer, or when `DB_WRITE_URL` is set, but can't recognize a
+tunnel: the confirmation shows the name of the database.
 
 Laravel's own error page, which shows the details of a failure, doesn't have the toolbar.
 

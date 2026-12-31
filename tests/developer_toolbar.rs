@@ -7,6 +7,7 @@ use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
 use app::testing::{configure_committing, create_local, install, rebuild_database};
+use laravel::config::database::Endpoint;
 use laravel::config::logging::{Destination, LogFormat};
 use laravel::http::Method;
 use laravel::mail;
@@ -316,4 +317,23 @@ async fn only_local_keeps_the_logs_in_files(app: Application) {
     };
 
     assert!(keeps_files(&create_local()) && !keeps_files(&app));
+}
+
+#[laravel::test]
+async fn a_database_that_writes_elsewhere_is_never_erased() -> laravel::Result<()> {
+    let app = configure_committing("test_toolbar_elsewhere")
+        .with_env("APP_ENV", "local")
+        .with_config(|config, _| {
+            let connection = config.database.connections.get_mut("postgres").unwrap();
+            connection.write = Some(Endpoint::new("postgres://db.example.com/omnia"));
+        })
+        .create();
+
+    app.scope(async || {
+        assert_eq!(developer::local_database(), None);
+        assert!(developer::start_over().await.is_err());
+
+        Ok(())
+    })
+    .await
 }

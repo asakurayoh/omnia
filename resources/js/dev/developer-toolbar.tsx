@@ -227,13 +227,14 @@ function Confirmation({ database, erase, busy, failure, onCancel, onConfirm }: C
     return (
         <>
             <h2 className="text-lg font-semibold">{erase === 'demo' ? t('Use the demo data?') : t('Reset Omnia?')}</h2>
-            <p>
-                {database
-                    ? t('This erases the whole local database, “:name”, and the uploaded files.', { name: database })
-                    : t("The database isn't on this computer, so it can't be erased.")}{' '}
-                {database &&
-                    (erase === 'demo' ? t('Then it creates users and two spaces.') : t('Then the setup starts again.'))}
-            </p>
+            {database && (
+                <p>
+                    {t('This erases the whole local database, “:name”, and the uploaded files.', { name: database })}{' '}
+                    {erase === 'demo' ? t('Then it creates users and two spaces.') : t('Then the setup starts again.')}
+                </p>
+            )}
+            {/* It is undefined while the status loads, or when it couldn't. */}
+            {database === null && <p>{t("The database isn't on this computer, so it can't be erased.")}</p>}
             {failure && <Failure message={failure} />}
             <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>

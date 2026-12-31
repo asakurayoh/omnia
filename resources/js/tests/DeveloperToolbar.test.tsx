@@ -142,4 +142,16 @@ test('a database on another computer cannot be erased', async () => {
     await userEvent.click(await button('Reset'));
 
     expect((await button('Erase everything')).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(/isn't on this computer/)).toBeTruthy();
+});
+
+test('a status that fails to load says so before anything is erased', async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 500, statusText: 'Broken' }));
+    render(<DeveloperToolbar />);
+    await userEvent.click(await button('Developer toolbar'));
+    await userEvent.click(await button('Reset'));
+
+    expect(screen.getByRole('alert').textContent).toContain('500');
+    expect(screen.queryByText(/isn't on this computer/)).toBeNull();
+    expect((await button('Erase everything')).hasAttribute('disabled')).toBe(true);
 });

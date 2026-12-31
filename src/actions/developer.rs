@@ -19,6 +19,10 @@ const LOCAL_HOSTS: [&str; 5] = ["db", "localhost", "127.0.0.1", "[::1]", ""];
 pub fn local_database() -> Option<String> {
     let config = laravel::config();
     let connection = config.database.connections.get("postgres")?;
+    // `DB_WRITE_URL` sends every transaction to another server...
+    if connection.write.is_some() {
+        return None;
+    }
     let Source::Url(url) = &connection.source else {
         return None;
     };
@@ -35,8 +39,8 @@ fn name_if_local(url: &str) -> Option<&str> {
         Some((host, port)) if port.bytes().all(|byte| byte.is_ascii_digit()) => host,
         _ => host,
     };
-    // An option can name another host...
-    (LOCAL_HOSTS.contains(&host) && !options.contains("host")).then_some(name)
+    // An option can name another host or database...
+    (LOCAL_HOSTS.contains(&host) && !["host", "dbname"].iter().any(|name| options.contains(name))).then_some(name)
 }
 
 /// Empty the database and delete the uploaded files, which leads back to the setup.
@@ -108,6 +112,7 @@ mod tests {
             "postgres://omnia@db.example.com:5432/db",
             "postgres://localhost@10.0.0.2/db",
             "postgres://localhost/db?host=10.0.0.2",
+            "postgres://localhost/db?dbname=other",
             "db",
         ] {
             assert_eq!(name_if_local(url), None, "{url}");
