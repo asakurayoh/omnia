@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 use crate::actions::memberships::{self, Overview};
 use crate::actions::spaces::{self, Choices, Refused};
-use crate::models::{Space, User};
+use crate::models::{ManagerRequest, Space, User};
 use crate::rules;
 use crate::support::addresses::{
-    ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACE_MANAGER, ADMIN_SPACES,
+    ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACES,
 };
 use crate::support::dates;
 use crate::support::locale::Locale;
@@ -140,6 +140,7 @@ fn for_page(space: &Space, overview: &Overview) -> Value {
             "expiresAt": invitation.expires_at,
             "expired": invitation.is_expired(),
         })),
+        "requests": overview.requests.iter().map(|request| request_for_page(space, request)).collect::<Vec<_>>(),
         "eraseOn": space.erase_at.map(|erase_at| dates::long(erase_at, Locale::current())),
         "canRestore": space.can_be_restored(),
         "links": {
@@ -148,5 +149,18 @@ fn for_page(space: &Space, overview: &Overview) -> Value {
             "manager": ADMIN_SPACE_MANAGER.with(with_id),
             "deletion": ADMIN_SPACE_DELETION.with(with_id),
         },
+    })
+}
+
+fn request_for_page(space: &Space, request: &ManagerRequest) -> Value {
+    let (space, id) = (space.id.to_string(), request.id.to_string());
+
+    json!({
+        "id": id,
+        "name": request.user.name,
+        "asker": request.asker.name,
+        "change": request.change,
+        "refused": request.refused_at.is_some(),
+        "decision": ADMIN_SPACE_REQUEST.with(|name| Some(if name == "space" { &space } else { &id })),
     })
 }

@@ -7,25 +7,29 @@ use tenancy::prelude::*;
 
 use crate::http::handlers::admin::first_manager::FirstManager;
 use crate::http::handlers::admin::installation::InstallationForm;
+use crate::http::handlers::admin::manager_requests::RequestParams;
 use crate::http::handlers::admin::space_deletion::Confirmation;
 use crate::http::handlers::admin::spaces::SpaceForm;
+use crate::http::handlers::agreements::AgreementParams;
 use crate::http::handlers::email_links::{FollowLink, Link};
+use crate::http::handlers::member_requests::NewRequest;
 use crate::http::handlers::members::{MemberParams, NewRole};
 use crate::http::handlers::space_invitations::{InvitationParams, NewInvitation};
 use crate::http::handlers::space_language::LanguageForm;
 use crate::http::handlers::space_settings::SettingsForm;
 use crate::http::handlers::{
-    admin, departure, email_changes, email_confirmations, email_restorations, home, invitation, invitation_session,
-    journal, members, other_sessions, profile, setup, sign_in, sign_in_code, sign_out, space_invitations,
-    space_language, space_settings, spaces,
+    admin, agreements, departure, email_changes, email_confirmations, email_restorations, home, invitation,
+    invitation_session, journal, member_requests, members, other_sessions, profile, setup, sign_in, sign_in_code,
+    sign_out, space_invitations, space_language, space_settings, spaces,
 };
 use crate::http::middleware::{enter_space, in_current_language, only_managers, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
-    ADMIN_SPACE_MANAGER, ADMIN_SPACES, Address, CONFIRM_EMAIL, INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER,
-    MEMBERS, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION,
-    SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS, UNDO_EMAIL,
+    ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL, INVITATION,
+    INVITATION_SESSION, LEAVE_SPACE, MEMBER, MEMBER_REQUEST, MEMBERS, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN,
+    SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS,
+    UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -147,6 +151,29 @@ pub fn routes(route: &mut Router) {
             async |user: Authenticated<User>, space: Current<Space>| departure::store(user, space).await,
         );
 
+        // Not for managers only: once they agreed to another role, the page still says that the request is over...
+        route.get(AGREEMENT.en, agreements::show);
+        route.get(
+            AGREEMENT.fr,
+            async |user: Authenticated<User>, space: Current<Space>, params: Params<AgreementParams>| {
+                agreements::show(user, space, params).await
+            },
+        );
+        route.post(AGREEMENT.en, agreements::store);
+        route.post(
+            AGREEMENT.fr,
+            async |user: Authenticated<User>, space: Current<Space>, params: Params<AgreementParams>| {
+                agreements::store(user, space, params).await
+            },
+        );
+        route.delete(AGREEMENT.en, agreements::destroy);
+        route.delete(
+            AGREEMENT.fr,
+            async |user: Authenticated<User>, space: Current<Space>, params: Params<AgreementParams>| {
+                agreements::destroy(user, space, params).await
+            },
+        );
+
         route.middleware(only_managers).group(management);
     });
 
@@ -197,6 +224,22 @@ fn management(route: &mut Router) {
         MEMBER.fr,
         async |user: Authenticated<User>, space: Current<Space>, params: Params<MemberParams>| {
             members::destroy(user, space, params).await
+        },
+    );
+
+    route.post(MEMBER_REQUEST.en, member_requests::store);
+    route.post(
+        MEMBER_REQUEST.fr,
+        async |user: Authenticated<User>,
+               space: Current<Space>,
+               params: Params<MemberParams>,
+               form: Valid<NewRequest>| { member_requests::store(user, space, params, form).await },
+    );
+    route.delete(MEMBER_REQUEST.en, member_requests::destroy);
+    route.delete(
+        MEMBER_REQUEST.fr,
+        async |user: Authenticated<User>, space: Current<Space>, params: Params<MemberParams>| {
+            member_requests::destroy(user, space, params).await
         },
     );
 
@@ -285,6 +328,21 @@ fn administration(route: &mut Router) {
     route.delete(
         ADMIN_SPACE_MANAGER.fr,
         async |user: Authenticated<User>, space: Space| admin::first_manager::destroy(user, space).await,
+    );
+
+    route.post(ADMIN_SPACE_REQUEST.en, admin::manager_requests::store);
+    route.post(
+        ADMIN_SPACE_REQUEST.fr,
+        async |user: Authenticated<User>, space: Space, params: Params<RequestParams>| {
+            admin::manager_requests::store(user, space, params).await
+        },
+    );
+    route.delete(ADMIN_SPACE_REQUEST.en, admin::manager_requests::destroy);
+    route.delete(
+        ADMIN_SPACE_REQUEST.fr,
+        async |user: Authenticated<User>, space: Space, params: Params<RequestParams>| {
+            admin::manager_requests::destroy(user, space, params).await
+        },
     );
 
     route.get(ADMIN_INSTALLATION.en, admin::installation::edit);

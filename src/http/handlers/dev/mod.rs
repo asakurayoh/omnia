@@ -5,6 +5,7 @@ pub mod interface;
 pub mod invitation;
 pub mod logs;
 pub mod mail;
+pub mod manager_request;
 pub mod role;
 pub mod session;
 pub mod setup_token;

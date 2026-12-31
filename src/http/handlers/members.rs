@@ -7,13 +7,23 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tenancy::prelude::*;
 
-use crate::actions::memberships::{self, Refused, invitations};
-use crate::models::{Role, Space, User};
-use crate::support::addresses::{MEMBER, MEMBERS, SPACE_INVITATION, SPACE_INVITATIONS};
+use crate::actions::memberships::{self, Refused, invitations, manager_requests};
+use crate::models::{ManagerRequest, Membership, Role, Space, User};
+use crate::support::addresses::{AGREEMENT, MEMBER, MEMBER_REQUEST, MEMBERS, SPACE_INVITATION, SPACE_INVITATIONS};
 
 pub async fn index(Authenticated(user): Authenticated<User>, space: Current<Space>) -> laravel::Result<Page> {
     let members = memberships::members(&space).await?;
     let waiting = invitations::waiting(&space).await?;
+    let requests = manager_requests::waiting(&space).await?;
+    let can_ask = |member: &Membership| {
+        member.role == Role::Manager
+            && member.user_id != user.id
+            && !requests.iter().any(|request| request.user_id == member.user_id)
+    };
+    let cancel = |request: &ManagerRequest| {
+        let member = members.iter().find(|member| member.user_id == request.user_id)?;
+        (request.asker_id == user.id).then(|| MEMBER_REQUEST.in_space_with(&space, member.id))
+    };
     head::merge(Head::new().title(lang::get!("Members")));
 
     Ok(inertia::render(
@@ -28,6 +38,20 @@ pub async fn index(Authenticated(user): Authenticated<User>, space: Current<Spac
                     "role": member.role,
                     "isYou": member.user_id == user.id,
                     "link": MEMBER.in_space_with(&space, member.id),
+                    "ask": can_ask(member).then(|| MEMBER_REQUEST.in_space_with(&space, member.id)),
+                }))
+                .collect::<Vec<Value>>(),
+            requests => requests
+                .iter()
+                .map(|request| json!({
+                    "id": request.id,
+                    "name": request.user.name,
+                    "asker": request.asker.name,
+                    "change": request.change,
+                    "expiresAt": request.expires_at,
+                    "waitsForSuperadmin": request.waits_for_superadmin(),
+                    "cancel": cancel(request),
+                    "answer": (request.user_id == user.id).then(|| AGREEMENT.in_space_with(&space, request.id)),
                 }))
                 .collect::<Vec<Value>>(),
             invitations => waiting
@@ -48,7 +72,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, space: Current<Spac
 
 #[derive(Deserialize)]
 pub struct MemberParams {
-    member: u64,
+    pub member: u64,
 }
 
 #[laravel::input]
@@ -88,7 +112,7 @@ fn done(space: &Space, result: Result<(), Refused>, message: String) -> laravel:
     let message = match result {
         Ok(()) => message,
         Err(Refused::Gone) => lang::get!("This person is no longer a member."),
-        Err(_) => lang::get!("A manager can't be removed or given another role."),
+        Err(_) => lang::get!("A manager can't be removed or given a lower role without their agreement."),
     };
     inertia::flash("toast", message)?;
 

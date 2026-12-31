@@ -2,7 +2,7 @@ use laravel::db;
 use laravel::testing::prelude::*;
 
 /// The tables that the whole installation shares, on purpose. Every other table must belong to spaces.
-const SHARED_TABLES: [&str; 15] = [
+const SHARED_TABLES: [&str; 16] = [
     "cache",
     "cache_locks",
     "email_changes",
@@ -12,6 +12,7 @@ const SHARED_TABLES: [&str; 15] = [
     "job_batch_jobs",
     "job_batches",
     "jobs",
+    "manager_requests",
     "memberships",
     "migrations",
     "sessions",

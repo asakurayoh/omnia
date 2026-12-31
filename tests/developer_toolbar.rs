@@ -3,7 +3,7 @@
 use std::fs;
 
 use app::actions::developer;
-use app::actions::memberships::{self, invitations};
+use app::actions::memberships::{self, invitations, manager_requests};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
@@ -267,7 +267,7 @@ async fn the_demo_data_replaces_everything() -> laravel::Result<()> {
             .await?;
         let club = Space::query().filter(Space::address.eq("club")).first_or_fail().await?;
         let mut roles = Vec::new();
-        for email in ["sam@example.com", "lou@example.com"] {
+        for email in ["sam@example.com", "lou@example.com", "kim@example.com"] {
             let user = User::find_by_email(email).await?.unwrap();
             roles.push((
                 memberships::role(&user, &family).await?,
@@ -276,7 +276,11 @@ async fn the_demo_data_replaces_everything() -> laravel::Result<()> {
         }
         assert_eq!(
             roles,
-            [(Some(Role::Manager), Some(Role::Reader)), (Some(Role::Member), None)]
+            [
+                (Some(Role::Manager), Some(Role::Reader)),
+                (Some(Role::Member), None),
+                (Some(Role::Manager), Some(Role::Manager)),
+            ]
         );
         let waiting: Vec<_> = invitations::waiting(&family)
             .await?
@@ -511,6 +515,29 @@ async fn the_latest_invitation_can_expire() -> laravel::Result<()> {
         assert_eq!(expire().await["email"], Value::Null);
         let waiting = invitations::waiting(&family).await?;
         assert!(waiting.len() == 2 && waiting.iter().all(|invitation| invitation.is_expired()));
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_7_days_of_the_latest_request_about_a_manager_can_pass() -> laravel::Result<()> {
+    let app = local("test_toolbar_manager_request");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let _disks = (storage::fake("local")?, storage::fake("public")?);
+        developer::use_demo_data().await?;
+        let expire = async || -> Value { app.delete("/_dev/manager-request").await.assert_ok().json() };
+
+        assert_eq!(expire().await["name"], "Kim Tran");
+        assert_eq!(expire().await["name"], Value::Null);
+        let family = Space::query()
+            .filter(Space::address.eq("famille"))
+            .first_or_fail()
+            .await?;
+        assert!(manager_requests::waiting(&family).await?[0].waits_for_superadmin());
 
         Ok(())
     })

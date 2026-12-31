@@ -37,7 +37,7 @@ struct Content {
     html: String,
 }
 
-/// The first link of this site with a token, in the latest emails that Mailpit received.
+/// The first link of this site to follow, in the latest emails that Mailpit received.
 pub async fn latest_link() -> laravel::Result<Option<String>> {
     let config = laravel::config();
     let api = format!("{}/api/v1", config.section::<Mailpit>().url.trim_end_matches('/'));
@@ -51,7 +51,7 @@ pub async fn latest_link() -> laravel::Result<Option<String>> {
             .ensure_successful()
             .await?
             .json()?;
-        if let Some(link) = link_with_token(&content.html, &config.app.url) {
+        if let Some(link) = link_to_follow(&content.html, &config.app.url) {
             return Ok(Some(link.to_owned()));
         }
     }
@@ -59,11 +59,17 @@ pub async fn latest_link() -> laravel::Result<Option<String>> {
     Ok(None)
 }
 
-fn link_with_token<'a>(html: &'a str, site: &str) -> Option<&'a str> {
+/// A link with a token, or the one that asks a manager to agree, which has none.
+fn link_to_follow<'a>(html: &'a str, site: &str) -> Option<&'a str> {
     html.split("href=\"")
         .skip(1)
         .filter_map(|rest| rest.split_once('"').map(|(link, _)| link))
-        .find(|link| link.starts_with(site) && link.contains("?token="))
+        .find(|link| {
+            link.starts_with(site)
+                && ["?token=", "/agreement/", "/accord/"]
+                    .iter()
+                    .any(|mark| link.contains(mark))
+        })
 }
 
 impl Transport for MailpitTransport {
@@ -120,4 +126,28 @@ async fn attachment(file: &Attachment) -> laravel::Result<Value> {
         "ContentID": file.content_id().unwrap_or_default(),
         "Content": BASE64_STANDARD.encode(file.bytes().await?),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::link_to_follow;
+
+    #[test]
+    fn a_link_to_follow_has_a_token_or_asks_a_manager_to_agree() {
+        let found = |path: &str| {
+            let html = format!("<a href=\"https://omnia.test{path}\">Open</a>");
+            link_to_follow(&html, "https://omnia.test").is_some()
+        };
+
+        for path in [
+            "/invitation?token=abc",
+            "/club/agreement/01ABC",
+            "/famille/accord/01ABC",
+        ] {
+            assert!(found(path), "{path}");
+        }
+        for path in ["", "/profile", "/famille"] {
+            assert!(!found(path), "{path}");
+        }
+    }
 }

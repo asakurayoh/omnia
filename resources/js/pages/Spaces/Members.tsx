@@ -2,11 +2,13 @@ import { Form, usePage } from '@inertiajs/react';
 import { UserPlusIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 
+import { DialogButtons } from '@/components/dialog-buttons';
+import { AskManager, type ManagerRequest, ManagerRequests } from '@/components/manager-requests';
 import { PageHeader } from '@/components/page-header';
 import { RoleChoice } from '@/components/role-choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Table } from '@/components/ui/table';
@@ -22,6 +24,8 @@ interface Member {
     role: Role;
     isYou: boolean;
     link: string;
+    /** Where to ask another manager to agree to a change, unless a request already waits. */
+    ask: string | null;
 }
 
 interface Invitation {
@@ -35,14 +39,26 @@ interface Invitation {
 
 interface Props {
     members: Member[];
+    requests: ManagerRequest[];
     invitations: Invitation[];
     links: { invite: string };
 }
 
-export default function Members({ members, invitations, links }: Props) {
+export default function Members({ members, requests, invitations, links }: Props) {
     const t = useTranslate();
     const { locale } = usePage<{ locale: Locale }>().props;
     const date = new Intl.DateTimeFormat(`${locale}-CA`, { dateStyle: 'medium' });
+
+    const actions = (member: Member) => {
+        if (member.role !== 'manager') return <MemberActions member={member} />;
+        if (!member.ask) return '—';
+
+        return (
+            <Actions>
+                <AskManager name={member.name} action={member.ask} />
+            </Actions>
+        );
+    };
 
     return (
         <div className="flex flex-col gap-8">
@@ -58,10 +74,12 @@ export default function Members({ members, invitations, links }: Props) {
                         </span>,
                         member.email,
                         t(roleNames[member.role]),
-                        member.role === 'manager' ? '—' : <MemberActions member={member} />,
+                        actions(member),
                     ],
                 }))}
             />
+
+            {requests.length > 0 && <ManagerRequests requests={requests} />}
 
             {invitations.length > 0 && (
                 <section aria-labelledby="invitations" className="flex flex-col gap-4">
@@ -120,11 +138,11 @@ function Invite({ action }: { action: string }) {
                                 {(control) => <Input {...control} type="email" name="email" autoComplete="off" />}
                             </Field>
                             <RoleChoice selected="member" error={errors.role} />
-                            <Buttons>
+                            <DialogButtons>
                                 <Button type="submit" disabled={processing}>
                                     {t('Send the invitation')}
                                 </Button>
-                            </Buttons>
+                            </DialogButtons>
                         </div>
                     )}
                 </Form>
@@ -151,11 +169,11 @@ function MemberActions({ member: { name, role, link } }: { member: Member }) {
                         {({ errors, processing }) => (
                             <div className="flex flex-col gap-5">
                                 <RoleChoice selected={role} error={errors.role} />
-                                <Buttons>
+                                <DialogButtons>
                                     <Button type="submit" disabled={processing}>
                                         {t('Save')}
                                     </Button>
-                                </Buttons>
+                                </DialogButtons>
                             </div>
                         )}
                     </Form>
@@ -183,11 +201,11 @@ function MemberActions({ member: { name, role, link } }: { member: Member }) {
                         }}
                     >
                         {({ processing }) => (
-                            <Buttons>
+                            <DialogButtons>
                                 <Button type="submit" variant="destructive" disabled={processing}>
                                     {t('Remove')}
                                 </Button>
-                            </Buttons>
+                            </DialogButtons>
                         )}
                     </Form>
                 </DialogContent>
@@ -226,18 +244,5 @@ function InvitationActions({ invitation: { email, link } }: { invitation: Invita
                 )}
             </Form>
         </Actions>
-    );
-}
-
-function Buttons({ children }: { children: ReactNode }) {
-    const t = useTranslate();
-
-    return (
-        <DialogFooter>
-            <DialogClose asChild>
-                <Button variant="outline">{t('Cancel')}</Button>
-            </DialogClose>
-            {children}
-        </DialogFooter>
     );
 }

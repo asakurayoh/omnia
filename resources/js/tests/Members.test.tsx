@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { SpaceLayout } from '../layouts/space-layout';
+import Agreement, { type State } from '../pages/Spaces/Agreement';
 import Leave from '../pages/Spaces/Leave';
 import Members from '../pages/Spaces/Members';
 
@@ -56,6 +57,7 @@ const member = (id: number, name: string, role: 'manager' | 'member' | 'reader',
     role,
     isYou,
     link: `/family/members/${id}`,
+    ask: role === 'manager' && !isYou ? `/family/members/${id}/request` : null,
 });
 
 const invitation = (email: string, expired: boolean) => ({
@@ -67,10 +69,22 @@ const invitation = (email: string, expired: boolean) => ({
     link: `/family/members/invitations/${email}`,
 });
 
-function show() {
+const request = {
+    id: '7',
+    name: 'Kim',
+    asker: 'Sam',
+    change: 'reader' as const,
+    expiresAt: '2027-01-07T17:00:00Z',
+    waitsForSuperadmin: false,
+    cancel: '/family/members/1/request' as string | null,
+    answer: null,
+};
+
+function show(requests: ComponentProps<typeof Members>['requests'] = []) {
     render(
         <Members
             members={[member(1, 'Kim', 'manager'), member(2, 'Lou', 'member'), member(3, 'Sam', 'manager', true)]}
+            requests={requests}
             invitations={[invitation('alex@example.com', false), invitation('max@example.com', true)]}
             links={{ invite: '/family/members/invitations' }}
         />,
@@ -79,7 +93,7 @@ function show() {
 
 const row = (text: string) => screen.getByText(text).closest('tr')!;
 
-test('only members and readers can be changed or removed', () => {
+test('members and readers can be changed or removed, and another manager only asked', () => {
     show();
 
     expect(
@@ -87,7 +101,8 @@ test('only members and readers can be changed or removed', () => {
             .getAllByRole('button')
             .map((button) => button.getAttribute('aria-label')),
     ).toEqual(['Change the role of Lou', 'Remove Lou']);
-    expect(within(row('Kim')).queryByRole('button')).toBeNull();
+    expect(within(row('Kim')).getAllByRole('button')).toHaveLength(1);
+    expect(within(row('Kim')).getByRole('button', { name: 'Ask Kim to change' })).toBeTruthy();
     expect(within(row('Sam (you)')).queryByRole('button')).toBeNull();
 });
 
@@ -168,4 +183,75 @@ test('leaving asks to confirm, except for the last manager, who reads why they s
     render(<Leave name="Family" canLeave={false} />);
     expect(screen.getByText(/only manager/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+});
+
+test('asking a manager says that they must agree', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Ask Kim to change' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Change for Kim' }));
+
+    expect(dialog.getByText(/They must agree/)).toBeTruthy();
+    expect(dialog.getAllByRole<HTMLInputElement>('radio').map(({ value, checked }) => [value, checked])).toEqual([
+        ['member', false],
+        ['reader', false],
+        ['removal', false],
+    ]);
+    const send = dialog.getByRole<HTMLButtonElement>('button', { name: 'Send the request' });
+    expect(send.form?.getAttribute('action')).toBe('/family/members/1/request');
+
+    await userEvent.click(send);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('a request that waits is shown, and only the person who asked cancels it', () => {
+    show([request]);
+    expect(screen.getByText(/Waits for their answer until Jan.* 7/)).toBeTruthy();
+    const cancel = screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel the request about Kim' });
+    expect([cancel.form?.getAttribute('action'), cancel.form?.getAttribute('method')]).toEqual([
+        '/family/members/1/request',
+        'delete',
+    ]);
+
+    cleanup();
+    show([{ ...request, cancel: null, waitsForSuperadmin: true }]);
+    expect(screen.getByText('Waits for an administrator of the site')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel the request about Kim' })).toBeNull();
+});
+
+test('the manager it is about answers from the list, until a superadmin decides', () => {
+    const mine = { ...request, cancel: null, answer: '/family/agreement/7' };
+    show([mine]);
+    expect(screen.getByRole('link', { name: 'Answer' }).getAttribute('href')).toBe('/family/agreement/7');
+
+    cleanup();
+    show([{ ...mine, waitsForSuperadmin: true }]);
+    expect(screen.queryByRole('link', { name: 'Answer' })).toBeNull();
+});
+
+test('the page of a request offers only the answers that are possible', () => {
+    const buttons = (state: State) => {
+        cleanup();
+        render(
+            <Agreement
+                state={state}
+                space="Family"
+                request={{ asker: 'Sam', change: 'removal', expiresAt: '2027-01-07T17:00:00Z' }}
+                answer="/family/agreement/7"
+            />,
+        );
+
+        return screen
+            .queryAllByRole<HTMLButtonElement>('button')
+            .map((button) => [button.textContent, button.form?.getAttribute('method')]);
+    };
+
+    expect(buttons('ready')).toEqual([
+        ['Accept', 'post'],
+        ['Refuse', 'delete'],
+    ]);
+    expect(screen.getByText(/asks to remove you from the space “Family”/)).toBeTruthy();
+    expect(buttons('waits_for_superadmin')).toEqual([]);
+    expect(buttons('over')).toEqual([]);
+    expect(screen.getByText('This request no longer waits.')).toBeTruthy();
 });

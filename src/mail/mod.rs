@@ -1,6 +1,7 @@
 mod email_changes;
 mod from_site;
 mod invitations;
+mod manager_requests;
 mod previews;
 mod sign_in_code;
 mod space_deletion;
@@ -11,12 +12,13 @@ pub use email_changes::{
 };
 pub use from_site::FromSite;
 pub use invitations::{FirstManagerInvitation, SpaceInvitation};
+pub use manager_requests::{Answer, ManagerAgreement, ManagerRequestAnswered, ManagerRequestDecided};
 pub use previews::Preview;
 pub use sign_in_code::SignInCode;
 pub use space_deletion::{SpaceDeleted, SpaceRestored};
 pub use test_email::TestEmail;
 
-use crate::models::Role;
+use crate::models::{ManagerChange, Role};
 use crate::support::dates;
 use crate::support::locale::Locale;
 
@@ -65,6 +67,30 @@ pub fn previews() -> Vec<Preview> {
                 "https://example.com/famille",
                 "Ann Roy",
                 "https://example.com/invitation?token=K7MXR4",
+            ))
+        }),
+        Preview::new(|| {
+            Ok(ManagerAgreement::new(
+                "Famille",
+                "Ann Roy",
+                ManagerChange::Removal,
+                "https://example.com/famille/agreement/K7MXR4",
+            ))
+        }),
+        Preview::new(|| {
+            Ok(ManagerRequestAnswered::new(
+                "Famille",
+                "Sam Côté",
+                ManagerChange::Member,
+                Answer::Refused,
+            ))
+        }),
+        Preview::new(|| {
+            Ok(ManagerRequestDecided::new(
+                "Famille",
+                "Ann Roy",
+                ManagerChange::Member,
+                Answer::Approved,
             ))
         }),
     ]

@@ -87,9 +87,17 @@ export async function expireInvitation(): Promise<string | null> {
     return ((await response.json()) as { email: string | null }).email;
 }
 
+/** Makes the 7 days of the latest request about a manager pass: gives their name, or `null` when none waits. */
+export async function expireManagerRequest(): Promise<string | null> {
+    const response = await send('DELETE', 'manager-request');
+
+    return ((await response.json()) as { name: string | null }).name;
+}
+
 /** Gives the current user another role in the space of the page. */
 export const changeRole = (role: Role) =>
     send('PUT', 'role', { address: window.location.pathname.split('/')[1], role });
+
 export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
 /** Make the 30 days of a space being deleted pass: its data is erased. */
 export const eraseSpace = (id: string) => send('POST', 'space-erasure', { space_id: id });

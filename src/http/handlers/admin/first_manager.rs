@@ -1,16 +1,15 @@
 //! The invitation of the first manager of a space. Once someone accepted it, the managers invite the others.
 
 use laravel::auth::Authenticated;
-use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions::memberships;
 use crate::actions::memberships::invitations::{self, Refused};
+use crate::http::handlers::admin::back_to;
 use crate::http::handlers::space_invitations::{cancelled, sent};
 use crate::models::{Invitation, Space, User};
 use crate::rules;
-use crate::support::addresses::ADMIN_SPACE;
 
 #[laravel::input]
 #[validate(authenticated, rules = rules::email)]
@@ -59,11 +58,4 @@ async fn waiting(space: &Space) -> laravel::Result<Option<Invitation>> {
     let overviews = memberships::overviews(std::slice::from_ref(space)).await?;
 
     Ok(overviews.into_iter().find_map(|overview| overview.invitation))
-}
-
-fn back_to(space: &Space, message: String) -> laravel::Result<Redirect> {
-    inertia::flash("toast", message)?;
-    let id = space.id.to_string();
-
-    Ok(Redirect::to(ADMIN_SPACE.with(|_| Some(&id))))
 }

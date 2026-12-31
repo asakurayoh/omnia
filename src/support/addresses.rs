@@ -55,6 +55,11 @@ pub const ADMIN_SPACE_MANAGER: Address = Address {
     en: "/admin/spaces/{space}/manager",
     fr: "/admin/espaces/{space}/responsable",
 };
+/// A request about a manager, for a superadmin to decide.
+pub const ADMIN_SPACE_REQUEST: Address = Address {
+    en: "/admin/spaces/{space}/requests/{request}",
+    fr: "/admin/espaces/{space}/demandes/{request}",
+};
 pub const ADMIN_INSTALLATION: Address = Address {
     en: "/admin/settings",
     fr: "/admin/reglages",
@@ -109,6 +114,16 @@ pub const SPACE_JOURNAL: Address = Address {
     en: "/{tenant}/journal",
     fr: "/{tenant}/journal",
 };
+/// The request about a manager, for the others.
+pub const MEMBER_REQUEST: Address = Address {
+    en: "/{tenant}/members/{member}/request",
+    fr: "/{tenant}/membres/{member}/demande",
+};
+/// The same request, for the manager it is about: the link of the email.
+pub const AGREEMENT: Address = Address {
+    en: "/{tenant}/agreement/{request}",
+    fr: "/{tenant}/accord/{request}",
+};
 pub const LEAVE_SPACE: Address = Address {
     en: "/{tenant}/leave",
     fr: "/{tenant}/quitter",
@@ -130,6 +145,7 @@ pub const MAIN_SITE: &[&Address] = &[
     &ADMIN_SPACE_CLOSURE,
     &ADMIN_SPACE_DELETION,
     &ADMIN_SPACE_MANAGER,
+    &ADMIN_SPACE_REQUEST,
     &ADMIN_INSTALLATION,
 ];
 
@@ -137,10 +153,12 @@ pub const MAIN_SITE: &[&Address] = &[
 pub const SPACES: &[&Address] = &[
     &MEMBERS,
     &MEMBER,
+    &MEMBER_REQUEST,
     &SPACE_INVITATIONS,
     &SPACE_INVITATION,
     &SPACE_LANGUAGE,
     &SPACE_SETTINGS,
+    &AGREEMENT,
     &LEAVE_SPACE,
 ];
 

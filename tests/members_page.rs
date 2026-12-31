@@ -67,7 +67,7 @@ async fn only_managers_use_the_members_pages(app: Application) -> laravel::Resul
             (method, path)
         })
         .collect();
-    assert_eq!(pages.len(), 12, "{pages:?}");
+    assert_eq!(pages.len(), 16, "{pages:?}");
 
     for (method, path) in pages {
         let send = async |user: &User| app.request(method.clone(), &path).acting_as(user).await;
@@ -121,6 +121,7 @@ async fn the_list_shows_only_this_space(app: Application) -> laravel::Result<()>
                 "role": "member",
                 "isYou": false,
                 "link": format!("/family/members/{}", family.membership.id),
+                "ask": null,
             }),
         )
         .satisfies("invitations", |waiting: Vec<Value>| {
@@ -224,7 +225,7 @@ async fn a_manager_cannot_touch_another_manager(app: Application) -> laravel::Re
             &app,
             &family.sam,
             &refused,
-            "A manager can't be removed or given another role.",
+            "A manager can't be removed or given a lower role without their agreement.",
         )
         .await;
     }

@@ -4,7 +4,7 @@ use laravel::time::ToSpan;
 use serde_json::json;
 
 use crate::actions::{journal, memberships};
-use crate::models::{Installation, Invitation, Role, Space, User};
+use crate::models::{Installation, Invitation, ManagerChange, ManagerRequest, Role, Space, User};
 use crate::support::locale::Locale;
 
 /// The demo data: an installation ready to use, with two spaces. The developer toolbar uses it too.
@@ -57,6 +57,7 @@ pub async fn database() -> laravel::Result<()> {
     .await?;
 
     memberships::add(&sam, &family, Role::Manager).await?;
+    memberships::add(&kim, &family, Role::Manager).await?;
     memberships::add(&sam, &club, Role::Reader).await?;
     memberships::add(&lou, &family, Role::Member).await?;
     memberships::add(&kim, &club, Role::Manager).await?;
@@ -82,6 +83,16 @@ pub async fn database() -> laravel::Result<()> {
             "member.role_changed",
             json!({ "name": "Lou Gagnon", "email": "lou@example.com", "role": { "from": "reader", "to": "member" } }),
         ),
+        (
+            &kim,
+            "member.joined",
+            json!({ "email": "kim@example.com", "role": "manager" }),
+        ),
+        (
+            &sam,
+            "manager_request.sent",
+            json!({ "name": "Kim Tran", "email": "kim@example.com", "change": "member" }),
+        ),
     ] {
         journal::record(&family, user, action, details).await;
     }
@@ -98,6 +109,15 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
     }
+
+    create!(ManagerRequest {
+        space_id: family.id,
+        user_id: kim.id,
+        asker_id: sam.id,
+        change: ManagerChange::Member,
+        expires_at: now + (7 * 24).hours()
+    })
+    .await?;
 
     Ok(())
 }

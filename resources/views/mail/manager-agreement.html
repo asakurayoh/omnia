@@ -1,0 +1,16 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("Your agreement is needed") }}</h1>
+    {% if change == "removal" %}
+        <p>{{ __(":asker asks to remove you from the space “:space”. You would lose access to it.", asker=asker, space=space) }}</p>
+    {% elif change == "member" %}
+        <p>{{ __(":asker asks that you become a member of the space “:space”. You would no longer be a manager.", asker=asker, space=space) }}</p>
+    {% else %}
+        <p>{{ __(":asker asks that you become a reader of the space “:space”. You would no longer be a manager.", asker=asker, space=space) }}</p>
+    {% endif %}
+    <p>{{ __("Nothing changes for now. If you refuse, or don't answer within 7 days, an administrator of the site will decide.") }}</p>
+    {{ mail.button(__("See the request"), url) }}
+    <p>{{ __("To answer, you must be signed in with this address.") }}</p>
+{% endblock %}

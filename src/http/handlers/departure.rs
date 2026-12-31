@@ -25,6 +25,11 @@ pub async fn store(Authenticated(user): Authenticated<User>, space: Current<Spac
         return Ok(Redirect::to(LEAVE_SPACE.in_space(&space)));
     }
 
+    left(&space).await
+}
+
+/// Lead someone who no longer belongs to the space out of it.
+pub async fn left(space: &Space) -> laravel::Result<Redirect> {
     // The next page is in the language of the main site...
     lang::set_locale(Installation::current().await?.main_language().code());
     inertia::flash("toast", lang::get!("You left “:space”.", space = space.name))?;

@@ -23,6 +23,8 @@ interface Props {
         members: number;
         /** The one of the first manager, until there is one. */
         invitation: { email: string; expired: boolean } | null;
+        /** Those about its managers that wait for a superadmin. */
+        requests: unknown[];
         links: { edit: string };
     }[];
 }
@@ -71,7 +73,19 @@ export default function Index({ spaces }: Props) {
                 label={t('Spaces')}
                 columns={[t('Name'), t('Address'), t('Language'), t('Managers'), t('Members'), t('Status')]}
                 rows={spaces.map(
-                    ({ id, name, address, language, managers, members, invitation, state, eraseOn, links }) => ({
+                    ({
+                        id,
+                        name,
+                        address,
+                        language,
+                        managers,
+                        members,
+                        invitation,
+                        state,
+                        requests,
+                        eraseOn,
+                        links,
+                    }) => ({
                         key: id,
                         cells: [
                             <Link
@@ -92,7 +106,14 @@ export default function Index({ spaces }: Props) {
                                     </span>
                                 </div>
                             ) : (
-                                <Badge>{states[state]}</Badge>
+                                <div className="flex flex-col items-end gap-1 lg:items-start">
+                                    <Badge>{states[state]}</Badge>
+                                    {requests.length > 0 && (
+                                        <span className="text-right font-semibold lg:text-left">
+                                            {t('Requests to decide: :count', { count: requests.length })}
+                                        </span>
+                                    )}
+                                </div>
                             ),
                         ],
                     }),

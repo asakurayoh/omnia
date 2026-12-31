@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use app::actions::memberships::{self, invitations};
 use app::actions::space_deletion;
 use app::jobs::of_space;
-use app::models::{JournalEntry, Role, Space, User};
+use app::models::{JournalEntry, ManagerChange, ManagerRequest, Role, Space, User};
 use app::spaces;
 use app::support::locale::Locale;
 use app::testing::{configure_committing, install, rebuild_database};
@@ -45,6 +45,14 @@ fn configure(database: &'static str) -> ApplicationBuilder {
 async fn fill(space: &Space, user: &User) -> laravel::Result<()> {
     memberships::add(user, space, Role::Manager).await?;
     invitations::prepare_first_manager(user, space, "lou@example.com").await?;
+    create!(ManagerRequest {
+        space_id: space.id,
+        user_id: user.id,
+        asker_id: user.id,
+        change: ManagerChange::Removal,
+        expires_at: laravel::now().timestamp()
+    })
+    .await?;
 
     space
         .run(async {
