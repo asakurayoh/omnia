@@ -20,6 +20,7 @@
     --color-foreground: var(--foreground);
     --color-muted-foreground: var(--muted-foreground);
     --color-border: var(--border);
+    --color-input: var(--input);
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
     --color-badge: var(--badge);
@@ -46,6 +47,8 @@
     --foreground: #26221e;
     --muted-foreground: #6f675b;
     --border: #d8d1c6;
+    /* Darker than the other borders: an empty field has nothing else to show where it is. */
+    --input: #8a8174;
     --primary: #26221e;
     --primary-foreground: #fbf8f3;
     --badge: #e8d9cd;

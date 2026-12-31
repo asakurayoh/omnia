@@ -75,6 +75,7 @@ color itself, so that another palette can be added later. Two places keep their 
 | `card` | Cards, fields and floating menus |
 | `muted-foreground` | Secondary text |
 | `border` | Borders. It is the default color of `border` |
+| `input` | The border of fields, darker so that an empty field is easy to find |
 | `primary`, `primary-foreground` | The main button and its text |
 | `badge`, `badge-foreground` | Badges and their text |
 | `brand` | The accent. On the page, its contrast is too low for text, icons and the focus |
@@ -84,7 +85,7 @@ color itself, so that another palette can be added later. Two places keep their 
 | `sidebar`, `sidebar-accent` | The menu and its current link |
 | `sidebar-foreground`, `sidebar-strong`, `sidebar-muted` | The text of the menu: normal, strong, and discreet for titles and counts. The last one is too pale on the current link |
 
-Text needs a contrast of at least 4.5:1, the focus and icons 3:1. The interface has a light appearance only: don't use
+Text needs a contrast of at least 4.5:1, the focus, icons and the border of fields 3:1. The interface has a light appearance only: don't use
 `dark:`.
 
 ## Use the logo
