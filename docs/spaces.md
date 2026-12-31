@@ -16,13 +16,15 @@ People open a space only if they are members of it, with a role: `manager`, `mem
 | Member | The space | "This space is closed", or a 404 if there is none |
 | Anyone else, superadmins included | A 404 | A 404 |
 
+A space that is [being deleted](#delete-a-space) answers like an address without a space, even to its members.
+
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
 There is no page to add members yet: the [demo data](developer-toolbar.md#demo-data) comes with some.
 
 ## Manage the spaces
 
-A superadmin opens **Administration** in the account menu to list, create, change, close and reopen spaces. There, a guest
+A superadmin opens **Administration** in the account menu to list, create, change, close, reopen, delete and restore spaces. There, a guest
 is sent to the sign-in page, and anyone else gets a 404.
 
 - **Address:** 2 to 40 characters: lowercase letters without accents, digits and hyphens. A hyphen can't come first or
@@ -33,8 +35,43 @@ is sent to the sign-in page, and anyone else gets a 404.
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
 
-The journal of the space records when it is created, changed, closed or reopened. The entry is written just after the
+The journal of the space records when it is created, changed, closed, reopened, deleted or restored. The entry is written just after the
 change, with another connection. If that fails, the change stays without its entry, and the error is in the logs.
+
+## Delete a space
+
+To delete a space, open it in **Administration** and type its name. It disappears at once, but nothing is erased for
+30 days:
+
+| | During the 30 days | After |
+| --- | --- | --- |
+| Its pages | A 404 for everyone | A 404 for everyone |
+| Its address | Still taken | Free |
+| In **Administration** | "Being deleted", with the date of the erasure. It can only be restored | Gone |
+| Its data and its members | Kept | Erased. The accounts remain |
+| Its queued jobs | Dropped when their turn comes, even if the space is restored later | Erased |
+
+Its managers get an email when it is deleted, with the date, and another if it is restored. Restoring gives the space
+back as it was, open or closed. Once the date has passed, it is too late, even if the erasure hasn't run yet. Dates are
+in UTC.
+
+### Run the erasure
+
+The `spaces:erase` command erases the spaces whose date has passed. The scheduler runs it every day at 08:00 UTC, so the
+server must run the scheduler every minute:
+
+```cron
+* * * * * cd /path/to/omnia && ./omnia schedule:run
+```
+
+In development, nothing runs the scheduler. Use the [developer toolbar](developer-toolbar.md#shortcuts) to erase a space
+without waiting, or run `ddev laravel spaces:erase` for those whose date has passed.
+
+If a space can't be erased, the others still are, the error is in the logs, and the command exits with 1. The next run
+starts that space again. An interrupted run is harmless too, because the space itself is erased last.
+
+The erasure covers the files on every disk, the rows of every table, the queued and failed jobs, and the `database`
+cache. In another cache store, like Redis, the values stay until they expire. An S3 disk without a bucket is skipped.
 
 ## How the data stays apart
 

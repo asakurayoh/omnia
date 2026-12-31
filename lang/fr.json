@@ -196,7 +196,7 @@
     "This text must fit on one line.": "Ce texte doit tenir sur une seule ligne.",
     "This token doesn't work. Show it again with the command.": "Ce jeton ne fonctionne pas. Affiche-le de nouveau avec la commande.",
     "Title": "Titre",
-    "To confirm, type the name of the space: :name": "Pour confirmer, tape le nom de l'espace : :name",
+    "To confirm, type the name of the space: :name": "Pour confirmer, tape le nom de l'espace : :name",
     "To read": "À lire",
     "To show it, run setup:token on the server.": "Pour l'afficher, lance setup:token sur le serveur.",
     "Too many requests. Try again in :count minutes.": {
