@@ -10,7 +10,7 @@ fn renamed() -> Application {
 async fn the_environment_cannot_rename_omnia(app: Application) {
     app.get("/_dev/interface")
         .await
-        .assert_see_html("Interface · Omnia</title>");
+        .assert_see_html("Components · Omnia</title>");
     app.get("/_dev/mail")
         .await
         .assert_inertia()
