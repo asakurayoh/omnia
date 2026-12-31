@@ -6,7 +6,7 @@ use app::actions::{space_deletion, spaces, superadmins, visits};
 use app::models::{JournalEntry, ManagerChange, Role, Space, SpaceState, User, Visit};
 use app::support::journal::{details, title};
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, rebuild_database};
+use app::testing::{create_committing, install, journal_entries, rebuild_database};
 use laravel::http::Method;
 use laravel::model::{create, update};
 use laravel::testing::TestResponse;
@@ -42,11 +42,8 @@ async fn enter(app: &Application, user: &User, space: &Space) -> TestResponse {
 
 /// Who did what, and whether it is marked as made during a visit. The oldest entry first.
 async fn entries(space: &Space) -> laravel::Result<Vec<(String, String, bool)>> {
-    let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::position).get().await })
-        .await?;
-
-    Ok(entries
+    Ok(journal_entries(space)
+        .await?
         .into_iter()
         .map(|entry| (entry.user_name.unwrap_or_default(), entry.action, entry.during_visit))
         .collect())

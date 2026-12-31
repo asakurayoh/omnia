@@ -51,12 +51,15 @@ was sent for them: use "Send again" to get a link.
 
 In `/famille`, Sam also asked Kim to become a member. No email was sent: sign in as Kim and open **Members** to answer.
 
-The main site is in French. This command gives the same data, except the journal, and keeps the uploaded files. It
-creates everything in one transaction, which the connection of a space can't see, so it shows an error for each entry:
+The main site is in French. This command gives the same data, and keeps the uploaded files:
 
 ```sh
 ddev laravel migrate:fresh --seed --database postgres
 ```
+
+To add demo data, change `database/seeders/mod.rs`. The command creates everything in one transaction, which the
+connection of a space can't see: write the rows of a [table that belongs to spaces](../AGENTS.md#spaces), like the
+journal, in `db::after_commit`.
 
 ## Logs
 
@@ -76,5 +79,3 @@ address of the first page.
 2. Add its request to `resources/js/dev/requests.ts`, then its button to `resources/js/dev/developer-toolbar.tsx`.
    Write its texts as [Add a text](design.md#add-a-text) says, with `useDocumentTranslate()` instead of `useTranslate()`.
 3. Test it in `tests/developer_toolbar.rs`, and add it to the table above.
-
-To add demo data, change `database/seeders/mod.rs`.

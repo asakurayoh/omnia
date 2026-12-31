@@ -1,13 +1,14 @@
 //! These tests commit what they write, since the development tools need the `local` environment.
 
 use std::fs;
+use std::sync::{Arc, Mutex};
 
 use app::actions::memberships::{self, invitations, manager_requests};
 use app::actions::{developer, visits};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
-use app::testing::{configure_committing, create_local, install, rebuild_database};
+use app::testing::{configure_committing, create_local, install, journal_entries, rebuild_database};
 use laravel::config::database::Endpoint;
 use laravel::config::logging::{Destination, LogFormat};
 use laravel::http::{Method, client};
@@ -294,6 +295,49 @@ async fn the_demo_data_replaces_everything() -> laravel::Result<()> {
                 (true, "max@example.com".to_owned())
             ]
         );
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_command_gives_the_same_journal_as_the_button() -> laravel::Result<()> {
+    let errors = Arc::new(Mutex::new(Vec::new()));
+    let reported = Arc::clone(&errors);
+    let app = configure_committing("test_toolbar_seed")
+        .with_env("APP_ENV", "local")
+        .with_errors(move |handler, _| {
+            let reported = Arc::clone(&reported);
+            handler.report_all(move |error| reported.lock().unwrap().push(error.to_string()));
+        })
+        .create();
+
+    app.scope(async || {
+        let _disks = (storage::fake("local")?, storage::fake("public")?);
+        let journal = async || -> laravel::Result<Vec<_>> {
+            let family = Space::query()
+                .filter(Space::address.eq("famille"))
+                .first_or_fail()
+                .await?;
+
+            Ok(journal_entries(&family)
+                .await?
+                .into_iter()
+                .map(|entry| (entry.user_name, entry.action, entry.details, entry.during_visit))
+                .collect())
+        };
+
+        app.command("migrate:fresh --seed --force --database postgres")
+            .await
+            .assert_successful();
+        assert_eq!(*errors.lock().unwrap(), Vec::<String>::new());
+        let from_command = journal().await?;
+
+        app.post("/_dev/demo-data").await.assert_status(204);
+
+        assert!(!from_command.is_empty());
+        assert_eq!(from_command, journal().await?);
 
         Ok(())
     })

@@ -1,4 +1,4 @@
-use laravel::db::seeder;
+use laravel::db::{self, seeder};
 use laravel::model::{create, update};
 use laravel::time::ToSpan;
 use serde_json::json;
@@ -62,53 +62,6 @@ pub async fn database() -> laravel::Result<()> {
     memberships::add(&lou, &family, Role::Member).await?;
     memberships::add(&kim, &club, Role::Manager).await?;
 
-    for (user, action, details) in [
-        (
-            &ann,
-            "space.created",
-            json!({ "name": "Famille", "address": "famille", "language": "fr" }),
-        ),
-        (
-            &sam,
-            "member.joined",
-            json!({ "email": "sam@example.com", "role": "manager" }),
-        ),
-        (
-            &lou,
-            "member.joined",
-            json!({ "email": "lou@example.com", "role": "reader" }),
-        ),
-        (
-            &sam,
-            "member.role_changed",
-            json!({ "name": "Lou Gagnon", "email": "lou@example.com", "role": { "from": "reader", "to": "member" } }),
-        ),
-        (
-            &kim,
-            "member.joined",
-            json!({ "email": "kim@example.com", "role": "manager" }),
-        ),
-        (
-            &sam,
-            "manager_request.sent",
-            json!({ "name": "Kim Tran", "email": "kim@example.com", "change": "member" }),
-        ),
-    ] {
-        journal::record(&family, user, action, details).await;
-    }
-    for (action, details, during_visit) in [
-        ("visit.started", json!({}), false),
-        (
-            "space.changed",
-            json!({ "name": { "from": "La famille", "to": "Famille" } }),
-            true,
-        ),
-        ("visit.ended", json!({ "end": "departure" }), false),
-    ] {
-        let now = laravel::now().timestamp();
-        journal::write(&family, &ann, action, details, during_visit, now).await;
-    }
-
     // Without a link, since no email is sent: "Send again" creates one...
     let now = laravel::now().timestamp();
     for (email, expires_at) in [("alex@example.com", now + (7 * 24).hours()), ("max@example.com", now)] {
@@ -131,5 +84,60 @@ pub async fn database() -> laravel::Result<()> {
     })
     .await?;
 
-    Ok(())
+    // The commands seed in a transaction, which the connection of the space can't see before its commit...
+    db::after_commit(async move || {
+        write_journal(&family, &ann, &sam, &lou, &kim).await;
+
+        Ok(())
+    })
+    .await
+}
+
+async fn write_journal(family: &Space, ann: &User, sam: &User, lou: &User, kim: &User) {
+    for (user, action, details) in [
+        (
+            ann,
+            "space.created",
+            json!({ "name": "Famille", "address": "famille", "language": "fr" }),
+        ),
+        (
+            sam,
+            "member.joined",
+            json!({ "email": "sam@example.com", "role": "manager" }),
+        ),
+        (
+            lou,
+            "member.joined",
+            json!({ "email": "lou@example.com", "role": "reader" }),
+        ),
+        (
+            sam,
+            "member.role_changed",
+            json!({ "name": "Lou Gagnon", "email": "lou@example.com", "role": { "from": "reader", "to": "member" } }),
+        ),
+        (
+            kim,
+            "member.joined",
+            json!({ "email": "kim@example.com", "role": "manager" }),
+        ),
+        (
+            sam,
+            "manager_request.sent",
+            json!({ "name": "Kim Tran", "email": "kim@example.com", "change": "member" }),
+        ),
+    ] {
+        journal::record(family, user, action, details).await;
+    }
+    for (action, details, during_visit) in [
+        ("visit.started", json!({}), false),
+        (
+            "space.changed",
+            json!({ "name": { "from": "La famille", "to": "Famille" } }),
+            true,
+        ),
+        ("visit.ended", json!({ "end": "departure" }), false),
+    ] {
+        let now = laravel::now().timestamp();
+        journal::write(family, ann, action, details, during_visit, now).await;
+    }
 }
