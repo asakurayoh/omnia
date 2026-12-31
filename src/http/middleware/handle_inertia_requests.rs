@@ -1,4 +1,5 @@
 use laravel::inertia::{self, Props, props};
+use laravel::lang;
 use laravel::prelude::*;
 
 pub struct HandleInertiaRequests;
@@ -6,6 +7,7 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         Ok(props! {
+            locale => lang::locale(),
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
         })

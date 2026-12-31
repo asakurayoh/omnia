@@ -8,6 +8,14 @@ void createInertiaApp({
     },
 });
 
+if (typeof document !== 'undefined') {
+    router.on('navigate', ({ detail: { page } }) => {
+        if (typeof page.props.locale === 'string') {
+            document.documentElement.lang = page.props.locale;
+        }
+    });
+}
+
 if (import.meta.env.DEV && typeof document !== 'undefined') {
     document.addEventListener('laravel:restarted', (event) => {
         event.preventDefault();
