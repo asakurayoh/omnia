@@ -1,8 +1,7 @@
 //! The fields of an item type, in their order. A type always keeps at least one.
 
-use std::array;
-
 use laravel::model::{create, update};
+use laravel::numeric::Decimal;
 use laravel::str::Ulid;
 use serde_json::{Map, Value, json};
 use tenancy::prelude::*;
@@ -82,15 +81,23 @@ pub fn details(field: &Field) -> Value {
 
 fn settings(settings: &Settings) -> [(&'static str, Value); 6] {
     // The database adds zeros after the point, which would look like a change...
-    let limit = |limit: &Option<_>| json!(limit.as_ref().map(laravel::numeric::Decimal::normalized));
+    let limit = |limit: &Option<Decimal>| json!(limit.as_ref().map(Decimal::normalized));
+    let Settings {
+        max_length,
+        format,
+        decimals,
+        minimum,
+        maximum,
+        several,
+    } = settings;
 
     [
-        ("max_length", json!(settings.max_length)),
-        ("format", json!(settings.format)),
-        ("decimals", json!(settings.decimals)),
-        ("minimum", limit(&settings.minimum)),
-        ("maximum", limit(&settings.maximum)),
-        ("several", json!(settings.several)),
+        ("max_length", json!(max_length)),
+        ("format", json!(format)),
+        ("decimals", json!(decimals)),
+        ("minimum", limit(minimum)),
+        ("maximum", limit(maximum)),
+        ("several", json!(several)),
     ]
 }
 
@@ -200,12 +207,13 @@ pub async fn change(
         };
         let mut field = Field::clone(&place.field);
         let choices = choices.for_kind(field.kind);
-        let (before, after) = (Choices::of(&place).details(), choices.details());
-        let details = journal::changes(array::from_fn::<_, 10, _>(|index| {
-            let (name, from) = before[index].clone();
-
-            (name, from, after[index].1.clone())
-        }));
+        let before = Choices::of(&place).details();
+        let details = journal::changes(
+            before
+                .into_iter()
+                .zip(choices.details())
+                .map(|((name, from), (_, to))| (name, from, to)),
+        );
         let name = field.name.clone();
         let Choices {
             name: new_name,

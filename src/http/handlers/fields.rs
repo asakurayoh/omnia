@@ -5,7 +5,7 @@ use laravel::lang;
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::str::Ulid;
-use laravel::validation::{Field as Input, Rule, RuleError, Rules, ValidationRule, invalid};
+use laravel::validation::{Field as Input, Message, Rule, RuleError, Rules, ValidationRule, invalid};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tenancy::prelude::*;
@@ -16,10 +16,12 @@ use crate::http::handlers::item_types::{ItemTypeParams, gone as type_gone};
 use crate::models::{Field, FieldKind, FieldPlace, ItemType, Settings, Space, TextFormat, User};
 use crate::rules;
 use crate::support::addresses::{FIELD, FIELD_ORDER, FIELDS, NEW_FIELD};
+use crate::support::locale::Locale;
 use crate::support::{field_kinds, journal, numbers};
 
 const MOST_DECIMALS: i16 = 4;
 const MOST_DIGITS: usize = 15;
+const SHORTEST_ISBN: i32 = 10;
 
 pub async fn index(space: Current<Space>, Params(params): Params<ItemTypeParams>) -> laravel::Result<Response> {
     let Some((item_type, places)) = fields::all(&space, params.r#type).await? else {
@@ -36,6 +38,7 @@ pub async fn index(space: Current<Space>, Params(params): Params<ItemTypeParams>
                 .map(|place| json!({
                     "id": place.field_id,
                     "name": place.field.name,
+                    "address": place.field.address,
                     "kind": field_kinds::describe(place.field.kind).title,
                     "settings": journal::details(&fields::details(&place.field)),
                     "required": place.required,
@@ -93,8 +96,7 @@ pub struct FieldForm {
     help: Option<String>,
     #[serde(default)]
     required: bool,
-    #[validate(invalid = "Enter a whole number.")]
-    max_length: Option<i64>,
+    max_length: Option<String>,
     #[validate(invalid = "Choose a format.")]
     format: Option<TextFormat>,
     #[validate(invalid = "Choose from 0 to 4 decimals.")]
@@ -122,8 +124,8 @@ impl FieldForm {
         };
 
         if let Some(longest) = kind.longest() {
-            let within = Rule::between(1, longest).message("Enter a number from 1 to :max.");
-            return Ok(rules.field("max_length", [within]));
+            let is_isbn = kind == FieldKind::Text && self.format == Some(TextFormat::Isbn);
+            return Ok(rules.field("max_length", [Rule::custom(Length { longest, is_isbn })]));
         }
         if kind != FieldKind::Number {
             return Ok(rules);
@@ -153,6 +155,30 @@ impl FieldForm {
     }
 }
 
+struct Length {
+    longest: i32,
+    is_isbn: bool,
+}
+
+impl ValidationRule for Length {
+    async fn validate(&self, field: &Input<'_>) -> Result<(), RuleError> {
+        let number = number(field)?;
+        if !number.is_integer() {
+            return Err(field.reject("Enter a whole number."));
+        }
+        if number < 1.into() || number > self.longest.into() {
+            return Err(
+                field.reject(Message::new("Enter a number from 1 to :max.").with("max", self.longest.to_string()))
+            );
+        }
+        if self.is_isbn && number < SHORTEST_ISBN.into() {
+            return Err(field.reject("An ISBN has at least 10 characters."));
+        }
+
+        Ok(())
+    }
+}
+
 /// The minimum or the maximum of a number.
 struct Limit {
     decimals: i16,
@@ -161,10 +187,7 @@ struct Limit {
 
 impl ValidationRule for Limit {
     async fn validate(&self, field: &Input<'_>) -> Result<(), RuleError> {
-        let text = field.value.and_then(|value| value.as_str()).unwrap_or_default();
-        let Some(number) = numbers::read(text) else {
-            return Err(field.reject("Enter a number."));
-        };
+        let number = number(field)?;
         if numbers::digits(&number) > MOST_DIGITS {
             return Err(field.reject("Use 15 digits at most."));
         }
@@ -179,6 +202,18 @@ impl ValidationRule for Limit {
     }
 }
 
+fn number(field: &Input<'_>) -> Result<Decimal, RuleError> {
+    let text = field.value.and_then(|value| value.as_str()).unwrap_or_default();
+
+    numbers::read(text).ok_or_else(|| {
+        if text.contains(',') && Locale::current() == Locale::En {
+            field.reject("Write the number without a comma. Decimals come after a point.")
+        } else {
+            field.reject("Enter a number.")
+        }
+    })
+}
+
 impl From<FieldForm> for Choices {
     fn from(form: FieldForm) -> Self {
         Self {
@@ -187,7 +222,11 @@ impl From<FieldForm> for Choices {
             help: form.help,
             required: form.required,
             settings: Settings {
-                max_length: form.max_length.and_then(|length| length.try_into().ok()),
+                max_length: form
+                    .max_length
+                    .as_deref()
+                    .and_then(numbers::read)
+                    .and_then(|length| length.to_i64()?.try_into().ok()),
                 format: form.format,
                 decimals: form.decimals,
                 minimum: form.minimum.as_deref().and_then(numbers::read),

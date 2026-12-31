@@ -290,6 +290,7 @@ async fn invalid_choices_are_refused_under_their_control(app: Application) -> la
     let above = "The minimum can't be above the maximum.";
     let decimals = "This number has more decimals than the field accepts.";
     let digits = "Use 15 digits at most.";
+    let comma = "Write the number without a comma. Decimals come after a point.";
     for (kind, settings, control, message) in [
         (
             "text",
@@ -303,12 +304,7 @@ async fn invalid_choices_are_refused_under_their_control(app: Application) -> la
             "max_length",
             "Enter a number from 1 to 255.",
         ),
-        (
-            "text",
-            vec![("max_length", "ten")],
-            "max_length",
-            "Enter a whole number.",
-        ),
+        ("text", vec![("max_length", "ten")], "max_length", "Enter a number."),
         ("text", vec![("format", "color")], "format", "Choose a format."),
         (
             "long_text",
@@ -344,7 +340,21 @@ async fn invalid_choices_are_refused_under_their_control(app: Application) -> la
             digits,
         ),
         ("number", vec![("minimum", "1e5")], "minimum", "Enter a number."),
-        ("number", vec![("maximum", "1,000")], "maximum", "Enter a number."),
+        ("number", vec![("maximum", ".")], "maximum", "Enter a number."),
+        ("number", vec![("maximum", "1,000")], "maximum", comma),
+        ("long_text", vec![("max_length", "10,000")], "max_length", comma),
+        (
+            "text",
+            vec![("max_length", "1.5")],
+            "max_length",
+            "Enter a whole number.",
+        ),
+        (
+            "text",
+            vec![("format", "isbn"), ("max_length", "9")],
+            "max_length",
+            "An ISBN has at least 10 characters.",
+        ),
     ] {
         send(form(kind, "a", &settings))
             .await
@@ -368,7 +378,7 @@ async fn numbers_follow_the_language_of_the_space(app: Application) -> laravel::
     install(Locale::En).await?;
     let (family, sam, livres) = space_with_type("famille", Locale::Fr).await?;
     let page = format!("/famille/types-d-items/{}/champs", livres.id);
-    let limits = [("decimals", "2"), ("minimum", "−0,50"), ("maximum", "1 000.25")];
+    let limits = [("decimals", "2"), ("minimum", "−,50"), ("maximum", "1 000.25")];
 
     app.post(&page)
         .acting_as(&sam)
@@ -376,7 +386,16 @@ async fn numbers_follow_the_language_of_the_space(app: Application) -> laravel::
         .await
         .assert_redirect_to(&page);
 
-    let price = places(&family, &livres).await?.pop().unwrap();
+    // The page itself writes the limit with a space...
+    app.post(&page)
+        .acting_as(&sam)
+        .form(form("long_text", "resume", &[("max_length", "10 000")]))
+        .await
+        .assert_redirect_to(&page);
+
+    let summary = places(&family, &livres).await?.pop().unwrap();
+    assert_eq!(summary.field.settings.max_length, Some(10_000));
+    let price = places(&family, &livres).await?.remove(1);
     app.get(format!("{page}/{}", price.field_id))
         .acting_as(&sam)
         .await

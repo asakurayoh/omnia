@@ -14,14 +14,19 @@ pub fn read(text: &str) -> Option<Decimal> {
         text = text.replace(',', ".");
     }
     let unsigned = text.strip_prefix('-').unwrap_or(&text);
-    let (whole, decimals) = unsigned.split_once('.').unwrap_or((unsigned, "0"));
+    // One side of the point can be empty, like in `.5`, but not both...
+    let (whole, decimals) = unsigned.split_once('.').unwrap_or((unsigned, ""));
     // `Decimal` alone would take an exponent, like `1e5`...
-    let are_digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
-    if !are_digits(whole) || !are_digits(decimals) {
+    let are_digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    if (whole.is_empty() && decimals.is_empty()) || !are_digits(whole) || !are_digits(decimals) {
         return None;
     }
+    let sign = if unsigned.len() < text.len() { "-" } else { "" };
 
-    text.parse::<Decimal>().ok().map(|number| number.normalized())
+    format!("{sign}0{whole}.{decimals}0")
+        .parse::<Decimal>()
+        .ok()
+        .map(|number| number.normalized())
 }
 
 /// A number as people of this language write it, without needless zeros.

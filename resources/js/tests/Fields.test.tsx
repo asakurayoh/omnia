@@ -9,13 +9,13 @@ import Edit from '../pages/Spaces/Fields/Edit';
 import Index from '../pages/Spaces/Fields/Index';
 
 const saves = vi.hoisted((): { url: string; data: unknown }[] => []);
-const errors = vi.hoisted((): Record<string, string> => ({}));
+const answers = vi.hoisted((): Record<string, Record<string, string>> => ({}));
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
     http: { getClient: () => ({ request: async (save: { url: string; data: unknown }) => saves.push(save) }) },
     router: { reload: () => undefined },
-    Form: (await import('./form')).formWithErrors(errors),
+    Form: (await import('./form')).formWithAnswers(answers),
     Link: (props: ComponentProps<'a'>) => <a {...props} />,
     usePage: () => ({ props: { locale: 'en' } }),
 }));
@@ -23,13 +23,14 @@ vi.mock('@inertiajs/react', async (original) => ({
 afterEach(() => {
     cleanup();
     saves.length = 0;
-    for (const name of Object.keys(errors)) delete errors[name];
+    for (const action of Object.keys(answers)) delete answers[action];
 });
 
 const page = '/family/item-types/b/fields';
 const row = (id: string, name: string, others = {}) => ({
     id,
     name,
+    address: id,
     kind: 'Text',
     settings: [],
     required: false,
@@ -50,7 +51,7 @@ const texts = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
 test('the only field of a type has no order and no button to delete it', () => {
     render(<Index {...list} fields={[name]} />);
 
-    expect(texts()).toEqual(['Name', 'Text', 'Yes', 'Change']);
+    expect(texts()).toEqual(['Namen', 'Text', 'Yes', 'Change']);
     expect(screen.getByText(/keeps at least one field/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add a field' }).getAttribute('href')).toBe(list.links.create);
 });
@@ -58,7 +59,7 @@ test('the only field of a type has no order and no button to delete it', () => {
 test('the list shows the settings of each field, saves its order and asks before a deletion', async () => {
     render(<Index {...list} fields={[name, price]} />);
 
-    expect(texts().slice(6)).toEqual(['Price', 'NumberDecimals: 2Minimum: 0', 'No', 'ChangeDelete']);
+    expect(texts().slice(6)).toEqual(['Pricep', 'NumberDecimals: 2Minimum: 0', 'No', 'ChangeDelete']);
     expect(screen.queryByText(/keeps at least one field/)).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Move Price up' }));
@@ -68,6 +69,15 @@ test('the list shows the settings of each field, saves its order and asks before
     const dialog = within(screen.getByRole('dialog', { name: 'Delete Price?' }));
     const { form } = dialog.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
     expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual([price.link, 'delete']);
+});
+
+test('two fields with the same name are told apart by their address', () => {
+    render(<Index {...list} fields={[name, price, row('q', 'Price')]} />);
+
+    for (const button of ['Move Price (p) up', 'Delete Price (p)', 'Delete Price (q)', 'Delete Name']) {
+        expect(screen.getByRole('button', { name: button })).toBeTruthy();
+    }
+    expect(screen.getByRole('link', { name: 'Change Price (q)' })).toBeTruthy();
 });
 
 const kind = (value: FieldKind['value'], longest: number | null = null) => ({ value, title: value, help: '', longest });
@@ -120,6 +130,18 @@ test('a setting does not follow to another kind', async () => {
     expect(sent().max_length).toBe('');
 });
 
+test('another kind clears the errors of the previous one, and no other', async () => {
+    answers[page] = { name: 'Missing.', max_length: 'Too long.' };
+    render(<Create itemType="Books" kinds={kinds} list={page} />);
+    await choose('text');
+    await userEvent.click(screen.getByRole('button', { name: 'Add the field' }));
+    expect(screen.getByText('Too long.')).toBeTruthy();
+    await choose('long_text');
+
+    expect(screen.queryByText('Too long.')).toBeNull();
+    expect(screen.getByText('Missing.')).toBeTruthy();
+});
+
 test('the address of a new field follows its name', async () => {
     render(<Create itemType="Books" kinds={kinds} list={page} />);
     await userEvent.type(screen.getByLabelText('Name'), 'Année de parution');
@@ -159,9 +181,10 @@ test('the form of a field starts with its choices, without its kind', async () =
     expect(sent().address).toBe('price');
 });
 
-test('each error is under its control', () => {
-    Object.assign(errors, { minimum: 'Too high.', maximum: 'Too long.', decimals: 'Too many.' });
+test('each error is under its control', async () => {
+    answers[price.link] = { minimum: 'Too high.', maximum: 'Too long.', decimals: 'Too many.' };
     render(<Edit itemType="Books" field={field} kinds={[kind('number')]} action={price.link} list={page} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     const described = (element: HTMLElement) =>
         (element.getAttribute('aria-describedby') ?? '')
             .split(' ')

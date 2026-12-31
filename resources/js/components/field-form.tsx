@@ -46,6 +46,9 @@ export interface FieldFormProps {
     list: string;
 }
 
+/** The names of the settings in the form. */
+const SETTINGS = ['max_length', 'format', 'decimals', 'minimum', 'maximum', 'several'];
+
 type Errors = Partial<Record<string, string>>;
 
 export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
@@ -56,7 +59,7 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
 
     return (
         <Form action={action} method={field ? 'put' : 'post'}>
-            {({ errors, processing }) => (
+            {({ errors, processing, clearErrors }) => (
                 <div className="flex flex-col gap-5">
                     <Field label={t('Name')} error={errors.name}>
                         {(control) => (
@@ -87,7 +90,10 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
                             label={t('Kind')}
                             options={kinds.map(({ value, title, help }) => ({ value, label: title, help }))}
                             error={errors.kind}
-                            onChange={setChosen}
+                            onChange={(value) => {
+                                setChosen(value);
+                                clearErrors('kind', ...SETTINGS);
+                            }}
                         />
                     )}
                     {/* The key empties the settings that two kinds share. */}

@@ -2,18 +2,24 @@ import { type ReactNode, useState } from 'react';
 
 type Errors = Record<string, string>;
 
+interface State {
+    errors: Errors;
+    processing: boolean;
+    clearErrors: (...names: string[]) => void;
+}
+
 interface Props {
     action: string;
     method: string;
     onSuccess?: () => void;
-    children: (state: { errors: Errors; processing: boolean }) => ReactNode;
+    children: (state: State) => ReactNode;
 }
 
 /** Inertia's `Form`, showing the errors that the server would answer with. */
 export function formWithErrors(errors: Errors) {
     return ({ action, method, children }: Props) => (
         <form action={action} method={method}>
-            {children({ errors, processing: false })}
+            {children({ errors, processing: false, clearErrors: () => undefined })}
         </form>
     );
 }
@@ -33,7 +39,12 @@ export function formWithAnswers(answers: Record<string, Errors>) {
                     if (!answers[action]) onSuccess?.();
                 }}
             >
-                {children({ errors, processing: false })}
+                {children({
+                    errors,
+                    processing: false,
+                    clearErrors: (...names) =>
+                        setErrors(Object.fromEntries(Object.entries(errors).filter(([name]) => !names.includes(name)))),
+                })}
             </form>
         );
     };

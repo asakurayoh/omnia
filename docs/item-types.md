@@ -59,7 +59,7 @@ In the list of the types, the name of a type opens its fields. The same people c
 | Link | Several values | An `http` or `https` address, with an optional text to show |
 | Yes/no | None | "No" to start with |
 
-An empty maximum length means the most that the kind allows. The minimum can't be above the maximum, and neither can have
+An empty maximum length means the most that the kind allows, and the one of an ISBN is at least 10. The minimum can't be above the maximum, and neither can have
 more decimals than the field. A space in French writes them with a comma, but a point works too. A space in English refuses
 the comma, which could separate thousands.
 
@@ -96,12 +96,19 @@ to its name or address.
 
 ## Add a kind of field
 
-1. Add it to `FieldKind` in `src/models/field.rs`, and choose there which `Settings` it has. A new setting also needs a
-   column, a rule in `src/http/handlers/fields.rs` and a label in `src/support/journal.rs`, which the list of the fields
-   uses too.
-2. Add its title and its explanation to `src/support/field_kinds.rs`, and their French to `lang/fr.json`.
+1. Add it to `FieldKind` in `src/models/field.rs`, and choose there which `Settings` it has.
+2. In `src/support/field_kinds.rs`, add it to `all()`, which the form offers, and its title and explanation to
+   `describe()`. Add their French to `lang/fr.json`.
 3. Add it to the `FieldKind` type of `resources/js/components/field-form.tsx`, and its settings to the form there.
-4. Add a field of this kind to the demo data: a test fails without it.
+4. Add a field of this kind to the demo data: a test fails without one of each kind of `all()`.
+
+A new setting also needs:
+
+- a column, in a migration and in `Settings`
+- its value in `settings()`, in `src/actions/item_types/fields.rs`, and its label in `src/support/journal.rs`, for the
+  journal and the list of the fields
+- in `src/http/handlers/fields.rs`, its place in `FieldForm`, its rule, and its value in `edit_page`: without the last one,
+  the form would empty it at the next change
 
 ## Add an icon
 
