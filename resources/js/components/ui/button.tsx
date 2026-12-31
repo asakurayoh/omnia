@@ -16,7 +16,8 @@ const buttonVariants = cva(
             },
             size: {
                 default: 'px-4 py-2',
-                icon: 'min-w-11 lg:min-w-9',
+                // In pixels: a larger text needs no wider button, and the header of a phone has no room for one.
+                icon: 'min-w-[44px] lg:min-w-9',
             },
         },
         defaultVariants: { variant: 'primary', size: 'default' },

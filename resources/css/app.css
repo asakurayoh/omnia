@@ -94,6 +94,7 @@
 @utility cell-label {
     &::before {
         flex-shrink: 0;
+        align-self: flex-start;
         color: var(--muted-foreground);
         content: attr(data-label);
         content: attr(data-label) / '';
