@@ -63,7 +63,7 @@ keep only what you need, and show it on `/_dev/interface`.
 - `Table` becomes a list of rows below 1024 px, with the name of the column beside each value. When large text leaves no
   room, the name goes above the value. Put the buttons of a row in `Actions`, from the same file, and
   `Actions` directly in the cell: below 1024 px, a button with no room beside what precedes it goes on the next line. From
-  1024 px, a button with no room in its column wraps between its words, never inside one.
+  1024 px, buttons also go on the next line, and one wider than its column wraps between its words, never inside one.
 - `SortableTable` is a `Table` whose rows change their order, with a handle to drag and two buttons for the keyboard and
   screen readers. Give it the order of `useSavedOrder`, which saves each change at once, as
   `resources/js/pages/Spaces/ItemTypes/Index.tsx` does.

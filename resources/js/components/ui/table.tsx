@@ -81,13 +81,13 @@ export function TableRow({ columns, cells, className, ...props }: TableRowProps)
 
 /**
  * The buttons of a row. In a list, each one goes on the next line when there is no room beside what precedes it.
- * In a table, a button wraps between its words, never inside one as the other values do.
+ * In a table, a button wraps between its words. Unlike the other values, it never breaks inside one.
  *
  * Put it directly in the cell: `cell-label`, in `app.css`, then wraps the name of the column and the buttons together.
  */
 export function Actions({ children }: { children: ReactNode }) {
     return (
-        <div data-actions className="flex flex-wrap gap-2 *:max-w-full max-lg:contents lg:wrap-normal">
+        <div data-actions className="flex flex-wrap gap-2 text-center *:max-w-full max-lg:contents lg:wrap-normal">
             {children}
         </div>
     );
