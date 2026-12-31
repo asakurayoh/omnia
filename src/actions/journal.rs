@@ -47,7 +47,7 @@ pub async fn write(space: &Space, user: &User, action: &str, details: Value, dur
 }
 
 /// The details of a change: what differs, with the value before and after.
-pub fn changes<const N: usize>(fields: [(&str, Value, Value); N]) -> Map<String, Value> {
+pub fn changes<'a>(fields: impl IntoIterator<Item = (&'a str, Value, Value)>) -> Map<String, Value> {
     fields
         .into_iter()
         .filter(|(_, from, to)| from != to)

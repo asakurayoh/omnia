@@ -1,11 +1,14 @@
 use laravel::db::{self, seeder};
 use laravel::model::{create, update};
+use laravel::str::Ulid;
 use laravel::time::ToSpan;
 use serde_json::json;
 
-use crate::actions::item_types::{self, Choices};
+use crate::actions::item_types::{self, Choices, fields};
 use crate::actions::{journal, memberships};
-use crate::models::{Gender, Installation, Invitation, ManagerChange, ManagerRequest, Role, Space, User};
+use crate::models::{
+    FieldKind, Gender, Installation, Invitation, ManagerChange, ManagerRequest, Role, Settings, Space, TextFormat, User,
+};
 use crate::support::locale::Locale;
 
 /// The demo data: an installation ready to use, with two spaces. The developer toolbar uses it too.
@@ -160,9 +163,64 @@ async fn create_item_types(family: &Space, sam: &User, club: &Space, kim: &User)
             gender,
             icon: icon.to_owned(),
         };
-        item_types::create(manager, space, choices)
+        let item_type = item_types::create(manager, space, choices)
             .await?
             .map_err(|refused| laravel::Error::msg(format!("`{address}` can't be created: {refused:?}")))?;
+        if address == "livres" {
+            add_fields(space, manager, item_type.id).await?;
+        }
+    }
+
+    Ok(())
+}
+
+/// A field of each kind.
+async fn add_fields(space: &Space, manager: &User, type_id: Ulid) -> laravel::Result<()> {
+    let none = Settings::default();
+    let isbn = Settings {
+        format: Some(TextFormat::Isbn),
+        ..none.clone()
+    };
+    let summary = Settings {
+        max_length: Some(2000),
+        ..none.clone()
+    };
+    let price = Settings {
+        decimals: Some(2),
+        minimum: Some(0.into()),
+        ..none.clone()
+    };
+    let links = Settings {
+        several: Some(true),
+        ..none.clone()
+    };
+
+    for (name, address, kind, help, settings) in [
+        ("ISBN", "isbn", FieldKind::Text, Some("Sous le code-barres."), isbn),
+        ("Résumé", "resume", FieldKind::LongText, None, summary),
+        (
+            "Prix payé",
+            "prix-paye",
+            FieldKind::Number,
+            Some("En dollars, avec les taxes."),
+            price,
+        ),
+        ("Année de parution", "annee", FieldKind::Year, None, none.clone()),
+        ("Date d'achat", "date-d-achat", FieldKind::Date, None, none.clone()),
+        ("Durée du livre audio", "duree", FieldKind::Duration, None, none.clone()),
+        ("Liens", "liens", FieldKind::Link, None, links),
+        ("Dédicacé", "dedicace", FieldKind::YesNo, None, none),
+    ] {
+        let choices = fields::Choices {
+            name: name.to_owned(),
+            address: address.to_owned(),
+            help: help.map(str::to_owned),
+            required: kind == FieldKind::Year,
+            settings,
+        };
+        fields::add(manager, space, type_id, kind, choices)
+            .await?
+            .map_err(|refused| laravel::Error::msg(format!("`{address}` can't be added: {refused:?}")))?;
     }
 
     Ok(())

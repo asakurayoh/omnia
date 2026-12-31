@@ -60,6 +60,8 @@ async fn only_managers_and_visitors_open_the_pages(app: Application) -> laravel:
         .await?
         .into_iter()
         .filter(|(_, uri)| uri.starts_with("/{tenant}/item-types") || uri.starts_with("/{tenant}/types-d-items"))
+        // Those of the fields are in `tests/fields.rs`...
+        .filter(|(_, uri)| !uri.contains("{type}/"))
         .map(|(method, uri)| {
             let path = uri
                 .replace("{tenant}", "family")
@@ -166,6 +168,7 @@ async fn a_new_type_goes_last_with_a_field_for_the_name(app: Application) -> lar
                 "icon": "book",
                 "fields": 1,
                 "link": format!("/club/item-types/{}", records.id),
+                "fieldsLink": format!("/club/item-types/{}/fields", records.id),
             }),
         )
         .equals("types.1.name", "Journal");

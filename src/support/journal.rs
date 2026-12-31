@@ -4,11 +4,12 @@ use laravel::lang;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::support::icons;
+use crate::support::{field_kinds, icons, numbers};
 
 /// The order of the details. The others come after.
-const FIELDS: [&str; 12] = [
+const FIELDS: [&str; 23] = [
     "name",
+    "item_type",
     "singular_name",
     "email",
     "role",
@@ -16,10 +17,20 @@ const FIELDS: [&str; 12] = [
     "after",
     "address",
     "type_address",
+    "field_address",
     "gender",
     "icon",
     "language",
     "end",
+    "kind",
+    "help",
+    "required",
+    "max_length",
+    "format",
+    "decimals",
+    "minimum",
+    "maximum",
+    "several",
 ];
 
 /// What an action is called, or `None` for one that has no title here: the page then shows its code.
@@ -48,6 +59,9 @@ pub fn title(action: &str) -> Option<String> {
         "item_type.created" => lang::get!("Item type created"),
         "item_type.changed" => lang::get!("Item type changed"),
         "item_type.deleted" => lang::get!("Item type deleted"),
+        "field.created" => lang::get!("Field added"),
+        "field.changed" => lang::get!("Field changed"),
+        "field.deleted" => lang::get!("Field deleted"),
         "visit.started" => lang::get!("Visit of an administrator of the site started"),
         "visit.ended" => lang::get!("Visit of an administrator of the site ended"),
         _ => return None,
@@ -86,11 +100,21 @@ fn label(field: &str) -> String {
         "role" => lang::get!("Role"),
         "change" => lang::get!("Change requested"),
         "after" => lang::get!("Decided after"),
-        "address" | "type_address" => lang::get!("Address"),
+        "address" | "type_address" | "field_address" => lang::get!("Address"),
         "gender" => lang::get!("Grammatical gender"),
         "icon" => lang::get!("Icon"),
         "language" => lang::get!("Language"),
         "end" => lang::get!("Reason"),
+        "item_type" => lang::get!("Item type"),
+        "kind" => lang::get!("Kind"),
+        "help" => lang::get!("Help text"),
+        "required" => lang::get!("Required"),
+        "max_length" => lang::get!("Maximum length"),
+        "format" => lang::get!("Format"),
+        "decimals" => lang::get!("Decimals"),
+        "minimum" => lang::get!("Minimum"),
+        "maximum" => lang::get!("Maximum"),
+        "several" => lang::get!("Several values"),
         _ => field.to_owned(),
     }
 }
@@ -102,7 +126,14 @@ fn text(field: &str, value: &Value) -> String {
 
     match (field, value) {
         (_, Value::Null) => "—".to_owned(),
-        ("role" | "change" | "after" | "gender" | "language" | "end", Value::String(code)) => choice(code),
+        ("role" | "change" | "after" | "gender" | "language" | "end" | "format", Value::String(code)) => choice(code),
+        ("kind", kind) => serde_json::from_value(kind.clone())
+            .map_or_else(|_| kind.to_string(), |kind| field_kinds::describe(kind).title),
+        ("minimum" | "maximum", Value::String(number)) => number
+            .parse()
+            .map_or_else(|_| number.clone(), |number| numbers::show(&number)),
+        (_, Value::Bool(true)) => lang::get!("Yes"),
+        (_, Value::Bool(false)) => lang::get!("No"),
         ("icon", Value::String(name)) => icons::title(name).unwrap_or_else(|| name.clone()),
         ("address", Value::String(address)) => format!("/{address}"),
         (_, Value::String(text)) => text.clone(),
@@ -124,6 +155,9 @@ fn choice(code: &str) -> String {
         "membership" => lang::get!("They are a member of the space"),
         "masculine" => lang::get!("Masculine"),
         "feminine" => lang::get!("Feminine"),
+        "isbn" => lang::get!("ISBN"),
+        "barcode" => lang::get!("Barcode"),
+        "email" => lang::get!("Email"),
         "fr" => lang::get!("French"),
         "en" => lang::get!("English"),
         _ => code.to_owned(),

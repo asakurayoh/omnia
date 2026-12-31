@@ -73,6 +73,7 @@ const itemType = (id: string, name: string, icon = 'book') => ({
     icon,
     fields: 1,
     link: `/family/item-types/${id}`,
+    fieldsLink: `/family/item-types/${id}/fields`,
 });
 const books = itemType('b', 'Books');
 const records = itemType('r', 'Records', 'disc-3');
@@ -102,6 +103,7 @@ test('the list shows each type, and one alone has no order to change', () => {
         'ChangeDelete',
     ]);
     expect(screen.getByRole('link', { name: 'Change Books' }).getAttribute('href')).toBe(books.link);
+    expect(screen.getByRole('link', { name: 'Fields of Books' }).getAttribute('href')).toBe(books.fieldsLink);
     expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull();
 });
 

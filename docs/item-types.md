@@ -2,8 +2,8 @@
 
 Each space collects something different: books, records, figurines. Its managers describe each of these as an item type.
 
-This page explains what an item type holds, how managers create, change, order and delete them, and how the code stores
-them. Spaces don't hold items yet: a type only has its first field.
+This page explains what an item type holds, how managers create, change, order and delete the types and their fields, and
+how the code stores them. Spaces don't hold items yet: the form to fill one in will come from the fields, in their order.
 
 ## What a type holds
 
@@ -24,7 +24,7 @@ members get a 403, and anyone else the [usual answer](spaces.md#who-can-open-a-s
 
 - **Create:** the address follows the plural name until someone changes it. If another type has it, the form says so, and
   the manager chooses another: Omnia never adds a number to it. The new type goes at the end of the list. It starts with
-  one field, "Name" or "Nom" in the language of the space: a required text.
+  one [field](#manage-the-fields-of-a-type), "Name" or "Nom" in the language of the space: a required text.
 - **Change:** the same choices. The form warns that an old address doesn't redirect.
 - **Order:** drag the handle of a type, or press its arrows. The order is saved at once. If that fails, a message says so.
 - **Delete:** after a confirmation, the type is deleted with the fields that belong to it.
@@ -36,20 +36,81 @@ After a [change of language](spaces.md#change-the-settings), the types stay as t
 type without a gender counts as masculine, and its form asks for the gender at the next change. A space that becomes
 English keeps the genders without showing them.
 
+## Manage the fields of a type
+
+In the list of the types, the name of a type opens its fields. The same people can open these pages.
+
+| | Rule |
+| --- | --- |
+| Name | Required, 100 characters at most, on one line. Two fields of a type can have the same |
+| Address | 1 to 40 characters, with the same rules as for a type. Two fields of a type can't have the same, but two types can each have a `name` |
+| Kind | One of those below. It never changes once the field is created |
+| Help text | Optional, 500 characters at most, on several lines if needed |
+| Required | Whether an item can be saved without a value. A yes/no is never required |
+
+| Kind | Settings | What a value will be |
+| --- | --- | --- |
+| Text | Maximum length, up to 255; format: none, ISBN, barcode or email | One line |
+| Long text | Maximum length, up to 10,000 | Several lines of plain text |
+| Number | Decimals, from 0 to 4; minimum; maximum | An exact number of 15 digits at most, both limits included |
+| Year | None | A whole number from 1 to 9999 |
+| Date | None | A day, a month and a year |
+| Duration | None | Typed like `1h33m40s` |
+| Link | Several values | An `http` or `https` address, with an optional text to show |
+| Yes/no | None | "No" to start with |
+
+An empty maximum length means the most that the kind allows, and the one of an ISBN is at least 10. The minimum can't be
+above the maximum, and neither can have more decimals than the field. A space in French writes them with a comma, but a
+point works too. A space in English refuses the comma, which could separate thousands.
+
+- **Add:** the address follows the name until someone changes it. The form shows only the settings of the kind. The new
+  field goes at the end.
+- **Change:** everything but the kind. The form warns that an old address doesn't redirect, and that existing items
+  don't change: each one is checked the next time it is saved.
+- **Order:** as for the types.
+- **Delete:** after a confirmation. The last field of a type can't be deleted, even the one that came with it.
+- **When someone else just deleted the field:** changing, deleting or opening it leads back to the list of the fields, with
+  a message.
+
+The [journal](spaces.md#read-the-journal) records when a field is added, changed or deleted, with the name of its type, but
+not a change of order.
+
 ## How the types are stored
 
 | Table | One row for |
 | --- | --- |
 | `item_types` | A type, with its `position` in the list |
-| `fields` | A field, with the type that it belongs to |
+| `fields` | A field, with the type that it belongs to, its kind and its settings: one column for each, empty when the kind doesn't have it |
 | `field_places` | The place of a field in a type: its `position` and whether it is required |
 
 The order and "required" belong to the place, not to the field. Deleting a type deletes its fields and its places, through
 the foreign keys.
 
-Write these tables only through [`src/actions/item_types.rs`](../src/actions/item_types.rs). It makes each change wait for
-the previous one in the space: two types never get the same place, and two orders saved at the same time never mix. The
-page sends the whole order. A type that it didn't know goes last, and one that is gone is ignored.
+Write these tables only through [`src/actions/item_types.rs`](../src/actions/item_types.rs) and its `fields` module. They
+make each change wait for the previous one in the space: two types, or two fields of a type, never get the same place, two
+orders saved at the same time never mix, and two deletions at the same time never leave a type without a field. The page
+sends the whole order. A row that it didn't know goes last, and one that is gone is ignored.
+
+The database itself refuses the same address twice in a type. The values of an item will refer to the ID of the field, never
+to its name or address.
+
+## Add a kind of field
+
+1. Add it to `FieldKind` in `src/models/field.rs`, and choose there which `Settings` it has.
+2. In `src/support/field_kinds.rs`, add it to `all()`, which the form offers, and its title and explanation to
+   `describe()`. Add their French to `lang/fr.json`.
+3. Add it to the `FieldKind` type of `resources/js/components/field-form.tsx`, and its settings to the form there.
+4. Add a field of this kind to the demo data: a test fails without one of each kind of `all()`.
+
+A new setting also needs:
+
+- a column, in a migration and in `Settings`
+- its value in `settings()`, in `src/actions/item_types/fields.rs`, and its label in `src/support/journal.rs`, for the
+  journal and the list of the fields
+- in `src/http/handlers/fields.rs`, its place in `FieldForm`, its rule, and its value in `edit_page`: without the last one,
+  the form would empty it at the next change
+- in `resources/js/components/field-form.tsx`, its control in `KindSettings`, and its name in `SETTINGS`: otherwise its
+  error stays when someone chooses another kind
 
 ## Add an icon
 

@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useAddresses } from '@/hooks/use-addresses';
@@ -24,10 +25,7 @@ export default function Email({ pending }: Props) {
                         <Field label={t('Email')} error={errors.email}>
                             {(control) => <Input {...control} type="email" name="email" autoComplete="email" />}
                         </Field>
-                        <label className="flex min-h-11 cursor-pointer items-center gap-2 lg:min-h-9">
-                            <input type="checkbox" name="remember" value="1" className="size-4 accent-primary" />
-                            {t('Stay signed in')}
-                        </label>
+                        <Checkbox name="remember" value="1" label={t('Stay signed in')} />
                         <Button type="submit" disabled={processing}>
                             {t('Get a code')}
                         </Button>

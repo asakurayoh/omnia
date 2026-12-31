@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use app::actions::memberships::{self, invitations, manager_requests};
 use app::actions::{developer, item_types, visits};
-use app::models::{Installation, JournalEntry, Role, Space, User};
+use app::models::{Field, Installation, JournalEntry, Role, Space, User};
+use app::support::field_kinds;
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
 use app::testing::{configure_committing, create_local, install, journal_entries, rebuild_database};
@@ -340,6 +341,14 @@ async fn the_command_gives_the_same_journal_as_the_button() -> laravel::Result<(
         assert_eq!(from_command, journal().await?);
         for space in Space::query().get().await? {
             assert!(item_types::all(&space).await?.len() > 1, "{} has no types", space.name);
+        }
+        let famille = Space::query()
+            .filter(Space::address.eq("famille"))
+            .first_or_fail()
+            .await?;
+        let kinds = famille.run(async { Field::query().pluck(Field::kind).await }).await?;
+        for kind in field_kinds::all() {
+            assert!(kinds.contains(&kind.value), "no field is a {:?}", kind.value);
         }
 
         Ok(())

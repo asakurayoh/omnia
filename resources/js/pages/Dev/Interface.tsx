@@ -17,6 +17,7 @@ import type { MenuSection } from '@/components/navigation';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -28,6 +29,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SortableTable } from '@/components/ui/sortable-table';
 import { Actions, Table } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { type Locale, useTranslate } from '@/i18n';
 import { AppLayout } from '@/layouts/app-layout';
 
@@ -141,6 +143,8 @@ function Components() {
                     <Field label={t('Email')} help={t('We never share it.')} error={t('This address is not valid.')}>
                         {(control) => <Input {...control} type="email" defaultValue="ann@" />}
                     </Field>
+                    <Field label={t('Help text')}>{(control) => <Textarea {...control} />}</Field>
+                    <Checkbox label={t('Several values')} />
                 </div>
             </Sample>
 

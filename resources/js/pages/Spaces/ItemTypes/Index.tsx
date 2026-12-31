@@ -1,17 +1,15 @@
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { PlusIcon } from 'lucide-react';
-import { type ReactElement, useState } from 'react';
+import type { ReactElement } from 'react';
 
-import { DialogButtons } from '@/components/dialog-buttons';
+import { DeleteDialog } from '@/components/delete-dialog';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { SortableTable } from '@/components/ui/sortable-table';
 import { Actions } from '@/components/ui/table';
 import { useSavedOrder } from '@/hooks/use-saved-order';
 import { useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
-import { focusContent } from '@/lib/focus';
 import { iconNamed } from '@/lib/icons';
 
 interface ItemType {
@@ -22,6 +20,7 @@ interface ItemType {
     /** How many fields it has. */
     fields: number;
     link: string;
+    fieldsLink: string;
 }
 
 interface Props {
@@ -52,7 +51,7 @@ export default function Index({ types, links }: Props) {
                 <PageHeader title={t('Item types')} />
                 <p className="max-w-prose text-muted-foreground">
                     {t(
-                        'An item type describes something that the space collects, like books, records or figurines. Each type will have its own fields to fill in.',
+                        'An item type describes something that the space collects, like books, records or figurines. Each type has its own fields to fill in.',
                     )}
                 </p>
                 {create}
@@ -81,7 +80,13 @@ export default function Index({ types, links }: Props) {
                                         {t('Change')}
                                     </Link>
                                 </Button>
-                                <Delete itemType={itemType} />
+                                <DeleteDialog
+                                    name={itemType.name}
+                                    description={t(
+                                        'The fields of this item type are deleted with it. This cannot be undone.',
+                                    )}
+                                    action={itemType.link}
+                                />
                             </Actions>,
                         ],
                     }))}
@@ -93,49 +98,21 @@ export default function Index({ types, links }: Props) {
 
 Index.layout = (page: ReactElement) => <SpaceLayout>{page}</SpaceLayout>;
 
-function Name({ itemType: { name, icon } }: { itemType: ItemType }) {
+/** The name of a type opens its fields. */
+function Name({ itemType: { name, icon, fieldsLink } }: { itemType: ItemType }) {
+    const t = useTranslate();
     const Icon = iconNamed(icon);
 
     return (
         <span className="flex items-center gap-2.5 font-semibold max-lg:text-right">
             <Icon aria-hidden="true" className="size-5 shrink-0" />
-            <span className="min-w-0">{name}</span>
-        </span>
-    );
-}
-
-function Delete({ itemType: { name, link } }: { itemType: ItemType }) {
-    const t = useTranslate();
-    const [open, setOpen] = useState(false);
-
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline" aria-label={t('Delete :name', { name })}>
-                    {t('Delete')}
-                </Button>
-            </DialogTrigger>
-            <DialogContent
-                title={t('Delete :name?', { name })}
-                description={t('The fields of this item type are deleted with it. This cannot be undone.')}
+            <Link
+                href={fieldsLink}
+                aria-label={t('Fields of :name', { name })}
+                className="inline-flex min-h-11 min-w-0 items-center underline underline-offset-4 lg:min-h-9"
             >
-                <Form
-                    action={link}
-                    method="delete"
-                    onSuccess={() => {
-                        setOpen(false);
-                        focusContent();
-                    }}
-                >
-                    {({ processing }) => (
-                        <DialogButtons>
-                            <Button type="submit" variant="destructive" disabled={processing}>
-                                {t('Delete')}
-                            </Button>
-                        </DialogButtons>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
+                {name}
+            </Link>
+        </span>
     );
 }
