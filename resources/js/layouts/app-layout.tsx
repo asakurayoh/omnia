@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Toaster } from '@/components/ui/toaster';
 import { Wordmark } from '@/components/wordmark';
 import { useTranslate } from '@/i18n';
 
@@ -71,6 +72,8 @@ export function AppLayout({ menu, account, children }: Props) {
                     {children}
                 </main>
             </div>
+
+            <Toaster />
         </>
     );
 }

@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react';
+
+interface Props {
+    /** What the table lists, for screen readers. */
+    label: string;
+    columns: readonly string[];
+    /** The cells of a row follow the order of the columns. */
+    rows: readonly { key: string | number; cells: readonly ReactNode[] }[];
+}
+
+/**
+ * A table on a computer, a list of rows on a phone or a tablet, where each value has the name of its column.
+ *
+ * The roles look redundant, but browsers forget them when CSS turns the table into blocks.
+ */
+export function Table({ label, columns, rows }: Props) {
+    return (
+        <table role="table" aria-label={label} className="w-full rounded-md border bg-card text-sm max-lg:block">
+            <thead role="rowgroup" className="max-lg:sr-only">
+                <tr role="row">
+                    {columns.map((column) => (
+                        <th
+                            key={column}
+                            role="columnheader"
+                            scope="col"
+                            className="px-4 py-2.5 text-left font-semibold text-muted-foreground"
+                        >
+                            {column}
+                        </th>
+                    ))}
+                </tr>
+            </thead>
+            <tbody role="rowgroup" className="max-lg:block">
+                {rows.map(({ key, cells }) => (
+                    <tr
+                        key={key}
+                        role="row"
+                        className="border-t max-lg:block max-lg:px-4 max-lg:py-3 max-lg:first:border-t-0"
+                    >
+                        {columns.map((column, index) => (
+                            <td
+                                key={column}
+                                role="cell"
+                                data-label={column}
+                                className="wrap-anywhere max-lg:flex max-lg:justify-between max-lg:gap-4 max-lg:py-1 max-lg:before:shrink-0 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)] lg:px-4 lg:py-2.5"
+                            >
+                                {cells[index]}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
