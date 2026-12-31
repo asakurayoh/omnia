@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use crate::models::Space;
 use crate::support::locale::Locale;
 
 /// The path of a page in each language, with the same `{parameters}`. The routes answer at both, and
@@ -40,6 +41,10 @@ pub const ADMIN_SPACE: Address = Address {
 pub const ADMIN_SPACE_CLOSURE: Address = Address {
     en: "/admin/spaces/{space}/closure",
     fr: "/admin/espaces/{space}/fermeture",
+};
+pub const ADMIN_SPACE_DELETION: Address = Address {
+    en: "/admin/spaces/{space}/deletion",
+    fr: "/admin/espaces/{space}/suppression",
 };
 pub const ADMIN_INSTALLATION: Address = Address {
     en: "/admin/settings",
@@ -80,6 +85,7 @@ pub const MAIN_SITE: &[&Address] = &[
     &ADMIN_NEW_SPACE,
     &ADMIN_SPACE,
     &ADMIN_SPACE_CLOSURE,
+    &ADMIN_SPACE_DELETION,
     &ADMIN_INSTALLATION,
 ];
 
@@ -101,9 +107,7 @@ impl Address {
 
     /// The whole address, for an email. Its host comes from the configuration: the request's could be forged.
     pub fn url(&self, language: Locale) -> String {
-        let site = &laravel::config().app.url;
-
-        format!("{}{}", site.trim_end_matches('/'), self.path_in(language))
+        whole(self.path_in(language))
     }
 
     /// The path in the language of the request, with the values of its parameters.
@@ -119,6 +123,17 @@ impl Address {
             .collect::<Vec<_>>()
             .join("/")
     }
+}
+
+/// The whole address of a space, for an email.
+pub fn of_space(space: &Space) -> String {
+    whole(&format!("/{}", space.address))
+}
+
+fn whole(path: &str) -> String {
+    let site = &laravel::config().app.url;
+
+    format!("{}{path}", site.trim_end_matches('/'))
 }
 
 /// The addresses that the pages link to.

@@ -15,6 +15,15 @@ pub async fn role(user: &User, space: &Space) -> laravel::Result<Option<Role>> {
     Ok(membership.map(|membership| membership.role))
 }
 
+pub async fn managers(space: &Space) -> laravel::Result<Vec<User>> {
+    let ids = Membership::query()
+        .filter(Membership::space_id.eq(space.id) & Membership::role.eq(Role::Manager))
+        .pluck(Membership::user_id)
+        .await?;
+
+    User::query().filter(User::id.is_in(ids)).order_by(User::id).get().await
+}
+
 pub async fn add(user: &User, space: &Space, role: Role) -> laravel::Result<Membership> {
     create!(Membership {
         space_id: space.id,

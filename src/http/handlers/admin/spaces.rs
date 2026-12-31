@@ -8,7 +8,8 @@ use serde_json::{Value, json};
 
 use crate::actions::spaces::{self, Choices, Refused};
 use crate::models::{Space, User};
-use crate::support::addresses::{ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACES};
+use crate::support::addresses::{ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACES};
+use crate::support::dates;
 use crate::support::locale::Locale;
 
 pub async fn index() -> laravel::Result<Page> {
@@ -104,6 +105,12 @@ fn for_page(space: &Space) -> Value {
         "address": space.address,
         "language": space.language,
         "state": space.state,
-        "links": { "edit": ADMIN_SPACE.with(with_id), "closure": ADMIN_SPACE_CLOSURE.with(with_id) },
+        "eraseOn": space.erase_at.map(|erase_at| dates::long(erase_at, Locale::current())),
+        "canRestore": space.can_be_restored(),
+        "links": {
+            "edit": ADMIN_SPACE.with(with_id),
+            "closure": ADMIN_SPACE_CLOSURE.with(with_id),
+            "deletion": ADMIN_SPACE_DELETION.with(with_id),
+        },
     })
 }

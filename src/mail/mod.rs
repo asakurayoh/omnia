@@ -2,6 +2,7 @@ mod email_changes;
 mod from_site;
 mod previews;
 mod sign_in_code;
+mod space_deletion;
 mod test_email;
 
 pub use email_changes::{
@@ -10,7 +11,11 @@ pub use email_changes::{
 pub use from_site::FromSite;
 pub use previews::Preview;
 pub use sign_in_code::SignInCode;
+pub use space_deletion::{SpaceDeleted, SpaceRestored};
 pub use test_email::TestEmail;
+
+use crate::support::dates;
+use crate::support::locale::Locale;
 
 /// Every email of the application, for `/_dev/mail`. A test fails when one is missing.
 pub fn previews() -> Vec<Preview> {
@@ -36,5 +41,11 @@ pub fn previews() -> Vec<Preview> {
             ))
         }),
         Preview::new(|| Ok(EmailChangeUndone)),
+        Preview::new(|| {
+            let date = dates::long("2027-01-30T00:00:00Z".parse()?, Locale::current());
+
+            Ok(SpaceDeleted::new("Roy", date))
+        }),
+        Preview::new(|| Ok(SpaceRestored::new("Roy", "https://example.com/roy", false))),
     ]
 }

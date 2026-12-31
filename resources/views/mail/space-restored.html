@@ -1,0 +1,12 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ __("A space was restored") }}</h1>
+    <p>{{ __("An administrator restored the space “:space”, with its data and its members. Nothing will be erased.", space=space) }}</p>
+    {% if is_closed %}
+        <p>{{ __("It is closed, as it was before.") }}</p>
+    {% else %}
+        {{ mail.button(__("Open the space"), url) }}
+    {% endif %}
+{% endblock %}

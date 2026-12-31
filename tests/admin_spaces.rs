@@ -47,7 +47,7 @@ async fn the_administration_does_not_exist_for_others(app: Application) -> larav
                 .collect::<Vec<_>>()
         })
         .collect();
-    assert!(pages.len() >= 19, "{pages:?}");
+    assert!(pages.len() >= 23, "{pages:?}");
 
     for (method, path) in pages {
         app.request(method.clone(), &path)
@@ -87,9 +87,12 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                 "address": "club",
                 "language": "fr",
                 "state": "closed",
+                "eraseOn": null,
+                "canRestore": false,
                 "links": {
                     "edit": format!("/admin/espaces/{}", club.id),
                     "closure": format!("/admin/espaces/{}/fermeture", club.id),
+                    "deletion": format!("/admin/espaces/{}/suppression", club.id),
                 },
             }),
         );

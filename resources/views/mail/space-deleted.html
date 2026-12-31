@@ -1,0 +1,7 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ __("A space is being deleted") }}</h1>
+    <p>{{ __("An administrator deleted the space “:space”. Nobody can open it anymore.", space=space) }}</p>
+    <p>{{ __("Its data will be erased on :date. If it is a mistake, tell an administrator before that day: the space can still be restored as it was.", date=date) }}</p>
+{% endblock %}
