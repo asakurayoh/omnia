@@ -24,7 +24,7 @@ pub struct InstallationForm {
     #[validate(
         required.message("Fill in this field."),
         max_length(255).message("This text is too long."),
-        not_regex(r"[[:cntrl:]]").message("This text must fit on one line.")
+        not_regex(r"\p{Cc}").message("This text must fit on one line.")
     )]
     name: String,
     #[validate(required.message("Choose a language."), invalid = "Choose a language.")]

@@ -22,7 +22,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             // Read once the page is ready, since a space has its own language...
             locale => inertia::lazy(async || Locale::current()),
             siteName => request.extension::<Installation>().map(|installation| installation.name.clone()),
-            status => request.session().ok().and_then(|session| session.get::<String>("status")),
             user => user.map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
         })
     }

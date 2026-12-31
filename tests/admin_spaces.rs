@@ -122,11 +122,18 @@ async fn a_superadmin_creates_a_space() -> laravel::Result<()> {
         rebuild_database(&app).await;
         let ann = install(Locale::En).await?;
 
-        app.post("/admin/spaces")
+        let created = app
+            .post("/admin/spaces")
             .acting_as(&ann)
             .form(form("Famille Roy", " Famille-Roy ", "fr"))
+            .await;
+        created.assert_redirect_to("/admin/spaces");
+        app.get("/admin/spaces")
+            .with_cookies_from(&created)
+            .acting_as(&ann)
             .await
-            .assert_redirect_to("/admin/spaces");
+            .assert_inertia()
+            .flash("toast", "The space was created.");
 
         let space = Space::query().first_or_fail().await?;
         assert_eq!(

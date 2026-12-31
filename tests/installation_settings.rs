@@ -17,15 +17,19 @@ async fn the_language_changes_the_main_site_and_the_answer(app: Application) -> 
         .component("Admin/Installation")
         .equals("name", "Omnia")
         .equals("language", "en");
-    app.put("/admin/settings")
+    let saved = app
+        .put("/admin/settings")
         .acting_as(&ann)
         .form([("name", "Omnia"), ("language", "fr")])
-        .await
-        .assert_redirect_to("/admin/reglages");
+        .await;
+    saved.assert_redirect_to("/admin/reglages");
     app.get("/admin/reglages")
+        .with_cookies_from(&saved)
         .acting_as(&ann)
         .await
-        .assert_see_html(r#"<html lang="fr">"#);
+        .assert_see_html(r#"<html lang="fr">"#)
+        .assert_inertia()
+        .flash("toast", "Les réglages ont été enregistrés.");
 
     Ok(())
 }
@@ -67,11 +71,13 @@ async fn both_settings_are_required(app: Application) -> laravel::Result<()> {
         .form([("name", " "), ("language", "de")])
         .await
         .assert_invalid(&["name", "language"]);
-    app.put("/admin/settings")
-        .acting_as(&ann)
-        .form([("name", "Chez\nAnn"), ("language", "en")])
-        .await
-        .assert_invalid(&["name"]);
+    for name in ["Chez\nAnn", "Chez\u{85}Ann"] {
+        app.put("/admin/settings")
+            .acting_as(&ann)
+            .form([("name", name), ("language", "en")])
+            .await
+            .assert_invalid(&["name"]);
+    }
     assert_eq!(Installation::current().await?.name, "Omnia");
 
     Ok(())
