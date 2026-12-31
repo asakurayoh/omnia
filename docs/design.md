@@ -73,8 +73,8 @@ keep only what you need, and show it on `/_dev/interface`.
   `useSuggestedAddress` makes a new address follow that name.
 - `IconChoice`, in `resources/js/components/icon-choice.tsx`, is the field to choose [one of the
   icons](item-types.md#add-an-icon), with a search.
-- `DeleteDialog`, in `resources/js/components/delete-dialog.tsx`, is the button that deletes a row of a list, with its
-  confirmation.
+- `ConfirmDialog`, in `resources/js/components/confirm-dialog.tsx`, is a button that sends something after a
+  confirmation. `DeleteDialog`, in `delete-dialog.tsx` beside it, is the one that deletes the row.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a

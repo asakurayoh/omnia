@@ -34,6 +34,7 @@ const row = (id: string, name: string, others = {}) => ({
     kind: 'Text',
     settings: [],
     required: false,
+    shared: null,
     link: `${page}/${id}`,
     ...others,
 });
@@ -45,7 +46,10 @@ const price = row('p', 'Price', {
         { label: 'Minimum', value: '0' },
     ],
 });
-const list = { itemType: 'Books', links: { create: `${page}/create`, order: `${page}/order` } };
+const list = {
+    itemType: 'Books',
+    links: { create: `${page}/create`, addShared: '/family/item-types/b/shared-fields', order: `${page}/order` },
+};
 const texts = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
 
 test('the only field of a type has no order and no button to delete it', () => {
@@ -53,7 +57,36 @@ test('the only field of a type has no order and no button to delete it', () => {
 
     expect(texts()).toEqual(['Namen', 'Text', 'Yes', 'Change']);
     expect(screen.getByText(/keeps at least one field/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add a field' }).getAttribute('href')).toBe(list.links.create);
+});
+
+test('a field to add is a new one or a shared one', async () => {
+    render(<Index {...list} fields={[name]} />);
+    screen.getByRole('button', { name: 'Add a field' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    const choices = screen.getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')]);
+    expect(choices).toEqual([
+        ['New field', list.links.create],
+        ['Shared field', list.links.addShared],
+    ]);
+});
+
+const sends = (dialog: string, button: string) => {
+    const { form } = within(screen.getByRole('dialog', { name: dialog })).getByRole<HTMLButtonElement>('button', {
+        name: button,
+    });
+
+    return [form?.getAttribute('action'), form?.getAttribute('method')];
+};
+
+test('a shared field is marked, and removed instead of deleted', async () => {
+    const location = row('l', 'Location', { shared: 'Shared: 2 item types' });
+    render(<Index {...list} fields={[name, location]} />);
+
+    expect(texts()[6]).toBe('LocationlShared: 2 item types');
+    expect(screen.queryByRole('button', { name: 'Delete Location' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Location' }));
+    expect(sends('Remove Location from this item type?', 'Remove')).toEqual([location.link, 'delete']);
 });
 
 test('the list shows the settings of each field, saves its order and asks before a deletion', async () => {
@@ -66,9 +99,7 @@ test('the list shows the settings of each field, saves its order and asks before
     expect(saves).toEqual([expect.objectContaining({ url: list.links.order, data: { fields: ['p', 'n'] } })]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete Price' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Delete Price?' }));
-    const { form } = dialog.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
-    expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual([price.link, 'delete']);
+    expect(sends('Delete Price?', 'Delete')).toEqual([price.link, 'delete']);
 });
 
 test('two fields with the same name are told apart by their address', () => {
@@ -163,7 +194,17 @@ const field: TypeField = {
 };
 
 test('the form of a field starts with its choices, without its kind', async () => {
-    render(<Edit itemType="Books" field={field} kinds={[kind('number')]} action={price.link} list={page} />);
+    render(
+        <Edit
+            itemType="Books"
+            field={field}
+            sharedBy={null}
+            sharing={null}
+            kinds={[kind('number')]}
+            action={price.link}
+            list={page}
+        />,
+    );
 
     expect(sent()).toEqual({
         name: 'Price',
@@ -177,13 +218,45 @@ test('the form of a field starts with its choices, without its kind', async () =
     expect(screen.getByText('The kind of a field never changes.')).toBeTruthy();
     expect(screen.getByText('If you change it, links to the old address will stop working.')).toBeTruthy();
     expect(screen.getByText(/change no existing item/)).toBeTruthy();
+    expect(screen.queryByText(/This field is shared/)).toBeNull();
     await userEvent.type(screen.getByLabelText('Name'), ' paid');
     expect(sent().address).toBe('price');
 });
 
+test('the form of a shared field names the types that it changes', () => {
+    const form = { itemType: 'Books', sharing: null, field, kinds: [kind('number')], action: price.link, list: page };
+    render(<Edit {...form} sharedBy={['Books', 'Records']} />);
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Books', 'Records']);
+    expect(screen.getByText('Only its place and “Required” are specific to each item type.')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Required' }).checked).toBe(true);
+});
+
+test('a field that belongs to its type can be shared, after a confirmation', async () => {
+    const form = { itemType: 'Books', field, kinds: [kind('number')], action: price.link, list: page };
+    const { rerender } = render(<Edit {...form} sharedBy={null} sharing={`${price.link}/sharing`} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(sends('Share Price?', 'Share')).toEqual([`${price.link}/sharing`, 'post']);
+    expect(screen.getByText(/this cannot be undone/)).toBeTruthy();
+
+    rerender(<Edit {...form} sharedBy={['Books']} sharing={null} />);
+    expect(screen.queryByText('Share this field')).toBeNull();
+});
+
 test('each error is under its control', async () => {
     answers[price.link] = { minimum: 'Too high.', maximum: 'Too long.', decimals: 'Too many.' };
-    render(<Edit itemType="Books" field={field} kinds={[kind('number')]} action={price.link} list={page} />);
+    render(
+        <Edit
+            itemType="Books"
+            field={field}
+            sharedBy={null}
+            sharing={null}
+            kinds={[kind('number')]}
+            action={price.link}
+            list={page}
+        />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     const described = (element: HTMLElement) =>
         (element.getAttribute('aria-describedby') ?? '')

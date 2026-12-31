@@ -153,6 +153,29 @@ pub const FIELD: Address = Address {
     en: "/{tenant}/item-types/{type}/fields/{field}",
     fr: "/{tenant}/types-d-items/{type}/champs/{field}",
 };
+/// Sharing a field of an item type.
+pub const FIELD_SHARING: Address = Address {
+    en: "/{tenant}/item-types/{type}/fields/{field}/sharing",
+    fr: "/{tenant}/types-d-items/{type}/champs/{field}/partage",
+};
+/// The shared fields that an item type can add.
+pub const MISSING_SHARED_FIELDS: Address = Address {
+    en: "/{tenant}/item-types/{type}/shared-fields",
+    fr: "/{tenant}/types-d-items/{type}/champs-partages",
+};
+/// The shared fields of the space.
+pub const SHARED_FIELDS: Address = Address {
+    en: "/{tenant}/shared-fields",
+    fr: "/{tenant}/champs-partages",
+};
+pub const NEW_SHARED_FIELD: Address = Address {
+    en: "/{tenant}/shared-fields/create",
+    fr: "/{tenant}/champs-partages/creer",
+};
+pub const SHARED_FIELD: Address = Address {
+    en: "/{tenant}/shared-fields/{field}",
+    fr: "/{tenant}/champs-partages/{field}",
+};
 /// The request about a manager, for the others.
 pub const MEMBER_REQUEST: Address = Address {
     en: "/{tenant}/members/{member}/request",
@@ -206,6 +229,11 @@ pub const SPACES: &[&Address] = &[
     &NEW_FIELD,
     &FIELD_ORDER,
     &FIELD,
+    &FIELD_SHARING,
+    &MISSING_SHARED_FIELDS,
+    &SHARED_FIELDS,
+    &NEW_SHARED_FIELD,
+    &SHARED_FIELD,
     &AGREEMENT,
     &LEAVE_SPACE,
 ];

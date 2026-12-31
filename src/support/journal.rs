@@ -7,9 +7,10 @@ use serde_json::Value;
 use crate::support::{field_kinds, icons, numbers};
 
 /// The order of the details. The others come after.
-const FIELDS: [&str; 23] = [
+const FIELDS: [&str; 24] = [
     "name",
     "item_type",
+    "item_types",
     "singular_name",
     "email",
     "role",
@@ -62,6 +63,12 @@ pub fn title(action: &str) -> Option<String> {
         "field.created" => lang::get!("Field added"),
         "field.changed" => lang::get!("Field changed"),
         "field.deleted" => lang::get!("Field deleted"),
+        "shared_field.shared" => lang::get!("Field shared"),
+        "shared_field.created" => lang::get!("Shared field created"),
+        "shared_field.added" => lang::get!("Shared field added to an item type"),
+        "shared_field.changed" => lang::get!("Shared field changed"),
+        "shared_field.removed" => lang::get!("Shared field removed from an item type"),
+        "shared_field.deleted" => lang::get!("Shared field deleted"),
         "visit.started" => lang::get!("Visit of an administrator of the site started"),
         "visit.ended" => lang::get!("Visit of an administrator of the site ended"),
         _ => return None,
@@ -106,6 +113,7 @@ fn label(field: &str) -> String {
         "language" => lang::get!("Language"),
         "end" => lang::get!("Reason"),
         "item_type" => lang::get!("Item type"),
+        "item_types" => lang::get!("Item types"),
         "kind" => lang::get!("Kind"),
         "help" => lang::get!("Help text"),
         "required" => lang::get!("Required"),
@@ -134,6 +142,8 @@ fn text(field: &str, value: &Value) -> String {
             .map_or_else(|_| number.clone(), |number| numbers::show(&number)),
         (_, Value::Bool(true)) => lang::get!("Yes"),
         (_, Value::Bool(false)) => lang::get!("No"),
+        ("item_types", Value::Array(names)) if names.is_empty() => "—".to_owned(),
+        ("item_types", Value::Array(names)) => names.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "),
         ("icon", Value::String(name)) => icons::title(name).unwrap_or_else(|| name.clone()),
         ("address", Value::String(address)) => format!("/{address}"),
         (_, Value::String(text)) => text.clone(),

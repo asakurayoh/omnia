@@ -4,7 +4,7 @@ Manage your collection of everything.
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
 beginning: people can sign in and manage their profile, superadmins can create and visit spaces, and managers can invite
-people to them, describe their item types and the fields of each, change their settings and read their journal. Spaces
+people to them, describe their item types with their fields, change their settings and read their journal. Spaces
 don't hold items yet.
 
 Collections are personal: Omnia always asks search engines not to index it, with the `X-Robots-Tag` header.
@@ -40,8 +40,8 @@ You then sign in with a code sent by email, which `ddev mailpit` shows.
   manage superadmins
 - [Spaces](docs/spaces.md): who can open a space, how to invite people and remove a manager, change the settings and read
   the journal, how to manage and visit the spaces, and how their data stays apart
-- [Item types](docs/item-types.md): how managers describe what a space collects and the fields to fill in, how both are
-  stored, and how to add an icon or a kind of field
+- [Item types](docs/item-types.md): how managers describe what a space collects and the fields to fill in, how types share a
+  field, how all this is stored, and how to add an icon or a kind of field
 - [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails
 

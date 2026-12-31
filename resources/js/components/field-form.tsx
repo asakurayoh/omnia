@@ -33,12 +33,17 @@ export interface TypeField extends Settings {
     name: string;
     address: string;
     help: string | null;
-    required: boolean;
+    /** Only for the field of a type. */
+    required?: boolean;
 }
 
 export interface FieldFormProps {
     /** The field to change, or nothing for a new one. */
     field?: TypeField;
+    /** The names of the types that use a shared field, or nothing for a field that belongs to a type. */
+    sharedBy?: readonly string[] | null;
+    /** Whether the form opens from a type, which chooses whether the field is required. */
+    inType?: boolean;
     /** The kinds to choose from. A field that exists has only its own. */
     kinds: readonly FieldKind[];
     action: string;
@@ -51,7 +56,7 @@ const SETTINGS = ['max_length', 'format', 'decimals', 'minimum', 'maximum', 'sev
 
 type Errors = Partial<Record<string, string>>;
 
-export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
+export function FieldForm({ field, sharedBy, inType = true, kinds, action, list }: FieldFormProps) {
     const t = useTranslate();
     const { address, followName, changeAddress } = useSuggestedAddress(field?.address);
     const [chosen, setChosen] = useState(field && kinds[0].value);
@@ -61,6 +66,7 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
         <Form action={action} method={field ? 'put' : 'post'}>
             {({ errors, processing, clearErrors }) => (
                 <div className="flex flex-col gap-5">
+                    {sharedBy && <SharedBy types={sharedBy} inType={inType} />}
                     <Field label={t('Name')} error={errors.name}>
                         {(control) => (
                             <Input
@@ -105,7 +111,7 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
                     >
                         {(control) => <Textarea {...control} name="help" defaultValue={field?.help ?? undefined} />}
                     </Field>
-                    {kind?.value !== 'yes_no' && (
+                    {inType && kind?.value !== 'yes_no' && (
                         <Checkbox
                             name="required"
                             value="1"
@@ -121,7 +127,7 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
                     )}
                     <div className="flex flex-wrap gap-2 *:max-w-full">
                         <Button type="submit" disabled={processing}>
-                            {field ? t('Save') : t('Add the field')}
+                            {field ? t('Save') : inType ? t('Add the field') : t('Create the field')}
                         </Button>
                         <Button asChild variant="outline">
                             <Link href={list}>{t('Cancel')}</Link>
@@ -130,6 +136,30 @@ export function FieldForm({ field, kinds, action, list }: FieldFormProps) {
                 </div>
             )}
         </Form>
+    );
+}
+
+/** Which types a change reaches. */
+function SharedBy({ types, inType }: { types: readonly string[]; inType: boolean }) {
+    const t = useTranslate();
+
+    return (
+        <div className="flex flex-col gap-1.5 rounded-md border bg-card p-4 text-sm wrap-anywhere">
+            {types.length > 0 ? (
+                <>
+                    <p>{t('This field is shared. Your changes apply to every item type that uses it:')}</p>
+                    <ul className="list-disc pl-5 font-semibold">
+                        {/* Two types can have the same name. */}
+                        {types.map((name, index) => (
+                            <li key={index}>{name}</li>
+                        ))}
+                    </ul>
+                </>
+            ) : (
+                <p>{t('No item type uses this field.')}</p>
+            )}
+            {inType && <p>{t('Only its place and “Required” are specific to each item type.')}</p>}
+        </div>
     );
 }
 

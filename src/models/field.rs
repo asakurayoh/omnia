@@ -1,19 +1,21 @@
 use laravel::db;
-use laravel::model::{BelongsTo, model};
+use laravel::model::{BelongsTo, HasMany, model};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::models::ItemType;
+
 /// Something that people fill in about an item. Where it comes in the form is in its `FieldPlace`.
 #[model]
 pub struct Field {
     pub id: Ulid,
-    /// The type that it belongs to, and that it is deleted with.
-    pub item_type_id: Ulid,
+    /// The type that it belongs to, and that it is deleted with. A shared field has none.
+    pub item_type_id: Option<Ulid>,
     pub name: String,
-    /// Unique in the type.
+    /// Unique in each type that uses the field.
     pub address: String,
     /// It never changes: the values of the items depend on it.
     pub kind: FieldKind,
@@ -22,6 +24,15 @@ pub struct Field {
     pub settings: Settings,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub places: HasMany<FieldPlace>,
+}
+
+impl Field {
+    pub fn is_shared(&self) -> bool {
+        self.item_type_id.is_none()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -116,6 +127,8 @@ pub struct FieldPlace {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
+    #[belongs_to]
+    pub item_type: BelongsTo<ItemType>,
     #[belongs_to]
     pub field: BelongsTo<Field>,
 }

@@ -11,7 +11,9 @@ use tenancy::prelude::*;
 use crate::actions::memberships;
 use crate::actions::visits::{self, State};
 use crate::models::{Role, Space, SpaceState, User};
-use crate::support::addresses::{ADMIN_SPACE_VISIT, ITEM_TYPES, LEAVE_SPACE, MEMBERS, SPACE_JOURNAL, SPACE_SETTINGS};
+use crate::support::addresses::{
+    ADMIN_SPACE_VISIT, ITEM_TYPES, LEAVE_SPACE, MEMBERS, SHARED_FIELDS, SPACE_JOURNAL, SPACE_SETTINGS,
+};
 
 /// Let only the members of the space in, or a superadmin who visits it, and speak its language. Anyone else gets the
 /// answer of an unknown address.
@@ -59,6 +61,7 @@ pub async fn enter_space(
             "links": {
                 "home": space.path(),
                 "itemTypes": for_managers(ITEM_TYPES.in_space(&space)),
+                "sharedFields": for_managers(SHARED_FIELDS.in_space(&space)),
                 "members": for_managers(MEMBERS.in_space(&space)),
                 "settings": for_managers(SPACE_SETTINGS.in_space(&space)),
                 "journal": for_managers(SPACE_JOURNAL.in_space(&space)),

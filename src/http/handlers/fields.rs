@@ -1,6 +1,6 @@
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
 use laravel::lang;
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
@@ -11,11 +11,11 @@ use serde_json::{Value, json};
 use tenancy::prelude::*;
 
 use crate::actions::item_types;
-use crate::actions::item_types::fields::{self, Choices, Refused};
+use crate::actions::item_types::fields::{self, Choices, Found, Refused};
 use crate::http::handlers::item_types::{ItemTypeParams, gone as type_gone};
-use crate::models::{Field, FieldKind, FieldPlace, ItemType, Settings, Space, TextFormat, User};
+use crate::models::{Field, FieldKind, Settings, Space, TextFormat, User};
 use crate::rules;
-use crate::support::addresses::{FIELD, FIELD_ORDER, FIELDS, NEW_FIELD};
+use crate::support::addresses::{FIELD, FIELD_ORDER, FIELD_SHARING, FIELDS, MISSING_SHARED_FIELDS, NEW_FIELD};
 use crate::support::locale::Locale;
 use crate::support::{field_kinds, journal, numbers};
 
@@ -35,24 +35,38 @@ pub async fn index(space: Current<Space>, Params(params): Params<ItemTypeParams>
             itemType => &item_type.plural_name,
             fields => places
                 .iter()
-                .map(|place| json!({
-                    "id": place.field_id,
-                    "name": place.field.name,
-                    "address": place.field.address,
-                    "kind": field_kinds::describe(place.field.kind).title,
-                    "settings": journal::details(&fields::details(&place.field)),
-                    "required": place.required,
-                    "link": FIELD.of_field(&space, item_type.id, place.field_id),
-                }))
+                .map(|place| {
+                    let mut row = for_list(&place.field);
+                    row["required"] = json!(place.required);
+                    row["shared"] = json!(place.field.is_shared().then(|| shared_by(place.field.places.count())));
+                    row["link"] = json!(FIELD.of_field(&space, item_type.id, place.field_id));
+                    row
+                })
                 .collect::<Vec<Value>>(),
             links => json!({
                 "create": NEW_FIELD.in_space_with(&space, item_type.id),
+                "addShared": MISSING_SHARED_FIELDS.in_space_with(&space, item_type.id),
                 "order": FIELD_ORDER.in_space_with(&space, item_type.id),
             }),
         },
     );
 
     Ok(page.into_response())
+}
+
+/// What a list tells about any field.
+pub fn for_list(field: &Field) -> Value {
+    json!({
+        "id": field.id,
+        "name": field.name,
+        "address": field.address,
+        "kind": field_kinds::describe(field.kind).title,
+        "settings": journal::details(&fields::details(field)),
+    })
+}
+
+fn shared_by(types: u64) -> String {
+    lang::choice!(types, "Shared: :count item type", "Shared: :count item types")
 }
 
 pub async fn create(space: Current<Space>, Params(params): Params<ItemTypeParams>) -> laravel::Result<Response> {
@@ -75,8 +89,8 @@ pub async fn create(space: Current<Space>, Params(params): Params<ItemTypeParams
 
 #[derive(Deserialize)]
 pub struct FieldParams {
-    r#type: Ulid,
-    field: Ulid,
+    pub r#type: Ulid,
+    pub field: Ulid,
 }
 
 /// The name and the address are required, but they are `Option`s: without one of them, a `String` would hide the errors of
@@ -91,9 +105,10 @@ pub struct FieldForm {
     address: Option<String>,
     /// Only for a new field: nothing reads it afterwards.
     #[validate(invalid = "Choose a kind.")]
-    kind: Option<FieldKind>,
+    pub kind: Option<FieldKind>,
     #[validate(max_length(500).message("This text is too long."), rules::Lines)]
     help: Option<String>,
+    /// Only for the field of a type.
     #[serde(default)]
     required: bool,
     max_length: Option<String>,
@@ -220,7 +235,6 @@ impl From<FieldForm> for Choices {
             name: form.name.unwrap_or_default(),
             address: form.address.unwrap_or_default(),
             help: form.help,
-            required: form.required,
             settings: Settings {
                 max_length: form
                     .max_length
@@ -244,46 +258,64 @@ pub async fn store(
     Valid(form): Valid<FieldForm>,
 ) -> laravel::Result<Redirect> {
     let kind = form.kind.or_abort(422)?;
-    let added = fields::add(&user, &space, params.r#type, kind, form.into()).await?;
+    let required = form.required;
+    let added = fields::add(&user, &space, params.r#type, kind, form.into(), required).await?;
 
     done(&space, params.r#type, added, lang::get!("The field was added."))
 }
 
 pub async fn edit(space: Current<Space>, Params(params): Params<FieldParams>) -> laravel::Result<Response> {
-    let (item_type, place) = match fields::find(&space, params.r#type, params.field).await? {
+    let Found {
+        item_type,
+        place,
+        field,
+    } = match fields::find(&space, params.r#type, params.field).await? {
         Ok(found) => found,
         Err(refused) => return Ok(done(&space, params.r#type, Err(refused), String::new())?.into_response()),
     };
     head::merge(Head::new().title(lang::get!("Change a field")));
 
-    Ok(edit_page(&space, &item_type, &place).into_response())
+    let mut choices = for_form(&field);
+    choices["required"] = json!(place.required);
+    let page = inertia::render(
+        "Spaces/Fields/Edit",
+        props! {
+            itemType => &item_type.plural_name,
+            field => choices,
+            sharedBy => field.is_shared().then(|| type_names(&field)),
+            kinds => [field_kinds::describe(field.kind)],
+            sharing => (!field.is_shared()).then(|| FIELD_SHARING.of_field(&space, item_type.id, field.id)),
+            action => FIELD.of_field(&space, item_type.id, field.id),
+            list => FIELDS.in_space_with(&space, item_type.id),
+        },
+    );
+
+    Ok(page.into_response())
 }
 
-fn edit_page(space: &Space, item_type: &ItemType, place: &FieldPlace) -> Page {
-    let settings = &place.field.settings;
-    let field = json!({
-        "name": place.field.name,
-        "address": place.field.address,
-        "help": place.field.help,
-        "required": place.required,
+/// The choices of a field that exists, for its form.
+pub fn for_form(field: &Field) -> Value {
+    let settings = &field.settings;
+
+    json!({
+        "name": field.name,
+        "address": field.address,
+        "help": field.help,
         "maxLength": settings.max_length,
         "format": settings.format,
         "decimals": settings.decimals,
         "minimum": settings.minimum.as_ref().map(numbers::show),
         "maximum": settings.maximum.as_ref().map(numbers::show),
         "several": settings.several,
-    });
+    })
+}
 
-    inertia::render(
-        "Spaces/Fields/Edit",
-        props! {
-            itemType => &item_type.plural_name,
-            field => field,
-            kinds => [field_kinds::describe(place.field.kind)],
-            action => FIELD.of_field(space, item_type.id, place.field_id),
-            list => FIELDS.in_space_with(space, item_type.id),
-        },
-    )
+/// The names of the types that use a field, in their order.
+pub fn type_names(field: &Field) -> Vec<&str> {
+    fields::types_of(field)
+        .into_iter()
+        .map(|item_type| item_type.plural_name.as_str())
+        .collect()
 }
 
 pub async fn update(
@@ -292,7 +324,8 @@ pub async fn update(
     Params(params): Params<FieldParams>,
     Valid(form): Valid<FieldForm>,
 ) -> laravel::Result<Redirect> {
-    let changed = fields::change(&user, &space, params.r#type, params.field, form.into()).await?;
+    let required = form.required;
+    let changed = fields::change(&user, &space, params.r#type, params.field, form.into(), required).await?;
 
     done(&space, params.r#type, changed, lang::get!("The field was changed."))
 }
@@ -302,23 +335,44 @@ pub async fn destroy(
     space: Current<Space>,
     Params(params): Params<FieldParams>,
 ) -> laravel::Result<Redirect> {
-    let deleted = fields::delete(&user, &space, params.r#type, params.field).await?;
+    let removed = fields::remove(&user, &space, params.r#type, params.field).await?;
+    let message = if removed.as_ref().is_ok_and(Field::is_shared) {
+        lang::get!("The field was removed from this item type.")
+    } else {
+        lang::get!("The field was deleted.")
+    };
 
-    done(&space, params.r#type, deleted, lang::get!("The field was deleted."))
+    done(&space, params.r#type, removed.map(drop), message)
 }
 
 /// Go back to the list, with what happened. Someone else may have deleted the field or its type meanwhile.
-fn done(space: &Space, type_id: Ulid, result: Result<(), Refused>, message: String) -> laravel::Result<Redirect> {
+pub fn done(space: &Space, type_id: Ulid, result: Result<(), Refused>, message: String) -> laravel::Result<Redirect> {
     let message = match result {
         Ok(()) => message,
         Err(Refused::TypeGone) => return type_gone(space),
-        Err(Refused::Gone) => lang::get!("This field no longer exists."),
-        Err(Refused::Last) => lang::get!("This field can't be deleted: an item type keeps at least one."),
-        Err(Refused::Taken) => {
-            invalid!(address => lang::get!("Another field of this item type has this address. Choose another one."));
-        }
+        Err(refused) => explain(refused)?,
     };
     inertia::flash("toast", message)?;
 
     Ok(Redirect::to(FIELDS.in_space_with(space, type_id)))
+}
+
+/// What to tell people about a refusal. A taken address goes under its control instead.
+pub fn explain(refused: Refused) -> laravel::Result<String> {
+    Ok(match refused {
+        Refused::TypeGone => lang::get!("This item type no longer exists."),
+        Refused::Gone => lang::get!("This field no longer exists."),
+        Refused::Already => lang::get!("This item type already has this field."),
+        Refused::Last(types) => lang::get!(
+            "This field stays: it is the only one of :types. An item type keeps at least one.",
+            types = types.join(", ")
+        ),
+        Refused::Taken { item_type, field } => {
+            invalid!(address => lang::get!(
+                "The field “:field” of “:item_type” has this address. Choose another one.",
+                field = field,
+                item_type = item_type
+            ));
+        }
+    })
 }
