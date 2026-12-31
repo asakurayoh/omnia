@@ -17,6 +17,8 @@ web_environment:
     - SERVER_HOST=0.0.0.0
     - SERVER_PORT=8000
     - TRUSTED_PROXIES=*
+    # Only for bin/create-db-role and the test of a role that bypasses row-level security.
+    - DATABASE_ADMIN_URL=postgres://db:db@db:5432/db
 
 web_extra_exposed_ports:
     - name: app

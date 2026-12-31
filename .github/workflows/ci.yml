@@ -32,7 +32,8 @@ jobs:
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            DATABASE_URL: postgres://omnia:omnia@127.0.0.1:5432/laravel
+            DATABASE_ADMIN_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
             - uses: actions/checkout@v7
 
@@ -45,6 +46,9 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
+
+            - name: Create the database role
+              run: bin/create-db-role
 
             - name: Check
               run: bin/check rust

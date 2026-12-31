@@ -4,7 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+bin/create-db-role
 npm ci --no-audit --no-fund
-cargo run -- migrate --force || echo 'The migrations failed. Fix the error, then run: ddev laravel migrate' >&2
+cargo run -- migrate --database postgres --force ||
+    echo 'The migrations failed. Fix the error, then run: ddev laravel migrate --database postgres' >&2
 
 exec npm run dev
