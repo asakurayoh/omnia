@@ -8,6 +8,9 @@ use crate::support::locale::Locale;
 #[model(connection = "postgres")]
 pub struct Installation {
     pub id: i16,
+    /// The name of the main site.
+    #[default]
+    pub name: String,
     #[serde(skip)]
     pub setup_token: Option<Encrypted<String>>,
     /// The language of the main site, chosen during the setup.

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 import { type Text, useTranslate } from '@/i18n';
 import { PlainLayout } from '@/layouts/plain-layout';
@@ -19,11 +19,13 @@ const messages: Partial<Record<number, Text>> = {
 
 export default function Error({ error }: Props) {
     const t = useTranslate();
+    // An error page can come without the shared props.
+    const { siteName } = usePage<{ siteName?: string }>().props;
     const message = t(messages[error.status] ?? 'Something went wrong.');
 
     return (
         <PlainLayout>
-            <Head title={`${message} · Omnia`} />
+            <Head title={`${message} · ${siteName ?? 'Omnia'}`} />
 
             <div>
                 <p className="text-sm font-semibold text-muted-foreground">{error.status}</p>

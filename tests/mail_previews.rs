@@ -72,7 +72,11 @@ fn mailables_of(source: &str) -> Vec<String> {
         .filter_map(|rest| rest.split_once(')'))
         .filter(|(traits, _)| traits.split([',', ':']).any(|name| name.trim() == "Mailable"))
         .filter_map(|(_, item)| item.split_once("struct ").map(|(_, name)| name));
-    let implemented = source.split("Mailable for ").skip(1);
+    // Not `FromSite<M>`, which wraps any email...
+    let implemented = source
+        .split("Mailable for ")
+        .skip(1)
+        .filter(|rest| !rest.trim_start_matches(char::is_alphanumeric).starts_with('<'));
 
     derived.chain(implemented).map(type_name).collect()
 }
@@ -96,6 +100,7 @@ fn the_search_finds_every_way_to_write_an_email() {
         #[derive(Clone)]
         struct Other;
         impl Mailable for SecondEmail {}
+        impl<M: Mailable> Mailable for Wrapper<M> {}
     "#;
 
     assert_eq!(mailables_of(source), ["first-email", "second-email"]);

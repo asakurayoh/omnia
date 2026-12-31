@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::User;
+use crate::models::{Installation, User};
 use crate::support::addresses;
 use crate::support::locale::Locale;
 
@@ -19,9 +19,11 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         Ok(props! {
             addresses => addresses::for_pages(),
-            locale => Locale::current(),
+            // Read once the page is ready, since a space has its own language...
+            locale => inertia::lazy(async || Locale::current()),
+            siteName => request.extension::<Installation>().map(|installation| installation.name.clone()),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
-            user => user.map(|user| json!({ "name": user.name })),
+            user => user.map(|user| json!({ "name": user.name, "superadmin": user.superadmin })),
         })
     }
 

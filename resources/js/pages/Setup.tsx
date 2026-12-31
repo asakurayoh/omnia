@@ -1,12 +1,11 @@
 import { Form, usePage } from '@inertiajs/react';
 
+import { LanguageChoice } from '@/components/language-choice';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { type Locale, useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
-
-const languages = { fr: 'Français', en: 'English' } as const;
 
 export default function Setup() {
     const t = useTranslate();
@@ -28,36 +27,11 @@ export default function Setup() {
                             {(control) => <Input {...control} name="token" autoComplete="off" spellCheck={false} />}
                         </Field>
 
-                        <fieldset
-                            role="radiogroup"
-                            aria-invalid={errors.language ? true : undefined}
-                            aria-describedby={errors.language ? 'language-error' : undefined}
-                        >
-                            <legend className="text-sm font-semibold">{t('Language of the main site')}</legend>
-                            <div className="flex gap-6">
-                                {(['fr', 'en'] as const).map((language) => (
-                                    <label
-                                        key={language}
-                                        lang={language}
-                                        className="flex min-h-11 cursor-pointer items-center gap-2 lg:min-h-9"
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="language"
-                                            value={language}
-                                            defaultChecked={language === locale}
-                                            className="size-4 accent-primary"
-                                        />
-                                        {languages[language]}
-                                    </label>
-                                ))}
-                            </div>
-                            {errors.language && (
-                                <p id="language-error" className="text-sm text-destructive">
-                                    {errors.language}
-                                </p>
-                            )}
-                        </fieldset>
+                        <LanguageChoice
+                            label={t('Language of the main site')}
+                            selected={locale}
+                            error={errors.language}
+                        />
 
                         <Field label={t('Your name')} error={errors.name}>
                             {(control) => <Input {...control} name="name" autoComplete="name" />}

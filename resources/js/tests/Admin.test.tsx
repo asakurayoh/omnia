@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { MainLayout } from '../layouts/main-layout';
+import Installation from '../pages/Admin/Installation';
+import Create from '../pages/Admin/Spaces/Create';
+import Edit from '../pages/Admin/Spaces/Edit';
+import Index from '../pages/Admin/Spaces/Index';
+
+const page = vi.hoisted(() => ({
+    url: '/admin/spaces/1',
+    props: {
+        locale: 'en',
+        addresses: {
+            signOut: '/logout',
+            adminSpaces: '/admin/spaces',
+            adminNewSpace: '/admin/spaces/create',
+            adminInstallation: '/admin/settings',
+        },
+        user: { name: 'Ann Roy', superadmin: true },
+    },
+}));
+
+vi.mock('@inertiajs/react', async (original) => ({
+    ...(await original<object>()),
+    Form: (await import('./form')).formWithErrors({ address: 'Another space has this address.' }),
+    Link: (props: ComponentProps<'a'>) => <a {...props} />,
+    usePage: () => page,
+}));
+
+const space = {
+    id: '1',
+    name: 'Famille',
+    address: 'famille',
+    language: 'fr' as const,
+    state: 'open' as const,
+    links: { edit: '/admin/spaces/1', closure: '/admin/spaces/1/closure' },
+};
+
+beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    page.props.user.superadmin = true;
+});
+
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+
+test('an empty list explains what a space is and offers to create one', () => {
+    render(<Index spaces={[]} />);
+
+    expect(screen.getByText(/belongs to a family, a friend or a club/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Create a space' }).getAttribute('href')).toBe('/admin/spaces/create');
+});
+
+test('the list shows the address, the language and the state of a space', () => {
+    render(<Index spaces={[{ ...space, state: 'closed' }]} />);
+
+    expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+        'Famille',
+        '/famille',
+        'French',
+        'Closed',
+    ]);
+    expect(screen.getByRole('link', { name: 'Famille' }).getAttribute('href')).toBe('/admin/spaces/1');
+});
+
+test('the address follows the name until someone changes it', async () => {
+    render(<Create />);
+    expect(screen.getByText('Another space has this address.')).toBeTruthy();
+
+    await userEvent.type(field('Name'), 'Côté');
+    expect(field('Address').value).toBe('cote');
+
+    await userEvent.type(field('Address'), '-roy');
+    await userEvent.type(field('Name'), ' Gagnon');
+    expect(field('Address').value).toBe('cote-roy');
+
+    await userEvent.clear(field('Address'));
+    await userEvent.type(field('Name'), '!');
+    expect(field('Address').value).toBe('cote-gagnon');
+});
+
+test('the address of a space stays when its name changes, and the page warns about old links', async () => {
+    render(<Edit space={space} />);
+
+    await userEvent.type(field('Name'), ' Roy');
+
+    expect(field('Address').value).toBe('famille');
+    expect(screen.getByText(/links to the old address will stop working/)).toBeTruthy();
+});
+
+test('closing a space asks for a confirmation', async () => {
+    render(<Edit space={space} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Close the space' }));
+
+    const form = screen.getByRole('dialog', { name: 'Close this space?' }).querySelector('form');
+    expect(form?.getAttribute('action')).toBe('/admin/spaces/1/closure');
+});
+
+test('a closed space can be reopened', () => {
+    render(<Edit space={{ ...space, state: 'closed' }} />);
+
+    expect(screen.getByRole('button', { name: 'Reopen the space' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close the space' })).toBeNull();
+});
+
+test('the settings show the name and the language of the main site', () => {
+    render(<Installation name="Chez Ann" language="fr" />);
+
+    expect(field('Name of the main site').value).toBe('Chez Ann');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Français' }).checked).toBe(true);
+});
+
+test('only superadmins find the administration in the account menu', async () => {
+    const open = async () => {
+        render(<MainLayout>content</MainLayout>);
+        await userEvent.click(screen.getByRole('button', { name: 'Ann Roy' }));
+
+        return screen.getAllByRole('menuitem').map((item) => item.textContent);
+    };
+
+    expect(await open()).toContain('Administration');
+
+    cleanup();
+    page.props.user.superadmin = false;
+    expect(await open()).not.toContain('Administration');
+});
