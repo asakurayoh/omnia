@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use app::actions::sign_in;
 use app::mail::SignInCode;
@@ -426,14 +426,33 @@ async fn a_try_takes_as_long_before_the_code_exists(_app: Application) -> larave
     let request = sign_in::request(&ann.email, "192.0.2.1", false).await?.unwrap();
     // Slow enough to measure: the tests otherwise use the fastest hash...
     let hashed = hash::make("123456").await?;
-    let started = Instant::now();
-    hash::check("654321", &hashed).await;
-    let one_hash = started.elapsed();
+    // The shortest of a few, in case the computer is busy...
+    let mut one_hash = Duration::MAX;
+    for _ in 0..3 {
+        let started = Instant::now();
+        hash::check("654321", &hashed).await;
+        one_hash = one_hash.min(started.elapsed());
+    }
 
     let started = Instant::now();
     assert!(sign_in::verify(request.id, "123456").await?.is_none());
 
     assert!(started.elapsed() >= one_hash / 2, "no hash was computed");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_code_that_grows_in_capitals_is_refused_like_any_other(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
+    let _queue = queue::fake();
+    let browser = app.post("/login").form([("email", "ann@example.com")]).await;
+
+    // 72 bytes, the most that a hash accepts, but 108 in capitals...
+    enter(&app, &browser, &"\u{149}".repeat(36))
+        .await
+        .assert_invalid_messages(&[("code", REFUSED)]);
+    assert_eq!(SignInRequest::query().first_or_fail().await?.tries, 1);
 
     Ok(())
 }
