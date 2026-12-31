@@ -8,6 +8,7 @@ use laravel::str::{self, Ulid};
 use laravel::time::{Timestamp, ToSpan};
 use laravel::{db, hash};
 
+use crate::actions::superadmins;
 use crate::jobs::SendSignInCode;
 use crate::models::{SignInRequest, User};
 
@@ -20,6 +21,8 @@ pub struct TooSoon {
 /// How many requests are allowed within a duration, in seconds.
 type Limit = (usize, u64);
 
+/// How long a code works.
+const VALIDITY: Duration = Duration::from_secs(10 * 60);
 const MAX_TRIES: i16 = 5;
 const PER_ADDRESS: [Limit; 2] = [(1, 60), (5, 3600)];
 const PER_NETWORK: [Limit; 1] = [(20, 3600)];
@@ -71,7 +74,7 @@ pub async fn request(email: &str, network: &str, remember: bool) -> laravel::Res
                 email: email,
                 network: network,
                 remember: remember,
-                expires_at: now + 10.minutes()
+                expires_at: now + VALIDITY
             })
             .await
             .map(Ok)
@@ -125,11 +128,41 @@ pub async fn verify(request_id: Ulid, code: &str) -> laravel::Result<Option<(Use
                 closed_at: laravel::now()
             })
             .await?;
-            let user = User::query().filter(User::email.eq(&request.email)).first().await?;
+            let user = User::find_by_email(&request.email).await?;
 
             Ok(user.map(|user| (user, request.remember)))
         })
         .await
+}
+
+/// Replace the code that a superadmin asked for in their browser, and return the new one, for when emails no longer
+/// leave the server.
+pub async fn rescue(email: &str) -> laravel::Result<String> {
+    let user = superadmins::account(email).await?;
+    if !user.superadmin {
+        return Err(laravel::Error::msg(format!("{} isn't a superadmin", user.email)));
+    }
+
+    let code = new_code();
+    let hash = hash::make(&code).await?;
+    let now = laravel::now().timestamp();
+    // An address has a single open request. `rescued` keeps an email that is still in the queue from replacing the code.
+    let replaced = SignInRequest::query()
+        .filter(SignInRequest::email.eq(&user.email) & SignInRequest::closed_at.is_null())
+        .filter(SignInRequest::expires_at.gt(now))
+        .update()
+        .code_hash(hash)
+        .rescued(true)
+        .tries(0)
+        .expires_at(now + VALIDITY)
+        .await?;
+    if replaced == 0 {
+        return Err(laravel::Error::msg(
+            "No code is pending. Ask for a code in the browser first, then run this command again",
+        ));
+    }
+
+    Ok(code)
 }
 
 /// Six digits, each as likely as the others: `str::random` draws from the system's secure generator.

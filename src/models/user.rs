@@ -19,6 +19,13 @@ pub struct User {
     pub updated_at: Timestamp,
 }
 
+impl User {
+    /// Find the account with this address, whatever its capitals.
+    pub async fn find_by_email(email: &str) -> laravel::Result<Option<Self>> {
+        Self::query().filter(Self::email.eq(email.to_lowercase())).first().await
+    }
+}
+
 /// Written by hand, because the derive requires a password.
 impl Authenticatable for User {
     type Id = u64;

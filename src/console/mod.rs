@@ -1,6 +1,8 @@
 mod inspire;
 mod mail_test;
 mod setup_token;
+mod sign_in_code;
+mod superadmin;
 
 use laravel::schedule::{self, Schedule};
 

@@ -15,7 +15,7 @@ impl UserProvider for Users {
     }
 
     async fn find_for_login(&self, email: &str) -> laravel::Result<Option<User>> {
-        User::query().filter(User::email.eq(email)).first().await
+        User::find_by_email(email).await
     }
 
     async fn update_password(&self, _user: &User, _password: &PasswordHash) -> laravel::Result<()> {

@@ -42,7 +42,7 @@ impl SendSignInCode {
             return Ok(());
         }
 
-        if let Some(user) = User::query().filter(User::email.eq(&request.email)).first().await? {
+        if let Some(user) = User::find_by_email(&request.email).await? {
             let language = Installation::current().await?.language.unwrap_or(Locale::En);
             mail::to(&user)
                 .locale(language.code())

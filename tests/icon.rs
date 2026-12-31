@@ -7,7 +7,7 @@ async fn the_icon_of_the_tab_is_served(app: Application) -> laravel::Result<()> 
     install(Locale::En).await?;
 
     // `/{tenant}` takes any path of one segment before the public files.
-    app.get("/")
+    app.get("/login")
         .await
         .assert_see_html(r#"<link rel="icon" href="/images/logo.svg" type="image/svg+xml">"#);
 
