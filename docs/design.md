@@ -61,8 +61,8 @@ keep only what you need, and show it on `/_dev/interface`.
 
 - `Field` ties a control to its label, help and error.
 - `Table` becomes a list of rows below 1024 px, with the name of the column beside each value. When large text leaves no
-  room, the name goes above the value. Put the buttons of a row in `Actions`, from the same file and
-  directly in the cell: below 1024 px, a button with no room beside what precedes it goes on the next line.
+  room, the name goes above the value. Put the buttons of a row in `Actions`, from the same file, and
+  `Actions` directly in the cell: below 1024 px, a button with no room beside what precedes it goes on the next line.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
