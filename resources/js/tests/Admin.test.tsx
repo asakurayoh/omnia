@@ -53,6 +53,7 @@ const space = {
         closure: '/admin/spaces/1/closure',
         deletion: '/admin/spaces/1/deletion',
         manager: '/admin/spaces/1/manager',
+        visit: '/admin/spaces/1/visit',
     },
 };
 
@@ -86,8 +87,26 @@ test('the list shows the address, the language and the state of a space', () => 
         'Sam Côté, Kim Tran',
         '4',
         'Closed',
+        'Enter',
     ]);
     expect(screen.getByRole('link', { name: 'Famille' }).getAttribute('href')).toBe('/admin/spaces/1');
+});
+
+test('a space opens from the list and from its page, unless it is being deleted', () => {
+    const enter = () => screen.queryByRole<HTMLButtonElement>('button', { name: 'Enter “Famille”' });
+
+    for (const page of [
+        (eraseOn: string | null) => <Index spaces={[{ ...space, eraseOn }]} />,
+        (eraseOn: string | null) => <Edit space={{ ...space, eraseOn }} />,
+    ]) {
+        const { rerender, unmount } = render(page(null));
+        const form = enter()?.form;
+        expect([form?.getAttribute('action'), form?.getAttribute('method')]).toEqual(['/admin/spaces/1/visit', 'post']);
+
+        rerender(page('January 30, 2027'));
+        expect(enter()).toBeNull();
+        unmount();
+    }
 });
 
 const invitation = { email: 'sam@example.com', expiresAt: '2027-01-07T17:00:00Z', expired: false };
@@ -169,7 +188,7 @@ test('a closed space can be reopened', () => {
 test('the list shows when a space being deleted will be erased, rather than its state', () => {
     render(<Index spaces={[{ ...space, eraseOn: 'January 30, 2027' }]} />);
 
-    expect(screen.getAllByRole('cell').at(-1)?.textContent).toBe(
+    expect(screen.getAllByRole('cell').at(-2)?.textContent).toBe(
         'Being deletedIts data will be erased on January 30, 2027',
     );
 });

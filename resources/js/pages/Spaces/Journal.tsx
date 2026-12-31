@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import { PageHeader } from '@/components/page-header';
 import { Pager, type Pages } from '@/components/pager';
+import { Badge } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
@@ -13,6 +14,8 @@ interface Entry {
     who: string | null;
     what: string;
     details: { label: string; value: string }[];
+    /** Whether a superadmin did it while visiting the space. */
+    duringVisit: boolean;
     at: string;
 }
 
@@ -28,7 +31,7 @@ export default function Journal({ entries, pages }: { entries: Entry[]; pages: P
                 <Table
                     label={t('Journal')}
                     columns={[t('What'), t('Who'), t('When')]}
-                    rows={entries.map(({ id, who, what, details, at }) => ({
+                    rows={entries.map(({ id, who, what, details, duringVisit, at }) => ({
                         key: id,
                         cells: [
                             <div className="max-lg:text-right">
@@ -39,7 +42,10 @@ export default function Journal({ entries, pages }: { entries: Entry[]; pages: P
                                     </p>
                                 ))}
                             </div>,
-                            who ?? '—',
+                            <div className="flex flex-col items-end gap-1 lg:items-start">
+                                <span className="max-lg:text-right">{who ?? '—'}</span>
+                                {duringVisit && <Badge>{t('During a visit')}</Badge>}
+                            </div>,
                             <time dateTime={at}>{date.format(new Date(at))}</time>,
                         ],
                     }))}

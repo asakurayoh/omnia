@@ -8,3 +8,4 @@ pub mod sign_in;
 pub mod space_deletion;
 pub mod spaces;
 pub mod superadmins;
+pub mod visits;

@@ -96,6 +96,18 @@ pub async fn database() -> laravel::Result<()> {
     ] {
         journal::record(&family, user, action, details).await;
     }
+    for (action, details, during_visit) in [
+        ("visit.started", json!({}), false),
+        (
+            "space.changed",
+            json!({ "name": { "from": "La famille", "to": "Famille" } }),
+            true,
+        ),
+        ("visit.ended", json!({ "end": "departure" }), false),
+    ] {
+        let now = laravel::now().timestamp();
+        journal::write(&family, &ann, action, details, during_visit, now).await;
+    }
 
     // Without a link, since no email is sent: "Send again" creates one...
     let now = laravel::now().timestamp();

@@ -8,15 +8,19 @@ use serde_json::{Value, json};
 use tenancy::prelude::*;
 
 use crate::actions::memberships::{self, Refused, invitations, manager_requests};
-use crate::models::{ManagerRequest, Membership, Role, Space, User};
+use crate::models::{ManagerRequest, Membership, Role, Space, SpaceState, User};
 use crate::support::addresses::{AGREEMENT, MEMBER, MEMBER_REQUEST, MEMBERS, SPACE_INVITATION, SPACE_INVITATIONS};
 
 pub async fn index(Authenticated(user): Authenticated<User>, space: Current<Space>) -> laravel::Result<Page> {
     let members = memberships::members(&space).await?;
     let waiting = invitations::waiting(&space).await?;
     let requests = manager_requests::waiting(&space).await?;
+    // A visitor may see the last manager, or a closed space...
+    let is_possible =
+        space.state == SpaceState::Open && members.iter().filter(|member| member.role == Role::Manager).count() > 1;
     let can_ask = |member: &Membership| {
-        member.role == Role::Manager
+        is_possible
+            && member.role == Role::Manager
             && member.user_id != user.id
             && !requests.iter().any(|request| request.user_id == member.user_id)
     };

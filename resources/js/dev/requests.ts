@@ -4,6 +4,8 @@ export interface Status {
     user: { name: string; superadmin: boolean } | null;
     space: string | null;
     role: Role | null;
+    /** Whether the user visits the space as a superadmin. */
+    visiting: boolean;
     installed: boolean;
     waitsForCode: boolean;
     /** Missing when it isn't on this computer: it can't be erased then. */
@@ -93,6 +95,9 @@ export async function expireManagerRequest(): Promise<string | null> {
 
     return ((await response.json()) as { name: string | null }).name;
 }
+
+/** Makes the hour of the current user's visit pass. */
+export const expireVisit = () => send('DELETE', 'visit');
 
 /** Gives the current user another role in the space of the page. */
 export const changeRole = (role: Role) =>

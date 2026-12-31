@@ -16,11 +16,14 @@ export interface CurrentSpace {
         members: string | null;
         settings: string | null;
         journal: string | null;
-        leave: string;
+        /** Missing for a visitor, who isn't a member. */
+        leave: string | null;
     };
+    /** Where a superadmin ends their visit, or `null` for a member. */
+    leaveVisit: string | null;
 }
 
-/** A page of a space, for its members. */
+/** A page of a space, for its members and the superadmins who visit it. */
 export function SpaceLayout({ children }: { children: ReactNode }) {
     const t = useTranslate();
     const {
@@ -30,7 +33,9 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
         },
     } = usePage<{ currentSpace: CurrentSpace }>();
     const path = url.split('?')[0];
-    const account = useAccount([{ label: t('Leave the space'), href: links.leave, icon: DoorOpenIcon }]);
+    const account = useAccount(
+        links.leave ? [{ label: t('Leave the space'), href: links.leave, icon: DoorOpenIcon }] : [],
+    );
     useFlashToast();
 
     const pages = [

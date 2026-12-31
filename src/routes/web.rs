@@ -22,14 +22,14 @@ use crate::http::handlers::{
     invitation_session, journal, member_requests, members, other_sessions, profile, setup, sign_in, sign_in_code,
     sign_out, space_invitations, space_language, space_settings, spaces,
 };
-use crate::http::middleware::{enter_space, in_current_language, only_managers, only_superadmins};
+use crate::http::middleware::{enter_space, in_current_language, only_managers, only_members, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION,
-    ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL, INVITATION,
-    INVITATION_SESSION, LEAVE_SPACE, MEMBER, MEMBER_REQUEST, MEMBERS, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN,
-    SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE, SPACE_SETTINGS,
-    UNDO_EMAIL,
+    ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACE_VISIT, ADMIN_SPACES, AGREEMENT, Address, CONFIRM_EMAIL,
+    INVITATION, INVITATION_SESSION, LEAVE_SPACE, MEMBER, MEMBER_REQUEST, MEMBERS, OTHER_SESSIONS, PROFILE,
+    PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, SPACE_INVITATION, SPACE_INVITATIONS, SPACE_JOURNAL, SPACE_LANGUAGE,
+    SPACE_SETTINGS, UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -140,16 +140,18 @@ pub fn routes(route: &mut Router) {
     route.middleware(inside_space(addresses::SPACES)).group(|route| {
         route.get("/{tenant}", spaces::show);
 
-        route.get(LEAVE_SPACE.en, departure::create);
-        route.get(
-            LEAVE_SPACE.fr,
-            async |user: Authenticated<User>, space: Current<Space>| departure::create(user, space).await,
-        );
-        route.post(LEAVE_SPACE.en, departure::store);
-        route.post(
-            LEAVE_SPACE.fr,
-            async |user: Authenticated<User>, space: Current<Space>| departure::store(user, space).await,
-        );
+        route.middleware(only_members).group(|route| {
+            route.get(LEAVE_SPACE.en, departure::create);
+            route.get(
+                LEAVE_SPACE.fr,
+                async |user: Authenticated<User>, space: Current<Space>| departure::create(user, space).await,
+            );
+            route.post(LEAVE_SPACE.en, departure::store);
+            route.post(
+                LEAVE_SPACE.fr,
+                async |user: Authenticated<User>, space: Current<Space>| departure::store(user, space).await,
+            );
+        });
 
         // Not for managers only: once they agreed to another role, the page still says that the request is over...
         route.get(AGREEMENT.en, agreements::show);
@@ -182,17 +184,19 @@ pub fn routes(route: &mut Router) {
 
 /// The pages of a space for its managers.
 fn management(route: &mut Router) {
-    route.get(SPACE_LANGUAGE.en, space_language::edit);
-    route.get(SPACE_LANGUAGE.fr, async |space: Current<Space>| {
-        space_language::edit(space).await
+    route.middleware(only_members).group(|route| {
+        route.get(SPACE_LANGUAGE.en, space_language::edit);
+        route.get(SPACE_LANGUAGE.fr, async |space: Current<Space>| {
+            space_language::edit(space).await
+        });
+        route.put(SPACE_LANGUAGE.en, space_language::update);
+        route.put(
+            SPACE_LANGUAGE.fr,
+            async |user: Authenticated<User>, space: Current<Space>, form: Valid<LanguageForm>| {
+                space_language::update(user, space, form).await
+            },
+        );
     });
-    route.put(SPACE_LANGUAGE.en, space_language::update);
-    route.put(
-        SPACE_LANGUAGE.fr,
-        async |user: Authenticated<User>, space: Current<Space>, form: Valid<LanguageForm>| {
-            space_language::update(user, space, form).await
-        },
-    );
 
     route.get(SPACE_SETTINGS.en, space_settings::edit);
     route.get(SPACE_SETTINGS.fr, async |space: Current<Space>| {
@@ -311,6 +315,15 @@ fn administration(route: &mut Router) {
         ADMIN_SPACE_DELETION.fr,
         async |user: Authenticated<User>, space: Space| admin::space_deletion::destroy(user, space).await,
     );
+
+    route.post(ADMIN_SPACE_VISIT.en, admin::visit::store);
+    route.post(ADMIN_SPACE_VISIT.fr, async |user: Authenticated<User>, space: Space| {
+        admin::visit::store(user, space).await
+    });
+    route.delete(ADMIN_SPACE_VISIT.en, admin::visit::destroy);
+    route.delete(ADMIN_SPACE_VISIT.fr, async |user: Authenticated<User>, space: Space| {
+        admin::visit::destroy(user, space).await
+    });
 
     route.post(ADMIN_SPACE_MANAGER.en, admin::first_manager::store);
     route.post(

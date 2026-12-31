@@ -9,6 +9,7 @@ import {
     eraseSpace,
     expireInvitation,
     expireManagerRequest,
+    expireVisit,
     latestLink,
     loadDemoData,
     loadStatus,
@@ -82,6 +83,7 @@ function Panel({ section, onHide }: PanelProps) {
     const [copied, setCopied] = useState(false);
     const [code, setCode] = useState<string | null>();
     const [emailResult, setEmailResult] = useState<string>();
+    const [hourPassed, setHourPassed] = useState(false);
     const [erase, setErase] = useState<Erase>();
     const [showLogs, setShowLogs] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -103,7 +105,11 @@ function Panel({ section, onHide }: PanelProps) {
     };
 
     useEffect(() => {
-        const load = () => void attempt(async () => setStatus(await loadStatus()));
+        const load = () =>
+            void attempt(async () => {
+                setStatus(await loadStatus());
+                setHourPassed(false);
+            });
         load();
         // Inertia changes the page without loading the document again.
         document.addEventListener('inertia:navigate', load);
@@ -144,6 +150,7 @@ function Panel({ section, onHide }: PanelProps) {
 
     const spaces = status?.spaces.filter(({ beingDeleted }) => !beingDeleted) ?? [];
     const deleted = status?.spaces.filter(({ beingDeleted }) => beingDeleted) ?? [];
+    const role = status?.role ? t(roleNames[status.role]) : t('None');
     const language = document.documentElement.lang === 'fr' ? t('French') : t('English');
 
     return (
@@ -157,7 +164,7 @@ function Panel({ section, onHide }: PanelProps) {
                             {status.user?.name ?? t('Not signed in')}
                             {status.user?.superadmin && ` (${t('superadmin')})`}
                         </Fact>
-                        <Fact name={t('Role')}>{status.role ? t(roleNames[status.role]) : t('None')}</Fact>
+                        <Fact name={t('Role')}>{status.visiting ? t('Visitor') : role}</Fact>
                         <Fact name={t('Language')}>{language}</Fact>
                     </dl>
 
@@ -241,6 +248,25 @@ function Panel({ section, onHide }: PanelProps) {
                                     {t(roleNames[role])}
                                 </Button>
                             ))}
+                        </Group>
+                    )}
+
+                    {status.visiting && (
+                        <Group title={t('Visit')}>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    act(async () => {
+                                        await expireVisit();
+                                        setHourPassed(true);
+                                    })
+                                }
+                            >
+                                {t('Make the hour of the visit pass')}
+                            </Button>
+                            <p role="status" className="w-full">
+                                {hourPassed && t('The hour passed. The next page says that the visit is over.')}
+                            </p>
                         </Group>
                     )}
 

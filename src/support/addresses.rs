@@ -50,6 +50,11 @@ pub const ADMIN_SPACE_DELETION: Address = Address {
     en: "/admin/spaces/{space}/deletion",
     fr: "/admin/espaces/{space}/suppression",
 };
+/// The visit of a superadmin in a space.
+pub const ADMIN_SPACE_VISIT: Address = Address {
+    en: "/admin/spaces/{space}/visit",
+    fr: "/admin/espaces/{space}/visite",
+};
 /// The invitation of the first manager of a space.
 pub const ADMIN_SPACE_MANAGER: Address = Address {
     en: "/admin/spaces/{space}/manager",
@@ -144,6 +149,7 @@ pub const MAIN_SITE: &[&Address] = &[
     &ADMIN_SPACE,
     &ADMIN_SPACE_CLOSURE,
     &ADMIN_SPACE_DELETION,
+    &ADMIN_SPACE_VISIT,
     &ADMIN_SPACE_MANAGER,
     &ADMIN_SPACE_REQUEST,
     &ADMIN_INSTALLATION,

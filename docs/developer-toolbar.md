@@ -7,13 +7,14 @@ exists only when `APP_ENV` is `local`.
 
 | Shortcut | What it does |
 | --- | --- |
-| Status | Shows the space, the user, their role and the language of the page |
+| Status | Shows the space, the user, their role, or "Visitor" during a [visit](spaces.md#visit-a-space), and the language of the page |
 | Get the setup token | Until the [setup](accounts.md#set-up-a-new-installation) is done, shows its token, to copy |
 | Replace the token | Makes a new setup token: the previous one stops working |
 | Get the sign-in code | While this browser waits for a sign-in code, replaces the code and shows the new one. An address without an account has none |
 | Sign in as | Signs in at once as any user |
 | Change my role | On a page of a space that the user belongs to, gives them another role in it at once. It skips the usual rules, so the space can end up without a manager, and writes nothing in the journal. A role other than manager also ends the [requests](spaces.md#remove-a-manager) about them and those that they made |
-| Open a space | Lists every space, except those being deleted. One that the user isn't a member of answers 404, as for anyone |
+| Make the hour of the visit pass | On a page of the space, during a [visit](spaces.md#visit-a-space), ends its hour: the next page of the space says that the visit is over |
+| Open a space | Lists every space, except those being deleted. One that the user is neither a member nor a visitor of answers 404, as for anyone |
 | Make the 30 days pass | For each space [being deleted](spaces.md#delete-a-space), erases it at once, as the daily task would |
 | Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
 | Open the latest link received | Opens the latest link to follow, such as an invitation, a confirmation or a request about a manager, found in the 20 latest emails of Mailpit |
@@ -43,14 +44,15 @@ Laravel's own error page, which shows the details of a failure, doesn't have the
 | `kim@example.com` | | Manager | Manager |
 
 The managers of `/club` still have to [choose its language](spaces.md#choose-the-language-on-the-first-visit). The journal
-of `/famille` has a few entries.
+of `/famille` has a few entries, with a visit of Ann.
 
 Two invitations to `/famille`, as a reader, also wait: `alex@example.com`, and `max@example.com`, which expired. No email
 was sent for them: use "Send again" to get a link.
 
 In `/famille`, Sam also asked Kim to become a member. No email was sent: sign in as Kim and open **Members** to answer.
 
-The main site is in French. This command gives the same data, but keeps the uploaded files:
+The main site is in French. This command gives the same data, except the journal, and keeps the uploaded files. It
+creates everything in one transaction, which the connection of a space can't see, so it shows an error for each entry:
 
 ```sh
 ddev laravel migrate:fresh --seed --database postgres

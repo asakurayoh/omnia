@@ -2,8 +2,8 @@
 
 use std::fs;
 
-use app::actions::developer;
 use app::actions::memberships::{self, invitations, manager_requests};
+use app::actions::{developer, visits};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
@@ -538,6 +538,35 @@ async fn the_7_days_of_the_latest_request_about_a_manager_can_pass() -> laravel:
             .first_or_fail()
             .await?;
         assert!(manager_requests::waiting(&family).await?[0].waits_for_superadmin());
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_hour_of_a_visit_can_pass() -> laravel::Result<()> {
+    let app = local("test_toolbar_visit");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let ann = install(Locale::En).await?;
+        let family = create!(Space::factory() { address: "famille" }).await?;
+        visits::enter(&ann, &family).await?;
+        let status = async || -> Value {
+            app.get("/_dev/toolbar?path=/famille")
+                .acting_as(&ann)
+                .await
+                .assert_ok()
+                .json()
+        };
+        let before = status().await;
+        assert_eq!((&before["role"], &before["visiting"]), (&Value::Null, &json!(true)));
+
+        app.delete("/_dev/visit").acting_as(&ann).await.assert_no_content();
+
+        assert_eq!(status().await["visiting"], json!(false));
+        app.get("/famille").acting_as(&ann).await.assert_forbidden();
 
         Ok(())
     })

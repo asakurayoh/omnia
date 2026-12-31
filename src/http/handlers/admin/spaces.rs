@@ -12,7 +12,8 @@ use crate::actions::spaces::{self, Choices, Refused};
 use crate::models::{ManagerRequest, Space, User};
 use crate::rules;
 use crate::support::addresses::{
-    ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST, ADMIN_SPACES,
+    ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACE_DELETION, ADMIN_SPACE_MANAGER, ADMIN_SPACE_REQUEST,
+    ADMIN_SPACE_VISIT, ADMIN_SPACES,
 };
 use crate::support::dates;
 use crate::support::locale::Locale;
@@ -148,6 +149,7 @@ fn for_page(space: &Space, overview: &Overview) -> Value {
             "closure": ADMIN_SPACE_CLOSURE.with(with_id),
             "manager": ADMIN_SPACE_MANAGER.with(with_id),
             "deletion": ADMIN_SPACE_DELETION.with(with_id),
+            "visit": ADMIN_SPACE_VISIT.with(with_id),
         },
     })
 }

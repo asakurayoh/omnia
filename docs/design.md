@@ -20,10 +20,11 @@ That page exists only when `APP_ENV` is `local`.
      `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
    - `MainLayout` is `AppLayout` with the menu and the account of the main site, for people who are signed in. Set it the
      same way: `resources/js/pages/Home.tsx` shows how.
-   - `SpaceLayout` is `AppLayout` for a page of a space. Its menu comes from the `currentSpace` prop, which `enter_space`
-     shares with only the links that the role allows: `resources/js/pages/Spaces/Members.tsx` shows how.
-   - `PlainLayout` has only the logo, above the content. Wrap the content in it. `FormLayout` adds a title, for a page
-     with a single form, like the sign-in.
+   - `SpaceLayout` is `AppLayout` for a page of a space. Its menu comes from the `currentSpace` prop, which
+     `enter_space` shares with only the links that the role allows. It also shows the banner of a
+     [visit](spaces.md#visit-a-space): `resources/js/pages/Spaces/Members.tsx` shows how.
+   - `PlainLayout` has only the logo, above the content, and the banner of a visit. Wrap the content in it. `FormLayout`
+     adds a title, for a page with a single form, like the sign-in.
 
    A new layout puts the content in `<main tabIndex={-1}>`, so that it can take the focus.
 4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
@@ -62,9 +63,9 @@ keep only what you need, and show it on `/_dev/interface`.
 - `Pager`, in `resources/js/components/pager.tsx`, links the pages of a list whose newest entries come first. The handler
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
-  computer, under the header below 1024 px. On pages with `MainLayout` or `SpaceLayout`, a handler shows one on the next
-  page with `inertia::flash("toast", lang::get!(".."))?`. A page with another layout renders `<Toaster />` and calls
-  `useFlashToast()` for that, as `resources/js/pages/Spaces/Language.tsx` does.
+  computer, under the header, and the banner of a visit, below 1024 px. On pages with `MainLayout` or `SpaceLayout`, a
+  handler shows one on the next page with `inertia::flash("toast", lang::get!(".."))?`. A page with another layout
+  renders `<Toaster />` and calls `useFlashToast()` for that, as `resources/js/pages/Spaces/Language.tsx` does.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
 ## Add a text
@@ -115,7 +116,7 @@ color itself, so that another palette can be added later. Two places keep their 
 | `border` | Borders. It is the default color of `border` |
 | `input` | The border of fields, darker so that an empty field is easy to find |
 | `primary`, `primary-foreground` | The main button and its text |
-| `badge`, `badge-foreground` | Badges and their text |
+| `badge`, `badge-foreground` | Badges, the banner of a visit, and their text |
 | `brand` | The accent. On the page, its contrast is too low for text, icons and the focus |
 | `destructive` | Errors, and buttons that remove something |
 | `overlay` | What dims the page behind a dialog or a panel |

@@ -8,6 +8,7 @@ const status = {
     user: { name: 'Sam', superadmin: false },
     space: 'Famille',
     role: 'manager',
+    visiting: false,
     installed: true,
     waitsForCode: true,
     database: 'db',
@@ -66,6 +67,18 @@ test('the latest link opens, or the panel says that there is none', async () => 
     answers['/_dev/email-link'] = { url: '#latest-link' };
     await userEvent.click(await button('Open the latest link received'));
     await waitFor(() => expect(window.location.hash).toBe('#latest-link'));
+});
+
+test('a visitor can make the hour of the visit pass', async () => {
+    answers['/_dev/toolbar?path=%2F'] = { ...status, role: null, visiting: true };
+    await open();
+    expect(screen.getByText('Visitor')).toBeTruthy();
+
+    await userEvent.click(await button('Make the hour of the visit pass'));
+
+    expect(await screen.findByText(/^The hour passed/)).toBeTruthy();
+    expect(sent()).toContain('DELETE /_dev/visit');
+    answers['/_dev/toolbar?path=%2F'] = status;
 });
 
 test('the latest invitation expires, and the panel says which one', async () => {

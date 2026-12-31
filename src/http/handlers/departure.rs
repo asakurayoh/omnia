@@ -16,7 +16,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, space: Current<Spa
 
     Ok(inertia::render(
         "Spaces/Leave",
-        props! { name => &space.name, canLeave => can_leave },
+        props! { name => &space.name, canLeave => can_leave, action => LEAVE_SPACE.in_space(&space) },
     ))
 }
 

@@ -108,7 +108,9 @@ A superadmin opens **Administration** in the account menu, then **Installation s
 
 ## Give or take away the superadmin right
 
-The account must exist. The last superadmin can't lose the right.
+The account must exist. The last superadmin can't lose the right. Losing it also ends their [visit of a
+space](spaces.md#visit-a-space), and the [requests about managers](spaces.md#remove-a-manager) that they made during a
+visit.
 
 ```sh
 ddev laravel superadmin:grant ann@example.com

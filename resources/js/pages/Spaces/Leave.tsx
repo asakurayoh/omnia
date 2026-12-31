@@ -9,9 +9,10 @@ import { type CurrentSpace, SpaceLayout } from '@/layouts/space-layout';
 interface Props {
     name: string;
     canLeave: boolean;
+    action: string;
 }
 
-export default function Leave({ name, canLeave }: Props) {
+export default function Leave({ name, canLeave, action }: Props) {
     const t = useTranslate();
     const { links } = usePage<{ currentSpace: CurrentSpace }>().props.currentSpace;
     const back = (label: string) => (
@@ -30,7 +31,7 @@ export default function Leave({ name, canLeave }: Props) {
                             name,
                         })}
                     </p>
-                    <Form action={links.leave} method="post">
+                    <Form action={action} method="post">
                         {({ processing }) => (
                             <div className="flex flex-wrap gap-2">
                                 <Button type="submit" variant="destructive" disabled={processing}>

@@ -4,8 +4,8 @@ use laravel::db;
 use laravel::model::{create, update};
 use serde_json::{Map, Value, json};
 
-use crate::actions::journal;
 use crate::actions::memberships::invitations;
+use crate::actions::{journal, visits};
 use crate::config::tenancy::is_reserved;
 use crate::models::{Space, SpaceState, User};
 use crate::support::locale::Locale;
@@ -80,7 +80,7 @@ pub async fn change(by: &User, space: &Space, choices: Choices) -> laravel::Resu
     Ok(unless_taken(changed)?.ok_or(Refused::Taken))
 }
 
-/// Change what the managers may. This confirms the language too, since the form shows it.
+/// Change what the managers may. This confirms the language too, since the form shows it, unless a visitor does it.
 pub async fn adjust(by: &User, space: &Space, name: String, language: Locale) -> laravel::Result<()> {
     save(by, space, |space| {
         let choices = Choices {
@@ -89,7 +89,7 @@ pub async fn adjust(by: &User, space: &Space, name: String, language: Locale) ->
             ..Choices::of(space)
         };
 
-        (choices, true)
+        (choices, space.language_confirmed || !visits::is_under_way())
     })
     .await
 }

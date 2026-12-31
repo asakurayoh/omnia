@@ -3,8 +3,8 @@ import { Toaster as Sonner } from 'sonner';
 import { useIsComputer } from '@/hooks/use-breakpoint';
 import { useTranslate } from '@/i18n';
 
-// Under the header, which is 56 px high.
-const underHeader = { top: 64 };
+// Under the header, and under the banner of a visit: see `app.css`.
+const underHeader = { top: 'var(--under-header)' };
 
 /** Where the messages of `toast()` appear: at the bottom right on a computer, at the top on a phone or a tablet. */
 export function Toaster() {

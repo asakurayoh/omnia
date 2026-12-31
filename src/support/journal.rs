@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// The order of the details. The others come after.
-const FIELDS: [&str; 7] = ["name", "email", "role", "change", "after", "address", "language"];
+const FIELDS: [&str; 8] = ["name", "email", "role", "change", "after", "address", "language", "end"];
 
 /// What an action is called, or `None` for one that has no title here: the page then shows its code.
 pub fn title(action: &str) -> Option<String> {
@@ -30,6 +30,8 @@ pub fn title(action: &str) -> Option<String> {
         "manager_request.approved" => lang::get!("Request accepted by an administrator of the site"),
         "manager_request.rejected" => lang::get!("Request refused by an administrator of the site"),
         "manager_request.ended" => lang::get!("Request about a manager ended"),
+        "visit.started" => lang::get!("Visit of an administrator of the site started"),
+        "visit.ended" => lang::get!("Visit of an administrator of the site ended"),
         _ => return None,
     })
 }
@@ -67,6 +69,7 @@ fn label(field: &str) -> String {
         "after" => lang::get!("Decided after"),
         "address" => lang::get!("Address"),
         "language" => lang::get!("Language"),
+        "end" => lang::get!("Reason"),
         _ => field.to_owned(),
     }
 }
@@ -78,7 +81,7 @@ fn text(field: &str, value: &Value) -> String {
 
     match (field, value) {
         (_, Value::Null) => "—".to_owned(),
-        ("role" | "change" | "after" | "language", Value::String(code)) => choice(code),
+        ("role" | "change" | "after" | "language" | "end", Value::String(code)) => choice(code),
         ("address", Value::String(address)) => format!("/{address}"),
         (_, Value::String(text)) => text.clone(),
         _ => value.to_string(),
@@ -93,6 +96,10 @@ fn choice(code: &str) -> String {
         "removal" => lang::get!("Removal from the space"),
         "refusal" => lang::get!("A refusal"),
         "silence" => lang::get!("7 days without an answer"),
+        "departure" => lang::get!("They left"),
+        "hour" => lang::get!("The hour passed"),
+        "right" => lang::get!("They are no longer an administrator of the site"),
+        "membership" => lang::get!("They are a member of the space"),
         "fr" => lang::get!("French"),
         "en" => lang::get!("English"),
         _ => code.to_owned(),

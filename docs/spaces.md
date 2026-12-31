@@ -3,14 +3,15 @@
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
 This page explains who can open a space, how people reach, join and leave it, how a manager is removed, how managers
-change its settings and read its journal, how superadmins manage and delete the spaces, how their data stays apart, and
-how to run the database commands. A server needs a scheduler to
+change its settings and read its journal, how superadmins manage, visit and delete the spaces, how their data stays
+apart, and how to run the database commands. A server needs a scheduler to
 [erase the deleted spaces](#run-the-erasure). The rules to follow when you write code are in
 [AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
-People open a space only if they are members of it, with a [role](../src/models/membership.rs):
+People open a space only if they are members of it, or superadmins who [visit](#visit-a-space) it. A member has a
+[role](../src/models/membership.rs):
 
 | | Reader | Member | Manager |
 | --- | --- | --- | --- |
@@ -25,9 +26,11 @@ A page of a space that the role doesn't allow answers 403. Who can open the spac
 | --- | --- | --- |
 | Not signed in | The sign-in page | The sign-in page |
 | Member | The space | "This space is closed", or a 404 if there is none |
-| Anyone else, superadmins included | A 404 | A 404 |
+| Superadmin who visits the space | The space, with the rights of a manager | The space too, or a 404 if there is none |
+| Anyone else, other superadmins included | A 404 | A 404 |
 
-A space that is [being deleted](#delete-a-space) answers like an address without a space, even to its members.
+A space that is [being deleted](#delete-a-space) answers like an address without a space, even to its members and
+visitors.
 
 The same answer for a space that exists and one that doesn't keeps anyone from finding out which spaces there are.
 
@@ -46,8 +49,9 @@ the home page of the main site, `/`, depends on their spaces:
 The list never shows a space that the person doesn't belong to, nor one that is being deleted. With several spaces,
 **Change space** in the account menu leads back to it.
 
-The interface names the current space only in the tab of its home page, in its settings and journal, on the page to leave
-it, and on the page to answer a [request about a manager](#remove-a-manager).
+The interface names the current space only in the tab of its home page, in its settings and journal, on the page to
+leave it, on the page that says that a [visit](#visit-a-space) is over, and on the page to answer a [request about a
+manager](#remove-a-manager).
 
 ## Invite people
 
@@ -88,7 +92,7 @@ address.
 Anyone can leave, with **Leave the space** in the account menu, except the last manager. This holds even if two managers
 leave at the same time: each change to the members of a space waits for the previous one.
 
-A superadmin who isn't a member never appears in the list.
+A superadmin who isn't a member never appears in the list, even during a visit.
 
 ## Remove a manager
 
@@ -102,6 +106,8 @@ the language of the space, and keeps their rights meanwhile.
 | A superadmin accepts or refuses | The change is made at once, or nothing changes |
 | The person who asked cancels, even once it waits for a superadmin | The request ends |
 | Either of the two leaves the space or is no longer a manager | The request ends |
+| The superadmin who asked during a [visit](#visit-a-space) ends it | The request still waits. They can cancel it in another visit, or as a manager, but not as a reader or a member |
+| That superadmin [loses their right](accounts.md#give-or-take-away-the-superadmin-right) | The request ends, unless they are also a manager of the space, or the space is being deleted |
 
 - **The link of the email:** it has no secret. It asks to sign in, and only the person concerned can open it: anyone else
   gets a 404. Opening it changes nothing. The person can also answer from **Members**.
@@ -109,17 +115,19 @@ the language of the space, and keeps their rights meanwhile.
   when a superadmin decides. Nobody gets one when a request is cancelled or ends.
 - **The superadmins:** no email tells them that a request waits for them. The list of spaces in **Administration** shows
   how many requests each space has to decide, and the page of the space has the buttons.
-- **The last manager:** nobody can ask for a change that would leave the space without a manager. This is checked again
-  when the change is made, even by a superadmin.
-- **A closed space:** the person can't answer, but the 7 days still pass. A superadmin can still decide, and the emails
-  are still sent. The 7 days also pass while a space is being deleted.
+- **The last manager:** nobody, not even a visitor, can ask for a change that would leave the space without a manager.
+  This is checked again when the change is made, even by a superadmin.
+- **A closed space:** nobody can ask, not even a visitor. For a request that already waits, the person can't answer, but
+  the 7 days still pass. A superadmin can still decide, and the emails are still sent. The 7 days also pass while a
+  space is being deleted.
 - **Limits:** for each person in a space, one request at a time, and 5 requests an hour.
 
 ## Choose the language, on the first visit
 
 The superadmin who creates a space chooses its language. Until a manager confirms that choice or changes it, the home
 page of the space asks each manager to. One answer is enough for the space, and saving the settings counts
-as a confirmation. Members and readers never see this step.
+as a confirmation. Members, readers and visitors never see this step, and a visitor who saves the settings confirms
+nothing.
 
 ## Change the settings
 
@@ -133,8 +141,9 @@ In **Journal**, a manager sees who did what in the space and when, the newest en
 they were called at that time.
 
 It records when the space is created, changed, closed, reopened, deleted or restored, and every change to its members,
-its invitations and the requests about its managers. The entry is written just after the change, with another connection.
-If that fails, the change stays without its entry, and the error is in the logs.
+its invitations and the requests about its managers. It also tells when a superadmin [visited](#visit-a-space) the
+space, and marks what they changed. The entry is written just after the change, with another connection. If that fails,
+the change stays without its entry, and the error is in the logs.
 
 ## Manage the spaces
 
@@ -152,6 +161,35 @@ and anyone else gets a 404.
 - **Change of language:** the pages of the space switch to it. Where an address has fixed words, they change too, and
   links with the words of the other language redirect to the same page.
 - **Closing:** the space keeps its data and its members, and can be reopened.
+
+## Visit a space
+
+To help in a space without joining it, a superadmin presses **Enter** in **Administration**. They then have the rights
+of a manager, even in a closed space, without appearing among its members. A banner on every page of the space says that
+they are visiting it, with **Leave**, which goes back to the administration.
+
+A superadmin who is a member of the space opens it with their own role, without a visit. They only visit it when it is
+closed, with the rights of a manager, and they stay in the list of members.
+
+| A visit ends when | What the superadmin sees |
+| --- | --- |
+| They press **Leave** | The administration |
+| An hour has passed | At their next request in the space, once: a page that says that the visit is over. That request changes nothing |
+| They enter another space | The other space |
+| They are a member, and the space reopens. Or they join it | The space, with their own role |
+| They [lose the superadmin right](accounts.md#give-or-take-away-the-superadmin-right) | The same as without a visit: a 404, unless they are a member |
+
+- **The account, not the browser:** the visit works wherever the superadmin is signed in, and signing out doesn't end
+  it.
+- **Entering the same space again** continues the visit, without a new hour. Leave first to get one.
+- **In the journal:** its start and its end, with the reason it ended. What the superadmin changes in the pages of the
+  space has the mark "During a visit". What they change in **Administration** doesn't, even during a visit.
+- **The end after an hour:** nothing watches the clock. The end is written in the journal when someone opens it, before
+  the next entry, or when the superadmin comes back to the space, leaves it, enters another one or loses their right,
+  always with the time when the hour passed.
+- **What a visitor can't do:** [confirm the language](#choose-the-language-on-the-first-visit), which belongs to the
+  managers, and leave the space for good, even as a member. To remove a manager, they follow the
+  [same steps](#remove-a-manager) as a manager.
 
 ## Delete a space
 
@@ -202,9 +240,10 @@ so the application connects with an ordinary role, and refuses to open a space w
 
 `bin/create-db-role` creates the `omnia` role. DDEV runs it at each start, and CI before the checks.
 
-The memberships, the invitations and the requests about managers are read outside a space, so PostgreSQL doesn't protect
-them. Only [`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` and `manager_requests`
-modules use these tables, always for a given space or user.
+The memberships, the invitations, the requests about managers and the visits are read outside a space, so PostgreSQL
+doesn't protect them. Only [`src/actions/visits.rs`](../src/actions/visits.rs) reads and writes the visits. Only
+[`src/actions/memberships.rs`](../src/actions/memberships.rs) and its `invitations` and `manager_requests` modules read
+and write the other tables. All of them do it for a given space or user.
 
 ## Database commands
 
