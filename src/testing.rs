@@ -3,7 +3,11 @@ use std::path::Path;
 
 use laravel::config::database::ConnectionConfig;
 use laravel::foundation::ApplicationBuilder;
+use laravel::model::update;
 use laravel::testing::prelude::*;
+
+use crate::models::{Installation, User};
+use crate::support::locale::Locale;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -88,4 +92,16 @@ pub fn sources(directory: &str, extensions: &[&str]) -> String {
         &mut sources,
     );
     sources
+}
+
+/// Finish the setup, as the pages require, and return the superadmin.
+pub async fn install(language: Locale) -> laravel::Result<User> {
+    let mut installation = Installation::current().await?;
+    update!(installation {
+        language: language,
+        installed_at: laravel::now()
+    })
+    .await?;
+
+    User::factory().superadmin().create().await
 }

@@ -1,15 +1,18 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::{Application, inertia, model};
+use laravel::time::ToSpan;
+use laravel::{Application, inertia};
 use tenancy::TenancyServiceProvider;
 
 use crate::config::app::name_omnia;
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
+use crate::config::session::limit_sessions;
 use crate::config::tenancy::protect_spaces;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
-use crate::models::{Space, User};
+use crate::models::Space;
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
+use crate::support::users::Users;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -19,6 +22,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_config(|config, _| {
             name_omnia(config);
+            limit_sessions(config);
             protect_spaces(config);
         })
         .with_providers(|providers| {
@@ -32,7 +36,7 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_auth(|auth, _| {
-            auth.session::<model::Users<User>>();
+            auth.session::<Users>().remember_for(30.days());
         })
         .with_routing(|routing, config| {
             routing
