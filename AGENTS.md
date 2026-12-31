@@ -34,12 +34,12 @@ The application runs in DDEV: run Rust, Node.js and database commands through `d
 
 The [Superpowers](https://github.com/obra/superpowers) plugin guides the work from the idea to the pull request. These rules take precedence over its skills:
 
-- **Worktrees:** Orca creates and deletes them (see `README.md`). Never create or remove one yourself, and never commit on `main`: it only accepts pull requests.
+- **Worktrees:** Orca creates and deletes them (see `README.md`). Never create one yourself, remove one only after its merge (see **Finishing**), and never commit on `main`: it only accepts pull requests.
 - **Specs and plans:** save them in `.superpowers/specs/` and `.superpowers/plans/`, which Git ignores, instead of `docs/superpowers/`. Never commit them.
 - **Checks:** `ddev check` is the full test suite. It must pass before the reviews, and again after the last fix.
 - **Reviews:** once per branch, before opening the pull request, run two reviewers in parallel. Superpowers' code reviewer (`requesting-code-review`) reviews the code: ask it to read this file and to check the conventions below, duplicated code included. The `docs-reviewer` agent reviews the documentation. Skip the code reviewer when the branch changes no code. Fix what they find, and have the same reviewers check the fixes.
 - **Approvals:** the user approves the design, then the plan. When an issue is small and precise, present both in one message and ask once.
-- **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request.
+- **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request, with a squash merge. Then delete the remote branch, tell the user that the work is done, and, as the very last step, remove the worktree with `orca worktree rm --worktree path:<path> --run-hooks`: this also deletes its DDEV project and database, and ends your session. If the worktree has uncommitted changes, stop and ask instead.
 
 ## Issues and pull requests
 
