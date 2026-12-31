@@ -5,14 +5,21 @@ use laravel::prelude::*;
 
 use crate::actions::email_changes::{self, Confirmation};
 use crate::http::handlers::email_links::{self, FollowLink, Link, LinkResult};
-use crate::models::User;
+use crate::models::{EmailChange, User};
 use crate::support::addresses::CONFIRM_EMAIL;
 
 pub async fn create(Query(link): Query<Link>, session: Session) -> laravel::Result<Page> {
     let title = lang::get!("Confirm your new address");
 
     match email_changes::to_confirm(&link.token).await? {
-        Some(change) => email_links::form("confirm", &title, &link.token, &change.new_email, change.user_id).await,
+        Some(change) => {
+            let goes_back = EmailChange::that_left(&change.new_email, change.user_id)
+                .await?
+                .is_some();
+            let kind = if goes_back { "return" } else { "confirm" };
+
+            email_links::form(kind, &title, &link.token, &change.new_email, change.user_id).await
+        }
         None => Ok(email_links::result(&title, &session)),
     }
 }

@@ -5,7 +5,8 @@ import { useAddresses } from '@/hooks/use-addresses';
 import { type Text, useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
 
-export type Kind = 'confirm' | 'undo';
+/** Confirming an address that the account just left, `return`, undoes the change that left it. */
+export type Kind = 'confirm' | 'return' | 'undo';
 
 interface Props {
     kind: Kind;
@@ -19,6 +20,10 @@ interface Props {
 
 const texts: Record<Kind, { description: Text; button: Text }> = {
     confirm: { description: 'You will sign in to Omnia with :email.', button: 'Confirm my address' },
+    return: {
+        description: 'You will sign in with :email again, and be signed out everywhere.',
+        button: 'Confirm my address',
+    },
     undo: {
         description: 'You will sign in with :email again, and be signed out everywhere.',
         button: 'Undo the change',
@@ -34,7 +39,7 @@ export default function EmailLink({ kind, title, email, name, token }: Props) {
     return (
         <FormLayout title={title} description={t(description, { email })}>
             <p className="wrap-anywhere">{t('Account: :name', { name })}</p>
-            <Form action={kind === 'confirm' ? confirmEmail : undoEmail} method="post">
+            <Form action={kind === 'undo' ? undoEmail : confirmEmail} method="post">
                 {({ processing }) => (
                     <>
                         <input type="hidden" name="token" value={token} />

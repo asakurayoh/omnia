@@ -62,10 +62,11 @@ proxy, and shares the limits of a single IP address.
 Undoing gives the old address back, even after other changes since then, and signs the account out everywhere. The
 address that it replaces is told by email, without a link.
 
-So that a thief can't use these links to keep an account, the oldest address always has the last word:
+So that a thief can't use these links to keep an account, an older address always has the last word:
 
-- Each new change makes the links that still work last 3 more days.
-- When a later change is undone, the oldest address gets a new link, for 3 days.
+- Each new change gives the links that still work 3 days again, from that change.
+- When a later change is undone, every older address that could still undo gets a new link, for 3 days. It replaces its
+  previous one.
 - Asking to go back to an address whose change can still be undone does the same as its link, once confirmed.
 
 | Rule | Value |

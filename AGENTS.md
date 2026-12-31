@@ -16,6 +16,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `src/mail/` — Emails and their previews. The views are in `resources/views/mail/`.
 - `src/support/` — Shared types and custom drivers, like the Mailpit transport, and the addresses of the pages in both languages.
+- `src/rules.rs` — Validation rules that several forms share, like the one for an email address.
 - `lang/` — Translations, for the server and the pages. The key is the English text.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.

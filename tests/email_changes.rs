@@ -455,7 +455,12 @@ async fn going_back_to_an_address_undoes_its_change(app: Application) -> laravel
 
     app.travel(1.days());
     ask(&app, &ann, OLD).await.assert_redirect_to("/profile");
-    assert_eq!(confirm(&app, &confirm_token(&mail)).await.as_deref(), Some("restored"));
+    let back = confirm_token(&mail);
+    app.get(format!("/profile/email/confirm?token={back}"))
+        .await
+        .assert_inertia()
+        .equals("kind", "return");
+    assert_eq!(confirm(&app, &back).await.as_deref(), Some("restored"));
 
     // The other address gets no link that would take the account back, even once the first one expires...
     assert_eq!(email_of(&ann).await?, OLD);
@@ -472,7 +477,7 @@ async fn going_back_to_an_address_undoes_its_change(app: Application) -> laravel
 }
 
 #[laravel::test]
-async fn the_oldest_address_has_the_last_word(app: Application) -> laravel::Result<()> {
+async fn an_older_address_has_the_last_word(app: Application) -> laravel::Result<()> {
     let ann = ann(Locale::En).await?;
     let mail = mail::fake();
     change(&app, &mail, &ann, EVIL).await?;
@@ -498,6 +503,25 @@ async fn the_oldest_address_has_the_last_word(app: Application) -> laravel::Resu
     assert_eq!(undo(&app, &again).await.as_deref(), Some("restored"));
     assert_eq!(email_of(&ann).await?, OLD);
     assert_eq!(undo(&app, &of_evil).await, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_older_address_gets_a_new_link_after_an_undo(app: Application) -> laravel::Result<()> {
+    let ann = ann(Locale::En).await?;
+    let mail = mail::fake();
+    // A change of her own, then the one of a thief, then her way out...
+    for email in [NEW, EVIL, "ann.safe@example.com"] {
+        change(&app, &mail, &ann, email).await?;
+    }
+
+    assert_eq!(undo(&app, &undo_token(&mail)).await.as_deref(), Some("restored"));
+
+    assert_eq!(email_of(&ann).await?, EVIL);
+    assert_eq!(undo_links_to(&mail, OLD), 2);
+    assert_eq!(undo_links_to(&mail, NEW), 2);
+    assert_eq!(undo_links_to(&mail, EVIL), 1);
 
     Ok(())
 }

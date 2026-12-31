@@ -23,6 +23,7 @@ afterEach(cleanup);
 
 test.each([
     ['confirm', 'Confirm my address', '/profile/email/confirm'],
+    ['return', 'Confirm my address', '/profile/email/confirm'],
     ['undo', 'Undo the change', '/profile/email/undo'],
 ] as const)('the link to %s asks before it does anything', (kind, name, address) => {
     render(<EmailLink kind={kind} title="Title" email="ann@example.com" name="Ann Roy" token="abc" />);

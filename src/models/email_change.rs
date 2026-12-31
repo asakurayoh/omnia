@@ -56,6 +56,15 @@ impl EmailChange {
             .filter(Self::undo_until.gt(laravel::now().timestamp()))
     }
 
+    /// The first change that left this address and can still be undone: going back to the address undoes it.
+    pub async fn that_left(email: &str, user_id: u64) -> laravel::Result<Option<Self>> {
+        Self::undoable_of(user_id)
+            .filter(Self::old_email.eq(email))
+            .oldest(Self::confirmed_at)
+            .first()
+            .await
+    }
+
     pub fn is_pending(&self) -> bool {
         self.closed_at.is_none() && self.confirmed_at.is_none() && self.expires_at > laravel::now().timestamp()
     }

@@ -152,12 +152,7 @@ pub async fn confirm(token: &str) -> laravel::Result<Confirmation> {
             lock_addresses([&user.email, &change.new_email]).await?;
 
             // Otherwise the address left behind, maybe a thief's, would get a link that takes the account back...
-            let left = EmailChange::undoable_of(user.id)
-                .filter(EmailChange::old_email.eq(&change.new_email))
-                .oldest(EmailChange::confirmed_at)
-                .first()
-                .await?;
-            if let Some(left) = left {
+            if let Some(left) = EmailChange::that_left(&change.new_email, user.id).await? {
                 return restore(user, left).await.map(Confirmation::Restored);
             }
             if !is_free(&change.new_email, &user).await? {
@@ -256,14 +251,10 @@ async fn restore(mut user: User, change: EmailChange) -> laravel::Result<User> {
         .queue(EmailChangeUndone)
         .await?;
 
-    // The address restored may be a thief's: the oldest one keeps the last word...
+    // The address restored may be a thief's: the older ones keep the last word, and are told so...
     extend_undo(user.id).await?;
-    let oldest = EmailChange::undoable_of(user.id)
-        .oldest(EmailChange::confirmed_at)
-        .first()
-        .await?;
-    if let Some(oldest) = oldest {
-        SendUndoLink { change_id: oldest.id }.dispatch().await?;
+    for older in EmailChange::undoable_of(user.id).pluck(EmailChange::id).await? {
+        SendUndoLink { change_id: older }.dispatch().await?;
     }
 
     Ok(user)

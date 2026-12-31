@@ -20,7 +20,8 @@ const messages: Record<NonNullable<Props['result']>, Message> = {
 
 const failure: Message = {
     title: "This link doesn't work",
-    description: 'It may have expired, or been used or replaced already.',
+    description:
+        'It may have expired, or been used already. If you received several emails, use the link of the latest one.',
 };
 
 export default function EmailLinkResult({ result }: Props) {
