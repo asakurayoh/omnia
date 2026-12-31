@@ -48,7 +48,7 @@ async fn nothing_exists_outside_local(app: Application) -> laravel::Result<()> {
         .acting_as(&ann)
         .await
         .assert_ok()
-        .assert_dont_see_html("dev/toolbar");
+        .assert_dont_see_html(r#"id="developer-toolbar""#);
 
     Ok(())
 }
@@ -61,13 +61,16 @@ async fn every_page_has_the_toolbar() -> laravel::Result<()> {
         rebuild_database(&app).await;
         let ann = install(Locale::En).await?;
 
-        app.get("/login").await.assert_see_html("dev/toolbar");
-        app.get("/").acting_as(&ann).await.assert_see_html("dev/toolbar");
+        app.get("/login").await.assert_see_html(r#"id="developer-toolbar""#);
+        app.get("/")
+            .acting_as(&ann)
+            .await
+            .assert_see_html(r#"id="developer-toolbar""#);
         app.get("/unknown/page")
             .acting_as(&ann)
             .await
             .assert_not_found()
-            .assert_see_html("dev/toolbar");
+            .assert_see_html(r#"id="developer-toolbar""#);
 
         Ok(())
     })

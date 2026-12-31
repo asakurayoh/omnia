@@ -8,7 +8,8 @@ const status = { user: null, space: null, role: null, waitsForCode: false, datab
 
 beforeAll(async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(status))));
-    // The real entry point, which adds itself to the document.
+    // The real entry point, with the element that `app.html` gives it.
+    document.body.innerHTML = '<div id="developer-toolbar"></div>';
     await act(async () => void (await import('../dev/toolbar')));
 });
 

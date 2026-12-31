@@ -2,14 +2,13 @@ import { createRoot } from 'react-dom/client';
 
 import { DeveloperToolbar } from '@/dev/developer-toolbar';
 
-/** The entry point that `app.html` adds in the `local` environment only. Its own React root works on every page. */
-const host = document.createElement('div');
+/** `app.html` adds this script and its element in the `local` environment only. Its own React root works on every page. */
+const host = document.getElementById('developer-toolbar')!;
 // `aria-live` keeps an open dialog from hiding the toolbar from screen readers, and `off` announces nothing.
 host.setAttribute('aria-live', 'off');
 host.style.pointerEvents = 'auto';
 const root = document.createElement('div');
 host.append(root);
-document.body.append(host);
 
 // An open dialog listens to the document, to close or to take the focus back when people leave it. The toolbar isn't
 // part of the page, so the dialog must not notice it.
