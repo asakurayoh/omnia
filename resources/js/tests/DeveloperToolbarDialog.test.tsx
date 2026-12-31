@@ -19,7 +19,9 @@ beforeAll(async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(status))));
     // The real entry point, with the element that `app.html` gives it.
     document.body.innerHTML = '<div id="developer-toolbar"></div>';
-    await act(async () => void (await import('../dev/toolbar')));
+    await act(async () => {
+        await import('../dev/toolbar');
+    });
 });
 
 afterAll(() => {
