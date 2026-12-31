@@ -1,6 +1,6 @@
 import { Form, usePage } from '@inertiajs/react';
 import { UserPlusIcon } from 'lucide-react';
-import { type ReactElement, type ReactNode, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 
 import { DialogButtons } from '@/components/dialog-buttons';
 import { AskManager, type ManagerRequest, ManagerRequests } from '@/components/manager-requests';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Table } from '@/components/ui/table';
+import { Actions, Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { SpaceLayout } from '@/layouts/space-layout';
 import { focusContent } from '@/lib/focus';
@@ -110,11 +110,6 @@ export default function Members({ members, requests, invitations, links }: Props
 }
 
 Members.layout = (page: ReactElement) => <SpaceLayout>{page}</SpaceLayout>;
-
-function Actions({ children }: { children: ReactNode }) {
-    // Only with large text: at the normal size, a long label would wrap on a narrow phone.
-    return <div className="flex flex-wrap gap-2 max-lg:justify-end @max-3xs:*:max-w-full">{children}</div>;
-}
 
 function Invite({ action }: { action: string }) {
     const t = useTranslate();

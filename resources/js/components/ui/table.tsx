@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * A table on a computer, a list of rows on a phone or a tablet, where each value has the name of its column:
- * beside it, or above it when large text leaves no room.
+ * beside it, or above it when large text leaves no room. Put the buttons of a row in `Actions`.
  *
  * The roles look redundant, but browsers forget them when CSS turns the table into blocks.
  */
@@ -56,5 +56,14 @@ export function Table({ label, columns, rows }: Props) {
                 ))}
             </tbody>
         </table>
+    );
+}
+
+/** The buttons of a row. In a list, each one goes on the next line when there is no room beside what precedes it. */
+export function Actions({ children }: { children: ReactNode }) {
+    return (
+        <div data-actions className="flex flex-wrap gap-2 *:max-w-full max-lg:contents">
+            {children}
+        </div>
     );
 }

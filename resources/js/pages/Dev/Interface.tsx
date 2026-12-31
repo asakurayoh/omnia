@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Table } from '@/components/ui/table';
+import { Actions, Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { AppLayout } from '@/layouts/app-layout';
 
@@ -185,6 +185,31 @@ function Components() {
                     rows={[
                         { key: 1, cells: ['Dune', 'Frank Herbert', <Badge>{t('Read')}</Badge>] },
                         { key: 2, cells: ["Bonheur d'occasion", 'Gabrielle Roy', <Badge>{t('To read')}</Badge>] },
+                    ]}
+                />
+                <Table
+                    label={t('Members')}
+                    columns={[t('Name'), t('Actions')]}
+                    rows={[
+                        {
+                            key: 1,
+                            cells: [
+                                'Ann Roy',
+                                <Actions>
+                                    <Button variant="outline">{t('Change the role')}</Button>
+                                    <Button variant="outline">{t('Remove')}</Button>
+                                </Actions>,
+                            ],
+                        },
+                        {
+                            key: 2,
+                            cells: [
+                                'Sam Côté',
+                                <Actions>
+                                    <Button variant="outline">{t('Ask for a change')}</Button>
+                                </Actions>,
+                            ],
+                        },
                     ]}
                 />
             </Sample>

@@ -5,7 +5,7 @@ import { Choice } from '@/components/choice';
 import { DialogButtons } from '@/components/dialog-buttons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { Table } from '@/components/ui/table';
+import { Actions, Table } from '@/components/ui/table';
 import { type Locale, useTranslate } from '@/i18n';
 import { focusContent } from '@/lib/focus';
 import { changeNames, type ManagerChange } from '@/lib/manager-changes';
@@ -121,25 +121,29 @@ function Action({ request: { name, waitsForSuperadmin, cancel, answer } }: { req
 
     if (answer && !waitsForSuperadmin) {
         return (
-            <Button asChild variant="outline">
-                <Link href={answer}>{t('Answer')}</Link>
-            </Button>
+            <Actions>
+                <Button asChild variant="outline">
+                    <Link href={answer}>{t('Answer')}</Link>
+                </Button>
+            </Actions>
         );
     }
     if (!cancel) return '—';
 
     return (
-        <Form action={cancel} method="delete" options={{ preserveScroll: true }} onSuccess={focusContent}>
-            {({ processing }) => (
-                <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={processing}
-                    aria-label={t('Cancel the request about :name', { name })}
-                >
-                    {t('Cancel')}
-                </Button>
-            )}
-        </Form>
+        <Actions>
+            <Form action={cancel} method="delete" options={{ preserveScroll: true }} onSuccess={focusContent}>
+                {({ processing }) => (
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={processing}
+                        aria-label={t('Cancel the request about :name', { name })}
+                    >
+                        {t('Cancel')}
+                    </Button>
+                )}
+            </Form>
+        </Actions>
     );
 }
