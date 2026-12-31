@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 76 360 360">
-    <style>
-        path { fill: #26221e }
-        @media (prefers-color-scheme: dark) { path { fill: #fbf8f3 } }
-    </style>
-    <path fill-opacity="0.45" d="M292.3 106.4A94 143 8 1 0 313.5 370.1A88 137 8 1 1 292.3 106.4Z" />
-    <path fill-rule="evenodd" d="M299.5 81.3A144 180 14 1 0 212.5 430.7A144 180 14 1 0 299.5 81.3ZM293.5 112.6A88 137 8 1 0 255.4 383.9A88 137 8 1 0 293.5 112.6Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="112.6" fill="#26221e" />
+    <g transform="rotate(14 256 256)">
+        <ellipse cx="256" cy="256" rx="176" ry="220" fill="#fbf8f3" />
+        <ellipse cx="275.6" cy="241.3" rx="107.6" ry="167.4" transform="rotate(-6 275.6 241.3)" fill="#26221e" />
+    </g>
 </svg>
