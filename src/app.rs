@@ -6,7 +6,7 @@ use crate::config::app::name_omnia;
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
 use crate::config::tenancy::protect_spaces;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, example_middleware, refuse_indexing};
 use crate::models::{Space, User};
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
@@ -39,6 +39,7 @@ pub fn configure() -> ApplicationBuilder {
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
+                .routes(routes::files::routes)
                 .health("/up");
 
             if config.app.env.is_local() {
@@ -47,6 +48,8 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(&config.section::<Proxies>().trusted);
+            // First, so that the responses of the other middleware have the header too...
+            middleware.prepend(refuse_indexing);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);

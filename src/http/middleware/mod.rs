@@ -1,9 +1,11 @@
 mod handle_inertia_requests;
+mod search_engines;
 
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
 pub use handle_inertia_requests::HandleInertiaRequests;
+pub use search_engines::refuse_indexing;
 
 #[middleware]
 pub async fn example_middleware(request: Request, next: Next) -> Response {
