@@ -81,6 +81,9 @@ keep only what you need, and show it on `/_dev/interface`.
   computer, under the header, and the banner of a visit, below 1024 px. On pages with `MainLayout` or `SpaceLayout`, a
   handler shows one on the next page with `inertia::flash("toast", lang::get!(".."))?`. A page with another layout
   renders `<Toaster />` and calls `useFlashToast()` for that, as `resources/js/pages/Spaces/Language.tsx` does.
+  The Tab key goes through the messages like the rest of the page, and Alt+T goes to them at once. A message that goes
+  away with the focus gives it back to what had it before, or to the content when that is gone. Always use our
+  `<Toaster />`: the one of `sonner` stops the Tab key at its messages.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
 ## Add a text
