@@ -39,7 +39,10 @@ const space = {
     address: 'famille',
     language: 'fr' as const,
     state: 'open' as const,
-    links: { edit: '/admin/spaces/1', closure: '/admin/spaces/1/closure' },
+    managers: ['Sam Côté', 'Kim Tran'],
+    members: 4,
+    invitation: null,
+    links: { edit: '/admin/spaces/1', closure: '/admin/spaces/1/closure', manager: '/admin/spaces/1/manager' },
 };
 
 beforeEach(() => {
@@ -69,9 +72,47 @@ test('the list shows the address, the language and the state of a space', () => 
         'Famille',
         '/famille',
         'French',
+        'Sam Côté, Kim Tran',
+        '4',
         'Closed',
     ]);
     expect(screen.getByRole('link', { name: 'Famille' }).getAttribute('href')).toBe('/admin/spaces/1');
+});
+
+const invitation = { email: 'sam@example.com', expiresAt: '2027-01-07T17:00:00Z', expired: false };
+
+test('without a manager, the list shows the invitation that waits', () => {
+    const { rerender } = render(<Index spaces={[{ ...space, managers: [], members: 0, invitation }]} />);
+    expect(screen.getByText('sam@example.com was invited')).toBeTruthy();
+
+    rerender(<Index spaces={[{ ...space, managers: [], members: 0, invitation: { ...invitation, expired: true } }]} />);
+    expect(screen.getByText('The invitation of sam@example.com expired')).toBeTruthy();
+
+    rerender(<Index spaces={[{ ...space, managers: [], members: 0 }]} />);
+    expect(screen.getByText('Nobody invited')).toBeTruthy();
+});
+
+test('a new space asks for the email of its manager', () => {
+    render(<Create />);
+
+    expect(field('Email of the manager').name).toBe('manager_email');
+});
+
+test('the first invitation can be sent again, cancelled or corrected until there is a manager', () => {
+    const { rerender } = render(<Edit space={{ ...space, managers: [], invitation }} />);
+    const methodOf = (name: string) => {
+        const form = screen.getByRole<HTMLButtonElement>('button', { name }).form;
+
+        return [form?.getAttribute('action'), form?.getAttribute('method')];
+    };
+
+    expect(screen.getByText(/sam@example.com was invited/)).toBeTruthy();
+    expect(methodOf('Send again')).toEqual(['/admin/spaces/1/manager', 'put']);
+    expect(methodOf('Cancel the invitation')).toEqual(['/admin/spaces/1/manager', 'delete']);
+    expect(methodOf('Send the invitation')).toEqual(['/admin/spaces/1/manager', 'post']);
+
+    rerender(<Edit space={space} />);
+    expect(screen.queryByRole('heading', { name: 'First manager' })).toBeNull();
 });
 
 test('the address follows the name until someone changes it', async () => {

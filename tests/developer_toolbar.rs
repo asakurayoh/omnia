@@ -2,14 +2,15 @@
 
 use std::fs;
 
-use app::actions::{developer, memberships};
+use app::actions::developer;
+use app::actions::memberships::{self, invitations};
 use app::models::{Installation, JournalEntry, Role, Space, User};
 use app::support::locale::Locale;
 use app::support::logs::{Level, latest};
 use app::testing::{configure_committing, create_local, install, rebuild_database};
 use laravel::config::database::Endpoint;
 use laravel::config::logging::{Destination, LogFormat};
-use laravel::http::Method;
+use laravel::http::{Method, client};
 use laravel::mail;
 use laravel::model::create;
 use laravel::storage;
@@ -237,6 +238,18 @@ async fn the_demo_data_replaces_everything() -> laravel::Result<()> {
             roles,
             [(Some(Role::Manager), Some(Role::Reader)), (Some(Role::Member), None)]
         );
+        let waiting: Vec<_> = invitations::waiting(&family)
+            .await?
+            .into_iter()
+            .map(|invitation| (invitation.is_expired(), invitation.email))
+            .collect();
+        assert_eq!(
+            waiting,
+            [
+                (false, "alex@example.com".to_owned()),
+                (true, "max@example.com".to_owned())
+            ]
+        );
 
         Ok(())
     })
@@ -369,6 +382,69 @@ async fn the_setup_token_can_be_shown_and_replaced_until_the_setup_is_done() -> 
 
         app.post("/_dev/setup-token").await.assert_not_found();
         app.put("/_dev/setup-token").await.assert_not_found();
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_latest_link_received_can_be_opened() -> laravel::Result<()> {
+    let app = configure_committing("test_toolbar_link")
+        .with_envs([
+            ("APP_ENV", "local"),
+            ("APP_URL", "https://omnia.test"),
+            ("MAILPIT_URL", "http://mailpit.test:8025"),
+        ])
+        .create();
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let html = |url: &str| json!({ "HTML": format!("<p>Hello</p><a href=\"{url}\">Open</a>") });
+        let http = client::fake()
+            .with(
+                "mailpit.test:8025/api/v1/messages*",
+                json!({ "messages": [{ "ID": "code" }, { "ID": "elsewhere" }, { "ID": "new" }, { "ID": "old" }] }),
+            )
+            .with("mailpit.test:8025/api/v1/message/code", html("https://omnia.test"))
+            .with(
+                "mailpit.test:8025/api/v1/message/elsewhere",
+                html("https://example.com/?token=abc"),
+            )
+            .with(
+                "mailpit.test:8025/api/v1/message/new",
+                html("https://omnia.test/invitation?token=abc123"),
+            );
+
+        let found: Value = app.get("/_dev/email-link").await.assert_ok().json();
+
+        assert_eq!(found["url"], "https://omnia.test/invitation?token=abc123");
+        assert_eq!(http.sent().len(), 4);
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_latest_invitation_can_expire() -> laravel::Result<()> {
+    let app = local("test_toolbar_invitation");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let ann = install(Locale::En).await?;
+        let family = Space::factory().create().await?;
+        let _mail = mail::fake();
+        for email in ["kim@example.com", "lou@example.com"] {
+            invitations::invite(&ann, &family, email, Role::Reader).await?.unwrap();
+        }
+        let expire = async || -> Value { app.delete("/_dev/invitation").await.assert_ok().json() };
+
+        assert_eq!(expire().await["email"], "lou@example.com");
+        assert_eq!(expire().await["email"], "kim@example.com");
+        assert_eq!(expire().await["email"], Value::Null);
+        let waiting = invitations::waiting(&family).await?;
+        assert!(waiting.len() == 2 && waiting.iter().all(|invitation| invitation.is_expired()));
 
         Ok(())
     })

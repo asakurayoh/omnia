@@ -3,10 +3,13 @@ use std::path::Path;
 
 use laravel::config::database::ConnectionConfig;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::Method;
 use laravel::model::update;
 use laravel::testing::prelude::*;
+use serde_json::Value;
+use tenancy::prelude::*;
 
-use crate::models::{Installation, User};
+use crate::models::{Installation, JournalEntry, Space, User};
 use crate::support::locale::Locale;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -104,4 +107,34 @@ pub async fn install(language: Locale) -> laravel::Result<User> {
     .await?;
 
     User::factory().superadmin().create().await
+}
+
+/// The journal of a space, the oldest entry first: who, what, and the details.
+pub async fn journal(space: &Space) -> laravel::Result<Vec<(Option<String>, String, Value)>> {
+    let entries = space
+        .run(async { JournalEntry::query().order_by(JournalEntry::id).get().await })
+        .await?;
+
+    Ok(entries
+        .into_iter()
+        .map(|entry| (entry.user_name, entry.action, entry.details))
+        .collect())
+}
+
+/// Every method and address of the routes, except `HEAD`.
+pub async fn routes(app: &Application) -> laravel::Result<Vec<(Method, String)>> {
+    let list = app.command("route:list --json").await;
+    let routes: Vec<Value> = serde_json::from_str(list.output())?;
+
+    Ok(routes
+        .iter()
+        .filter_map(|route| Some((route["methods"].as_array()?, route["uri"].as_str()?)))
+        .flat_map(|(methods, uri)| {
+            methods
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|method| *method != "HEAD")
+                .map(|method| (method.parse().unwrap(), uri.to_owned()))
+        })
+        .collect())
 }

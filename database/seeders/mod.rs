@@ -1,8 +1,9 @@
 use laravel::db::seeder;
 use laravel::model::{create, update};
+use laravel::time::ToSpan;
 
 use crate::actions::memberships;
-use crate::models::{Installation, Role, Space, User};
+use crate::models::{Installation, Invitation, Role, Space, User};
 use crate::support::locale::Locale;
 
 /// The demo data: an installation ready to use, with two spaces. The developer toolbar uses it too.
@@ -57,6 +58,19 @@ pub async fn database() -> laravel::Result<()> {
     memberships::add(&sam, &club, Role::Reader).await?;
     memberships::add(&lou, &family, Role::Member).await?;
     memberships::add(&kim, &club, Role::Manager).await?;
+
+    // Without a link, since no email is sent: "Send again" creates one...
+    let now = laravel::now().timestamp();
+    for (email, expires_at) in [("alex@example.com", now + (7 * 24).hours()), ("max@example.com", now)] {
+        create!(Invitation {
+            space_id: family.id,
+            email: email,
+            role: Role::Reader,
+            invited_by: sam.id,
+            expires_at: expires_at
+        })
+        .await?;
+    }
 
     Ok(())
 }

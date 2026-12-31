@@ -17,6 +17,10 @@ interface Props {
         address: string;
         language: Locale;
         state: 'open' | 'closed';
+        managers: string[];
+        members: number;
+        /** The one of the first manager, until there is one. */
+        invitation: { email: string; expired: boolean } | null;
         links: { edit: string };
     }[];
 }
@@ -26,6 +30,14 @@ export default function Index({ spaces }: Props) {
     const { adminNewSpace } = useAddresses();
     const languages = { fr: t('French'), en: t('English') };
     const states = { open: t('Open'), closed: t('Closed') };
+
+    const invited = (invitation: Props['spaces'][number]['invitation']) => {
+        if (!invitation) return t('Nobody invited');
+
+        return invitation.expired
+            ? t('The invitation of :email expired', { email: invitation.email })
+            : t(':email was invited', { email: invitation.email });
+    };
 
     const create = (
         <Button asChild>
@@ -55,8 +67,8 @@ export default function Index({ spaces }: Props) {
             <PageHeader title={t('Spaces')} count={spaces.length} action={create} />
             <Table
                 label={t('Spaces')}
-                columns={[t('Name'), t('Address'), t('Language'), t('Status')]}
-                rows={spaces.map(({ id, name, address, language, state, links }) => ({
+                columns={[t('Name'), t('Address'), t('Language'), t('Managers'), t('Members'), t('Status')]}
+                rows={spaces.map(({ id, name, address, language, managers, members, invitation, state, links }) => ({
                     key: id,
                     cells: [
                         <Link
@@ -67,6 +79,8 @@ export default function Index({ spaces }: Props) {
                         </Link>,
                         `/${address}`,
                         languages[language],
+                        managers.length > 0 ? managers.join(', ') : invited(invitation),
+                        members,
                         <Badge>{states[state]}</Badge>,
                     ],
                 }))}

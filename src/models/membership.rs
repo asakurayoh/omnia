@@ -1,8 +1,10 @@
-use laravel::model::model;
+use laravel::model::{BelongsTo, model};
 use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::User;
 
 /// What someone may do in a space.
 ///
@@ -15,6 +17,9 @@ pub struct Membership {
     pub role: Role,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub user: BelongsTo<User>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

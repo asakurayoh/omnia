@@ -1,28 +1,24 @@
-use app::actions::memberships;
+use app::actions::memberships::{self, invitations};
+use app::mail::{FirstManagerInvitation, FromSite};
 use app::models::{JournalEntry, Role, Space, SpaceState, User};
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, rebuild_database};
+use app::testing::{create_committing, install, journal, rebuild_database, routes};
 use laravel::http::Method;
+use laravel::mail;
 use laravel::model::create;
 use laravel::task;
 use laravel::testing::TestResponse;
 use serde_json::Value;
 use tenancy::testing::prelude::*;
 
-fn form<'a>(name: &'a str, address: &'a str, language: &'a str) -> [(&'a str, &'a str); 3] {
-    [("name", name), ("address", address), ("language", language)]
-}
-
-/// The journal of a space, the oldest entry first.
-async fn journal(space: &Space) -> laravel::Result<Vec<(Option<String>, String, Value)>> {
-    let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::id).get().await })
-        .await?;
-
-    Ok(entries
-        .into_iter()
-        .map(|entry| (entry.user_name, entry.action, entry.details))
-        .collect())
+/// The form of a new space. The one of an existing space ignores the manager.
+fn form<'a>(name: &'a str, address: &'a str, language: &'a str) -> [(&'a str, &'a str); 4] {
+    [
+        ("name", name),
+        ("address", address),
+        ("language", language),
+        ("manager_email", "sam@example.com"),
+    ]
 }
 
 #[laravel::test]
@@ -31,23 +27,13 @@ async fn the_administration_does_not_exist_for_others(app: Application) -> larav
     let ann = User::factory().create().await?;
     let space = Space::factory().create().await?;
 
-    let list = app.command("route:list --json").await;
-    let routes: Vec<Value> = serde_json::from_str(list.output())?;
-    let pages: Vec<(Method, String)> = routes
-        .iter()
-        .filter_map(|route| Some((route["methods"].as_array()?, route["uri"].as_str()?)))
+    let pages: Vec<_> = routes(&app)
+        .await?
+        .into_iter()
         .filter(|(_, uri)| uri.starts_with("/admin"))
-        .flat_map(|(methods, uri)| {
-            let path = uri.replace("{space}", &space.id.to_string());
-            methods
-                .iter()
-                .filter_map(Value::as_str)
-                .filter(|method| *method != "HEAD")
-                .map(|method| (method.parse().unwrap(), path.clone()))
-                .collect::<Vec<_>>()
-        })
+        .map(|(method, uri)| (method, uri.replace("{space}", &space.id.to_string())))
         .collect();
-    assert!(pages.len() >= 19, "{pages:?}");
+    assert!(pages.len() >= 25, "{pages:?}");
 
     for (method, path) in pages {
         app.request(method.clone(), &path)
@@ -87,9 +73,13 @@ async fn the_list_shows_every_space(app: Application) -> laravel::Result<()> {
                 "address": "club",
                 "language": "fr",
                 "state": "closed",
+                "managers": [],
+                "members": 0,
+                "invitation": null,
                 "links": {
                     "edit": format!("/admin/espaces/{}", club.id),
                     "closure": format!("/admin/espaces/{}/fermeture", club.id),
+                    "manager": format!("/admin/espaces/{}/responsable", club.id),
                 },
             }),
         );
@@ -121,6 +111,7 @@ async fn a_superadmin_creates_a_space() -> laravel::Result<()> {
     app.scope(async || {
         rebuild_database(&app).await;
         let ann = install(Locale::En).await?;
+        let mail = mail::fake();
 
         let created = app
             .post("/admin/spaces")
@@ -133,7 +124,10 @@ async fn a_superadmin_creates_a_space() -> laravel::Result<()> {
             .acting_as(&ann)
             .await
             .assert_inertia()
-            .flash("toast", "The space was created.");
+            .flash("toast", "The space was created, and its manager invited.");
+        mail.assert_queued_where::<FromSite<FirstManagerInvitation>>(|sent| {
+            sent.has_to("sam@example.com") && sent.subject() == "Prends en charge « Famille Roy » sur Omnia"
+        });
 
         let space = Space::query().first_or_fail().await?;
         assert_eq!(
@@ -142,11 +136,18 @@ async fn a_superadmin_creates_a_space() -> laravel::Result<()> {
         );
         assert_eq!(
             journal(&space).await?,
-            [(
-                Some(ann.name),
-                "space.created".to_owned(),
-                json!({ "name": "Famille Roy", "address": "famille-roy", "language": "fr" })
-            )]
+            [
+                (
+                    Some(ann.name.clone()),
+                    "space.created".to_owned(),
+                    json!({ "name": "Famille Roy", "address": "famille-roy", "language": "fr" })
+                ),
+                (
+                    Some(ann.name),
+                    "invitation.sent".to_owned(),
+                    json!({ "email": "sam@example.com", "role": "manager" })
+                ),
+            ]
         );
 
         Ok(())
@@ -233,6 +234,7 @@ async fn a_superadmin_closes_and_reopens_a_space() -> laravel::Result<()> {
 async fn an_invalid_form_says_why(app: Application) -> laravel::Result<()> {
     let ann = install(Locale::En).await?;
     create!(Space::factory() { address: "club" }).await?;
+    let mail = mail::fake();
     let create = async |choices| -> TestResponse { app.post("/admin/spaces").acting_as(&ann).form(choices).await };
 
     create(form("", "", "de"))
@@ -252,7 +254,16 @@ async fn an_invalid_form_says_why(app: Application) -> laravel::Result<()> {
     create(form("Famille", "Club", "fr"))
         .await
         .assert_invalid_messages(&[("address", "Another space has this address.")]);
+    create(form("Two\nlines", "famille", "fr"))
+        .await
+        .assert_invalid(&["name"]);
+    for email in ["", "sam", "sam@"] {
+        let mut choices = form("Famille", "famille", "fr");
+        choices[3].1 = email;
+        create(choices).await.assert_invalid(&["manager_email"]);
+    }
     assert_eq!(Space::query().count().await?, 1);
+    mail.assert_nothing_sent();
 
     Ok(())
 }
@@ -280,6 +291,7 @@ async fn only_one_space_gets_an_address_asked_for_twice_at_the_same_time() -> la
     app.scope(async || {
         rebuild_database(&app).await;
         let ann = install(Locale::En).await?;
+        let _mail = mail::fake();
 
         let answers = task::map([1, 2, 3, 4], 4, async |_| {
             let answer = app
@@ -344,4 +356,104 @@ async fn reopening_gives_everything_back_to_the_members() -> laravel::Result<()>
         Ok(())
     })
     .await
+}
+
+#[laravel::test]
+async fn the_superadmin_corrects_sends_again_and_cancels(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let family = Space::factory().create().await?;
+    let mail = mail::fake();
+    let (edit, manager) = (
+        format!("/admin/spaces/{}", family.id),
+        format!("/admin/spaces/{}/manager", family.id),
+    );
+    let invite =
+        async |email: &str| -> TestResponse { app.post(&manager).acting_as(&ann).form([("email", email)]).await };
+
+    invite("sam").await.assert_invalid(&["email"]);
+    invite("sma@example.com").await.assert_redirect_to(&edit);
+    invite("Sam@Example.com").await.assert_redirect_to(&edit);
+    app.put(&manager).acting_as(&ann).await.assert_redirect_to(&edit);
+    app.get(&edit)
+        .acting_as(&ann)
+        .await
+        .assert_inertia()
+        .component("Admin/Spaces/Edit")
+        .equals("space.invitation.email", "sam@example.com")
+        .equals("space.invitation.expired", false);
+    mail.assert_queued_times::<FromSite<FirstManagerInvitation>>(3);
+
+    app.delete(&manager).acting_as(&ann).await.assert_redirect_to(&edit);
+    assert!(invitations::waiting(&family).await?.is_empty());
+    let gone = app.put(&manager).acting_as(&ann).await;
+    app.get(&edit)
+        .acting_as(&ann)
+        .with_cookies_from(&gone)
+        .await
+        .assert_inertia()
+        .flash("toast", "This invitation no longer waits.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_superadmin_can_no_longer_invite_once_there_is_a_manager(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let family = Space::factory().create().await?;
+    let sam = User::factory().create().await?;
+    memberships::add(&sam, &family, Role::Manager).await?;
+    let _mail = mail::fake();
+    // An invitation from the manager isn't the superadmin's business...
+    let theirs = invitations::invite(&sam, &family, "lou@example.com", Role::Manager)
+        .await?
+        .unwrap();
+    let manager = format!("/admin/spaces/{}/manager", family.id);
+
+    app.post(&manager)
+        .acting_as(&ann)
+        .form([("email", "kim@example.com")])
+        .await
+        .assert_invalid_messages(&[("email", "The space has a manager")]);
+    for request in [app.put(&manager), app.delete(&manager)] {
+        request
+            .acting_as(&ann)
+            .await
+            .assert_redirect_to(format!("/admin/spaces/{}", family.id));
+    }
+
+    let waiting = invitations::waiting(&family).await?;
+    assert_eq!((waiting.len(), waiting[0].id), (1, theirs.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_shows_the_managers_the_members_or_the_invitation(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let club = create!(Space::factory() { name: "Club" }).await?;
+    let family = create!(Space::factory() { name: "Family" }).await?;
+    for (name, role) in [("Sam", Role::Manager), ("Kim", Role::Manager), ("Lou", Role::Reader)] {
+        let user = create!(User::factory() { name: name }).await?;
+        memberships::add(&user, &family, role).await?;
+    }
+    let _mail = mail::fake();
+    invitations::invite_first_manager(&ann, &club, "eve@example.com")
+        .await?
+        .unwrap();
+    invitations::invite(&ann, &family, "max@example.com", Role::Manager)
+        .await?
+        .unwrap();
+
+    app.get("/admin/spaces")
+        .acting_as(&ann)
+        .await
+        .assert_inertia()
+        .equals("spaces.0.managers", json!([]))
+        .equals("spaces.0.members", 0)
+        .equals("spaces.0.invitation.email", "eve@example.com")
+        .equals("spaces.1.managers", json!(["Kim", "Sam"]))
+        .equals("spaces.1.members", 3)
+        .equals("spaces.1.invitation", Value::Null);
+
+    Ok(())
 }
