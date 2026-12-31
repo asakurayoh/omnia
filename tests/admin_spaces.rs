@@ -1,7 +1,7 @@
 use app::actions::memberships;
 use app::models::{JournalEntry, Role, Space, SpaceState, User};
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, rebuild_database};
+use app::testing::{create_committing, install, journal, rebuild_database};
 use laravel::http::Method;
 use laravel::model::create;
 use laravel::task;
@@ -11,18 +11,6 @@ use tenancy::testing::prelude::*;
 
 fn form<'a>(name: &'a str, address: &'a str, language: &'a str) -> [(&'a str, &'a str); 3] {
     [("name", name), ("address", address), ("language", language)]
-}
-
-/// The journal of a space, the oldest entry first.
-async fn journal(space: &Space) -> laravel::Result<Vec<(Option<String>, String, Value)>> {
-    let entries = space
-        .run(async { JournalEntry::query().order_by(JournalEntry::id).get().await })
-        .await?;
-
-    Ok(entries
-        .into_iter()
-        .map(|entry| (entry.user_name, entry.action, entry.details))
-        .collect())
 }
 
 #[laravel::test]
