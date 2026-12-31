@@ -20,6 +20,8 @@ That page exists only when `APP_ENV` is `local`.
      `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
    - `MainLayout` is `AppLayout` with the menu and the account of the main site, for people who are signed in. Set it the
      same way: `resources/js/pages/Home.tsx` shows how.
+   - `SpaceLayout` is `AppLayout` for a page of a space. Its menu comes from the `currentSpace` prop, which `enter_space`
+     shares with only the links that the role allows: `resources/js/pages/Spaces/Members.tsx` shows how.
    - `PlainLayout` has only the logo, above the content. Wrap the content in it. `FormLayout` adds a title, for a page
      with a single form, like the sign-in.
 
@@ -31,9 +33,9 @@ That page exists only when `APP_ENV` is `local`.
    `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead.
 
    To link to a page of the main site without parameters, also add it to `for_pages()` and to
-   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right address. For a page of a space, or an
-   address with parameters, build the link in the handler with `Address::with` and pass it to the page, as
-   `src/http/handlers/admin/spaces.rs` does.
+   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right address. For an address with parameters, build the link in the handler with `Address::with` and
+   pass it to the page, as `src/http/handlers/admin/spaces.rs` does. For a page of a space, use `Address::in_space` or
+   `Address::in_space_with`, as `src/http/handlers/members.rs` does.
 5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
 6. Don't move the focus yourself: when people come from another page, `resources/js/lib/page-changes.ts` moves it to the
    content, unless a field with `autoFocus` already has it. A page is new when its path or its component changes. The
@@ -55,7 +57,7 @@ keep only what you need, and show it on `/_dev/interface`.
 - `Field` ties a control to its label, help and error.
 - `Table` becomes a list of rows below 1024 px.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
-  computer, under the header below 1024 px. On pages with `MainLayout`, a handler shows one on the next
+  computer, under the header below 1024 px. On pages with `MainLayout` or `SpaceLayout`, a handler shows one on the next
   page with `inertia::flash("toast", lang::get!(".."))?`.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
