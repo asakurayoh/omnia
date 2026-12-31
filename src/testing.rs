@@ -1,5 +1,6 @@
-use laravel::Application;
+use laravel::config::database::ConnectionConfig;
 use laravel::foundation::ApplicationBuilder;
+use laravel::testing::prelude::*;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -8,6 +9,30 @@ pub fn create() -> Application {
 
 pub fn configure() -> ApplicationBuilder {
     configure_without_database().refresh_database()
+}
+
+/// Create an application whose writes are committed, on a database of its own: start with `rebuild_database`.
+///
+/// Tests that a space can't see another's rows need it: `refresh_database` gives each space its own transaction, which
+/// hides its rows from the others even without row-level security.
+pub fn create_committing(database: &'static str) -> Application {
+    configure_committing(database).create()
+}
+
+pub fn configure_committing(database: &'static str) -> ApplicationBuilder {
+    configure_without_database().with_config(move |config, env| {
+        let url = env.get::<String>("DATABASE_URL").expect("DATABASE_URL is set");
+        let (server, _) = url.rsplit_once('/').expect("DATABASE_URL names a database");
+        let connection = ConnectionConfig::new(format!("{server}/{database}"));
+        config.database.add_connection("postgres", connection);
+    })
+}
+
+/// Create the application's database again, empty.
+pub async fn rebuild_database(app: &Application) {
+    app.command("migrate:fresh --force --database postgres")
+        .await
+        .assert_successful();
 }
 
 /// For the tests that change `APP_ENV`: the database is only refreshed in the `testing` environment.

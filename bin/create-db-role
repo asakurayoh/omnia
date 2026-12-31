@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# For development and CI only: the role's password is public. Creates the ordinary PostgreSQL role that the application
+# connects as, and gives it the database. Row-level security keeps spaces apart, and PostgreSQL doesn't apply it to a
+# superuser. Safe to run again.
+#   DATABASE_ADMIN_URL    The database, with a role that may create others
+set -euo pipefail
+
+psql "$DATABASE_ADMIN_URL" --quiet --no-psqlrc --set ON_ERROR_STOP=1 <<'SQL'
+SELECT 'CREATE ROLE omnia' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'omnia') \gexec
+-- Tests create a database each.
+ALTER ROLE omnia LOGIN CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD 'omnia';
+SELECT format('ALTER DATABASE %I OWNER TO omnia', current_database()) \gexec
+SQL

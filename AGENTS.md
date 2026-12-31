@@ -26,7 +26,7 @@ The application runs in DDEV: run Rust, Node.js and database commands through `d
 
 - Run every check that CI runs: `ddev check` (or `ddev check rust` / `ddev check frontend`)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`) and `ddev npm test`
-- Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel list`, `ddev laravel migrate`)
+- Run app commands: `ddev laravel <command>` (e.g. `ddev laravel route:list`, `ddev laravel list`, `ddev laravel migrate --database postgres`)
 - Lint Rust: `ddev cargo clippy --all-targets`
 - Format Rust: `ddev cargo fmt`
 - Typecheck frontend: `ddev npm run types:check`
@@ -42,7 +42,7 @@ The [Superpowers](https://github.com/obra/superpowers) plugin guides the work fr
 - **Checks:** `ddev check` is the full test suite. It must pass before the reviews, and again after the last fix.
 - **Reviews:** once per branch, before opening the pull request, run two reviewers in parallel. Superpowers' code reviewer (`requesting-code-review`) reviews the code: ask it to read this file and to check the conventions below, duplicated code included. The `docs-reviewer` agent reviews the documentation. Skip the code reviewer when the branch changes no code. Fix what they find, and have the same reviewers check the fixes.
 - **Approvals:** the user approves the design, then the plan. When an issue is small and precise, present both in one message and ask once.
-- **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request, with a squash merge. Then delete the remote branch, tell the user that the work is done, and, as the very last step, remove the worktree with `orca worktree rm --worktree path:<path> --run-hooks`: this also deletes its DDEV project and database, and ends your session. If the worktree has uncommitted changes, stop and ask instead.
+- **Finishing:** open a pull request; never merge locally. Merge it only when the user approves that pull request, with a squash merge. Then delete the remote branch, then the local one with `git switch --detach` and `git branch -D <branch>`, tell the user that the work is done, and, as the very last step, remove the worktree with `orca worktree rm --worktree path:<path> --run-hooks`: this also deletes its DDEV project and database, and ends your session. If the worktree has uncommitted changes, stop and ask instead.
 
 ## Issues and pull requests
 
@@ -66,8 +66,24 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/` (create it when needed), and never write the same logic twice.
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Keep the data of each space apart. See **Spaces** below before you add a table, a page of a space, a job, a file or a cache key.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+
+## Spaces
+
+A space (`Space`) is what the `tenancy` crate calls a tenant. PostgreSQL's row-level security protects its rows, even when a query forgets to filter. Read the crate's [guides](https://github.com/asakurayoh/tenancy-laravel-rust/tree/288f9dd4bdf6cdf0f108146596e514455934699c/docs/guide), at the commit that `Cargo.toml` pins, before you use its API.
+
+- **A table that belongs to spaces:** create it without unique index or foreign key to another such table, call `tenancy::rows::belongs_to_tenant(tx, "<table>")` in the same migration, then add those with `tenancy::rows::unique` and `tenancy::rows::foreign`. The `tenant_id` column fills itself: leave it out of the model.
+- **A table that the whole installation shares:** add it to `SHARED_TABLES` in `tests/database_tables.rs`, and give its model `#[model(connection = "postgres")]`. PostgreSQL doesn't protect it. A test fails when a table is neither protected nor shared.
+- **A page of a space:** add its route to the `/{tenant}` group of `src/routes/web.rs`, which opens the space, and take `Current<Space>` when you need the space itself. Nowhere else may open the space of a request.
+- **A page outside spaces:** add the first segment of its path to `RESERVED_ADDRESSES` in `src/config/tenancy.rs`, so that no space takes it as its address.
+- **A job:** return `TenantAware` from its `middleware`, even when it doesn't belong to a space. Without it, its queries on the default connection, which every table of spaces uses, fail. Give it the ID of a row of a space, not the model: Laravel would reload the model before the space is open. For a job of a space, build the `unique_id` or `debounce_id` with `spaces::cache_key`, or the job of one space silently drops or cancels another's.
+- **Other queued work:** middleware doesn't cover the steps of a workflow, the `failed` hook of a job or a workflow, the callbacks of a chain or a batch, or a notification channel of our own. Wrap their queries in `tenancy::queue::as_tenant`.
+- **A command or a scheduled task:** wrap its queries in `space.run(async { .. })` or `tenancy::central(async { .. })`.
+- **A file or a cache key of a space:** name it with `spaces::file_path` or `spaces::cache_key`. PostgreSQL doesn't protect them.
+- **A test that a space can't see another's rows:** use `create_committing`, as `tests/space_isolation.rs` does, with a database name that no other test uses. `refresh_database` gives each space its own transaction, so the test would pass even without protection.
+- **A test where a space reads shared rows that the test creates**, such as users: use `create_committing` too. Under `refresh_database`, the space doesn't see them, and a foreign key to them fails.
 
 ## Skills
 

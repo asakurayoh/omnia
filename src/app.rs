@@ -1,10 +1,12 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
+use tenancy::TenancyServiceProvider;
 
 use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
+use crate::config::tenancy::protect_spaces;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
-use crate::models::User;
+use crate::models::{Space, User};
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
 
@@ -14,6 +16,10 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_config(|config, _| protect_spaces(config))
+        .with_providers(|providers| {
+            providers.add(TenancyServiceProvider::<Space>::new());
+        })
         .with_services(|app| {
             app.mail().extend("mailpit", async |app, _mailer| {
                 let url = app.config().section::<Mailpit>().url.clone();

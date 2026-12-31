@@ -3077,6 +3077,7 @@ dependencies = [
  "mimalloc",
  "serde",
  "serde_json",
+ "tenancy-laravel-rust",
  "thiserror",
  "tokio",
  "tracing",
@@ -3883,6 +3884,24 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tenancy-laravel-rust"
+version = "0.28.1"
+source = "git+https://github.com/asakurayoh/tenancy-laravel-rust?rev=288f9dd4bdf6cdf0f108146596e514455934699c#288f9dd4bdf6cdf0f108146596e514455934699c"
+dependencies = [
+ "futures-util",
+ "hmac",
+ "laravel-rust",
+ "laravel-rust-database",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]
