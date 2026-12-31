@@ -5,6 +5,7 @@ use laravel::model::{create, update};
 use serde_json::{Map, Value, json};
 
 use crate::actions::journal;
+use crate::actions::memberships::invitations;
 use crate::config::tenancy::is_reserved;
 use crate::models::{Space, SpaceState, User};
 use crate::support::locale::Locale;
@@ -24,7 +25,8 @@ pub enum Refused {
     Taken,
 }
 
-pub async fn create(by: &User, choices: Choices) -> laravel::Result<Result<Space, Refused>> {
+/// Create a space, and invite its first manager.
+pub async fn create(by: &User, choices: Choices, manager_email: &str) -> laravel::Result<Result<Space, Refused>> {
     if is_reserved(&choices.address) {
         return Ok(Err(Refused::Reserved));
     }
@@ -37,18 +39,22 @@ pub async fn create(by: &User, choices: Choices) -> laravel::Result<Result<Space
 
     let created = db::connection("postgres")?
         .transaction(async |_| {
-            create!(Space {
+            let space = create!(Space {
                 name: name,
                 address: address,
                 language: language
             })
-            .await
+            .await?;
+            let invitation = invitations::prepare_first_manager(by, &space, manager_email).await?;
+
+            Ok((space, invitation))
         })
         .await;
-    let Some(space) = unless_taken(created)? else {
+    let Some((space, invitation)) = unless_taken(created)? else {
         return Ok(Err(Refused::Taken));
     };
     journal::record(&space, by, "space.created", details).await;
+    invitations::announce(by, &space, &invitation, "invitation.sent").await?;
 
     Ok(Ok(space))
 }

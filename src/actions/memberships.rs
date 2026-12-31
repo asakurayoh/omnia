@@ -3,12 +3,14 @@
 
 pub mod invitations;
 
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
 
 use crate::actions::journal;
-use crate::models::{Membership, Role, Space, User};
+use crate::models::{Invitation, Membership, Role, Space, User};
 
 /// Why a membership can't change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +50,50 @@ pub async fn add(user: &User, space: &Space, role: Role) -> laravel::Result<Memb
         role: role
     })
     .await
+}
+
+/// Who takes care of a space, for the administration.
+#[derive(Default)]
+pub struct Overview {
+    /// The names of the managers.
+    pub managers: Vec<String>,
+    pub members: usize,
+    /// The invitation of the first manager, until the space has one.
+    pub invitation: Option<Invitation>,
+}
+
+/// The overview of each space, in the same order.
+pub async fn overviews(spaces: &[Space]) -> laravel::Result<Vec<Overview>> {
+    let ids: Vec<_> = spaces.iter().map(|space| space.id).collect();
+    let mut overviews: HashMap<_, Overview> = HashMap::new();
+
+    let members = Membership::query()
+        .filter(Membership::space_id.is_in(&ids))
+        .with(Membership::user)
+        .get()
+        .await?;
+    for member in members {
+        let overview = overviews.entry(member.space_id).or_default();
+        overview.members += 1;
+        if member.role == Role::Manager {
+            overview.managers.push(member.user.name.clone());
+        }
+    }
+    for invitation in invitations::of_managers(&ids).await? {
+        let overview = overviews.entry(invitation.space_id).or_default();
+        if overview.managers.is_empty() {
+            overview.invitation = Some(invitation);
+        }
+    }
+
+    Ok(ids
+        .iter()
+        .map(|id| {
+            let mut overview = overviews.remove(id).unwrap_or_default();
+            overview.managers.sort_by_key(|name| name.to_lowercase());
+            overview
+        })
+        .collect())
 }
 
 /// Change what a member or a reader may do.

@@ -46,6 +46,11 @@ pub const ADMIN_SPACE_CLOSURE: Address = Address {
     en: "/admin/spaces/{space}/closure",
     fr: "/admin/espaces/{space}/fermeture",
 };
+/// The invitation of the first manager of a space.
+pub const ADMIN_SPACE_MANAGER: Address = Address {
+    en: "/admin/spaces/{space}/manager",
+    fr: "/admin/espaces/{space}/responsable",
+};
 pub const ADMIN_INSTALLATION: Address = Address {
     en: "/admin/settings",
     fr: "/admin/reglages",
@@ -106,6 +111,7 @@ pub const MAIN_SITE: &[&Address] = &[
     &ADMIN_NEW_SPACE,
     &ADMIN_SPACE,
     &ADMIN_SPACE_CLOSURE,
+    &ADMIN_SPACE_MANAGER,
     &ADMIN_INSTALLATION,
 ];
 

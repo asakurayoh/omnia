@@ -1,10 +1,12 @@
-import { Form, Link } from '@inertiajs/react';
-import type { ReactElement } from 'react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { type ReactElement, useRef, useState } from 'react';
 
 import { PageHeader } from '@/components/page-header';
 import { SpaceFields } from '@/components/space-fields';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { useAddresses } from '@/hooks/use-addresses';
 import { type Locale, useTranslate } from '@/i18n';
 import { MainLayout } from '@/layouts/main-layout';
@@ -15,7 +17,10 @@ interface Props {
         address: string;
         language: Locale;
         state: 'open' | 'closed';
-        links: { edit: string; closure: string };
+        managers: string[];
+        /** The one of the first manager, until there is one. */
+        invitation: { email: string; expiresAt: string; expired: boolean } | null;
+        links: { edit: string; closure: string; manager: string };
     };
 }
 
@@ -41,6 +46,7 @@ export default function Edit({ space }: Props) {
                     </div>
                 )}
             </Form>
+            {space.managers.length === 0 && <FirstManager invitation={space.invitation} action={space.links.manager} />}
             <section className="flex flex-col items-start gap-3 border-t pt-6">
                 {space.state === 'open' ? (
                     <Close closure={space.links.closure} />
@@ -53,6 +59,83 @@ export default function Edit({ space }: Props) {
 }
 
 Edit.layout = (page: ReactElement) => <MainLayout>{page}</MainLayout>;
+
+function FirstManager({ invitation, action }: { invitation: Props['space']['invitation']; action: string }) {
+    const t = useTranslate();
+    const { locale } = usePage<{ locale: Locale }>().props;
+    const date = new Intl.DateTimeFormat(`${locale}-CA`, { dateStyle: 'medium' });
+    // Cancelling removes the button that has the focus.
+    const title = useRef<HTMLHeadingElement>(null);
+    // As a key, it empties the field once the invitation is sent.
+    const [sent, setSent] = useState(0);
+
+    return (
+        <section aria-labelledby="first-manager" className="flex flex-col gap-4 border-t pt-6">
+            <h2 id="first-manager" ref={title} tabIndex={-1} className="text-lg font-semibold outline-none">
+                {t('First manager')}
+            </h2>
+            {invitation ? (
+                <>
+                    <p className="wrap-anywhere">
+                        {invitation.expired
+                            ? t('The invitation of :email expired', { email: invitation.email })
+                            : t(':email was invited. The invitation expires on :date.', {
+                                  email: invitation.email,
+                                  date: date.format(new Date(invitation.expiresAt)),
+                              })}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Form action={action} method="put" options={{ preserveScroll: true }}>
+                            {({ processing }) => (
+                                <Button type="submit" variant="outline" disabled={processing}>
+                                    {t('Send again')}
+                                </Button>
+                            )}
+                        </Form>
+                        <Form
+                            action={action}
+                            method="delete"
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => title.current?.focus({ preventScroll: true })}
+                        >
+                            {({ processing }) => (
+                                <Button type="submit" variant="outline" disabled={processing}>
+                                    {t('Cancel the invitation')}
+                                </Button>
+                            )}
+                        </Form>
+                    </div>
+                </>
+            ) : (
+                <p className="text-muted-foreground">{t('Nobody can invite people to this space yet.')}</p>
+            )}
+            <Form
+                key={sent}
+                action={action}
+                method="post"
+                options={{ preserveScroll: true }}
+                onSuccess={() => {
+                    setSent((count) => count + 1);
+                    title.current?.focus({ preventScroll: true });
+                }}
+            >
+                {({ errors, processing }) => (
+                    <div className="flex flex-col gap-4 [&>button]:self-start">
+                        <Field
+                            label={invitation ? t('Invite someone else instead') : t('Email of the manager')}
+                            error={errors.email}
+                        >
+                            {(control) => <Input {...control} type="email" name="email" autoComplete="off" />}
+                        </Field>
+                        <Button type="submit" variant="outline" disabled={processing}>
+                            {t('Send the invitation')}
+                        </Button>
+                    </div>
+                )}
+            </Form>
+        </section>
+    );
+}
 
 function Close({ closure }: { closure: string }) {
     const t = useTranslate();

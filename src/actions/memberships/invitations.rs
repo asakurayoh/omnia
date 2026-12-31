@@ -51,6 +51,15 @@ pub async fn waiting(space: &Space) -> laravel::Result<Vec<Invitation>> {
     open(space).order_by(Invitation::email).get().await
 }
 
+/// The open invitations of the managers of these spaces.
+pub(super) async fn of_managers(space_ids: &[Ulid]) -> laravel::Result<Vec<Invitation>> {
+    Invitation::query()
+        .filter(Invitation::space_id.is_in(space_ids) & Invitation::closed_at.is_null())
+        .filter(Invitation::role.eq(Role::Manager))
+        .get()
+        .await
+}
+
 /// Invite someone, in place of the invitation that this address already had.
 pub async fn invite(by: &User, space: &Space, email: &str, role: Role) -> laravel::Result<Result<Invitation, Refused>> {
     let email = email.to_lowercase();
