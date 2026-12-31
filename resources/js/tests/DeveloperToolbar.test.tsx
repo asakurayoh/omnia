@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { DeveloperToolbar } from '../dev/developer-toolbar';
+
+const status = {
+    user: { name: 'Sam', superadmin: false },
+    space: 'Famille',
+    role: 'manager',
+    waitsForCode: true,
+    users: [{ id: 7, name: 'Lou', email: 'lou@example.com' }],
+    spaces: [{ name: 'Club', address: 'club', state: 'closed' }],
+};
+const answers: Record<string, unknown> = {
+    '/_dev/toolbar?path=%2F': status,
+    '/_dev/sign-in-code': { code: 'K7MXR4' },
+    '/_dev/logs?level=info&search=': [
+        { time: '2026-12-30T10:00:00Z', level: 'error', message: 'Broken', target: 'app' },
+    ],
+    '/_dev/logs?level=info&search=slow': [],
+};
+const request = vi.fn<typeof fetch>((path) =>
+    Promise.resolve(new Response(JSON.stringify(answers[path as string] ?? {}))),
+);
+
+const webdriver = (value: boolean) => Object.defineProperty(navigator, 'webdriver', { value, configurable: true });
+
+beforeEach(() => {
+    vi.stubGlobal('fetch', request);
+    webdriver(false);
+});
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    request.mockClear();
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
+});
+
+const button = (name: string) => screen.findByRole('button', { name });
+const sent = () => request.mock.calls.map(([path, options]) => `${options?.method} ${path as string}`);
+
+async function open() {
+    render(<DeveloperToolbar />);
+    await userEvent.click(await button('Developer toolbar'));
+    await screen.findByText('Famille');
+}
+
+test('the panel shows the status and the shortcuts', async () => {
+    await open();
+
+    expect(screen.getAllByRole('definition').map((fact) => fact.textContent)).toEqual([
+        'Famille',
+        'Sam',
+        'Manager',
+        'English',
+    ]);
+    expect(screen.getByRole('link', { name: 'Club (closed)' }).getAttribute('href')).toBe('/club');
+    expect(screen.getByRole('link', { name: 'Mailpit' }).getAttribute('href')).toMatch(/:8026$/);
+
+    await userEvent.click(await button('Get the sign-in code'));
+    expect((await screen.findByRole('status')).textContent).toBe('K7MXR4');
+});
+
+test('the status follows the page', async () => {
+    await open();
+    request.mockResolvedValueOnce(new Response(JSON.stringify({ ...status, space: 'Club' })));
+    document.dispatchEvent(new CustomEvent('inertia:navigate'));
+
+    expect(await screen.findByText('Club')).toBeTruthy();
+});
+
+test('signing in as someone sends their ID', async () => {
+    await open();
+    await userEvent.click(await button('Lou'));
+
+    await waitFor(() => expect(sent()).toContain('POST /_dev/session'));
+    expect(request.mock.lastCall?.[1]?.body).toBe('{"user_id":7}');
+});
+
+test.each([
+    ['Demo data', 'POST /_dev/demo-data'],
+    ['Reset', 'DELETE /_dev/database'],
+])('%s asks for a confirmation', async (name, call) => {
+    await open();
+    await userEvent.click(await button(name));
+    expect(screen.getByText(/erases the whole local database/)).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('Cancel');
+    expect(sent()).not.toContain(call);
+
+    await userEvent.click(await button('Erase everything'));
+    await waitFor(() => expect(sent()).toContain(call));
+});
+
+test('the logs can be searched', async () => {
+    await open();
+    await userEvent.click(await button('Logs'));
+    expect(await screen.findByText(/Broken/)).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText('Search'), 'slow');
+    expect(await screen.findByText('Nothing matches.')).toBeTruthy();
+});
+
+test('a failure is shown', async () => {
+    await open();
+    request.mockResolvedValueOnce(new Response(null, { status: 500, statusText: 'Broken' }));
+    await userEvent.click(await button('Lou'));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('500');
+});
+
+test('it stays hidden for the session, until the keyboard shortcut', async () => {
+    await open();
+    await userEvent.click(await button('Hide'));
+    expect(screen.queryByRole('button')).toBeNull();
+
+    cleanup();
+    render(<DeveloperToolbar />);
+    expect(screen.queryByRole('button')).toBeNull();
+
+    await userEvent.keyboard('{Alt>}{Shift>}{d}{/Shift}{/Alt}');
+    expect(await button('Developer toolbar')).toBeTruthy();
+});
+
+test('a browser driven by a test shows it only when asked', async () => {
+    webdriver(true);
+    render(<DeveloperToolbar />);
+    expect(screen.queryByRole('button')).toBeNull();
+
+    cleanup();
+    window.history.replaceState(null, '', '/?developer-toolbar');
+    render(<DeveloperToolbar />);
+    expect(await button('Developer toolbar')).toBeTruthy();
+});

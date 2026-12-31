@@ -21,6 +21,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `resources/js/layouts/` & `resources/js/components/` — Page layouts and shared components. `components/ui/` holds the base components.
+- `resources/js/dev/` — The developer toolbar, for the `local` environment only.
 - `resources/js/hooks/` & `resources/js/lib/` — Shared React hooks and helpers.
 - `docs/` — Documentation for developers, one page per topic.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
@@ -73,6 +74,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Build pages as `docs/design.md` says: base components, colors by role, and every text in English and in French, through the translation functions.
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
 - Create an account or change its email through the model, in a transaction on the `postgres` connection: its hooks lock the address and refuse one that is reserved after a change. An update by query skips them.
+- Give a new feature its shortcuts in the developer toolbar and its demo data, when they save steps: see `docs/developer-toolbar.md`.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Keep the data of each space apart. See **Spaces** below before you add a table, a page of a space, a job, a file or a cache key.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.

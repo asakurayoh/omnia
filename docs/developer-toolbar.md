@@ -1,0 +1,59 @@
+# Developer toolbar
+
+In development, a round button at the bottom right of every page opens shortcuts to get to the case you want to see. It
+exists only when `APP_ENV` is `local`.
+
+## Shortcuts
+
+| Shortcut | What it does |
+| --- | --- |
+| Status | Shows the space, the user, their role and the language of the page |
+| Get the sign-in code | On the code step, replaces the code and shows the new one. An address without an account has none |
+| Sign in as | Signs in at once as any user |
+| Open a space | Lists every space. One that the user isn't a member of answers 404, as for anyone |
+| Emails | Opens Mailpit, or the [email previews](emails.md#preview-an-email) |
+| Logs | Shows the 100 latest entries, with a lowest level and a search. Press an entry for its details |
+| Demo data | Erases everything, then creates the [demo data](#demo-data) |
+| Reset | Erases everything and goes back to the [setup](accounts.md#set-up-a-new-installation) |
+| Hide | Hides the button until the browser closes the tab |
+
+Alt+Shift+D also hides the button, or brings it back.
+
+"Demo data" and "Reset" ask for a confirmation. They erase the local database and the files of the `local` and `public`
+disks.
+
+Laravel's own error page, which shows the details of a failure, doesn't have the toolbar.
+
+## Demo data
+
+| User | Superadmin | `/famille`, in French | `/club`, in English |
+| --- | --- | --- | --- |
+| `ann@example.com` | Yes | | |
+| `sam@example.com` | | Manager | Reader |
+| `lou@example.com` | | Member | |
+| `kim@example.com` | | | Manager |
+
+The main site is in French. This command gives the same data, but keeps the uploaded files:
+
+```sh
+ddev laravel migrate:fresh --seed --database postgres
+```
+
+## Logs
+
+In the `local` environment, the server and the queue worker also write their logs as JSON in `storage/logs`, one file a
+day, for two days. `LOG_LEVEL` in `.env` sets the lowest level that they keep. The toolbar leaves out its own requests.
+
+## Tests that drive a browser
+
+The button stays hidden in a browser driven by a tool like Playwright. To show it, add `?developer-toolbar` to the
+address of the first page.
+
+## Add a shortcut
+
+1. Add its handler to `src/http/handlers/dev/` and its route to `src/routes/dev.rs`, under `/_dev/`. A test checks that no
+   route of this file exists outside `local`.
+2. Add its request to `resources/js/dev/requests.ts`, then its button to `resources/js/dev/developer-toolbar.tsx`.
+3. Test it in `tests/developer_toolbar.rs`, and add it to the table above.
+
+To add demo data, change `database/seeders/mod.rs`.

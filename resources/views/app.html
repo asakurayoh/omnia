@@ -7,6 +7,7 @@
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {% if has_developer_toolbar %}{{ vite("resources/js/dev/toolbar.tsx") }}{% endif %}
         {{ inertia_head }}
     </head>
     <body class="antialiased">

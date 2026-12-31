@@ -54,9 +54,5 @@ so the application connects with an ordinary role, and refuses to open a space w
 `migrate`, `migrate:fresh` and `db:seed` need `--database postgres`: outside a space there is no default connection, so
 that no code reaches the database without saying where it runs.
 
-To try the spaces `/famille` and `/club`, once the [setup](accounts.md) is done, create them, then sign in as
-`test@example.com`, who is a manager of the first one and a reader of the second:
-
-```sh
-ddev laravel db:seed --database postgres
-```
+To try the spaces `/famille` and `/club`, use the demo data of the
+[developer toolbar](developer-toolbar.md#demo-data).

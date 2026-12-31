@@ -1,0 +1,245 @@
+import { WrenchIcon, XIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Failure } from '@/dev/failure';
+import { Logs } from '@/dev/logs';
+import { loadDemoData, loadStatus, newSignInCode, reset, signInAs, type Status } from '@/dev/requests';
+import { useDocumentTranslate } from '@/dev/translate';
+import { useVisibility } from '@/dev/visibility';
+
+export function DeveloperToolbar() {
+    const t = useDocumentTranslate();
+    const { visible, hide } = useVisibility();
+    const [open, setOpen] = useState(false);
+    const button = useRef<HTMLButtonElement>(null);
+
+    if (!visible) return null;
+
+    const close = () => {
+        setOpen(false);
+        button.current?.focus();
+    };
+
+    return (
+        <div className="fixed right-3 bottom-3 z-[100] flex flex-col items-end gap-2 text-left text-sm">
+            {open && (
+                <section
+                    aria-label={t('Developer toolbar')}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') close();
+                    }}
+                    className="flex max-h-[calc(100svh-5.5rem)] w-[calc(100vw-1.5rem)] max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-card p-4 wrap-anywhere shadow-lg"
+                >
+                    <Panel onHide={hide} />
+                </section>
+            )}
+            <Button
+                ref={button}
+                size="icon"
+                aria-expanded={open}
+                aria-label={t('Developer toolbar')}
+                onClick={() => setOpen(!open)}
+                className="rounded-full shadow-lg"
+            >
+                {open ? <XIcon /> : <WrenchIcon />}
+            </Button>
+        </div>
+    );
+}
+
+type Erase = 'demo' | 'reset';
+
+function Panel({ onHide }: { onHide: () => void }) {
+    const t = useDocumentTranslate();
+    const [status, setStatus] = useState<Status>();
+    const [failure, setFailure] = useState<string>();
+    const [code, setCode] = useState<string | null>();
+    const [erase, setErase] = useState<Erase>();
+    const [showLogs, setShowLogs] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    const attempt = async (action: () => Promise<void>) => {
+        setBusy(true);
+        setFailure(undefined);
+        try {
+            await action();
+        } catch (error) {
+            setFailure(String(error));
+        }
+        setBusy(false);
+    };
+
+    useEffect(() => {
+        const load = () => void attempt(async () => setStatus(await loadStatus()));
+        load();
+        // Inertia changes the page without loading the document again.
+        document.addEventListener('inertia:navigate', load);
+
+        return () => document.removeEventListener('inertia:navigate', load);
+    }, []);
+
+    if (erase) {
+        return (
+            <Confirmation
+                erase={erase}
+                busy={busy}
+                failure={failure}
+                onCancel={() => setErase(undefined)}
+                onConfirm={() =>
+                    attempt(async () => {
+                        await (erase === 'demo' ? loadDemoData() : reset());
+                        window.location.assign('/');
+                    })
+                }
+            />
+        );
+    }
+    if (showLogs) return <Logs onBack={() => setShowLogs(false)} />;
+
+    const roles = { manager: t('Manager'), member: t('Member'), reader: t('Reader') };
+    const language = document.documentElement.lang === 'fr' ? t('French') : t('English');
+
+    return (
+        <>
+            {failure && <Failure message={failure} />}
+            {status && (
+                <>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                        <Fact name={t('Space')}>{status.space ?? t('None')}</Fact>
+                        <Fact name={t('User')}>
+                            {status.user?.name ?? t('Not signed in')}
+                            {status.user?.superadmin && ` (${t('superadmin')})`}
+                        </Fact>
+                        <Fact name={t('Role')}>{status.role ? roles[status.role] : t('None')}</Fact>
+                        <Fact name={t('Language')}>{language}</Fact>
+                    </dl>
+
+                    {status.waitsForCode && (
+                        <Group title={t('Sign-in code')}>
+                            <Button
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => attempt(async () => setCode(await newSignInCode()))}
+                            >
+                                {t('Get the sign-in code')}
+                            </Button>
+                            <p role="status" className="self-center text-base font-semibold">
+                                {code === null ? t('No account has this address.') : code}
+                            </p>
+                        </Group>
+                    )}
+
+                    <Group title={t('Sign in as')}>
+                        {status.users.length === 0 && <p className="text-muted-foreground">{t('Nobody yet.')}</p>}
+                        {status.users.map(({ id, name, email }) => (
+                            <Button
+                                key={id}
+                                variant="outline"
+                                disabled={busy}
+                                title={email}
+                                onClick={() =>
+                                    attempt(async () => {
+                                        await signInAs(id);
+                                        window.location.reload();
+                                    })
+                                }
+                            >
+                                {name}
+                            </Button>
+                        ))}
+                    </Group>
+
+                    <Group title={t('Open a space')}>
+                        {status.spaces.length === 0 && <p className="text-muted-foreground">{t('None')}</p>}
+                        {status.spaces.map(({ name, address, state }) => (
+                            <Button key={address} asChild variant="outline">
+                                <a href={`/${address}`}>
+                                    {name}
+                                    {state === 'closed' && ` (${t('Closed').toLowerCase()})`}
+                                </a>
+                            </Button>
+                        ))}
+                    </Group>
+                </>
+            )}
+
+            <Group title={t('Emails')}>
+                <Button asChild variant="outline">
+                    {/* The port where DDEV shows Mailpit. */}
+                    <a href={`https://${window.location.hostname}:8026`} target="_blank" rel="noreferrer">
+                        Mailpit
+                    </a>
+                </Button>
+                <Button asChild variant="outline">
+                    <a href="/_dev/mail">{t('Previews')}</a>
+                </Button>
+            </Group>
+
+            <Group title={t('Tools')}>
+                <Button variant="outline" onClick={() => setShowLogs(true)}>
+                    {t('Logs')}
+                </Button>
+                <Button variant="outline" onClick={() => setErase('demo')}>
+                    {t('Demo data')}
+                </Button>
+                <Button variant="outline" onClick={() => setErase('reset')}>
+                    {t('Reset')}
+                </Button>
+                <Button variant="outline" onClick={onHide}>
+                    {t('Hide')}
+                </Button>
+            </Group>
+            <p className="text-muted-foreground">{t('Alt+Shift+D hides the toolbar or brings it back.')}</p>
+        </>
+    );
+}
+
+interface ConfirmationProps {
+    erase: Erase;
+    busy: boolean;
+    failure?: string;
+    onCancel: () => void;
+    onConfirm: () => void;
+}
+
+function Confirmation({ erase, busy, failure, onCancel, onConfirm }: ConfirmationProps) {
+    const t = useDocumentTranslate();
+
+    return (
+        <>
+            <h2 className="text-lg font-semibold">{erase === 'demo' ? t('Use the demo data?') : t('Reset Omnia?')}</h2>
+            <p>
+                {t('This erases the whole local database and the uploaded files.')}{' '}
+                {erase === 'demo' ? t('Then it creates users and two spaces.') : t('Then the setup starts again.')}
+            </p>
+            {failure && <Failure message={failure} />}
+            <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>
+                    {t('Cancel')}
+                </Button>
+                <Button variant="destructive" disabled={busy} onClick={onConfirm}>
+                    {t('Erase everything')}
+                </Button>
+            </div>
+        </>
+    );
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+    return (
+        <>
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd>{children}</dd>
+        </>
+    );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <div className="flex flex-col gap-1.5">
+            <h2 className="font-semibold">{title}</h2>
+            <div className="flex flex-wrap gap-2">{children}</div>
+        </div>
+    );
+}

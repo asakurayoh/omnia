@@ -2,6 +2,7 @@ pub mod app;
 mod cache;
 mod cors;
 mod database;
+pub mod logging;
 pub mod mail;
 pub mod proxies;
 pub mod services;
