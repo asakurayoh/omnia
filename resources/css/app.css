@@ -66,6 +66,11 @@
         border-color: var(--border);
     }
 
+    html {
+        /* The header of phones and tablets never covers what gets the focus. */
+        scroll-padding-top: --spacing(16);
+    }
+
     body {
         background-color: var(--background);
         color: var(--foreground);
