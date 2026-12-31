@@ -82,6 +82,11 @@ function Panel({ section, onHide }: PanelProps) {
         setBusy(false);
     };
 
+    // Rather than disabling the buttons, which would take the focus away from the one just pressed.
+    const act = (action: () => Promise<void>) => {
+        if (!busy) void attempt(action);
+    };
+
     useEffect(() => {
         const load = () => void attempt(async () => setStatus(await loadStatus()));
         load();
@@ -92,7 +97,7 @@ function Panel({ section, onHide }: PanelProps) {
     }, []);
 
     const showToken = (replace: boolean) =>
-        attempt(async () => {
+        act(async () => {
             setToken(await setupToken(replace));
             setCopied(false);
         });
@@ -112,7 +117,7 @@ function Panel({ section, onHide }: PanelProps) {
                 failure={failure}
                 onCancel={() => setErase(undefined)}
                 onConfirm={() =>
-                    attempt(async () => {
+                    act(async () => {
                         await (erase === 'demo' ? loadDemoData() : reset());
                         window.location.assign('/');
                     })
@@ -142,17 +147,17 @@ function Panel({ section, onHide }: PanelProps) {
 
                     {!status.installed && (
                         <Group title={t('Setup')}>
-                            <Button variant="outline" disabled={busy} onClick={() => showToken(false)}>
+                            <Button variant="outline" onClick={() => showToken(false)}>
                                 {t('Get the setup token')}
                             </Button>
-                            <Button variant="outline" disabled={busy} onClick={() => showToken(true)}>
+                            <Button variant="outline" onClick={() => showToken(true)}>
                                 {t('Replace the token')}
                             </Button>
                             {token && (
                                 <Button
                                     variant="outline"
                                     onClick={() =>
-                                        attempt(async () => {
+                                        act(async () => {
                                             await navigator.clipboard.writeText(token);
                                             setCopied(true);
                                         })
@@ -172,8 +177,8 @@ function Panel({ section, onHide }: PanelProps) {
                         <Group title={t('Sign-in code')}>
                             <Button
                                 variant="outline"
-                                disabled={busy}
-                                onClick={() => attempt(async () => setCode(await newSignInCode()))}
+
+                                onClick={() => act(async () => setCode(await newSignInCode()))}
                             >
                                 {t('Get the sign-in code')}
                             </Button>
@@ -189,10 +194,10 @@ function Panel({ section, onHide }: PanelProps) {
                             <Button
                                 key={id}
                                 variant="outline"
-                                disabled={busy}
+
                                 title={email}
                                 onClick={() =>
-                                    attempt(async () => {
+                                    act(async () => {
                                         await signInAs(id);
                                         window.location.reload();
                                     })
@@ -276,7 +281,7 @@ function Confirmation({ database, erase, busy, failure, onCancel, onConfirm }: C
                 <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>
                     {t('Cancel')}
                 </Button>
-                <Button variant="destructive" disabled={busy || !database} onClick={onConfirm}>
+                <Button variant="destructive" aria-disabled={busy} disabled={!database} onClick={onConfirm}>
                     {t('Erase everything')}
                 </Button>
             </div>

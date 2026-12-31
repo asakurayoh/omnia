@@ -178,3 +178,20 @@ test('until the setup is done, its token can be shown, copied and replaced', asy
     await userEvent.click(await button('Replace the token'));
     await waitFor(() => expect(sent()).toContain('PUT /_dev/setup-token'));
 });
+
+test('a shortcut keeps the focus while it waits, and runs once', async () => {
+    await open();
+    const code = await button('Get the sign-in code');
+    let answer: (response: Response) => void = () => {};
+    request.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    request.mockClear();
+
+    await userEvent.click(code);
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(code);
+    expect(sent()).toEqual(['POST /_dev/sign-in-code']);
+
+    answer(new Response(JSON.stringify({ code: 'K7MXR4' })));
+    expect(await screen.findByText('K7MXR4')).toBeTruthy();
+    expect(document.activeElement).toBe(code);
+});
