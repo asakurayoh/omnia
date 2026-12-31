@@ -1,11 +1,13 @@
 use app::models::{JournalEntry, Space};
-use app::testing::{create_committing, rebuild_database};
+use app::support::locale::Locale;
+use app::testing::{create_committing, install, rebuild_database};
 use laravel::db;
 use laravel::model::{create, update};
 use tenancy::testing::prelude::*;
 
 #[laravel::test]
 async fn an_address_opens_its_space(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
     create!(Space::factory() { address: "famille", name: "Famille" }).await?;
     create!(Space::factory() { address: "club", name: "Club" }).await?;
 
@@ -22,6 +24,7 @@ async fn an_address_opens_its_space(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn an_unknown_address_is_not_found(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
     let space = create!(Space::factory() { address: "famille" }).await?;
 
     app.get("/inconnu").await.assert_not_found();
@@ -33,6 +36,7 @@ async fn an_unknown_address_is_not_found(app: Application) -> laravel::Result<()
 
 #[laravel::test]
 async fn a_closed_space_is_not_found(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
     create!(Space::factory().closed() { address: "famille" }).await?;
 
     app.get("/famille").await.assert_not_found();
@@ -46,6 +50,7 @@ async fn a_space_keeps_its_data_when_its_address_changes() -> laravel::Result<()
 
     app.scope(async || {
         rebuild_database(&app).await;
+        install(Locale::En).await?;
         let mut space = create!(Space::factory() { address: "famille", name: "Famille" }).await?;
         space
             .run(async { create!(JournalEntry { action: "invited" }).await })
@@ -101,6 +106,7 @@ async fn a_space_cannot_take_the_path_of_a_central_page(_app: Application) -> la
 
 #[laravel::test]
 async fn a_word_reserved_for_subdomains_is_a_valid_address(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
     create!(Space::factory() { address: "blog" }).await?;
 
     app.get("/blog").await.assert_ok();

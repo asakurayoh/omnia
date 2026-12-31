@@ -2,7 +2,8 @@
 
 use app::models::{JournalEntry, Space};
 use app::spaces;
-use app::testing::{create_committing, rebuild_database};
+use app::support::locale::Locale;
+use app::testing::{create_committing, install, rebuild_database};
 use laravel::db;
 use laravel::model::create;
 use laravel::queue::{Queueable, job};
@@ -211,6 +212,7 @@ impl RecordInJournal {
 
 async fn two_spaces(app: &Application) -> laravel::Result<(Space, Space)> {
     rebuild_database(app).await;
+    install(Locale::En).await?;
 
     Ok((Space::factory().create().await?, Space::factory().create().await?))
 }

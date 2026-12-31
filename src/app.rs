@@ -8,7 +8,7 @@ use crate::config::mail::Mailpit;
 use crate::config::proxies::Proxies;
 use crate::config::session::limit_sessions;
 use crate::config::tenancy::protect_spaces;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, open_main_site};
 use crate::models::Space;
 use crate::routes;
 use crate::support::mailpit::MailpitTransport;
@@ -29,6 +29,7 @@ pub fn configure() -> ApplicationBuilder {
             providers.add(TenancyServiceProvider::<Space>::new());
         })
         .with_services(|app| {
+            app.instance(Users);
             app.mail().extend("mailpit", async |app, _mailer| {
                 let url = app.config().section::<Mailpit>().url.clone();
 
@@ -52,8 +53,8 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(&config.section::<Proxies>().trusted);
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                web.append(open_main_site)
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }
