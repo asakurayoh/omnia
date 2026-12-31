@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions;
-use crate::http::handlers::welcome;
+use crate::http::handlers::home;
 use crate::models::{Installation, User};
 use crate::support::locale::Locale;
 
@@ -51,7 +51,7 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redire
     };
     auth.login(&superadmin).await?;
 
-    Ok(redirect!(welcome::show))
+    Ok(redirect!(home::show))
 }
 
 async fn abort_when_done() -> laravel::Result<()> {

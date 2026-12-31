@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::CacheHeaders;
 use laravel::time::ToSpan;
 use laravel::{Application, inertia};
 use tenancy::TenancyServiceProvider;
@@ -53,7 +54,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(&config.section::<Proxies>().trusted);
             middleware.web(|web| {
-                web.append(open_main_site)
+                // Once signed out, the browser's Back button must not show a page again...
+                web.append(CacheHeaders::new().no_store())
+                    .append(open_main_site)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })

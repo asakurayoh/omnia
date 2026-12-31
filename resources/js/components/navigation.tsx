@@ -11,6 +11,8 @@ export interface MenuLink {
     icon?: LucideIcon;
     count?: number;
     current?: boolean;
+    /** For a link that changes something, like signing out. */
+    method?: 'post';
     children?: readonly MenuLink[];
 }
 
@@ -88,6 +90,11 @@ function Links({ links, labelledBy, strong, indented, onNavigate }: LinksProps) 
     );
 }
 
+/** The attributes of a link that isn't a plain visit: it must be a button, which nobody can open in a new tab. */
+export function asButton(method?: 'post') {
+    return method && ({ as: 'button', method } as const);
+}
+
 interface NavigationLinkProps {
     link: MenuLink;
     strong?: boolean;
@@ -96,15 +103,16 @@ interface NavigationLinkProps {
 }
 
 export function NavigationLink({ link, strong, indented, onNavigate }: NavigationLinkProps) {
-    const { label, href, icon: Icon, count, current } = link;
+    const { label, href, icon: Icon, count, current, method } = link;
 
     return (
         <Link
             href={href}
+            {...asButton(method)}
             onClick={onNavigate}
             aria-current={current ? 'page' : undefined}
             className={cn(
-                'group relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-base -outline-offset-2 hover:text-sidebar-strong lg:min-h-8 lg:text-sm',
+                'group relative flex min-h-11 w-full cursor-pointer items-center text-left gap-2.5 rounded-md px-2.5 py-1.5 text-base -outline-offset-2 hover:text-sidebar-strong lg:min-h-8 lg:text-sm',
                 'aria-[current]:bg-sidebar-accent aria-[current]:text-sidebar-strong',
                 'aria-[current]:before:absolute aria-[current]:before:inset-y-1.5 aria-[current]:before:left-0 aria-[current]:before:w-[3px] aria-[current]:before:rounded-full aria-[current]:before:bg-brand',
                 strong && 'font-semibold',

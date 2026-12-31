@@ -3,13 +3,13 @@
 use std::iter;
 use std::time::Duration;
 
-use laravel::db;
-use laravel::model::create;
-use laravel::str;
+use laravel::model::{create, update};
+use laravel::str::{self, Ulid};
 use laravel::time::{Timestamp, ToSpan};
+use laravel::{db, hash};
 
 use crate::jobs::SendSignInCode;
-use crate::models::SignInRequest;
+use crate::models::{SignInRequest, User};
 
 /// Too many codes were asked for: try again after `wait`.
 #[derive(Debug)]
@@ -20,6 +20,7 @@ pub struct TooSoon {
 /// How many requests are allowed within a duration, in seconds.
 type Limit = (usize, u64);
 
+const MAX_TRIES: i16 = 5;
 const PER_ADDRESS: [Limit; 2] = [(1, 60), (5, 3600)];
 const PER_NETWORK: [Limit; 1] = [(20, 3600)];
 
@@ -96,6 +97,39 @@ fn wait(times: &[Timestamp], limits: &[Limit]) -> Duration {
         })
         .max()
         .unwrap_or_default()
+}
+
+/// Use a code, and return the account it signs in to with whether to stay signed in.
+///
+/// Every refusal looks the same, so nothing tells why, or whether the account exists.
+pub async fn verify(request_id: Ulid, code: &str) -> laravel::Result<Option<(User, bool)>> {
+    db::connection("postgres")?
+        .transaction(async |_| {
+            let found = SignInRequest::query().lock_for_update().find(request_id).await?;
+            let Some(mut request) = found else {
+                return Ok(None);
+            };
+
+            let allowed = request.is_open() && request.tries < MAX_TRIES;
+            let matches = match &request.code_hash {
+                Some(expected) => hash::check(code, expected).await,
+                None => false,
+            };
+            if !allowed || !matches {
+                // Committed, since this isn't an error...
+                update!(request { tries += 1 }).await?;
+                return Ok(None);
+            }
+
+            update!(request {
+                closed_at: laravel::now()
+            })
+            .await?;
+            let user = User::query().filter(User::email.eq(&request.email)).first().await?;
+
+            Ok(user.map(|user| (user, request.remember)))
+        })
+        .await
 }
 
 /// Six digits, each as likely as the others: `str::random` draws from the system's secure generator.

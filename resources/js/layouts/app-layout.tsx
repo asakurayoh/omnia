@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ChevronsUpDownIcon, type LucideIcon, MenuIcon, UserIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-import { type MenuSection, Navigation, NavigationLink } from '@/components/navigation';
+import { asButton, type MenuSection, Navigation, NavigationLink } from '@/components/navigation';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -18,7 +18,7 @@ import { useTranslate } from '@/i18n';
 
 export interface Account {
     name: string;
-    links: readonly { label: string; href: string; icon: LucideIcon }[];
+    links: readonly { label: string; href: string; icon: LucideIcon; method?: 'post' }[];
 }
 
 interface Props {
@@ -118,9 +118,9 @@ function AccountMenu({ account }: { account: Account }) {
                 <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" className="w-59">
-                {account.links.map(({ label, href, icon: Icon }) => (
+                {account.links.map(({ label, href, icon: Icon, method }) => (
                     <DropdownMenuItem key={href} asChild>
-                        <Link href={href}>
+                        <Link href={href} {...asButton(method)} className="w-full text-left">
                             <Icon aria-hidden="true" />
                             {label}
                         </Link>

@@ -1,14 +1,15 @@
-use laravel::auth::RedirectIfAuthenticated;
+use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use tenancy::http::IdentifyTenantByPath;
 
-use crate::http::handlers::{setup, sign_in, spaces, welcome};
+use crate::http::handlers::{home, setup, sign_in, sign_in_code, sign_out, spaces};
 use crate::http::middleware::in_main_language;
-use crate::support::addresses::SIGN_IN;
+use crate::models::User;
+use crate::support::addresses::{SIGN_IN, SIGN_IN_CODE, SIGN_OUT};
 
 pub fn routes(route: &mut Router) {
-    route.get("/", welcome::show);
+    route.get("/", home::show).middleware(Authenticate);
 
     route.get("/setup", setup::create);
     route.post("/setup", setup::store).middleware(Throttle::per_minute(5));
@@ -21,7 +22,18 @@ pub fn routes(route: &mut Router) {
             route.get(SIGN_IN.fr, async || sign_in::create().await);
             route.post(SIGN_IN.en, sign_in::store);
             route.post(SIGN_IN.fr, async |request: Request| sign_in::store(request).await);
+
+            route.get(SIGN_IN_CODE.en, sign_in_code::create);
+            route.get(SIGN_IN_CODE.fr, async |session: Session| {
+                sign_in_code::create(session).await
+            });
+            route.post(SIGN_IN_CODE.en, sign_in_code::store);
+            route.post(SIGN_IN_CODE.fr, async |auth: Auth<User>, request: Request| {
+                sign_in_code::store(auth, request).await
+            });
         });
+    route.post(SIGN_OUT.en, sign_out::store);
+    route.post(SIGN_OUT.fr, async |auth: Auth<User>| sign_out::store(auth).await);
 
     // `{tenant}` is the address of a space. Every page of a space goes in this group, which opens it...
     route
