@@ -82,7 +82,7 @@ color itself, so that another palette can be added later. Two places keep their 
 | `overlay` | What dims the page behind a dialog or a panel |
 | `ring` | The focus. It changes by itself in the menu |
 | `sidebar`, `sidebar-accent` | The menu and its current link |
-| `sidebar-foreground`, `sidebar-strong` | The text of the menu, normal and strong |
+| `sidebar-foreground`, `sidebar-strong`, `sidebar-muted` | The text of the menu: normal, strong, and discreet for titles and counts. The last one is too pale on the current link |
 
 Text needs a contrast of at least 4.5:1, the focus and icons 3:1. The interface has a light appearance only: don't use
 `dark:`.

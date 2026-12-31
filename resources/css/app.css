@@ -32,6 +32,7 @@
     --color-sidebar-accent: var(--sidebar-accent);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-strong: var(--sidebar-strong);
+    --color-sidebar-muted: var(--sidebar-muted);
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
@@ -58,6 +59,7 @@
     --sidebar-accent: #3a342d;
     --sidebar-foreground: #d6cfc4;
     --sidebar-strong: #fbf8f3;
+    --sidebar-muted: #958d80;
     --sidebar-ring: #d97757;
 }
 

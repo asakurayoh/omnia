@@ -56,7 +56,6 @@ function SampleLayout({ locale, page, children }: Props & { children: ReactNode 
 
     const menu: MenuSection[] = [
         {
-            title: 'Interface',
             links: [
                 {
                     label: t('Components'),
@@ -89,10 +88,10 @@ function SampleLayout({ locale, page, children }: Props & { children: ReactNode 
                     },
                     { label: t('Records'), href: sample(`records-${index}`), icon: DiscIcon, count: 10 },
                     { label: t('Movies'), href: sample(`movies-${index}`), icon: FilmIcon, count: 16 },
-                    { label: t('Authors'), href: sample(`authors-${index}`), icon: UserIcon, count: 31 },
                 ],
             }),
         ),
+        { links: [{ label: t('Authors'), href: sample('authors'), icon: UserIcon, count: 31 }] },
     ];
     const account = {
         name: 'Ann Roy',

@@ -14,6 +14,7 @@ export interface MenuLink {
     children?: readonly MenuLink[];
 }
 
+/** A section with a title is a collection: its links are in bold. The others are set apart by a line. */
 export interface MenuSection {
     title?: string;
     links: readonly MenuLink[];
@@ -29,25 +30,39 @@ export function Navigation({ menu, onNavigate }: Props) {
     const t = useTranslate();
 
     return (
-        <nav aria-label={t('Menu')} className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-2.5 py-4">
+        <nav aria-label={t('Menu')} className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-2.5 py-4">
             {menu.map((section, index) => (
-                <Section key={section.title ?? index} section={section} onNavigate={onNavigate} />
+                <Section
+                    key={section.title ?? index}
+                    section={section}
+                    separated={index > 0 && !(section.title && menu[index - 1].title)}
+                    onNavigate={onNavigate}
+                />
             ))}
         </nav>
     );
 }
 
-function Section({ section: { title, links }, onNavigate }: { section: MenuSection; onNavigate?: () => void }) {
+interface SectionProps {
+    section: MenuSection;
+    separated: boolean;
+    onNavigate?: () => void;
+}
+
+function Section({ section: { title, links }, separated, onNavigate }: SectionProps) {
     const id = useId();
 
     return (
-        <div className="not-first:border-t not-first:border-sidebar-accent not-first:pt-4">
+        <div className={cn(separated && 'border-t border-sidebar-accent pt-3')}>
             {title && (
-                <h2 id={id} className="px-2.5 pb-1 text-xs font-semibold wrap-anywhere">
+                <h2
+                    id={id}
+                    className="px-2.5 pb-1.5 text-xs font-semibold tracking-wide wrap-anywhere text-sidebar-muted"
+                >
                     {title}
                 </h2>
             )}
-            <Links links={links} labelledBy={title && id} onNavigate={onNavigate} />
+            <Links links={links} labelledBy={title && id} strong={title !== undefined} onNavigate={onNavigate} />
         </div>
     );
 }
@@ -55,16 +70,17 @@ function Section({ section: { title, links }, onNavigate }: { section: MenuSecti
 interface LinksProps {
     links: readonly MenuLink[];
     labelledBy?: string;
+    strong?: boolean;
     indented?: boolean;
     onNavigate?: () => void;
 }
 
-function Links({ links, labelledBy, indented = false, onNavigate }: LinksProps) {
+function Links({ links, labelledBy, strong, indented, onNavigate }: LinksProps) {
     return (
-        <ul aria-labelledby={labelledBy}>
+        <ul aria-labelledby={labelledBy} className="flex flex-col lg:gap-1">
             {links.map((link) => (
-                <li key={link.href}>
-                    <NavigationLink link={link} indented={indented} onNavigate={onNavigate} />
+                <li key={link.href} className="flex flex-col lg:gap-1">
+                    <NavigationLink link={link} strong={strong} indented={indented} onNavigate={onNavigate} />
                     {link.children && <Links links={link.children} indented onNavigate={onNavigate} />}
                 </li>
             ))}
@@ -74,11 +90,12 @@ function Links({ links, labelledBy, indented = false, onNavigate }: LinksProps) 
 
 interface NavigationLinkProps {
     link: MenuLink;
+    strong?: boolean;
     indented?: boolean;
     onNavigate?: () => void;
 }
 
-export function NavigationLink({ link, indented = false, onNavigate }: NavigationLinkProps) {
+export function NavigationLink({ link, strong, indented, onNavigate }: NavigationLinkProps) {
     const { label, href, icon: Icon, count, current } = link;
 
     return (
@@ -87,15 +104,20 @@ export function NavigationLink({ link, indented = false, onNavigate }: Navigatio
             onClick={onNavigate}
             aria-current={current ? 'page' : undefined}
             className={cn(
-                'relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm -outline-offset-2 hover:text-sidebar-strong lg:min-h-8',
+                'group relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-base -outline-offset-2 hover:text-sidebar-strong lg:min-h-8 lg:text-sm',
                 'aria-[current]:bg-sidebar-accent aria-[current]:text-sidebar-strong',
                 'aria-[current]:before:absolute aria-[current]:before:inset-y-1.5 aria-[current]:before:left-0 aria-[current]:before:w-[3px] aria-[current]:before:rounded-full aria-[current]:before:bg-brand',
-                indented && 'pl-9',
+                strong && 'font-semibold',
+                indented && 'pl-9 text-[15px] lg:text-[13px]',
             )}
         >
             {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
             <span className="min-w-0 grow wrap-anywhere">{label}</span>
-            {count !== undefined && <span className="text-xs">{count}</span>}
+            {count !== undefined && (
+                <span className="text-xs font-normal text-sidebar-muted group-aria-[current]:text-sidebar-foreground">
+                    {count}
+                </span>
+            )}
         </Link>
     );
 }
