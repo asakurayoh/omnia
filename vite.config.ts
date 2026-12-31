@@ -10,6 +10,7 @@ const appUrl = process.env.DDEV_PRIMARY_URL;
 const ddev = appUrl ? { appUrl, hostname: new URL(appUrl).hostname } : undefined;
 
 export default defineConfig(({ isSsrBuild }) => ({
+    resolve: { alias: { '@': new URL('resources/js', import.meta.url).pathname } },
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', '.agents/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },

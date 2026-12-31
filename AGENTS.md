@@ -14,9 +14,11 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `src/mail/` — Emails and their previews. The views are in `resources/views/mail/`.
 - `src/support/` — Shared types and custom drivers, like the Mailpit transport.
-- `lang/` — Translations. The key is the English text.
+- `lang/` — Translations, for the server and the pages. The key is the English text.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
+- `resources/js/layouts/` & `resources/js/components/` — Page layouts and shared components. `components/ui/` holds the base components.
+- `resources/js/hooks/` & `resources/js/lib/` — Shared React hooks and helpers.
 - `docs/` — Documentation for developers, one page per topic.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/` — Claude Code's project settings and agents. `.claude/skills` is a link to `.agents/skills`.
@@ -65,6 +67,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/` (create it when needed), and never write the same logic twice.
+- Build pages as `docs/design.md` says: base components, colors by role, and every text in English and in French, through the translation functions.
 - Give every email a preview: add it to `previews()` in `src/mail/mod.rs`, built through the email's real constructor. Its text must exist in English and in French.
 - Keep handlers resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Keep the data of each space apart. See **Spaces** below before you add a table, a page of a space, a job, a file or a cache key.
@@ -79,6 +82,7 @@ A space (`Space`) is what the `tenancy` crate calls a tenant. PostgreSQL's row-l
 - **A table that the whole installation shares:** add it to `SHARED_TABLES` in `tests/database_tables.rs`, and give its model `#[model(connection = "postgres")]`. PostgreSQL doesn't protect it. A test fails when a table is neither protected nor shared.
 - **A page of a space:** add its route to the `/{tenant}` group of `src/routes/web.rs`, which opens the space, and take `Current<Space>` when you need the space itself. Nowhere else may open the space of a request.
 - **A page outside spaces:** add the first segment of its path to `RESERVED_ADDRESSES` in `src/config/tenancy.rs`, so that no space takes it as its address.
+- **A public file:** put it in a folder of `public/` whose name is in `RESERVED_ADDRESSES`, like `images`. The `/{tenant}` group takes any path of one segment first, so a file at the root of `public/` is never served.
 - **A job:** return `TenantAware` from its `middleware`, even when it doesn't belong to a space. Without it, its queries on the default connection, which every table of spaces uses, fail. Give it the ID of a row of a space, not the model: Laravel would reload the model before the space is open. For a job of a space, build the `unique_id` or `debounce_id` with `spaces::cache_key`, or the job of one space silently drops or cancels another's.
 - **Other queued work:** middleware doesn't cover the steps of a workflow, the `failed` hook of a job or a workflow, the callbacks of a chain or a batch, or a notification channel of our own. Wrap their queries in `tenancy::queue::as_tenant`.
 - **A command or a scheduled task:** wrap its queries in `space.run(async { .. })` or `tenancy::central(async { .. })`.

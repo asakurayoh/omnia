@@ -25,6 +25,7 @@ The first start compiles everything, which takes a few minutes; `ddev logs -f` s
 
 - [Development environment](docs/development.md): commands, Git worktrees and AI agents
 - [Spaces](docs/spaces.md): how one installation keeps the data of several groups apart
+- [Interface](docs/design.md): build a page, add a text and use the colors
 - [Emails](docs/emails.md): read, preview and add emails
 
 ## Contributing

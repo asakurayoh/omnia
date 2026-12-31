@@ -1,0 +1,98 @@
+# Interface
+
+How to build a page, add a text and use the colors. To see the layout and every component, in English or French, open
+<https://omnia.ddev.site/_dev/interface>, or the same path at the [address of your worktree](development.md#worktrees).
+That page exists only when `APP_ENV` is `local`.
+
+## Build a page
+
+1. Add its route to `src/routes/web.rs`, and its handler in `src/http/handlers/`. A page of a space goes in the group of
+   `/{tenant}`; for any other page, reserve the first segment of its path: see **Spaces** in
+   [AGENTS.md](../AGENTS.md#spaces).
+2. In the handler, set the title of the browser tab with `head::merge(Head::new().title(..))`, which adds “· Omnia”,
+   then render the component with `inertia::render`.
+3. Create the component in `resources/js/pages/`, and give it a layout from `resources/js/layouts/`:
+   - `AppLayout` has the menu and the account. It needs both: `menu`, a list of `MenuSection`, and `account`, an
+     `Account`. Set it as the page's `layout`, so that the menu stays in place from page to page:
+     `resources/js/pages/Dev/Interface.tsx` shows how, with sample links.
+   - `PlainLayout` has only the logo, above the content. Wrap the content in it.
+4. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
+5. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
+
+The menu is at the left from 1024 px, which is `lg:` in Tailwind. Below, two buttons open the menu and the account in a
+panel, and whatever people press is at least 44 px high. The components already follow this rule.
+
+## Use a component
+
+The components are in `resources/js/components/ui/`. They come from [shadcn/ui](https://ui.shadcn.com), rewritten for
+our colors, sizes and languages. Before you add one, check that none there does the job. Then start from shadcn's source,
+keep only what you need, and show it on `/_dev/interface`.
+
+- `Field` ties a control to its label, help and error.
+- `Table` becomes a list of rows below 1024 px.
+- `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
+  computer, under the header below 1024 px.
+- Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
+
+## Add a text
+
+Every text exists in English and in French (Quebec), and the French says "tu". The English text is the key of its
+translation in `lang/fr.json`.
+
+1. Write the English text where it appears:
+
+   | Where | How |
+   | --- | --- |
+   | Page | `t('Go to the home page')`, with `const t = useTranslate()` from `@/i18n` |
+   | Rust code | `lang::get!("Go to the home page")` |
+   | Email view | `{{ __("Go to the home page") }}` |
+   | Email subject | `#[mail(subject = "Omnia can send emails")]` |
+   | Validation | `.message("..")`, `label = ".."`, `field.reject("..")`, `invalid = ".."` and `.invalid("..")` |
+
+2. Add its French translation to `lang/fr.json`.
+
+A value goes in a placeholder: `t('Hello :recipient,', { recipient: name })`. In Rust and in views, a text that depends on
+a number uses `lang::choice!` or `trans_choice`: `lang/fr.json` has its forms under the English plural. Pages have no
+such function yet.
+
+When you use a text of Laravel itself, like the message of a validation rule, add its translation too, and list it in
+`FRAMEWORK_TEXTS` in `tests/translations.rs`.
+
+The checks fail when a translation is missing, empty, unused or without its placeholders. They can't see Laravel's own
+texts, nor a text written without these functions, so never write one directly in a page.
+
+The server chooses the language, from `APP_LOCALE` in `.env`.
+
+## Use the colors
+
+`resources/css/app.css` gives each role its color. Use the role, like `bg-card` or `text-muted-foreground`, never the
+color itself, so that another palette can be added later. Two places keep their own colors: the icon of the browser tab,
+`public/images/logo.svg`, and the preview of emails, `/_dev/mail`.
+
+| Role | For |
+| --- | --- |
+| `background`, `foreground` | The page and its text |
+| `card` | Cards, fields and floating menus |
+| `muted-foreground` | Secondary text |
+| `border` | Borders. It is the default color of `border` |
+| `input` | The border of fields, darker so that an empty field is easy to find |
+| `primary`, `primary-foreground` | The main button and its text |
+| `badge`, `badge-foreground` | Badges and their text |
+| `brand` | The accent. On the page, its contrast is too low for text, icons and the focus |
+| `destructive` | Errors, and buttons that remove something |
+| `overlay` | What dims the page behind a dialog or a panel |
+| `ring` | The focus. It changes by itself in the menu |
+| `sidebar`, `sidebar-accent` | The menu and its current link |
+| `sidebar-foreground`, `sidebar-strong`, `sidebar-muted` | The text of the menu: normal, strong, and discreet for titles and counts. The last one is too pale on the current link |
+
+Text needs a contrast of at least 4.5:1, the focus, icons and the border of fields 3:1. The interface has a light appearance only: don't use
+`dark:`.
+
+## Use the logo
+
+The logo is the O of "Omnia", with a shadow inside. In a page, use `Wordmark`: it takes the color of the text, and screen
+readers read "Omnia". The icon of the browser tab is a simpler version, without the shadow, which is lost at that size:
+light on a dark square, so that it shows on any browser.
+
+The name is always "Omnia", so write it as is. `src/config/app.rs` gives it to Laravel, for the tab titles and the emails:
+`APP_NAME` changes nothing.

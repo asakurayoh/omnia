@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { PlainLayout } from '@/layouts/plain-layout';
 
 interface Props {
     space: {
@@ -8,12 +8,8 @@ interface Props {
 
 export default function Show({ space }: Props) {
     return (
-        <>
-            <Head title={space.name} />
-
-            <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <h1 className="text-lg font-medium">{space.name}</h1>
-            </main>
-        </>
+        <PlainLayout>
+            <h1 className="text-2xl font-semibold">{space.name}</h1>
+        </PlainLayout>
     );
 }

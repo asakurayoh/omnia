@@ -1,21 +1,37 @@
+import { Head, Link } from '@inertiajs/react';
+
+import { type Text, useTranslate } from '@/i18n';
+import { PlainLayout } from '@/layouts/plain-layout';
+
 interface Props {
     error: {
         status: number;
-        message: string;
     };
 }
 
+const messages: Partial<Record<number, Text>> = {
+    403: "You don't have access to this page.",
+    404: "This page doesn't exist.",
+    419: 'This page has expired. Reload it and try again.',
+    429: 'Too many requests. Wait a moment and try again.',
+    503: 'Omnia is under maintenance. Come back soon.',
+};
+
 export default function Error({ error }: Props) {
+    const t = useTranslate();
+    const message = t(messages[error.status] ?? 'Something went wrong.');
+
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
+        <PlainLayout>
+            <Head title={`${message} · Omnia`} />
+
+            <div>
+                <p className="text-sm font-semibold text-muted-foreground">{error.status}</p>
+                <h1 className="text-2xl font-semibold">{message}</h1>
             </div>
-        </>
+            <Link href="/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                {t('Go to the home page')}
+            </Link>
+        </PlainLayout>
     );
 }
