@@ -170,3 +170,25 @@ async fn the_code_is_never_stored_in_clear(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_sign_in_page_leads_back_to_a_code_that_still_works(app: Application) -> laravel::Result<()> {
+    install(Locale::En).await?;
+    app.get("/login").await.assert_inertia().equals("pending", false);
+
+    let browser = app.post("/login").form([("email", "unknown@example.com")]).await;
+    app.get("/login")
+        .with_cookies_from(&browser)
+        .await
+        .assert_inertia()
+        .equals("pending", true);
+
+    app.travel(10.minutes());
+    app.get("/login")
+        .with_cookies_from(&browser)
+        .await
+        .assert_inertia()
+        .equals("pending", false);
+
+    Ok(())
+}

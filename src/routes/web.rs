@@ -19,7 +19,7 @@ pub fn routes(route: &mut Router) {
         .middleware((in_main_language, RedirectIfAuthenticated))
         .group(|route| {
             route.get(SIGN_IN.en, sign_in::create);
-            route.get(SIGN_IN.fr, async || sign_in::create().await);
+            route.get(SIGN_IN.fr, async |session: Session| sign_in::create(session).await);
             route.post(SIGN_IN.en, sign_in::store);
             route.post(SIGN_IN.fr, async |request: Request| sign_in::store(request).await);
 
@@ -27,10 +27,14 @@ pub fn routes(route: &mut Router) {
             route.get(SIGN_IN_CODE.fr, async |session: Session| {
                 sign_in_code::create(session).await
             });
-            route.post(SIGN_IN_CODE.en, sign_in_code::store);
-            route.post(SIGN_IN_CODE.fr, async |auth: Auth<User>, request: Request| {
-                sign_in_code::store(auth, request).await
-            });
+            route
+                .post(SIGN_IN_CODE.en, sign_in_code::store)
+                .middleware(limit_codes());
+            route
+                .post(SIGN_IN_CODE.fr, async |auth: Auth<User>, request: Request| {
+                    sign_in_code::store(auth, request).await
+                })
+                .middleware(limit_codes());
         });
     route.post(SIGN_OUT.en, sign_out::store);
     route.post(SIGN_OUT.fr, async |auth: Auth<User>| sign_out::store(auth).await);
@@ -44,4 +48,9 @@ pub fn routes(route: &mut Router) {
         });
 
     route.fallback(async || laravel::abort(404));
+}
+
+/// Checking a code is slow on purpose: without a limit, one client could keep the server busy.
+fn limit_codes() -> Throttle {
+    Throttle::per_minute(20).bucket("sign-in-code")
 }

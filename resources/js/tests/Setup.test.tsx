@@ -7,7 +7,10 @@ const page = vi.hoisted(() => ({ props: { locale: 'fr' } }));
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
-    Form: (await import('./form')).formWithErrors({ token: 'Ce jeton ne fonctionne pas.' }),
+    Form: (await import('./form')).formWithErrors({
+        token: 'Ce jeton ne fonctionne pas.',
+        language: 'Choisis une langue.',
+    }),
     usePage: () => page,
 }));
 
@@ -35,4 +38,13 @@ test('an error shows on its field', () => {
     const token = screen.getByLabelText("Jeton d'installation");
     expect(token.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('Ce jeton ne fonctionne pas.')).toBeTruthy();
+});
+
+test('the error of the language belongs to its buttons', () => {
+    render(<Setup />);
+
+    const languages = screen.getByRole('radiogroup', { name: 'Langue du site principal' });
+    expect(languages.getAttribute('aria-invalid')).toBe('true');
+    const error = document.getElementById(languages.getAttribute('aria-describedby')!);
+    expect(error?.textContent).toBe('Choisis une langue.');
 });

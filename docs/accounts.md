@@ -42,6 +42,9 @@ The page gives the same answer whether the address has an account or not, so tha
 
 Signing out ends the session of that browser only.
 
+Behind a reverse proxy, list it in `TRUSTED_PROXIES`, in `.env`. Otherwise everyone seems to come from the address of the
+proxy, and shares the limits of a single IP address.
+
 ## Give or take away the superadmin right
 
 The account must exist. The last superadmin can't lose the right.

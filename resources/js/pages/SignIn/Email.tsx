@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -7,9 +7,14 @@ import { useAddresses } from '@/hooks/use-addresses';
 import { useTranslate } from '@/i18n';
 import { FormLayout } from '@/layouts/form-layout';
 
-export default function Email() {
+interface Props {
+    /** Whether this browser already asked for a code, which still works. */
+    pending: boolean;
+}
+
+export default function Email({ pending }: Props) {
     const t = useTranslate();
-    const { signIn } = useAddresses();
+    const { signIn, signInCode } = useAddresses();
 
     return (
         <FormLayout title={t('Sign in')}>
@@ -29,6 +34,12 @@ export default function Email() {
                     </div>
                 )}
             </Form>
+
+            {pending && (
+                <Link href={signInCode} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                    {t('I already have a code')}
+                </Link>
+            )}
         </FormLayout>
     );
 }

@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use app::actions::sign_in;
 use app::mail::SignInCode;
 use app::models::{SignInRequest, User};
@@ -6,7 +8,7 @@ use app::testing::{create_committing, install, rebuild_database};
 use laravel::mail::{self, MailFake};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use laravel::{hash, task};
+use laravel::{hash, queue, task};
 
 const REFUSED: &str = "This code doesn't work. Check it, or ask for a new one.";
 
@@ -392,6 +394,44 @@ async fn there_is_no_sign_up(app: Application) -> laravel::Result<()> {
     app.get("/register").await.assert_not_found();
     app.post("/login").form([("email", "new@example.com")]).await;
     assert_eq!(User::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn tries_from_one_client_are_limited(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let mail = mail::fake();
+    let (browser, code) = ask(&app, &mail, &ann.email, false).await;
+
+    for _ in 0..20 {
+        enter(&app, &browser, wrong(&code)).await.assert_invalid(&["code"]);
+    }
+
+    enter(&app, &browser, wrong(&code)).await.assert_status(429);
+
+    Ok(())
+}
+
+fn with_slow_hashes() -> Application {
+    app::testing::configure().with_env("BCRYPT_ROUNDS", "10").create()
+}
+
+#[laravel::test(app = with_slow_hashes)]
+async fn a_try_takes_as_long_before_the_code_exists(_app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let _queue = queue::fake();
+    let request = sign_in::request(&ann.email, "192.0.2.1", false).await?.unwrap();
+    // Slow enough to measure: the tests otherwise use the fastest hash...
+    let hashed = hash::make("123456").await?;
+    let started = Instant::now();
+    hash::check("654321", &hashed).await;
+    let one_hash = started.elapsed();
+
+    let started = Instant::now();
+    assert!(sign_in::verify(request.id, "123456").await?.is_none());
+
+    assert!(started.elapsed() >= one_hash / 2, "no hash was computed");
 
     Ok(())
 }

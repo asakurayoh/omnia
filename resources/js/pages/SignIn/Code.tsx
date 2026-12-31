@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -15,15 +16,23 @@ interface Props {
 export default function Code({ email, remember }: Props) {
     const t = useTranslate();
     const { signIn, signInCode } = useAddresses();
+    // How many new codes were sent. As a key, it empties the form and clears the error of the previous code.
+    const [resent, setResent] = useState(0);
 
     return (
         <FormLayout title={t('Check your email')}>
             <div>
                 <p className="font-semibold">{email}</p>
-                <p className="text-muted-foreground">{t('If this address has access, a code was sent.')}</p>
+                <div role="status" className="text-muted-foreground">
+                    <p key={resent}>
+                        {resent > 0
+                            ? t('If this address has access, a new code was sent.')
+                            : t('If this address has access, a code was sent.')}
+                    </p>
+                </div>
             </div>
 
-            <Form action={signInCode} method="post" resetOnError>
+            <Form key={resent} action={signInCode} method="post" resetOnError>
                 {({ errors, processing }) => (
                     <div className="flex flex-col gap-4">
                         <Field
@@ -42,7 +51,7 @@ export default function Code({ email, remember }: Props) {
                 )}
             </Form>
 
-            <Form action={signIn} method="post">
+            <Form action={signIn} method="post" onSuccess={() => setResent((count) => count + 1)}>
                 {({ errors, processing }) => (
                     <div className="flex flex-col gap-1.5">
                         <input type="hidden" name="email" value={email} />

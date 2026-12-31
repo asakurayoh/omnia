@@ -1,5 +1,6 @@
 use laravel::hash::PasswordHash;
 use laravel::model::model;
+use laravel::prelude::*;
 use laravel::str::Ulid;
 use laravel::time::Timestamp;
 
@@ -29,6 +30,17 @@ pub struct SignInRequest {
 }
 
 impl SignInRequest {
+    /// Where the session keeps the ID of the request.
+    pub const SESSION_KEY: &str = "sign_in_request";
+
+    /// The request that this browser made, even if its code no longer works.
+    pub async fn of(session: &Session) -> laravel::Result<Option<Self>> {
+        match session.get::<Ulid>(Self::SESSION_KEY) {
+            Some(id) => Self::find(id).await,
+            None => Ok(None),
+        }
+    }
+
     pub fn is_open(&self) -> bool {
         self.closed_at.is_none() && self.expires_at > laravel::now().timestamp()
     }

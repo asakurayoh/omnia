@@ -28,7 +28,11 @@ export default function Setup() {
                             {(control) => <Input {...control} name="token" autoComplete="off" spellCheck={false} />}
                         </Field>
 
-                        <fieldset>
+                        <fieldset
+                            role="radiogroup"
+                            aria-invalid={errors.language ? true : undefined}
+                            aria-describedby={errors.language ? 'language-error' : undefined}
+                        >
                             <legend className="text-sm font-semibold">{t('Language of the main site')}</legend>
                             <div className="flex gap-6">
                                 {(['fr', 'en'] as const).map((language) => (
@@ -48,7 +52,11 @@ export default function Setup() {
                                     </label>
                                 ))}
                             </div>
-                            {errors.language && <p className="text-sm text-destructive">{errors.language}</p>}
+                            {errors.language && (
+                                <p id="language-error" className="text-sm text-destructive">
+                                    {errors.language}
+                                </p>
+                            )}
                         </fieldset>
 
                         <Field label={t('Your name')} error={errors.name}>

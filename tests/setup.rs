@@ -169,3 +169,21 @@ async fn the_token_is_never_stored_in_clear(_app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_token_that_can_no_longer_be_read_can_be_replaced(app: Application) -> laravel::Result<()> {
+    // As after a change of `APP_KEY`...
+    tenancy::central(async {
+        db::query!("UPDATE installations SET setup_token = 'unreadable'")
+            .update()
+            .await
+    })
+    .await?;
+    app.command("setup:token").await.assert_failed();
+
+    let token = app.command("setup:token --replace").await.output().trim().to_owned();
+
+    app.post("/setup").form(form(&token)).await.assert_redirect_to("/");
+
+    Ok(())
+}

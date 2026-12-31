@@ -19,9 +19,10 @@ That page exists only when `APP_ENV` is `local`.
      same way: `resources/js/pages/Home.tsx` shows how.
    - `PlainLayout` has only the logo, above the content. Wrap the content in it. `FormLayout` adds a title, for a page
      with a single form, like the sign-in.
-4. If the path has words, give it one in each language in `src/support/addresses.rs`, and add its routes next to the
-   others in `src/routes/web.rs`. The page answers in the language of the main site, and the other address redirects to
-   it. In a page, `useAddresses()` gives the right one.
+4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
+   `src/support/addresses.rs`, add them to `ALL` there, then add a route for each to a group of `src/routes/web.rs` that
+   has the `in_main_language` middleware. To link to it from a page, also add it to `for_pages()` and to
+   `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right one.
 5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
 6. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
 

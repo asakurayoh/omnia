@@ -113,12 +113,16 @@ pub async fn verify(request_id: Ulid, code: &str) -> laravel::Result<Option<(Use
                 return Ok(None);
             };
 
-            let allowed = request.is_open() && request.tries < MAX_TRIES;
+            if !request.is_open() || request.tries >= MAX_TRIES {
+                return Ok(None);
+            }
+
             let matches = match &request.code_hash {
                 Some(expected) => hash::check(code, expected).await,
-                None => false,
+                // As slow as a check, so that the time doesn't tell when the job creates the code...
+                None => hash::make(code).await.map(|_| false)?,
             };
-            if !allowed || !matches {
+            if !matches {
                 // Committed, since this isn't an error...
                 update!(request { tries += 1 }).await?;
                 return Ok(None);

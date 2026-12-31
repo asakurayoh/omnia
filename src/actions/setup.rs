@@ -9,11 +9,16 @@ use crate::support::locale::Locale;
 
 /// The token that the setup asks for. Without `replace`, it stays the same until it is used.
 pub async fn token(replace: bool) -> laravel::Result<String> {
+    if replace {
+        // Without reading it: a token encrypted with a previous `APP_KEY` would fail every page...
+        Installation::query().update().setup_token(None::<String>).await?;
+    }
+
     locked(async |mut installation| {
         if installation.is_installed() {
             return Err(laravel::Error::msg("Omnia is already set up"));
         }
-        if !replace && let Some(token) = &installation.setup_token {
+        if let Some(token) = &installation.setup_token {
             return Ok(token.to_string());
         }
 

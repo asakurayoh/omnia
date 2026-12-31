@@ -1,20 +1,21 @@
 use laravel::head::{self, Head};
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::lang;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions;
+use crate::models::SignInRequest;
 use crate::support::addresses::SIGN_IN_CODE;
 
-/// Where the session keeps the ID of the request that its code belongs to.
-pub const REQUEST_KEY: &str = "sign_in_request";
-
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
+pub async fn create(session: Session) -> laravel::Result<Page> {
+    let pending = SignInRequest::of(&session)
+        .await?
+        .is_some_and(|request| request.is_open());
     head::merge(Head::new().title(lang::get!("Sign in")));
 
-    inertia::render("SignIn/Email", ())
+    Ok(inertia::render("SignIn/Email", props! { pending => pending }))
 }
 
 #[laravel::input]
@@ -36,7 +37,7 @@ pub async fn store(request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<SignIn>().await?;
 
     match actions::sign_in::request(&form.email, &request.ip_network(), form.remember).await? {
-        Ok(sign_in) => request.session()?.put(REQUEST_KEY, sign_in.id),
+        Ok(sign_in) => request.session()?.put(SignInRequest::SESSION_KEY, sign_in.id),
         Err(too_soon) => {
             let minutes = too_soon.wait.as_secs().div_ceil(60).max(1);
             invalid!(email => lang::choice!(
