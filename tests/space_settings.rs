@@ -122,7 +122,7 @@ async fn the_first_manager_chooses_the_language_once() -> laravel::Result<()> {
             .assert_inertia()
             .flash(
                 "toast",
-                "Another manager already chose the language. You can change it in the settings.",
+                "The language was already chosen. You can change it in the settings.",
             );
 
         assert_eq!(Space::find_or_fail(family.id).await?.language, Locale::En);

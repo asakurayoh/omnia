@@ -33,8 +33,8 @@ The same answer for a space that exists and one that doesn't keeps anyone from f
 
 ## Reach a space
 
-After signing in, people go to the page that they asked for. Otherwise, the home page of the main site, `/`, depends on
-their spaces:
+After signing in, people go to the page that they asked for, or back to the invitation that they opened. Otherwise,
+the home page of the main site, `/`, depends on their spaces:
 
 | Person | Home page |
 | --- | --- |
@@ -92,8 +92,8 @@ A superadmin who isn't a member never appears in the list.
 ## Choose the language, on the first visit
 
 The superadmin who creates a space chooses its language. Until a manager confirms that choice or changes it, the home
-page of the space asks each manager to. One answer is enough for the space, and saving the settings counts as a confirmation. Members and readers never
-see this step.
+page of the space asks each manager to. One answer is enough for the space, and saving the settings counts
+as a confirmation. Members and readers never see this step.
 
 ## Change the settings
 

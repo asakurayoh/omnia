@@ -40,7 +40,7 @@ pub async fn update(
     if !spaces::confirm_language(&user, &space, form.language).await? {
         inertia::flash(
             "toast",
-            lang::get!("Another manager already chose the language. You can change it in the settings."),
+            lang::get!("The language was already chosen. You can change it in the settings."),
         )?;
     }
 

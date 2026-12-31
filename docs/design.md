@@ -30,8 +30,9 @@ That page exists only when `APP_ENV` is `local`.
    `src/support/addresses.rs`, add them to `MAIN_SITE` there, then add a route for each to a group of `src/routes/web.rs`
    that has the `in_current_language` middleware: pick the one for who can open the page: guests only,
    people who are signed in, superadmins, or anyone, like the pages of the links sent by email. A handler has a single route, so the French one calls it from a closure. A page of a space with fixed words, like
-   `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead. When both languages have the same
-   word, like `/{tenant}/journal`, a single route is enough, and the address stays out of `SPACES`.
+   `/{tenant}/settings`, works the same way, in the language of the space: add it to `SPACES` instead.
+   When both languages have the same word, like `/{tenant}/journal`, a single route is enough, and the address stays out
+   of `SPACES`.
 
    To link to a page of the main site without parameters, also add it to `for_pages()` and to
    `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right address. For an address with parameters, build the link in the handler with `Address::with` and
@@ -62,7 +63,8 @@ keep only what you need, and show it on `/_dev/interface`.
   gives it the `path`, the `current` page and the `last` one, as `src/http/handlers/journal.rs` does.
 - `toast('..')`, from `sonner`, shows a message for a moment, on pages with `AppLayout`: at the bottom right on a
   computer, under the header below 1024 px. On pages with `MainLayout` or `SpaceLayout`, a handler shows one on the next
-  page with `inertia::flash("toast", lang::get!(".."))?`.
+  page with `inertia::flash("toast", lang::get!(".."))?`. A page with another layout renders `<Toaster />` and calls
+  `useFlashToast()` for that, as `resources/js/pages/Spaces/Language.tsx` does.
 - Icons come from [Lucide](https://lucide.dev/icons). A button with only an icon needs an `aria-label`.
 
 ## Add a text
