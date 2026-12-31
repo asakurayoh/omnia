@@ -161,6 +161,13 @@ pub struct Opened {
     pub inviter: String,
 }
 
+impl Opened {
+    /// Whether a page left open is about this invitation, rather than another one opened since.
+    pub fn is(&self, id: &str) -> bool {
+        self.invitation.id.to_string() == id
+    }
+}
+
 /// The invitation whose token has this hash.
 pub async fn find(hash: &str) -> laravel::Result<Option<Opened>> {
     let found = Invitation::query()

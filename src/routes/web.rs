@@ -8,14 +8,15 @@ use crate::http::handlers::admin::installation::InstallationForm;
 use crate::http::handlers::admin::spaces::SpaceForm;
 use crate::http::handlers::email_links::{FollowLink, Link};
 use crate::http::handlers::{
-    admin, email_changes, email_confirmations, email_restorations, home, other_sessions, profile, setup, sign_in,
-    sign_in_code, sign_out, spaces,
+    admin, email_changes, email_confirmations, email_restorations, home, invitation, invitation_session,
+    other_sessions, profile, setup, sign_in, sign_in_code, sign_out, spaces,
 };
 use crate::http::middleware::{enter_space, in_current_language, only_superadmins};
 use crate::models::{Space, User};
 use crate::support::addresses::{
     self, ADMIN_INSTALLATION, ADMIN_NEW_SPACE, ADMIN_SPACE, ADMIN_SPACE_CLOSURE, ADMIN_SPACES, Address, CONFIRM_EMAIL,
-    OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT, UNDO_EMAIL,
+    INVITATION, INVITATION_SESSION, OTHER_SESSIONS, PROFILE, PROFILE_EMAIL, SIGN_IN, SIGN_IN_CODE, SIGN_OUT,
+    UNDO_EMAIL,
 };
 
 pub fn routes(route: &mut Router) {
@@ -108,6 +109,11 @@ pub fn routes(route: &mut Router) {
                 },
             );
         });
+
+    route.get(INVITATION, invitation::show);
+    route.post(INVITATION, invitation::store);
+    route.post(INVITATION_SESSION, invitation_session::store);
+    route.delete(INVITATION_SESSION, invitation_session::destroy);
 
     route
         .middleware((

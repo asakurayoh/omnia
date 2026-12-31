@@ -8,9 +8,9 @@ use laravel::str::Ulid;
 use laravel::validation::invalid;
 
 use crate::actions;
-use crate::http::handlers::home;
+use crate::http::handlers::{home, invitation};
 use crate::models::{SignInRequest, User};
-use crate::support::addresses::SIGN_IN;
+use crate::support::addresses::{INVITATION, SIGN_IN};
 
 pub async fn create(session: Session) -> laravel::Result<Response> {
     // An expired or used request keeps the page, which then says that the code doesn't work...
@@ -47,6 +47,11 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redire
     };
     session.forget(SignInRequest::SESSION_KEY);
     auth.login(&user).remember(remember).await?;
+
+    // Someone who had to sign in before accepting an invitation...
+    if invitation::opened(session).await?.is_some() {
+        return Ok(Redirect::to(INVITATION));
+    }
 
     Ok(Redirect::intended(home::show, ()))
 }

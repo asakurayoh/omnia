@@ -15,6 +15,7 @@ pub struct Address {
 
 /// The page of the links that invite someone to a space. Both languages have the same word.
 pub const INVITATION: &str = "/invitation";
+pub const INVITATION_SESSION: &str = "/invitation/session";
 
 pub const SIGN_IN: Address = Address {
     en: "/login",

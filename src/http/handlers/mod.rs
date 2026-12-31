@@ -5,6 +5,8 @@ pub mod email_confirmations;
 pub mod email_links;
 pub mod email_restorations;
 pub mod home;
+pub mod invitation;
+pub mod invitation_session;
 pub mod other_sessions;
 pub mod profile;
 pub mod robots;
