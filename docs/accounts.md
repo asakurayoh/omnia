@@ -37,6 +37,7 @@ The page gives the same answer whether the address has an account or not, so tha
 | Tries for a code | 5 |
 | Codes for an address | 1 a minute, 5 an hour. A new one cancels the previous one |
 | Codes for an IP address | 20 an hour |
+| Codes entered from an IP address | 20 a minute |
 | Session with "Stay signed in" | 30 days from the sign-in |
 | Session without it | Until the browser closes, or 2 hours without activity |
 

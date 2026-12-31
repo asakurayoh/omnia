@@ -21,7 +21,8 @@ That page exists only when `APP_ENV` is `local`.
      with a single form, like the sign-in.
 4. A page of the main site has an address in each language, and the other language's redirects to it. Declare both in
    `src/support/addresses.rs`, add them to `ALL` there, then add a route for each to a group of `src/routes/web.rs` that
-   has the `in_main_language` middleware. To link to it from a page, also add it to `for_pages()` and to
+   has the `in_main_language` middleware. The existing group is for guests only: a page for people who are signed in needs
+   its own. To link to it from a page, also add it to `for_pages()` and to
    `resources/js/hooks/use-addresses.ts`: `useAddresses()` then gives the right one.
 5. In `AppLayout`, start with a `PageHeader`: the title, with an optional line above it, a count and the main action.
 6. Check the page at 360, 768, 1024 and 1440 px, then with the keyboard alone.
