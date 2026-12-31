@@ -1,3 +1,4 @@
+use app::actions::sign_in::new_code;
 use app::jobs::SendSignInCode;
 use app::mail::SignInCode;
 use app::models::{SignInRequest, User};
@@ -23,7 +24,6 @@ async fn a_known_address_gets_a_code_by_email(app: Application) -> laravel::Resu
         sent.has_to(&ann.email)
             && sent.subject() == "Ton code de connexion à Omnia"
             && code.len() == 6
-            && code.chars().all(|digit| digit.is_ascii_digit())
             && sent.html().is_some_and(|html| html.contains(code))
             && sent.text().is_some_and(|text| text.contains(code))
     });
@@ -191,4 +191,15 @@ async fn the_sign_in_page_leads_back_to_a_code_that_still_works(app: Application
         .equals("pending", false);
 
     Ok(())
+}
+
+#[test]
+fn codes_mix_letters_and_digits_that_look_different() {
+    let codes: Vec<String> = (0..200).map(|_| new_code()).collect();
+    let characters: String = codes.concat();
+
+    assert!(codes.iter().all(|code| code.len() == 6));
+    assert!(characters.contains(|character: char| character.is_ascii_uppercase()));
+    assert!(characters.contains(|character: char| character.is_ascii_digit()));
+    assert!(!characters.contains(|character: char| character.is_ascii_lowercase() || "AEIOUYL01".contains(character)));
 }

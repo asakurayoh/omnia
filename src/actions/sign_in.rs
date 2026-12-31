@@ -21,6 +21,8 @@ pub struct TooSoon {
 /// How many requests are allowed within a duration, in seconds.
 type Limit = (usize, u64);
 
+/// Without the characters that look alike, nor the vowels, which could spell a word.
+const CODE_CHARACTERS: &str = "BCDFGHJKMNPQRSTVWXZ23456789";
 /// How long a code works.
 const VALIDITY: Duration = Duration::from_secs(10 * 60);
 const MAX_TRIES: i16 = 5;
@@ -169,12 +171,12 @@ pub async fn rescue(email: &str) -> laravel::Result<String> {
     Ok(code)
 }
 
-/// Six digits, each as likely as the others: `str::random` draws from the system's secure generator.
+/// Six letters and digits, each as likely as the others: `str::random` draws from the system's secure generator.
 pub fn new_code() -> String {
     iter::repeat_with(|| str::random(64))
         .flat_map(String::into_bytes)
         .map(char::from)
-        .filter(char::is_ascii_digit)
+        .filter(|character| CODE_CHARACTERS.contains(*character))
         .take(6)
         .collect()
 }

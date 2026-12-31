@@ -37,11 +37,19 @@ export default function Code({ email, remember }: Props) {
                     <div className="flex flex-col gap-4">
                         <Field
                             label={t('Code')}
-                            help={t('The 6 digits of the email. They work for 10 minutes.')}
+                            help={t('The 6 letters and digits of the email. They work for 10 minutes.')}
                             error={errors.code}
                         >
                             {(control) => (
-                                <Input {...control} name="code" inputMode="numeric" autoComplete="one-time-code" />
+                                <Input
+                                    {...control}
+                                    name="code"
+                                    autoComplete="one-time-code"
+                                    autoCapitalize="characters"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    className="uppercase"
+                                />
                             )}
                         </Field>
                         <Button type="submit" disabled={processing}>

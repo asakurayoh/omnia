@@ -37,10 +37,8 @@ async fn enter(app: &Application, browser: &TestResponse, code: &str) -> TestRes
         .await
 }
 
-/// A code that isn't the right one.
-fn wrong(code: &str) -> &'static str {
-    if code == "000000" { "111111" } else { "000000" }
-}
+/// Never the right code: the codes have no zero.
+const WRONG: &str = "000000";
 
 #[laravel::test]
 async fn the_code_signs_in(app: Application) -> laravel::Result<()> {
@@ -66,14 +64,18 @@ async fn the_code_signs_in(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn a_code_pasted_with_spaces_works(app: Application) -> laravel::Result<()> {
+async fn a_code_typed_in_lowercase_with_spaces_works(app: Application) -> laravel::Result<()> {
     let ann = install(Locale::En).await?;
     let mail = mail::fake();
     let (browser, code) = ask(&app, &mail, &ann.email, false).await;
 
-    enter(&app, &browser, &format!(" {} {}\n", &code[..3], &code[3..]))
-        .await
-        .assert_authenticated_as(&ann);
+    enter(
+        &app,
+        &browser,
+        &format!(" {} {}\n", &code[..3], &code[3..]).to_lowercase(),
+    )
+    .await
+    .assert_authenticated_as(&ann);
 
     Ok(())
 }
@@ -82,9 +84,9 @@ async fn a_code_pasted_with_spaces_works(app: Application) -> laravel::Result<()
 async fn a_wrong_code_is_refused(app: Application) -> laravel::Result<()> {
     let ann = install(Locale::En).await?;
     let mail = mail::fake();
-    let (browser, code) = ask(&app, &mail, &ann.email, false).await;
+    let (browser, _) = ask(&app, &mail, &ann.email, false).await;
 
-    enter(&app, &browser, wrong(&code))
+    enter(&app, &browser, WRONG)
         .await
         .assert_invalid_messages(&[("code", REFUSED)])
         .assert_session_missing("_old_input.code")
@@ -165,7 +167,7 @@ async fn the_right_code_is_refused_after_five_tries(app: Application) -> laravel
     let (browser, code) = ask(&app, &mail, &ann.email, false).await;
 
     for _ in 0..5 {
-        enter(&app, &browser, wrong(&code)).await.assert_invalid(&["code"]);
+        enter(&app, &browser, WRONG).await.assert_invalid(&["code"]);
     }
 
     enter(&app, &browser, &code)
@@ -183,7 +185,7 @@ async fn the_right_code_works_on_the_fifth_try(app: Application) -> laravel::Res
     let (browser, code) = ask(&app, &mail, &ann.email, false).await;
 
     for _ in 0..4 {
-        enter(&app, &browser, wrong(&code)).await.assert_invalid(&["code"]);
+        enter(&app, &browser, WRONG).await.assert_invalid(&["code"]);
     }
 
     enter(&app, &browser, &code).await.assert_authenticated_as(&ann);
@@ -222,9 +224,9 @@ async fn an_address_without_an_account_never_signs_in(app: Application) -> larav
         .assert_invalid_messages(&[("code", REFUSED)]);
 
     // Even with the code that nobody received...
-    let known = hash::make("654321").await?;
+    let known = hash::make("K7MXR4").await?;
     SignInRequest::query().update().code_hash(known).await?;
-    enter(&app, &browser, "654321")
+    enter(&app, &browser, "K7MXR4")
         .await
         .assert_invalid_messages(&[("code", REFUSED)])
         .assert_guest();
@@ -402,13 +404,13 @@ async fn there_is_no_sign_up(app: Application) -> laravel::Result<()> {
 async fn tries_from_one_client_are_limited(app: Application) -> laravel::Result<()> {
     let ann = install(Locale::En).await?;
     let mail = mail::fake();
-    let (browser, code) = ask(&app, &mail, &ann.email, false).await;
+    let (browser, _) = ask(&app, &mail, &ann.email, false).await;
 
     for _ in 0..20 {
-        enter(&app, &browser, wrong(&code)).await.assert_invalid(&["code"]);
+        enter(&app, &browser, WRONG).await.assert_invalid(&["code"]);
     }
 
-    enter(&app, &browser, wrong(&code)).await.assert_status(429);
+    enter(&app, &browser, WRONG).await.assert_status(429);
 
     Ok(())
 }

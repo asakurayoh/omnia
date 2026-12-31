@@ -24,7 +24,8 @@ test('the page asks for the code, which phones can fill in', () => {
 
     const code = screen.getByLabelText<HTMLInputElement>('Code');
     expect(code.name).toBe('code');
-    expect(code.inputMode).toBe('numeric');
+    expect(code.inputMode).not.toBe('numeric');
+    expect(code.getAttribute('autocapitalize')).toBe('characters');
     expect(code.autocomplete).toBe('one-time-code');
     expect(code.form?.getAttribute('action')).toBe('/connexion/code');
     expect(code.getAttribute('aria-invalid')).toBe('true');

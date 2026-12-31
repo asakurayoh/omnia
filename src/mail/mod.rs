@@ -10,6 +10,6 @@ pub use test_email::TestEmail;
 pub fn previews() -> Vec<Preview> {
     vec![
         Preview::new(|| Ok(TestEmail::new("ann@example.com"))),
-        Preview::new(|| Ok(SignInCode::new("123456"))),
+        Preview::new(|| Ok(SignInCode::new("K7MXR4"))),
     ]
 }

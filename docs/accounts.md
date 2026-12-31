@@ -27,7 +27,7 @@ make a new one with `ddev laravel setup:token --replace`: the previous one stops
 ## Sign in
 
 1. Open the site and enter your email. In development, the code arrives in Mailpit: `ddev mailpit`.
-2. Enter the 6 digits in the same browser.
+2. Enter the 6 letters and digits in the same browser. Capitals and spaces don't matter.
 
 The page gives the same answer whether the address has an account or not, so that nobody can find out who has one.
 

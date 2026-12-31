@@ -40,7 +40,7 @@ pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Redire
         return Ok(Redirect::to(SIGN_IN.path()));
     };
     let form = request.validate::<EnterCode>().await?;
-    let code: String = form.code.as_str().split_whitespace().collect();
+    let code = form.code.as_str().split_whitespace().collect::<String>().to_uppercase();
 
     let Some((user, remember)) = actions::sign_in::verify(id, &code).await? else {
         invalid!(code => lang::get!("This code doesn't work. Check it, or ask for a new one."));
