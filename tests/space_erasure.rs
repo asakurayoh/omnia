@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use app::actions::memberships::{self, invitations};
+use app::actions::space_deletion;
 use app::jobs::of_space;
 use app::models::{JournalEntry, Role, Space, User};
 use app::spaces;
@@ -11,16 +12,22 @@ use app::testing::{configure_committing, install, rebuild_database};
 use laravel::cache;
 use laravel::config::database::ConnectionConfig;
 use laravel::db::{self, AssertSqlSafe};
+use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
 use laravel::queue::{self, IntoMiddleware, Queueable, job};
 use laravel::storage::{self, FakeDisk};
 use laravel::stream::TryStreamExt;
+use laravel::time::Timestamp;
 use tenancy::testing::prelude::*;
 
 /// Every shared table where the test leaves something about a space, besides those that refer to `spaces`.
 const SHARED_TABLES: [&str; 5] = ["cache", "cache_locks", "failed_jobs", "job_batches", "jobs"];
 
 fn app_with(database: &'static str) -> Application {
+    configure(database).create()
+}
+
+fn configure(database: &'static str) -> ApplicationBuilder {
     configure_committing(database)
         .with_envs([("QUEUE_CONNECTION", "database"), ("CACHE_STORE", "database")])
         .with_config(move |config, _| {
@@ -30,7 +37,6 @@ fn app_with(database: &'static str) -> Application {
             let connection = ConnectionConfig::new(format!("{server}/{database}"));
             config.database.add_connection("admin", connection);
         })
-        .create()
 }
 
 /// Put something of the space in every table that belongs to spaces, and everywhere else that a space writes.
@@ -225,6 +231,84 @@ async fn a_failure_stops_neither_the_others_nor_the_next_run() -> laravel::Resul
         app.command("spaces:erase").await.assert_successful();
         assert!(traces(&family).await?.values().all(|rows| *rows == 0));
         assert!(paths(&disks[0], &family).await?.is_empty());
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn a_space_that_cannot_be_opened_does_not_stop_the_erasure() -> laravel::Result<()> {
+    // The application refuses to open a space with a role that sees every row...
+    let admin = std::env::var("DATABASE_ADMIN_URL").expect("DATABASE_ADMIN_URL is set, as in DDEV and CI");
+    let app = configure("test_erasure_unopened")
+        .with_env("DATABASE_URL", admin)
+        .create();
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        for _ in 0..2 {
+            Space::factory().being_deleted().create().await?;
+        }
+        app.travel(30.days());
+
+        app.command("spaces:erase")
+            .await
+            .assert_exit_code(1)
+            .assert_error_output_contains("Spaces that failed: 2.");
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn a_space_restored_at_the_last_moment_is_kept() -> laravel::Result<()> {
+    let app = app_with("test_erasure_restored");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let family = Space::factory().being_deleted().create().await?;
+        app.travel(30.days());
+        // The erasure read the space just before...
+        Space::query().update().erase_at(None::<Timestamp>).await?;
+
+        assert!(!space_deletion::erase(family.clone()).await?);
+        assert!(Space::find(family.id).await?.is_some());
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_emails_about_an_erased_space_are_erased_too() -> laravel::Result<()> {
+    let app = app_with("test_erasure_emails");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let _disks = (storage::fake("local")?, storage::fake("public")?);
+        let ann = install(Locale::En).await?;
+        let family = Space::factory().create().await?;
+        memberships::add(&ann, &family, Role::Manager).await?;
+        invitations::invite(&ann, &family, "lou@example.com", Role::Reader)
+            .await?
+            .unwrap();
+        app.command("queue:work --stop-when-empty --max-jobs=1")
+            .await
+            .assert_successful();
+        space_deletion::delete(&ann, &family, &family.name).await?.unwrap();
+        // The email of the invitation, then the one about the deletion. Laravel encrypts what they say...
+        assert_eq!(traces(&family).await?["jobs"], 2);
+
+        app.travel(30.days());
+        app.command("spaces:erase").await.assert_successful();
+
+        let left = db::connection("admin")?
+            .query("SELECT count(*) FROM jobs")
+            .scalar::<i64>()
+            .await?;
+        assert_eq!(left, Some(0));
 
         Ok(())
     })

@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use laravel::config::filesystems::DiskConfig;
-use laravel::{db, storage};
+use laravel::{context, db, storage};
+
+use crate::models::Space;
 
 /// The path of one of the current space's files, on any disk.
 ///
@@ -23,6 +25,14 @@ pub fn file_path(path: &str) -> String {
 pub fn cache_key(key: &str) -> String {
     require_space();
     tenancy::cache::key(key)
+}
+
+/// Name the space in every job queued from now on in this request or job, so that its erasure finds them.
+///
+/// Call it before you queue an email or a job about a space from outside it. Laravel encrypts what an email says, and a
+/// job of a space already names it.
+pub fn name_in_jobs(space: &Space) {
+    context::add("space", space.id.to_string());
 }
 
 /// Delete the current space's files, on every disk.

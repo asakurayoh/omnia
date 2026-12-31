@@ -23,7 +23,8 @@ pub async fn delete(by: &User, space: &Space, name: &str) -> laravel::Result<Res
     let deleted = db::connection("postgres")?
         .transaction(async |_| {
             let mut space = Space::query().lock_for_update().find_or_fail(space.id).await?;
-            if name != space.name.trim() {
+            // The page shows a single space where the name has several...
+            if !name.split_whitespace().eq(space.name.split_whitespace()) {
                 return Ok(Err(WrongName));
             }
             // Done twice, or by two people at once, it keeps its date...
@@ -31,6 +32,7 @@ pub async fn delete(by: &User, space: &Space, name: &str) -> laravel::Result<Res
                 return Ok(Ok(false));
             }
 
+            spaces::name_in_jobs(&space);
             let erase_at = laravel::now().timestamp() + Space::TIME_TO_RESTORE;
             update!(space { erase_at: erase_at }).await?;
             let date = dates::long(erase_at, space.language);
@@ -68,6 +70,7 @@ pub async fn restore(by: &User, space: &Space) -> laravel::Result<bool> {
                 return Ok(Some(false));
             }
 
+            spaces::name_in_jobs(&space);
             update!(space { erase_at: None }).await?;
             let url = site_url(&format!("/{}", space.address));
             let is_closed = space.state == SpaceState::Closed;
@@ -111,10 +114,11 @@ pub async fn erase_due() -> laravel::Result<Erasure> {
     for space in due {
         let id = space.id;
         match erase(space).await {
-            Ok(()) => {
+            Ok(true) => {
                 tracing::info!(space = %id, "erased a space");
                 erasure.erased += 1;
             }
+            Ok(false) => {}
             Err(error) => {
                 laravel::report(error.context(format!("the space {id} couldn't be erased")));
                 erasure.failed += 1;
@@ -126,26 +130,36 @@ pub async fn erase_due() -> laravel::Result<Erasure> {
 }
 
 /// Erase everything that the space has. The space itself goes last, so that an erasure that stops halfway starts again.
-pub async fn erase(space: Space) -> laravel::Result<()> {
-    if !space.is_being_deleted() || space.can_be_restored() {
-        return Err(laravel::Error::msg("this space can still be restored"));
-    }
+///
+/// Return `false`, and keep the space, when it is no longer due: someone just restored it.
+pub async fn erase(space: Space) -> laravel::Result<bool> {
+    // Read again, once any restoration under way is done. No other can start: its date has passed...
+    let found = db::connection("postgres")?
+        .transaction(async |_| Space::query().lock_for_update().find(space.id).await)
+        .await?;
+    let Some(space) = found.filter(|space| space.is_being_deleted() && !space.can_be_restored()) else {
+        return Ok(false);
+    };
 
+    // `run` would panic if the space can't be opened, and stop the erasure of the others...
     space
-        .run(async {
+        .try_run(async {
             spaces::delete_files().await?;
             spaces::clear_cache().await
         })
-        .await?;
+        .await??;
     forget_jobs(&space).await?;
     // With shared tables, this deletes the rows of the space from each of them...
     space.drop_database().await?;
 
     // Its memberships go with it...
-    space.delete().await
+    space.delete().await?;
+
+    Ok(true)
 }
 
-/// Delete the queued and failed jobs of the space. What they hold names it by its ID, which nothing else has.
+/// Delete the queued and failed jobs of the space. They name it by its ID, even the encrypted emails: see
+/// `spaces::name_in_jobs`.
 async fn forget_jobs(space: &Space) -> laravel::Result<()> {
     let id = space.id.to_string();
 

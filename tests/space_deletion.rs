@@ -89,6 +89,20 @@ async fn a_space_without_managers_is_deleted_without_an_email(app: Application) 
 }
 
 #[laravel::test]
+async fn a_name_is_typed_as_the_page_shows_it(app: Application) -> laravel::Result<()> {
+    let ann = install(Locale::En).await?;
+    let club = create!(Space::factory() { name: "Club  Roy" }).await?;
+
+    app.post(deletion(&club))
+        .acting_as(&ann)
+        .form([("name", "Club Roy")])
+        .await
+        .assert_redirect_to("/admin/spaces");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_space_being_deleted_looks_unknown_to_everyone(app: Application) -> laravel::Result<()> {
     let ann = install(Locale::En).await?;
     let family = create!(Space::factory().being_deleted() { address: "famille" }).await?;

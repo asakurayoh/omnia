@@ -2,7 +2,7 @@
 
 use laravel::config::database::Source;
 use laravel::db;
-use laravel::model::{create, update};
+use laravel::model::create;
 use laravel::storage;
 use laravel::stream::TryStreamExt;
 
@@ -83,13 +83,14 @@ pub async fn use_demo_data() -> laravel::Result<()> {
 }
 
 /// Erase a space being deleted, without waiting for its date.
-pub async fn erase_now(mut space: Space) -> laravel::Result<()> {
-    update!(space {
-        erase_at: laravel::now()
-    })
-    .await?;
+pub async fn erase_now(space: Space) -> laravel::Result<()> {
+    Space::query()
+        .filter(Space::id.eq(space.id) & Space::erase_at.is_not_null())
+        .update()
+        .erase_at(laravel::now())
+        .await?;
 
-    space_deletion::erase(space).await
+    space_deletion::erase(space).await.map(drop)
 }
 
 async fn delete_files(disk: &str) -> laravel::Result<()> {

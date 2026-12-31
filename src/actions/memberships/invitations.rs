@@ -16,6 +16,7 @@ use crate::actions::{journal, sessions};
 use crate::jobs::SendInvitation;
 use crate::mail::{FirstManagerInvitation, FromSite, SpaceInvitation};
 use crate::models::{EmailChange, Installation, Invitation, Membership, Role, Space, SpaceState, User};
+use crate::spaces;
 use crate::support::addresses::{INVITATION, site_url};
 use crate::support::limits::{Limit, TooSoon, wait};
 use crate::support::tokens;
@@ -157,6 +158,8 @@ pub async fn prepare_first_manager(by: &User, space: &Space, email: &str) -> lar
 pub async fn announce(by: &User, space: &Space, invitation: &Invitation, action: &str) -> laravel::Result<()> {
     journal::record(space, by, action, details(invitation)).await;
 
+    // The email that this job queues then names the space too...
+    spaces::name_in_jobs(space);
     SendInvitation {
         invitation_id: invitation.id,
     }

@@ -2,8 +2,10 @@
 
 One installation serves several spaces, such as a family or a club, each at its own address: `/famille`, `/club`.
 
-This page explains who can open a space, how people join and leave it, how superadmins manage the spaces, how their
-data stays apart, and how to run the database commands. The rules to follow when you write code are in [AGENTS.md](../AGENTS.md#spaces).
+This page explains who can open a space, how people join and leave it, how superadmins manage and delete the spaces, how
+their data stays apart, and how to run the database commands. A server needs a scheduler to
+[erase the deleted spaces](#run-the-erasure). The rules to follow when you write code are in
+[AGENTS.md](../AGENTS.md#spaces).
 
 ## Who can open a space
 
@@ -94,7 +96,7 @@ To delete a space, open it in **Administration** and type its name. It disappear
 
 | | During the 30 days | After |
 | --- | --- | --- |
-| Its pages | A 404 for everyone | A 404 for everyone |
+| Its pages | Like an address without a space: the sign-in page for a guest, a 404 for anyone else | The same |
 | Its address | Still taken | Free |
 | In **Administration** | "Being deleted", with the date of the erasure. It can only be restored | Gone |
 | Its data and its members | Kept | Erased. The accounts remain |
@@ -102,8 +104,8 @@ To delete a space, open it in **Administration** and type its name. It disappear
 | Its queued jobs | Dropped when their turn comes, even if the space is restored later | Erased |
 
 Its managers get an email when it is deleted, with the date, and another if it is restored. Restoring gives the space
-back as it was, open or closed. Once the date has passed, it is too late, even if the erasure hasn't run yet. Dates are
-in UTC.
+back as it was, open or closed. It can be restored for 30 days to the minute, and the first daily run after that erases it,
+so up to a day later. The date shown is in UTC.
 
 ### Run the erasure
 
@@ -120,8 +122,8 @@ without waiting, or run `ddev laravel spaces:erase` for those whose date has pas
 If a space can't be erased, the others still are, the error is in the logs, and the command exits with 1. The next run
 starts that space again. An interrupted run is harmless too, because the space itself is erased last.
 
-The erasure covers the files on every disk, the rows of every table, the queued and failed jobs, and the `database`
-cache. In another cache store, like Redis, the values stay until they expire. An S3 disk without a bucket is skipped.
+The erasure covers the files on every disk, the rows of every table, the queued and failed jobs, emails included, and
+the `database` cache. In another cache store, like Redis, the values stay until they expire. An S3 disk without a bucket is skipped.
 
 ## How the data stays apart
 
