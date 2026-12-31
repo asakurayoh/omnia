@@ -314,15 +314,11 @@ async fn otherwise_the_session_ends_after_two_hours_or_with_the_browser(app: App
     let (browser, code) = ask(&app, &mail, &ann.email, false).await;
     let signed_in = enter(&app, &browser, &code).await;
     signed_in.assert_cookie_missing("remember_web");
+    let name = format!("{}=", app.config().session.cookie);
     let cookies: Vec<_> = signed_in.headers().get_all("set-cookie").iter().collect();
     let session = cookies
         .iter()
-        .find_map(|cookie| {
-            cookie
-                .to_str()
-                .ok()
-                .filter(|cookie| cookie.starts_with("omnia_session="))
-        })
+        .find_map(|cookie| cookie.to_str().ok().filter(|cookie| cookie.starts_with(&name)))
         .expect("a session cookie");
     assert!(
         !session.to_lowercase().contains("max-age") && !session.to_lowercase().contains("expires"),
