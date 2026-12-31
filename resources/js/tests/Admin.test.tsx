@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
@@ -28,7 +28,10 @@ const page = vi.hoisted(() => ({
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<object>()),
     Head: ({ title }: { title: string }) => <title>{title}</title>,
-    Form: (await import('./form')).formWithErrors({ address: 'Another space has this address.' }),
+    Form: (await import('./form')).formWithErrors({
+        address: 'Another space has this address.',
+        name: "This isn't the name of the space.",
+    }),
     Link: (props: ComponentProps<'a'>) => <a {...props} />,
     usePage: () => page,
 }));
@@ -39,7 +42,9 @@ const space = {
     address: 'famille',
     language: 'fr' as const,
     state: 'open' as const,
-    links: { edit: '/admin/spaces/1', closure: '/admin/spaces/1/closure' },
+    eraseOn: null,
+    canRestore: false,
+    links: { edit: '/admin/spaces/1', closure: '/admin/spaces/1/closure', deletion: '/admin/spaces/1/deletion' },
 };
 
 beforeEach(() => {
@@ -112,6 +117,39 @@ test('a closed space can be reopened', () => {
 
     expect(screen.getByRole('button', { name: 'Reopen the space' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Close the space' })).toBeNull();
+});
+
+test('the list shows when a space being deleted will be erased, rather than its state', () => {
+    render(<Index spaces={[{ ...space, eraseOn: 'January 30, 2027' }]} />);
+
+    expect(screen.getAllByRole('cell').at(-1)?.textContent).toBe(
+        'Being deletedIts data will be erased on January 30, 2027',
+    );
+});
+
+test('deleting a space asks for its name', async () => {
+    render(<Edit space={space} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete the space' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete this space?' });
+    expect(dialog.querySelector('form')?.getAttribute('action')).toBe('/admin/spaces/1/deletion');
+    const name = within(dialog).getByLabelText<HTMLInputElement>('To confirm, type the name of the space: Famille');
+    expect(name.name).toBe('name');
+    expect(within(dialog).getByText("This isn't the name of the space.")).toBeTruthy();
+});
+
+test('a space being deleted can only be restored, until its date', () => {
+    const deleted = { ...space, eraseOn: 'January 30, 2027', canRestore: true };
+    const { rerender } = render(<Edit space={deleted} />);
+
+    expect(screen.getByText(/will be erased on January 30, 2027/)).toBeTruthy();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Restore the space']);
+    const form = screen.getByRole('button', { name: 'Restore the space' }).closest('form');
+    expect(form?.getAttribute('action')).toBe('/admin/spaces/1/deletion');
+
+    rerender(<Edit space={{ ...deleted, canRestore: false }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(/too late to restore/)).toBeTruthy();
 });
 
 test('the settings show the name and the language of the main site', () => {

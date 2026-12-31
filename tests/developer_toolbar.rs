@@ -102,7 +102,13 @@ async fn the_status_tells_the_user_the_space_and_the_role() -> laravel::Result<(
         assert_eq!(status["users"].as_array().unwrap().len(), 2);
         assert_eq!(
             status["spaces"],
-            json!([{ "name": "Famille", "address": "famille", "state": "open" }])
+            json!([{
+                "id": family.id,
+                "name": "Famille",
+                "address": "famille",
+                "state": "open",
+                "beingDeleted": false,
+            }])
         );
 
         let status: Value = app.get("/_dev/toolbar?path=/login").await.assert_ok().json();
@@ -258,6 +264,32 @@ async fn the_reset_leads_back_to_the_setup() -> laravel::Result<()> {
         assert_eq!(Space::query().count().await?, 0);
         app.get("/").await.assert_redirect_to("/setup");
         app.command("setup:token").await.assert_successful();
+
+        Ok(())
+    })
+    .await
+}
+
+#[laravel::test]
+async fn the_30_days_of_a_space_being_deleted_can_pass() -> laravel::Result<()> {
+    let app = local("test_toolbar_erasure");
+
+    app.scope(async || {
+        rebuild_database(&app).await;
+        let _disks = (storage::fake("local")?, storage::fake("public")?);
+        install(Locale::En).await?;
+        let family = Space::factory().create().await?;
+        let club = Space::factory().being_deleted().create().await?;
+        let erase = async |space: &Space| {
+            app.post("/_dev/space-erasure")
+                .json(json!({ "space_id": space.id }))
+                .await
+        };
+
+        erase(&family).await.assert_not_found();
+        erase(&club).await.assert_status(204);
+
+        assert_eq!(Space::query().pluck(Space::id).await?, [family.id]);
 
         Ok(())
     })

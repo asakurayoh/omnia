@@ -41,7 +41,13 @@ pub async fn show(Query(page): Query<Page>, request: Request) -> laravel::Result
             .collect::<Vec<_>>(),
         "spaces": spaces
             .iter()
-            .map(|space| json!({ "name": space.name, "address": space.address, "state": space.state }))
+            .map(|space| json!({
+                "id": space.id,
+                "name": space.name,
+                "address": space.address,
+                "state": space.state,
+                "beingDeleted": space.is_being_deleted(),
+            }))
             .collect::<Vec<_>>(),
     })))
 }

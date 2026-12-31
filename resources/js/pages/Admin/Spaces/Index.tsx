@@ -17,6 +17,8 @@ interface Props {
         address: string;
         language: Locale;
         state: 'open' | 'closed';
+        /** The day its data will be erased, when it is being deleted. */
+        eraseOn: string | null;
         links: { edit: string };
     }[];
 }
@@ -56,7 +58,7 @@ export default function Index({ spaces }: Props) {
             <Table
                 label={t('Spaces')}
                 columns={[t('Name'), t('Address'), t('Language'), t('Status')]}
-                rows={spaces.map(({ id, name, address, language, state, links }) => ({
+                rows={spaces.map(({ id, name, address, language, state, eraseOn, links }) => ({
                     key: id,
                     cells: [
                         <Link
@@ -67,7 +69,16 @@ export default function Index({ spaces }: Props) {
                         </Link>,
                         `/${address}`,
                         languages[language],
-                        <Badge>{states[state]}</Badge>,
+                        eraseOn ? (
+                            <div className="flex flex-col items-end gap-1 lg:items-start">
+                                <Badge>{t('Being deleted')}</Badge>
+                                <span className="text-right text-muted-foreground lg:text-left">
+                                    {t('Its data will be erased on :date', { date: eraseOn })}
+                                </span>
+                            </div>
+                        ) : (
+                            <Badge>{states[state]}</Badge>
+                        ),
                     ],
                 }))}
             />

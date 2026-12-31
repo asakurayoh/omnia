@@ -7,7 +7,7 @@ export interface Status {
     /** Missing when it isn't on this computer: it can't be erased then. */
     database: string | null;
     users: { id: number; name: string; email: string }[];
-    spaces: { name: string; address: string; state: 'open' | 'closed' }[];
+    spaces: { id: string; name: string; address: string; state: 'open' | 'closed'; beingDeleted: boolean }[];
 }
 
 export const levels = ['trace', 'debug', 'info', 'warning', 'error'] as const;
@@ -72,5 +72,7 @@ export async function setupToken(replace: boolean): Promise<string> {
 }
 
 export const signInAs = (id: number) => send('POST', 'session', { user_id: id });
+/** Make the 30 days of a space being deleted pass: its data is erased. */
+export const eraseSpace = (id: string) => send('POST', 'space-erasure', { space_id: id });
 export const loadDemoData = () => send('POST', 'demo-data');
 export const reset = () => send('DELETE', 'database');

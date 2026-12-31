@@ -12,7 +12,10 @@ const status = {
     waitsForCode: true,
     database: 'db',
     users: [{ id: 7, name: 'Lou', email: 'lou@example.com' }],
-    spaces: [{ name: 'Club', address: 'club', state: 'closed' }],
+    spaces: [
+        { id: '1', name: 'Club', address: 'club', state: 'closed', beingDeleted: false },
+        { id: '2', name: 'Voisins', address: 'voisins', state: 'open', beingDeleted: true },
+    ],
 };
 const answers: Record<string, unknown> = {
     '/_dev/toolbar?path=%2F': status,
@@ -81,6 +84,18 @@ test('signing in as someone sends their ID', async () => {
 
     await waitFor(() => expect(sent()).toContain('POST /_dev/session'));
     expect(request.mock.lastCall?.[1]?.body).toBe('{"user_id":7}');
+});
+
+test('the 30 days of a space being deleted can pass', async () => {
+    await open();
+    expect(screen.queryByRole('link', { name: /Voisins/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Club/ })).toBeNull();
+
+    await userEvent.click(await button('Make the 30 days pass: Voisins'));
+
+    await waitFor(() => expect(sent()).toContain('POST /_dev/space-erasure'));
+    const call = request.mock.calls.find(([path]) => path === '/_dev/space-erasure');
+    expect(call?.[1]?.body).toBe('{"space_id":"2"}');
 });
 
 test.each([
