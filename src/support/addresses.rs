@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use crate::models::Space;
 use crate::support::locale::Locale;
 
 /// The path of a page in each language, with the same `{parameters}`. The routes answer at both, and
@@ -70,6 +71,27 @@ pub const OTHER_SESSIONS: Address = Address {
     fr: "/profil/sessions",
 };
 
+pub const MEMBERS: Address = Address {
+    en: "/{tenant}/members",
+    fr: "/{tenant}/membres",
+};
+pub const MEMBER: Address = Address {
+    en: "/{tenant}/members/{member}",
+    fr: "/{tenant}/membres/{member}",
+};
+pub const SPACE_INVITATIONS: Address = Address {
+    en: "/{tenant}/members/invitations",
+    fr: "/{tenant}/membres/invitations",
+};
+pub const SPACE_INVITATION: Address = Address {
+    en: "/{tenant}/members/invitations/{invitation}",
+    fr: "/{tenant}/membres/invitations/{invitation}",
+};
+pub const LEAVE_SPACE: Address = Address {
+    en: "/{tenant}/leave",
+    fr: "/{tenant}/quitter",
+};
+
 /// The pages of the main site.
 pub const MAIN_SITE: &[&Address] = &[
     &SIGN_IN,
@@ -88,7 +110,7 @@ pub const MAIN_SITE: &[&Address] = &[
 ];
 
 /// The pages of a space, which start with `/{tenant}`.
-pub const SPACES: &[&Address] = &[];
+pub const SPACES: &[&Address] = &[&MEMBERS, &MEMBER, &SPACE_INVITATIONS, &SPACE_INVITATION, &LEAVE_SPACE];
 
 impl Address {
     /// The path in the language of the request.
@@ -106,6 +128,18 @@ impl Address {
     /// The whole address, for an email.
     pub fn url(&self, language: Locale) -> String {
         site_url(self.path_in(language))
+    }
+
+    /// The path of a page of a space, in the language of the request.
+    pub fn in_space(&self, space: &Space) -> String {
+        self.with(|name| (name == "tenant").then_some(space.address.as_str()))
+    }
+
+    /// The path of a page of a space about one of its records: the other parameter is the ID.
+    pub fn in_space_with(&self, space: &Space, id: impl ToString) -> String {
+        let id = id.to_string();
+
+        self.with(|name| Some(if name == "tenant" { &space.address } else { &id }))
     }
 
     /// The path in the language of the request, with the values of its parameters.

@@ -1,7 +1,7 @@
 use app::actions::memberships;
 use app::models::{JournalEntry, Role, Space, SpaceState, User};
 use app::support::locale::Locale;
-use app::testing::{create_committing, install, journal, rebuild_database};
+use app::testing::{create_committing, install, journal, rebuild_database, routes};
 use laravel::http::Method;
 use laravel::model::create;
 use laravel::task;
@@ -19,21 +19,11 @@ async fn the_administration_does_not_exist_for_others(app: Application) -> larav
     let ann = User::factory().create().await?;
     let space = Space::factory().create().await?;
 
-    let list = app.command("route:list --json").await;
-    let routes: Vec<Value> = serde_json::from_str(list.output())?;
-    let pages: Vec<(Method, String)> = routes
-        .iter()
-        .filter_map(|route| Some((route["methods"].as_array()?, route["uri"].as_str()?)))
+    let pages: Vec<_> = routes(&app)
+        .await?
+        .into_iter()
         .filter(|(_, uri)| uri.starts_with("/admin"))
-        .flat_map(|(methods, uri)| {
-            let path = uri.replace("{space}", &space.id.to_string());
-            methods
-                .iter()
-                .filter_map(Value::as_str)
-                .filter(|method| *method != "HEAD")
-                .map(|method| (method.parse().unwrap(), path.clone()))
-                .collect::<Vec<_>>()
-        })
+        .map(|(method, uri)| (method, uri.replace("{space}", &space.id.to_string())))
         .collect();
     assert!(pages.len() >= 19, "{pages:?}");
 

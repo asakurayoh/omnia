@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use laravel::db::Builder;
+use laravel::lang;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::str::Ulid;
@@ -31,6 +32,18 @@ pub enum Refused {
     /// The managers invite the others.
     HasManager,
     TooSoon(TooSoon),
+}
+
+impl Refused {
+    /// What to tell the person who invites.
+    pub fn explain(&self) -> String {
+        match self {
+            Self::AlreadyMember => lang::get!("This person is already a member of the space."),
+            Self::SpaceClosed => lang::get!("The space is closed. Reopen it to send invitations."),
+            Self::HasManager => lang::get!("The space has a manager, who can invite the others."),
+            Self::TooSoon(too_soon) => too_soon.explain(),
+        }
+    }
 }
 
 /// The open invitations of the space, the expired ones too.
