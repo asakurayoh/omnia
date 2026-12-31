@@ -17,12 +17,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `lang/` — Translations. The key is the English text.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
+- `docs/` — Documentation for developers, one page per topic.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `.claude/` — Claude Code's project settings and agents. `.claude/skills` is a link to `.agents/skills`.
 
 ## Commands
 
-The application runs in DDEV: run Rust, Node.js and database commands through `ddev`, and Git on the host. See `README.md` for the environment and worktrees.
+The application runs in DDEV: run Rust, Node.js and database commands through `ddev`, and Git on the host. See `docs/development.md` for the environment and worktrees.
 
 - Run every check that CI runs: `ddev check` (or `ddev check rust` / `ddev check frontend`)
 - Run tests: `ddev cargo test` (filter by name, e.g. `ddev cargo test posts`) and `ddev npm test`
@@ -37,7 +38,7 @@ The application runs in DDEV: run Rust, Node.js and database commands through `d
 
 The [Superpowers](https://github.com/obra/superpowers) plugin guides the work from the idea to the pull request. These rules take precedence over its skills:
 
-- **Worktrees:** Orca creates and deletes them (see `README.md`). Never create one yourself, remove one only after its merge (see **Finishing**), and never commit on `main`: it only accepts pull requests.
+- **Worktrees:** Orca creates and deletes them (see `docs/development.md`). Never create one yourself, remove one only after its merge (see **Finishing**), and never commit on `main`: it only accepts pull requests.
 - **Specs and plans:** save them in `.superpowers/specs/` and `.superpowers/plans/`, which Git ignores, instead of `docs/superpowers/`. Never commit them.
 - **Checks:** `ddev check` is the full test suite. It must pass before the reviews, and again after the last fix.
 - **Reviews:** once per branch, before opening the pull request, run two reviewers in parallel. Superpowers' code reviewer (`requesting-code-review`) reviews the code: ask it to read this file and to check the conventions below, duplicated code included. The `docs-reviewer` agent reviews the documentation. Skip the code reviewer when the branch changes no code. Fix what they find, and have the same reviewers check the fixes.
@@ -60,7 +61,7 @@ A feature or a bug starts from a GitHub issue. A small fix that the user asks fo
 - Write everything in this repository in English, even when the user speaks another language: code, documentation, commits, issues and pull requests.
 - Follow [Conventional Commits](https://www.conventionalcommits.org) for commit messages and pull request titles: `<type>(<optional scope>): <imperative summary>`.
 - Never add `Co-Authored-By` or any other AI attribution to commits, pull requests or any other content.
-- Update the documentation in the same pull request as the change it describes. Write it with the `documentation` and `documentation-writer` skills.
+- Update the documentation in the same pull request as the change it describes. Write it with the `documentation` and `documentation-writer` skills. `README.md` stays a short home page: each topic has its own page in `docs/`, linked from the README. Create a page only when its topic exists.
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate, call, and respond. Put multi-step domain operations and transactions in plain async functions under `src/actions/` (create it when needed), and never write the same logic twice.
